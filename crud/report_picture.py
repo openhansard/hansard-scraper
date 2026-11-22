@@ -47,6 +47,23 @@ class CRUDReportPicture:
         ).order_by(col(ReportPicture.id))
         return [ReportPictureRow(*row) for row in self.session.execute(statement).all()]
 
+    def get_rows_by_report_ids(self, report_ids: list[int]) -> list[ReportPictureRow]:
+        statement = (
+            sqlalchemy.select(
+                col(ReportPicture.id),
+                col(ReportPicture.kind),
+                col(ReportPicture.picture_index),
+                col(ReportPicture.content_offset),
+                col(ReportPicture.follows_ordinal),
+                col(ReportPicture.sha256),
+                col(ReportPicture.typed_copy),
+                col(ReportPicture.report_id),
+            )
+            .where(col(ReportPicture.report_id).in_(report_ids))
+            .order_by(col(ReportPicture.id))
+        )
+        return [ReportPictureRow(*row) for row in self.session.execute(statement).all()]
+
     def update_many(self, report_picture_updates: list[ReportPictureUpdate]) -> None:
         if not report_picture_updates:
             return
@@ -72,3 +89,10 @@ class CRUDReportPicture:
             col(ReportPicture.id).in_(report_picture_ids)
         )
         self.session.execute(statement)
+
+    def delete_by_report_ids(self, report_ids: list[int]) -> int:
+        statement = delete(ReportPicture).where(
+            col(ReportPicture.report_id).in_(report_ids)
+        )
+
+        return self.session.execute(statement).rowcount

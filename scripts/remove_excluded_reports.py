@@ -17,6 +17,7 @@ from crud.report import CRUDReport
 from crud.report_asker import CRUDReportAsker
 from crud.report_link import CRUDReportLink
 from crud.report_participant import CRUDReportParticipant
+from crud.report_picture import CRUDReportPicture
 from crud.report_put_to import CRUDReportPutTo
 from crud.report_question_state import CRUDReportQuestionState
 from crud.speech import CRUDSpeech
@@ -32,6 +33,7 @@ from database.report import Report
 from database.report_asker import ReportAsker
 from database.report_link import ReportLink
 from database.report_participant import ReportParticipant
+from database.report_picture import ReportPicture
 from database.report_put_to import ReportPutTo
 from database.report_question_state import ReportQuestionState
 from database.speech import Speech
@@ -54,6 +56,7 @@ class ReportRemoval:
     speech_count: int
     asker_count: int
     participant_count: int
+    picture_count: int
     question_state_count: int
     put_to_count: int
     link_count: int
@@ -113,6 +116,7 @@ def _get_validated_removal(
         len(speech_rows),
         len(CRUDReportAsker(session).get_rows_by_report_ids([report.id])),
         len(CRUDReportParticipant(session).get_rows_by_report_ids([report.id])),
+        len(CRUDReportPicture(session).get_rows_by_report_ids([report.id])),
         len(CRUDReportQuestionState(session).get_rows_by_report_ids([report.id])),
         len(CRUDReportPutTo(session).get_rows_by_sprs_report_ids([report.report_id])),
         len(CRUDReportLink(session).get_rows_by_source_report_ids([report.report_id]))
@@ -210,6 +214,7 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
     deleted_participant_count = CRUDReportParticipant(session).delete_by_report_ids(
         report_ids
     )
+    deleted_picture_count = CRUDReportPicture(session).delete_by_report_ids(report_ids)
     deleted_question_state_count = CRUDReportQuestionState(
         session
     ).delete_by_report_ids(report_ids)
@@ -260,6 +265,10 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
         raise HansardWriteCheckError(
             f"Deleted {deleted_participant_count} participant rows, planned {sum(removal.participant_count for removal in removals)}"
         )
+    if deleted_picture_count != sum(removal.picture_count for removal in removals):
+        raise HansardWriteCheckError(
+            f"Deleted {deleted_picture_count} picture rows, planned {sum(removal.picture_count for removal in removals)}"
+        )
     if deleted_question_state_count != sum(
         removal.question_state_count for removal in removals
     ):
@@ -307,14 +316,14 @@ def remove_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
         removals = _get_removals(session, excluded_report_ids)
         for removal in removals:
             logger.info(
-                f"Remove report {removal.id} ({removal.report_id}), {removal.speech_count} speech rows, {removal.asker_count} asker rows, {removal.participant_count} participant rows, {removal.question_state_count} question state rows, {removal.put_to_count} put-to rows, {removal.link_count} link rows, {removal.bill_report_speaker_count} bill report speaker rows, {removal.bill_stage_line_count} bill stage line rows, {removal.pointer_count} pointer rows, {removal.division_count} division rows, {removal.party_count_count} party count rows, {removal.minutes_division_count} minutes division rows, {removal.division_vote_count} division vote rows; keep {removal.kept_id}"
+                f"Remove report {removal.id} ({removal.report_id}), {removal.speech_count} speech rows, {removal.asker_count} asker rows, {removal.participant_count} participant rows, {removal.picture_count} picture rows, {removal.question_state_count} question state rows, {removal.put_to_count} put-to rows, {removal.link_count} link rows, {removal.bill_report_speaker_count} bill report speaker rows, {removal.bill_stage_line_count} bill stage line rows, {removal.pointer_count} pointer rows, {removal.division_count} division rows, {removal.party_count_count} party count rows, {removal.minutes_division_count} minutes division rows, {removal.division_vote_count} division vote rows; keep {removal.kept_id}"
             )
             if removal.minutes_division_count > 0:
                 logger.info(
                     f"Rerun apply_minutes_divisions for the minutes of {removal.sitting_date}, then apply_division_party_counts"
                 )
         logger.info(
-            f"Plan: {len(removals)} reports, {sum(removal.speech_count for removal in removals)} speech rows, {sum(removal.asker_count for removal in removals)} asker rows, {sum(removal.participant_count for removal in removals)} participant rows, {sum(removal.question_state_count for removal in removals)} question state rows, {sum(removal.put_to_count for removal in removals)} put-to rows, {sum(removal.link_count for removal in removals)} link rows, {sum(removal.bill_report_speaker_count for removal in removals)} bill report speaker rows, {sum(removal.bill_stage_line_count for removal in removals)} bill stage line rows, {sum(removal.pointer_count for removal in removals)} pointer rows, {sum(removal.division_count for removal in removals)} division rows, {sum(removal.party_count_count for removal in removals)} party count rows, {sum(removal.minutes_division_count for removal in removals)} minutes division rows, {sum(removal.division_vote_count for removal in removals)} division vote rows"
+            f"Plan: {len(removals)} reports, {sum(removal.speech_count for removal in removals)} speech rows, {sum(removal.asker_count for removal in removals)} asker rows, {sum(removal.participant_count for removal in removals)} participant rows, {sum(removal.picture_count for removal in removals)} picture rows, {sum(removal.question_state_count for removal in removals)} question state rows, {sum(removal.put_to_count for removal in removals)} put-to rows, {sum(removal.link_count for removal in removals)} link rows, {sum(removal.bill_report_speaker_count for removal in removals)} bill report speaker rows, {sum(removal.bill_stage_line_count for removal in removals)} bill stage line rows, {sum(removal.pointer_count for removal in removals)} pointer rows, {sum(removal.division_count for removal in removals)} division rows, {sum(removal.party_count_count for removal in removals)} party count rows, {sum(removal.minutes_division_count for removal in removals)} minutes division rows, {sum(removal.division_vote_count for removal in removals)} division vote rows"
         )
         if plan_path is not None:
             plan_path.write_text(
@@ -333,6 +342,7 @@ def remove_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
                 Speech.__tablename__,
                 ReportAsker.__tablename__,
                 ReportParticipant.__tablename__,
+                ReportPicture.__tablename__,
                 ReportQuestionState.__tablename__,
                 ReportPutTo.__tablename__,
                 ReportLink.__tablename__,
@@ -350,7 +360,7 @@ def remove_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Delete the stored reports listed in data/excluded_report_ids.json and their speech, asker, participant, question state, report link, bill report speaker, bill stage line and attached file pointer rows"
+        description="Delete the stored reports listed in data/excluded_report_ids.json and their speech, asker, participant, picture, question state, report link, bill report speaker, bill stage line and attached file pointer rows"
     )
     parser.add_argument(
         "--commit",
