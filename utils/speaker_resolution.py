@@ -431,7 +431,7 @@ class StrictNameMatch:
     name_rule: DivisionVoteNameRule
 
 
-def _get_strict_matches(
+def _build_strict_matches(
     name: str,
     parliament_number: int,
     lookups: SpeakerLookups,
@@ -485,7 +485,7 @@ def resolve_strict_canonical_name(
     corrected_name = _OCR_FORM_TO_CORRECTED_NAME.get(period_normalize(name))
     if corrected_name is not None:
         matches.extend(
-            _get_strict_matches(
+            _build_strict_matches(
                 corrected_name,
                 parliament_number,
                 lookups,
@@ -494,14 +494,14 @@ def resolve_strict_canonical_name(
             )
         )
     matches.extend(
-        _get_strict_matches(
+        _build_strict_matches(
             name, parliament_number, lookups, inverted_name_to_canonical, None
         )
     )
     natural_name = invert_to_natural(name)
     if natural_name is not None:
         matches.extend(
-            _get_strict_matches(
+            _build_strict_matches(
                 natural_name,
                 parliament_number,
                 lookups,

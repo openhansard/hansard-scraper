@@ -76,7 +76,7 @@ class _LabelParts:
     nested_answering_for_name: Optional[str] = None
 
 
-def _get_brackets(text: str) -> list[_Bracket]:
+def _parse_brackets(text: str) -> list[_Bracket]:
     brackets = []
     depth = 0
     start = 0
@@ -117,7 +117,7 @@ def _is_office_text(text: str) -> bool:
 
 def _split_label(label: str) -> _LabelParts:
     label = label.strip()
-    brackets = _get_brackets(label)
+    brackets = _parse_brackets(label)
     answering_for_brackets = [
         bracket for bracket in brackets if _is_answering_for_bracket(bracket)
     ]
@@ -143,7 +143,7 @@ def _split_label(label: str) -> _LabelParts:
     nested_answering_for_bracket = next(
         (
             bracket
-            for bracket in _get_brackets(name_bracket.inner)
+            for bracket in _parse_brackets(name_bracket.inner)
             if _is_answering_for_bracket(bracket)
         ),
         None,
@@ -206,7 +206,7 @@ def _build_header_entry(entry: str) -> HeaderEntry:
             return HeaderEntry(label_parts.name, label_parts.office)
     title_length = len(entry) - len(strip_title(entry))
     brackets = [
-        bracket for bracket in _get_brackets(entry) if bracket.start >= title_length
+        bracket for bracket in _parse_brackets(entry) if bracket.start >= title_length
     ]
     if not brackets:
         return HeaderEntry(entry, None)

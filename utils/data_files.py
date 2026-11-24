@@ -76,7 +76,7 @@ _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
 _SchemaT = TypeVar("_SchemaT", bound=BaseModel)
 
 
-def _get_data_file(path: Path, schema: type[_SchemaT]) -> _SchemaT:
+def _read_data_file(path: Path, schema: type[_SchemaT]) -> _SchemaT:
     try:
         return schema.model_validate_json(path.read_bytes())
     except ValidationError as error:
@@ -86,96 +86,96 @@ def _get_data_file(path: Path, schema: type[_SchemaT]) -> _SchemaT:
 
 
 def get_excluded_report_ids() -> list[ExcludedReportId]:
-    return _get_data_file(EXCLUDED_REPORT_IDS_FILE, ExcludedReportIds).root
+    return _read_data_file(EXCLUDED_REPORT_IDS_FILE, ExcludedReportIds).root
 
 
 def get_constituency_names() -> ConstituencyNames:
-    return _get_data_file(_CONSTITUENCY_NAMES_FILE, ConstituencyNames)
+    return _read_data_file(_CONSTITUENCY_NAMES_FILE, ConstituencyNames)
 
 
 def get_colonial_members() -> list[HandKeptMember]:
-    return _get_data_file(_COLONIAL_MEMBERS_FILE, HandKeptMembers).root
+    return _read_data_file(_COLONIAL_MEMBERS_FILE, HandKeptMembers).root
 
 
 def get_unscraped_members() -> list[HandKeptMember]:
-    return _get_data_file(_UNSCRAPED_MEMBERS_FILE, HandKeptMembers).root
+    return _read_data_file(_UNSCRAPED_MEMBERS_FILE, HandKeptMembers).root
 
 
 def get_speaker_overrides() -> SpeakerOverrides:
-    return _get_data_file(_SPEAKER_OVERRIDES_FILE, SpeakerOverrides)
+    return _read_data_file(_SPEAKER_OVERRIDES_FILE, SpeakerOverrides)
 
 
 def get_heads_of_state() -> list[HeadOfStateResult]:
-    return _get_data_file(_HEADS_OF_STATE_FILE, HeadsOfState).root
+    return _read_data_file(_HEADS_OF_STATE_FILE, HeadsOfState).root
 
 
 def get_unlabelled_speech_ranges() -> list[UnlabelledSpeechRange]:
-    return _get_data_file(_UNLABELLED_SPEECH_FILE, UnlabelledSpeechRanges).root
+    return _read_data_file(_UNLABELLED_SPEECH_FILE, UnlabelledSpeechRanges).root
 
 
 def get_party_affiliations() -> list[MembershipPartyAffiliations]:
-    return _get_data_file(_PARTY_AFFILIATIONS_FILE, PartyAffiliationMemberships).root
+    return _read_data_file(_PARTY_AFFILIATIONS_FILE, PartyAffiliationMemberships).root
 
 
 def get_attendance_cleanup() -> AttendanceCleanup:
-    return _get_data_file(_ATTENDANCE_CLEANUP_FILE, AttendanceCleanup)
+    return _read_data_file(_ATTENDANCE_CLEANUP_FILE, AttendanceCleanup)
 
 
 def get_person_decisions() -> list[PersonDecision]:
-    return _get_data_file(_PERSON_DECISIONS_FILE, PersonDecisions).root
+    return _read_data_file(_PERSON_DECISIONS_FILE, PersonDecisions).root
 
 
 def get_person_name_spellings() -> list[PersonNameSpellingEntry]:
-    return _get_data_file(_PERSON_NAME_SPELLINGS_FILE, PersonNameSpellingEntries).root
+    return _read_data_file(_PERSON_NAME_SPELLINGS_FILE, PersonNameSpellingEntries).root
 
 
 def get_hand_check_office_holders() -> list[HandCheckOfficeHolder]:
-    return _get_data_file(_HAND_CHECK_OFFICE_HOLDERS_FILE, HandCheckOfficeHolders).root
+    return _read_data_file(_HAND_CHECK_OFFICE_HOLDERS_FILE, HandCheckOfficeHolders).root
 
 
 def get_bill_title_corrections() -> list[BillTitleCorrection]:
-    return _get_data_file(_BILL_TITLE_CORRECTIONS_FILE, BillTitleCorrections).root
+    return _read_data_file(_BILL_TITLE_CORRECTIONS_FILE, BillTitleCorrections).root
 
 
 def get_hand_kept_bills() -> list[HandKeptBill]:
-    return _get_data_file(_HAND_KEPT_BILLS_FILE, HandKeptBills).root
+    return _read_data_file(_HAND_KEPT_BILLS_FILE, HandKeptBills).root
 
 
 def get_hand_kept_act_links() -> list[HandKeptActLink]:
-    return _get_data_file(_HAND_KEPT_ACT_LINKS_FILE, HandKeptActLinks).root
+    return _read_data_file(_HAND_KEPT_ACT_LINKS_FILE, HandKeptActLinks).root
 
 
 def get_ministry_names() -> list[str]:
-    return _get_data_file(_MINISTRY_NAMES_FILE, MinistryNames).root
+    return _read_data_file(_MINISTRY_NAMES_FILE, MinistryNames).root
 
 
 def get_office_title_ministries() -> list[OfficeTitleMinistryEntry]:
-    return _get_data_file(
+    return _read_data_file(
         _OFFICE_TITLE_MINISTRIES_FILE, OfficeTitleMinistryEntries
     ).root
 
 
 def get_ministry_see_also() -> list[MinistrySeeAlsoEntry]:
-    return _get_data_file(_MINISTRY_SEE_ALSO_FILE, MinistrySeeAlsoEntries).root
+    return _read_data_file(_MINISTRY_SEE_ALSO_FILE, MinistrySeeAlsoEntries).root
 
 
 def get_office_check_ministers() -> list[OfficeCheckMinister]:
-    return _get_data_file(_OFFICE_CHECK_MINISTERS_FILE, OfficeCheckMinisters).root
+    return _read_data_file(_OFFICE_CHECK_MINISTERS_FILE, OfficeCheckMinisters).root
 
 
 def get_report_link_title_corrections() -> list[ReportLinkTitleCorrection]:
-    return _get_data_file(
+    return _read_data_file(
         _REPORT_LINK_TITLE_CORRECTIONS_FILE, ReportLinkTitleCorrections
     ).root
 
 
 def get_leave_date_misprints() -> list[LeaveDateMisprint]:
-    return _get_data_file(_LEAVE_DATE_MISPRINTS_FILE, LeaveDateMisprints).root
+    return _read_data_file(_LEAVE_DATE_MISPRINTS_FILE, LeaveDateMisprints).root
 
 
 def get_leave_heading_years() -> list[LeaveHeadingYear]:
-    return _get_data_file(_LEAVE_HEADING_YEARS_FILE, LeaveHeadingYears).root
+    return _read_data_file(_LEAVE_HEADING_YEARS_FILE, LeaveHeadingYears).root
 
 
 def get_leave_line_readings() -> list[LeaveLineReading]:
-    return _get_data_file(_LEAVE_LINE_READINGS_FILE, LeaveLineReadings).root
+    return _read_data_file(_LEAVE_LINE_READINGS_FILE, LeaveLineReadings).root

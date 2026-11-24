@@ -182,7 +182,7 @@ def _get_misprint_suggestion(
     return previous_column + 1
 
 
-def _get_read_markers(markers: tuple[PrintedColumnMarker, ...]) -> list[ColumnMarker]:
+def _build_read_markers(markers: tuple[PrintedColumnMarker, ...]) -> list[ColumnMarker]:
     # NOTE: a marker printed twice in a row is one column, so neighbours are compared run by run.
     runs = [list(run) for _, run in groupby(markers, key=lambda marker: marker.column)]
     read_markers = []
@@ -231,7 +231,7 @@ def _is_fitting_misspelt_marker(
 
 
 def get_column_markers(column_text: ColumnText) -> tuple[ColumnMarker, ...]:
-    column_markers = _get_read_markers(column_text.markers)
+    column_markers = _build_read_markers(column_text.markers)
     for misspelt_marker in column_text.misspelt_markers:
         insert_at = bisect_right(
             column_markers,
@@ -319,7 +319,7 @@ def _get_marker_index(column_markers: tuple[ColumnMarker, ...], offset: int) -> 
     )
 
 
-def _get_marked_column(marker: ColumnMarker, is_speaker_label: bool) -> SpeechColumn:
+def _build_marked_column(marker: ColumnMarker, is_speaker_label: bool) -> SpeechColumn:
     if marker.column_note is not None:
         column_suggested = (
             None if marker.sequence_column == marker.column else marker.sequence_column
@@ -332,7 +332,7 @@ def _get_marked_column(marker: ColumnMarker, is_speaker_label: bool) -> SpeechCo
     return SpeechColumn(marker.column, None, None, None)
 
 
-def _get_column_before_first_marker(
+def _build_column_before_first_marker(
     first_marker: ColumnMarker,
     head_column_range: Optional[ColumnRange],
     is_speaker_label: bool,
@@ -352,7 +352,7 @@ def _get_column_before_first_marker(
     return SpeechColumn(head_column_range.column_start, None, None, None)
 
 
-def _get_column_after_last_marker(
+def _build_column_after_last_marker(
     column_markers: tuple[ColumnMarker, ...],
     marker_index: int,
     head_column_range: Optional[ColumnRange],
@@ -378,10 +378,10 @@ def _get_column_after_last_marker(
         preceding_marker.sequence_column, marker.sequence_column
     ):
         return SpeechColumn(None, None, None, MissingColumnReason.BROKEN_SEQUENCE)
-    return _get_marked_column(marker, is_speaker_label)
+    return _build_marked_column(marker, is_speaker_label)
 
 
-def _get_speech_column(
+def _build_speech_column(
     column_markers: tuple[ColumnMarker, ...],
     head_column_range: Optional[ColumnRange],
     offset: int,
@@ -389,7 +389,7 @@ def _get_speech_column(
 ) -> SpeechColumn:
     marker_index = _get_marker_index(column_markers, offset)
     if marker_index == -1:
-        return _get_column_before_first_marker(
+        return _build_column_before_first_marker(
             column_markers[0], head_column_range, is_speaker_label
         )
     marker = column_markers[marker_index]
@@ -402,11 +402,11 @@ def _get_speech_column(
         None,
     )
     if following_marker is None:
-        return _get_column_after_last_marker(
+        return _build_column_after_last_marker(
             column_markers, marker_index, head_column_range, is_speaker_label
         )
     if following_marker.sequence_column == marker.sequence_column + 1:
-        return _get_marked_column(marker, is_speaker_label)
+        return _build_marked_column(marker, is_speaker_label)
     if _is_broken_step(marker.sequence_column, following_marker.sequence_column):
         return SpeechColumn(None, None, None, MissingColumnReason.BROKEN_SEQUENCE)
     return SpeechColumn(None, None, None, MissingColumnReason.SKIPPED_COLUMN)
@@ -435,7 +435,7 @@ def _get_label_start(
     return label_start
 
 
-def _get_found_speech_column(
+def _build_found_speech_column(
     column_text: ColumnText,
     column_markers: tuple[ColumnMarker, ...],
     head_column_range: Optional[ColumnRange],
@@ -451,11 +451,11 @@ def _get_found_speech_column(
         label_floor,
     )
     if label_start is None:
-        return _get_speech_column(
+        return _build_speech_column(
             column_markers, head_column_range, speech_start, is_speaker_label=False
         )
     # NOTE: a speech is cited where its speaker is named, so a label printed before a marker takes the column it is printed in.
-    return _get_speech_column(
+    return _build_speech_column(
         column_markers, head_column_range, label_start, is_speaker_label=True
     )
 
@@ -470,7 +470,7 @@ def _get_long_row_start(
     return alphanumerics.find(speech_opening, previous_start + 1)
 
 
-def _get_leading_speech_columns(
+def _build_leading_speech_columns(
     column_text: ColumnText,
     first_marker: ColumnMarker,
     head_column_range: Optional[ColumnRange],
@@ -490,7 +490,7 @@ def _get_leading_speech_columns(
         if speech_start == -1:
             break
         leading_speech_columns.append(
-            _get_column_before_first_marker(
+            _build_column_before_first_marker(
                 first_marker, head_column_range, is_speaker_label=False
             )
         )
@@ -534,7 +534,7 @@ def get_speech_columns(
             )
             if event_start != -1:
                 speech_columns.append(
-                    _get_speech_column(
+                    _build_speech_column(
                         column_markers,
                         head_column_range,
                         event_start,
@@ -549,7 +549,7 @@ def get_speech_columns(
             )
             if speech_start != -1:
                 speech_columns.append(
-                    _get_found_speech_column(
+                    _build_found_speech_column(
                         column_text,
                         column_markers,
                         head_column_range,
@@ -572,7 +572,7 @@ def get_speech_columns(
                 )
                 continue
             speech_columns.append(
-                _get_speech_column(
+                _build_speech_column(
                     column_markers,
                     head_column_range,
                     speech_start,
@@ -590,7 +590,7 @@ def get_speech_columns(
             )
             continue
         speech_columns.append(
-            _get_found_speech_column(
+            _build_found_speech_column(
                 column_text,
                 column_markers,
                 head_column_range,
@@ -621,7 +621,7 @@ def get_speech_columns(
         len(speech_columns),
     )
     # NOTE: rows before the first marker are looked for only before the first row found after it, and only there.
-    leading_speech_columns = _get_leading_speech_columns(
+    leading_speech_columns = _build_leading_speech_columns(
         column_text, column_markers[0], head_column_range, speech_texts[:found_index]
     )
     return leading_speech_columns + speech_columns[len(leading_speech_columns) :]

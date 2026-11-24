@@ -39,7 +39,7 @@ class _TitleLink:
     link: str
 
 
-def _read_title_link(table_row: Tag) -> _TitleLink:
+def _build_title_link(table_row: Tag) -> _TitleLink:
     title_anchor = table_row.select_one(_TITLE_ANCHOR_SELECTOR)
     if title_anchor is None:
         raise HansardSsoListingError("A listing row holds no title link")
@@ -49,8 +49,8 @@ def _read_title_link(table_row: Tag) -> _TitleLink:
     return _TitleLink(printed_title=title_anchor.get_text().strip(), link=link)
 
 
-def _read_listing_row(table_row: Tag) -> ListingRow:
-    title_link = _read_title_link(table_row)
+def _build_listing_row(table_row: Tag) -> ListingRow:
+    title_link = _build_title_link(table_row)
     link = title_link.link
     number_cell = table_row.select_one(_NUMBER_CELL_SELECTOR)
     if number_cell is None:
@@ -84,12 +84,13 @@ def _read_listing_row(table_row: Tag) -> ListingRow:
 def parse_sso_listing(html: str) -> list[ListingRow]:
     soup = BeautifulSoup(html, _HTML_PARSER)
     return [
-        _read_listing_row(table_row) for table_row in soup.select(_LISTING_ROW_SELECTOR)
+        _build_listing_row(table_row)
+        for table_row in soup.select(_LISTING_ROW_SELECTOR)
     ]
 
 
-def _read_act_listing_row(table_row: Tag) -> ActListingRow:
-    title_link = _read_title_link(table_row)
+def _build_act_listing_row(table_row: Tag) -> ActListingRow:
+    title_link = _build_title_link(table_row)
     chapter_cell = table_row.select_one(_NUMBER_CELL_SELECTOR)
     return ActListingRow(
         printed_title=title_link.printed_title,
@@ -103,6 +104,6 @@ def _read_act_listing_row(table_row: Tag) -> ActListingRow:
 def parse_sso_act_listing(html: str) -> list[ActListingRow]:
     soup = BeautifulSoup(html, _HTML_PARSER)
     return [
-        _read_act_listing_row(table_row)
+        _build_act_listing_row(table_row)
         for table_row in soup.select(_LISTING_ROW_SELECTOR)
     ]

@@ -86,7 +86,7 @@ def get_leave_gap_days(
     return 0
 
 
-def _get_candidate_dates(
+def _build_candidate_dates(
     printed_start: DayAndMonth, printed_end: Optional[DayAndMonth], year: int
 ) -> Optional[LeaveDates]:
     try:
@@ -140,7 +140,7 @@ def get_nearest_year_dates(
         [
             leave_dates
             for year in candidate_years
-            if (leave_dates := _get_candidate_dates(printed_start, printed_end, year))
+            if (leave_dates := _build_candidate_dates(printed_start, printed_end, year))
             is not None
         ],
         sitting_date,
@@ -150,7 +150,7 @@ def get_nearest_year_dates(
 def _is_start_in_open_period_window(
     printed_start: DayAndMonth, year: int, sitting_date: date
 ) -> bool:
-    candidate_dates = _get_candidate_dates(printed_start, None, year)
+    candidate_dates = _build_candidate_dates(printed_start, None, year)
     if candidate_dates is None:
         return False
     days_after_sitting = (candidate_dates.start_date - sitting_date).days

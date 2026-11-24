@@ -58,7 +58,7 @@ def _is_printed_before_label(
     )
 
 
-def _get_turn_start_kind(
+def _classify_turn_start_kind(
     source_words: str, row_context: RowContext
 ) -> Optional[HandCheckDifferenceKind]:
     if row_context.speaker is None:
@@ -95,7 +95,7 @@ def _is_chamber_event_cut(source_words: str, row_context: RowContext) -> bool:
     )
 
 
-def _get_difference_kind(
+def _classify_difference_kind(
     operation: str,
     source_start: int,
     source_words: str,
@@ -104,7 +104,7 @@ def _get_difference_kind(
     if row_context is None or operation != _DELETE_OPCODE:
         return None
     if source_start == 0:
-        turn_start_kind = _get_turn_start_kind(source_words, row_context)
+        turn_start_kind = _classify_turn_start_kind(source_words, row_context)
         if turn_start_kind is not None:
             return turn_start_kind
     if _is_chamber_event_cut(source_words, row_context):
@@ -135,7 +135,7 @@ def get_word_differences(
                 operation=operation,
                 source_words=source_run,
                 row_words=" ".join(row_words[row_start:row_end]),
-                kind=_get_difference_kind(
+                kind=_classify_difference_kind(
                     operation, source_start, source_run, row_context
                 ),
             )
