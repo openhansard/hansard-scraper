@@ -121,7 +121,9 @@ def populate_sitting_details(session: Session) -> None:
         )
         _fill_null_fields(
             stored_hansard_sitting_date_response,
-            built_hansard_sitting_date_response.model_dump(exclude=_EXCLUDED_COLUMNS),
+            built_hansard_sitting_date_response.model_dump(
+                exclude=set(_EXCLUDED_COLUMNS)
+            ),
             sitting_date,
         )
         CRUDHansardSittingDateResponse(session).update(
@@ -132,7 +134,7 @@ def populate_sitting_details(session: Session) -> None:
         _fill_null_fields(
             sitting,
             rebuilt_sitting.model_dump(
-                exclude=_EXCLUDED_COLUMNS | _SITTING_NESTED_COLUMNS
+                exclude=set(_EXCLUDED_COLUMNS | _SITTING_NESTED_COLUMNS)
             ),
             sitting_date,
         )

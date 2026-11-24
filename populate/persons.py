@@ -16,11 +16,11 @@ def _replace_person_name_spellings(
     session: Session, person_name_spellings: list[PersonNameSpelling]
 ) -> int:
     stored_rows = [
-        person_name_spelling.model_dump(exclude=_EXCLUDED_COLUMNS)
+        person_name_spelling.model_dump(exclude=set(_EXCLUDED_COLUMNS))
         for person_name_spelling in CRUDPersonNameSpelling(session).get_all()
     ]
     planned_rows = [
-        planned_person_name_spelling.model_dump(exclude=_EXCLUDED_COLUMNS)
+        planned_person_name_spelling.model_dump(exclude=set(_EXCLUDED_COLUMNS))
         for planned_person_name_spelling in sorted(
             person_name_spellings,
             key=lambda spelling: (spelling.person_id, spelling.ordinal),
