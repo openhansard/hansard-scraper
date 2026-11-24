@@ -113,23 +113,6 @@ def _write(session: Session, plan: ActLinkPlan) -> None:
     session.flush()
 
 
-def _get_entry_id_to_bill_report_ids(
-    session: Session,
-) -> dict[tuple[int, int], tuple[int, list[int]]]:
-    bill_id_to_report_ids: dict[int, list[int]] = {}
-    for bill_report_row in CRUDBillReport(session).get_rows():
-        bill_id_to_report_ids.setdefault(bill_report_row.bill_id, []).append(
-            bill_report_row.report_id
-        )
-    return {
-        (entry_row.act_id, entry_row.ordinal): (
-            entry_row.id,
-            bill_id_to_report_ids.get(entry_row.bill_id or 0, []),
-        )
-        for entry_row in CRUDActHistoryEntry(session).get_rows()
-    }
-
-
 def test_two_bills_merging_move_their_entries_to_the_merged_bill(
     scratch_session: Session,
 ) -> None:

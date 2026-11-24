@@ -239,7 +239,6 @@ _WRITE_VERBS = frozenset({"INSERT", "UPDATE", "DELETE"})
 
 def _store_and_pair_first_division(
     session: Session,
-    log_recorder: _LogRecorder,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> int:
@@ -320,9 +319,7 @@ def test_a_paired_division_whose_line_has_gone_is_refused_before_any_write(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _remove_first_division_line(scratch_session)
     plan_path = tmp_path / "plan.json"
     apply_divisions([], plan_path, is_commit=False, is_detach_paired=False)
@@ -346,9 +343,7 @@ def test_detach_paired_rewrites_the_division_to_the_minutes_counts(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _remove_first_division_line(scratch_session)
     plan_path = tmp_path / "plan.json"
     apply_divisions([], plan_path, is_commit=False, is_detach_paired=False)
@@ -382,9 +377,7 @@ def test_a_paired_division_whose_counts_would_change_is_refused_even_with_detach
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     stored_division = scratch_session.get(Division, division_id)
     assert stored_division is not None
     stored_division.ayes = _CHANGED_AYES
@@ -409,9 +402,7 @@ def test_a_paired_division_whose_abstentions_would_change_is_refused_even_with_d
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     stored_division = scratch_session.get(Division, division_id)
     assert stored_division is not None
     stored_division.abstentions = _CHANGED_ABSTENTIONS
@@ -454,9 +445,7 @@ def test_a_paired_division_whose_printed_counts_changed_is_refused_even_with_det
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _change_first_division_line(scratch_session)
     plan_path = tmp_path / "plan.json"
     apply_divisions([], plan_path, is_commit=False, is_detach_paired=False)
@@ -479,7 +468,7 @@ def test_the_changed_counts_refusal_comes_before_any_write(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _store_and_pair_first_division(scratch_session, log_recorder, monkeypatch, tmp_path)
+    _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _change_first_division_line(scratch_session)
     plan_path = tmp_path / "plan.json"
     apply_divisions([], plan_path, is_commit=False, is_detach_paired=False)
@@ -541,9 +530,7 @@ def test_the_dry_run_logs_the_paired_divisions_at_risk(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _remove_first_division_line(scratch_session)
     log_recorder.messages.clear()
 
@@ -913,9 +900,7 @@ def test_detach_paired_deletes_the_hansard_breakdown(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    division_id = _store_and_pair_first_division(
-        scratch_session, log_recorder, monkeypatch, tmp_path
-    )
+    division_id = _store_and_pair_first_division(scratch_session, monkeypatch, tmp_path)
     _add_party_counts(scratch_session, [division_id])
     _remove_first_division_line(scratch_session)
     plan_path = tmp_path / "plan.json"

@@ -62,7 +62,6 @@ _TABLE_KEY_PREFIXES = ("attendance_office:", "report_put_to:", "office_title_min
 _PACKET_COUNT = 6
 _DRAWN_PACKET_COUNT = 2
 _PLANTED_PACKET_IDS = ("p4", "p5")
-_RIGHT_PACKET_IDS = ("p0", "p1", "p2", "p3")
 _PLANTED_VERDICT_NOTE = "checked against the line"
 
 

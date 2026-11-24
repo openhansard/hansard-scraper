@@ -38,7 +38,6 @@ _RESUMPTION_HTML = (
     "<p>Healthy living starts with you and me.</p>"
     f"<p><strong>{_CHAIR_LABEL}</strong>:&nbsp;Thank you.</p>"
 )
-_RESUMED_ORDINALS = (2, 3)
 
 
 def _build_speaker(name: str, parliament_number: int = _PARLIAMENT_NUMBER) -> Speaker:
