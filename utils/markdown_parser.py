@@ -120,7 +120,7 @@ _NO_BREAK_SPACE = "\u00a0"
 REPAIRABLE_TEXT_PATTERN = "[\u00c2-\u00f4\ufffd\ufeff]"
 _LOST_CLOSING_QUOTE_PATTERN = r"(?<=[A-Za-z0-9.,;:!?')\]_*])\ufffd\?"
 _CLOSING_DOUBLE_QUOTE = "\u201d"
-_LOST_CHARACTER_WORDS = {
+_LOST_WORD_TO_REPAIRED_WORD = {
     "entrep\ufffdt": "entrep\u00f4t",
     "b\ufffdte noire": "b\u00eate noire",
     "expos\ufffd earlier": "expos\u00e9 earlier",
@@ -228,7 +228,7 @@ def _restore_lost_closing_quotes(markdown: str) -> str:
 
 
 def _restore_lost_characters(markdown: str) -> str:
-    for lost_word, word in _LOST_CHARACTER_WORDS.items():
+    for lost_word, word in _LOST_WORD_TO_REPAIRED_WORD.items():
         markdown = markdown.replace(lost_word, word)
     return re.sub(_LOST_POUND_SIGN_PATTERN, _POUND_SIGN, markdown)
 

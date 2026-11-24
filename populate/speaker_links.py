@@ -41,7 +41,7 @@ from utils.speaker_resolution import SpeakerLookups
 from utils.speaker_resolution_constants import (
     DEPUTY_SPEAKER_TERMS,
     DEPUTY_SPEAKER_WOMEN,
-    HEAD_OF_STATE_TERMS,
+    OFFICE_TO_HEAD_OF_STATE_TERMS,
 )
 
 _WRITE_BATCH = 50_000
@@ -50,7 +50,10 @@ _DEPUTY_SPEAKER_PAIR_SIZE = 2
 
 _ROLE_CONTEXT_PATTERN = "|".join(
     [CHAIRMAN_RE.pattern]
-    + [f"^{re.escape(role)}$" for role in (*CARRIED_ROLES, *HEAD_OF_STATE_TERMS)]
+    + [
+        f"^{re.escape(role)}$"
+        for role in (*CARRIED_ROLES, *OFFICE_TO_HEAD_OF_STATE_TERMS)
+    ]
 )
 
 

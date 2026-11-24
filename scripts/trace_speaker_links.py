@@ -21,7 +21,7 @@ from services.speaker_link import (
     DATE_DEPENDENT_ROLES,
     resolve_speech_speaker_id,
 )
-from utils.speaker_resolution_constants import HEAD_OF_STATE_TERMS
+from utils.speaker_resolution_constants import OFFICE_TO_HEAD_OF_STATE_TERMS
 
 _STALE_EXIT_CODE = 1
 _CLEAN_EXIT_CODE = 0
@@ -33,7 +33,7 @@ def _is_context_linked(speaker: str) -> bool:
     return bool(
         CHAIRMAN_RE.match(speaker)
         or speaker in CARRIED_ROLES
-        or speaker in HEAD_OF_STATE_TERMS
+        or speaker in OFFICE_TO_HEAD_OF_STATE_TERMS
         or BARE_DEPUTY_RE.match(speaker.strip())
     )
 

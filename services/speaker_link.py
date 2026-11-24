@@ -38,12 +38,12 @@ from utils.speaker_resolution import (
 from utils.speaker_resolution_constants import (
     COLONIAL_PARLIAMENT_FALLBACKS,
     COLONIAL_PARLIAMENT_NUMBER,
-    DATED_ROLE_TERMS,
     DEPUTY_SPEAKER_TERMS,
     DEPUTY_SPEAKER_WOMEN,
-    HEAD_OF_STATE_TERMS,
     NON_SPEAKERS,
-    ROLE_ONLY_SPEAKERS,
+    OFFICE_TO_HEAD_OF_STATE_TERMS,
+    ROLE_AND_PARLIAMENT_TO_SPEAKER,
+    ROLE_TO_DATED_TERMS,
     SPEAKER_WOMEN,
 )
 from utils.speaker_terms import SPEAKER_TERMS
@@ -105,7 +105,7 @@ _DEPUTY_SPEAKER_LABELS = (
     "The Deputy Speaker",
 )
 
-DATE_DEPENDENT_ROLES = (*DATED_ROLE_TERMS, *_SPEAKER_LABELS, *_DEPUTY_SPEAKER_LABELS)
+DATE_DEPENDENT_ROLES = (*ROLE_TO_DATED_TERMS, *_SPEAKER_LABELS, *_DEPUTY_SPEAKER_LABELS)
 
 _LEADING_LIST_NUMBER_RE = re.compile(r"^\d+\\?\.\s*")
 _LEADING_DOT_RE = re.compile(r"^\.\s+")
@@ -820,7 +820,10 @@ def _get_role_key(
     if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
         return (speaker_label, parliament_number)
     for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS:
-        if (speaker_label, fallback_parliament_number) in ROLE_ONLY_SPEAKERS:
+        if (
+            speaker_label,
+            fallback_parliament_number,
+        ) in ROLE_AND_PARLIAMENT_TO_SPEAKER:
             return (speaker_label, fallback_parliament_number)
     return None
 
@@ -852,7 +855,7 @@ def resolve_speech_speaker_id(
             name_parliament_number_to_speaker_id,
         )
 
-    dated_role_terms = DATED_ROLE_TERMS.get(speaker_label)
+    dated_role_terms = ROLE_TO_DATED_TERMS.get(speaker_label)
     if dated_role_terms is not None:
         holder = _get_holder_on(dated_role_terms, sitting_date)
         if holder is None:
@@ -863,7 +866,7 @@ def resolve_speech_speaker_id(
 
     role_key = _get_role_key(speaker_label, parliament_number)
     if role_key is not None:
-        role_name = ROLE_ONLY_SPEAKERS.get(role_key)
+        role_name = ROLE_AND_PARLIAMENT_TO_SPEAKER.get(role_key)
         if role_name is not None:
             _, role_key_parliament_number = role_key
             return _get_speaker_id(
@@ -975,7 +978,7 @@ def get_head_of_state_names(
     for speech_row in speech_rows:
         if speech_row.speaker is None:
             continue
-        head_of_state_terms = HEAD_OF_STATE_TERMS.get(speech_row.speaker)
+        head_of_state_terms = OFFICE_TO_HEAD_OF_STATE_TERMS.get(speech_row.speaker)
         if head_of_state_terms is not None:
             holder = _get_holder_on(head_of_state_terms, sitting_date)
             if holder is not None:

@@ -8,7 +8,10 @@ from database.speech import Speech
 from enums import ReportType, ReportVersion
 from populate.speaker_links import link_speakers_by_report_ids_and_sitting_ids
 from utils.data_files import get_heads_of_state
-from utils.speaker_resolution_constants import DATED_ROLE_TERMS, HEAD_OF_STATE_TERMS
+from utils.speaker_resolution_constants import (
+    OFFICE_TO_HEAD_OF_STATE_TERMS,
+    ROLE_TO_DATED_TERMS,
+)
 
 _PARLIAMENT_NUMBER = 15
 _PREVIOUS_PARLIAMENT_NUMBER = 14
@@ -63,14 +66,14 @@ def _seed_one_speech(
 
 
 def test_prime_minister_after_14_may_2024_is_lawrence_wong() -> None:
-    terms = DATED_ROLE_TERMS["The Prime Minister"]
+    terms = ROLE_TO_DATED_TERMS["The Prime Minister"]
 
     assert _get_holder_on(terms, date(2025, 9, 22)) == [_PRIME_MINISTER]
     assert _get_holder_on(terms, date(2024, 5, 14)) == ["Lee Hsien Loong"]
 
 
 def test_president_after_13_september_2023_is_tharman() -> None:
-    terms = HEAD_OF_STATE_TERMS["The President"]
+    terms = OFFICE_TO_HEAD_OF_STATE_TERMS["The President"]
 
     assert _get_holder_on(terms, date(2025, 9, 22)) == [_PRESIDENT]
     assert _get_holder_on(terms, date(2023, 9, 13)) == ["Halimah Yacob"]

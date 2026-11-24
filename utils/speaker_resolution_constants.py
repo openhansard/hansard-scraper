@@ -44,7 +44,7 @@ DEPUTY_SPEAKER_WOMEN: frozenset[str] = frozenset(
 
 # NOTE: sources disagree on whether Lim Yew Hock took over on 7 or 8 June 1956. The sitting of 7 June names David Marshall as Chief Minister throughout (its attendance list and the header of every report he speaks in), so his term runs through that day. Prime Minister handovers fell on days without a sitting.
 # Sources: Al Jazeera 15 May 2024; pmo.gov.sg
-DATED_ROLE_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
+ROLE_TO_DATED_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
     "The Chief Minister": (
         (date(1955, 4, 6), date(1956, 6, 7), "David Marshall"),
         (date(1956, 6, 8), date(1959, 6, 3), "Lim Yew Hock"),
@@ -59,7 +59,7 @@ DATED_ROLE_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
 }
 
 # Sources: Wikipedia day-level dates citing NewspaperSG, Straits Times
-HEAD_OF_STATE_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
+OFFICE_TO_HEAD_OF_STATE_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
     "His Excellency the Governor": (
         (date(1952, 4, 21), date(1955, 6, 1), "John Nicoll"),
         (date(1955, 6, 2), date(1955, 6, 29), "William Goode"),
@@ -84,7 +84,7 @@ HEAD_OF_STATE_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
     ),
 }
 
-ROLE_ONLY_SPEAKERS: dict[tuple[str, int], str] = {
+ROLE_AND_PARLIAMENT_TO_SPEAKER: dict[tuple[str, int], str] = {
     ("The Minister for Health", 11): "Khaw Boon Wan",
 }
 
