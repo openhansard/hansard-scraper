@@ -80,7 +80,7 @@ def _get_text_sha256(extracted_text: Optional[str]) -> Optional[str]:
     return hashlib.sha256(extracted_text.encode(encoding="utf-8")).hexdigest()
 
 
-def _get_extracted_file(content: bytes) -> _ExtractedFile:
+def _build_extracted_file(content: bytes) -> _ExtractedFile:
     try:
         file_format = get_minutes_file_format(content)
     except HansardMinutesFileError as error:
@@ -102,7 +102,7 @@ def _read_file_content(files_directory: Path, file_name: str) -> bytes:
         ) from error
 
 
-def _get_winning_file(
+def _build_winning_file(
     files_directory: Path, file_url: str, fetch_records: list[MinutesFetchRecord]
 ) -> Optional[_WinningFile]:
     passing_fetch_records = [
@@ -130,7 +130,7 @@ def _get_winning_file(
         raise HansardMinutesFileError(
             f"{winner.file_name} does not hold the size the ledger records"
         )
-    return _WinningFile(winner, _get_extracted_file(content))
+    return _WinningFile(winner, _build_extracted_file(content))
 
 
 def _build_planned_file(
@@ -181,7 +181,7 @@ def _build_planned_file(
     )
 
 
-def _get_index_file_plan(
+def _build_index_file_plan(
     stored_minutes: Minutes, winning_file: Optional[_WinningFile]
 ) -> PlannedMinutesFile:
     if winning_file is None:
@@ -220,7 +220,7 @@ def _get_index_file_plan(
     )
 
 
-def _get_listing_file_plan(
+def _build_listing_file_plan(
     file_url: str,
     winning_file: Optional[_WinningFile],
     sitting_date_to_stored_minutes: dict[date, Minutes],
@@ -291,7 +291,7 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
     )
     already_stored_count = 0
     for file_url, fetch_records in file_url_to_fetch_records.items():
-        winning_file = _get_winning_file(files_directory, file_url, fetch_records)
+        winning_file = _build_winning_file(files_directory, file_url, fetch_records)
         address_stored_minutes = address_to_stored_minutes.get(
             _get_address_without_query(file_url), []
         )
@@ -305,10 +305,10 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
                 already_stored_count += 1
                 continue
             planned_files.append(
-                _get_index_file_plan(address_stored_minutes[0], winning_file)
+                _build_index_file_plan(address_stored_minutes[0], winning_file)
             )
             continue
-        listing_file_plan = _get_listing_file_plan(
+        listing_file_plan = _build_listing_file_plan(
             file_url, winning_file, sitting_date_to_stored_minutes
         )
         if listing_file_plan.planned_file is None:
@@ -360,7 +360,7 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
     )
 
 
-def _get_planned_value(
+def _get_validated_planned_value(
     value: Optional[_PlannedValueT], name: str, planned_file: PlannedMinutesFile
 ) -> _PlannedValueT:
     if value is None:
@@ -376,8 +376,10 @@ def _write_file(
     planned_file: PlannedMinutesFile,
     files_directory: Path,
 ) -> None:
-    file_name = _get_planned_value(planned_file.file_name, "file name", planned_file)
-    extracted_text = _get_extracted_file(
+    file_name = _get_validated_planned_value(
+        planned_file.file_name, "file name", planned_file
+    )
+    extracted_text = _build_extracted_file(
         _read_file_content(files_directory, file_name)
     ).extracted_text
     if (
@@ -392,10 +394,12 @@ def _write_file(
         planned_file.status_note,
         planned_file.file_format,
         planned_file.archive_timestamp,
-        _get_planned_value(planned_file.sha256, "SHA-256", planned_file),
-        _get_planned_value(planned_file.size_bytes, "size", planned_file),
+        _get_validated_planned_value(planned_file.sha256, "SHA-256", planned_file),
+        _get_validated_planned_value(planned_file.size_bytes, "size", planned_file),
         None,
-        _get_planned_value(planned_file.fetched_at, "fetch time", planned_file),
+        _get_validated_planned_value(
+            planned_file.fetched_at, "fetch time", planned_file
+        ),
         extracted_text,
     )
 
@@ -424,13 +428,15 @@ def write_minutes_files_plan(
                 file_format=planned_file.file_format,
             )
             CRUDMinutes(session).add_many([new_minutes])
-            minutes_id = _get_planned_value(new_minutes.id, "row id", planned_file)
+            minutes_id = _get_validated_planned_value(
+                new_minutes.id, "row id", planned_file
+            )
         else:
             minutes_id = sitting_date_to_minutes_id[planned_file.sitting_date]
         if planned_file.file_name is None:
             CRUDMinutes(session).set_status_by_id_and_status(
                 minutes_id,
-                _get_planned_value(
+                _get_validated_planned_value(
                     planned_file.expected_status, "expected status", planned_file
                 ),
                 planned_file.status,
@@ -443,7 +449,7 @@ def write_minutes_files_plan(
         ):
             CRUDMinutes(session).update_by_id_and_status(
                 minutes_id,
-                _get_planned_value(
+                _get_validated_planned_value(
                     planned_file.expected_status, "expected status", planned_file
                 ),
                 MinutesStatus.LISTED,
@@ -451,8 +457,10 @@ def write_minutes_files_plan(
                 None,
                 None,
                 None,
-                _get_planned_value(planned_file.file_url, "file address", planned_file),
-                _get_planned_value(
+                _get_validated_planned_value(
+                    planned_file.file_url, "file address", planned_file
+                ),
+                _get_validated_planned_value(
                     planned_file.file_format, "file format", planned_file
                 ),
                 None,

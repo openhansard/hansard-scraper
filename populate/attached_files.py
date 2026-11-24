@@ -51,7 +51,7 @@ class AttachedFilePlan:
     counts: AttachedFileCounts = field(default_factory=AttachedFileCounts)
 
 
-def _get_sitting_attached_files(
+def _build_sitting_attached_files(
     sitting_file_list_row: SittingFileListRow,
 ) -> list[AttachedFile]:
     try:
@@ -75,7 +75,7 @@ def get_attached_file_plan(
         for sitting_file_list_row in CRUDSitting(session).get_file_list_rows_by_ids(
             sorted_sitting_ids[start : start + _SITTING_BATCH]
         ):
-            attached_files = _get_sitting_attached_files(sitting_file_list_row)
+            attached_files = _build_sitting_attached_files(sitting_file_list_row)
             plan.attached_files.extend(attached_files)
             plan.counts.kind_to_row_count.update(
                 attached_file.kind for attached_file in attached_files

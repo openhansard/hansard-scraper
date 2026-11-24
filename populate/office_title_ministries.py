@@ -60,7 +60,7 @@ def _get_title_to_ministry_names() -> dict[str, list[str]]:
     }
 
 
-def _get_placed_office_titles(
+def _build_placed_office_titles(
     office_printed: str,
     ministry_names_longest_first: list[str],
     title_to_ministry_names: dict[str, list[str]],
@@ -91,7 +91,7 @@ def get_ministry_plan(session: Session) -> MinistryPlan:
     role_only_titles: list[str] = []
     unplaced_titles: list[str] = []
     for office_printed in office_printed_values:
-        title_placed_office_titles = _get_placed_office_titles(
+        title_placed_office_titles = _build_placed_office_titles(
             office_printed, ministry_names_longest_first, title_to_ministry_names
         )
         if title_placed_office_titles is None:
@@ -280,7 +280,7 @@ def populate_office_title_ministries(
     office_title_ministries: list[OfficeTitleMinistry] = []
     unplaced_titles: list[str] = []
     for office_printed in new_office_printed_values:
-        placed_office_titles = _get_placed_office_titles(
+        placed_office_titles = _build_placed_office_titles(
             office_printed, ministry_names_longest_first, title_to_ministry_names
         )
         if placed_office_titles is None:

@@ -43,7 +43,7 @@ def get_egazette_supplement_text(file_path: Path) -> str:
     return text
 
 
-def _get_checked_file_path(
+def _get_validated_file_path(
     harvest_directory: Path, fetch_record: EgazetteFetchRecord
 ) -> Path:
     if fetch_record.file_path is None:
@@ -107,7 +107,7 @@ def get_egazette_supplement_plan(harvest_directory: Path) -> EgazetteSupplementP
             raise HansardEgazetteSupplementError(
                 f"{fetch_record.url} answered {fetch_record.status_code}"
             )
-        file_path = _get_checked_file_path(harvest_directory, fetch_record)
+        file_path = _get_validated_file_path(harvest_directory, fetch_record)
         try:
             parsed_supplement = parse_egazette_supplement_text(
                 get_egazette_supplement_text(file_path), fetch_record.supplement_kind

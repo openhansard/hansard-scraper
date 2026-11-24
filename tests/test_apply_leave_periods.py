@@ -594,7 +594,7 @@ def test_an_office_printed_on_the_entry_comes_before_the_attendance_entry(
         _build_older_entry(3, "Mr Nobody Known", 5, _UNLINKED_ENTRY_OFFICE_PRINTED),
     ]
     monkeypatch.setattr(
-        "populate.leave_periods._get_leave_entries",
+        "populate.leave_periods._build_leave_entries",
         lambda sitting_leave_text_row,
         sitting_date,
         leave_date_misprints,

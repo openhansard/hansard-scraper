@@ -138,7 +138,7 @@ def _resolve_names(
     ]
 
 
-def _get_planned_votes(
+def _build_planned_votes(
     resolved_names: list[ResolvedVoteName],
     sitting_date: date,
     name_lookups: VoteNameLookups,
@@ -221,7 +221,7 @@ def get_pairable_hansard_divisions(
     ]
 
 
-def _get_planned_division(
+def _build_planned_division(
     parsed_minutes: _ParsedMinutes,
     parsed_division: ParsedMinutesDivision,
     division_pairing: DivisionPairing,
@@ -253,7 +253,7 @@ def _get_planned_division(
         pairing=division_pairing.pairing,
         division_id=division_pairing.division_id,
         new_division=new_division,
-        votes=_get_planned_votes(
+        votes=_build_planned_votes(
             parsed_minutes.ordinal_to_resolved_names[parsed_division.ordinal],
             parsed_minutes.sitting_date,
             name_lookups,
@@ -376,7 +376,7 @@ def _plan_minutes_batch(
         minutes_ids,
         minutes_to_review,
         [
-            _get_planned_division(
+            _build_planned_division(
                 parsed_minutes,
                 parsed_division,
                 sitting_date_and_ordinal_to_pairing[

@@ -137,7 +137,7 @@ def _build_listed_minutes(
     )
 
 
-def _get_file_fields(content: bytes, sitting_date: date) -> _FileFields:
+def _build_file_fields(content: bytes, sitting_date: date) -> _FileFields:
     try:
         file_format = get_minutes_file_format(content)
     except HansardMinutesFileError as error:
@@ -179,7 +179,7 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
             MinutesStatus.LISTED, f"the file answered {file_response.status_code}"
         )
     content = file_response.content
-    file_fields = _get_file_fields(content, sitting_date)
+    file_fields = _build_file_fields(content, sitting_date)
     CRUDMinutes(session).set_file_by_id_and_status(
         minutes_id,
         MinutesStatus.LISTED,

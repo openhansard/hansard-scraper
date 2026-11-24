@@ -28,7 +28,7 @@ class PairCount:
     agreeing_pair_count: int
 
 
-def _get_pair_count(
+def _build_pair_count(
     text_rows: list[ReportPrintedPlaceTextRow],
     report_id_to_printed_place: dict[str, PrintedPlace],
 ) -> PairCount:
@@ -108,7 +108,7 @@ def get_printed_place_plan(
             )
         if not text_rows:
             continue
-        pair_count = _get_pair_count(text_rows, report_id_to_printed_place)
+        pair_count = _build_pair_count(text_rows, report_id_to_printed_place)
         report_version_to_pair_count[text_rows[0].report_version] += (
             pair_count.pair_count
         )

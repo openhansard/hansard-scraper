@@ -436,7 +436,7 @@ def _load_stored_refresh_state(session: Session, today: date) -> StoredRefreshSt
     )
 
 
-def _get_changed_reports(
+def _build_changed_reports(
     report_id_to_rechecked_topic: dict[str, FetchedTopic],
     stored_refresh_state: StoredRefreshState,
 ) -> list[ChangedReport]:
@@ -479,7 +479,7 @@ def _fetch_changed_reports(
         )
     if field_losses:
         raise HansardRefreshHaltError(build_field_mapping_reason(field_losses))
-    return _get_changed_reports(report_id_to_rechecked_topic, stored_refresh_state)
+    return _build_changed_reports(report_id_to_rechecked_topic, stored_refresh_state)
 
 
 def _fetch_window(

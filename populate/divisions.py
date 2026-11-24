@@ -204,7 +204,7 @@ def _read_report_divisions(
     return read_divisions
 
 
-def _get_planned_votes(
+def _build_planned_votes(
     resolved_names: list[ResolvedVoteName],
     sitting_date: date,
     name_lookups: VoteNameLookups,
@@ -329,7 +329,7 @@ def _plan_report_batch(
             paired=read_division.parsed_division.paired,
             list_status=read_division.division_list.list_status,
             printed_list=read_division.division_list.printed_list,
-            votes=_get_planned_votes(
+            votes=_build_planned_votes(
                 read_division.resolved_names,
                 read_division.report_row.sitting_date.date(),
                 name_lookups,
@@ -397,7 +397,7 @@ def _build_division(planned_division: PlannedDivision) -> Division:
     )
 
 
-def _get_division_update(division_id: int, division: Division) -> DivisionUpdate:
+def _build_division_update(division_id: int, division: Division) -> DivisionUpdate:
     return DivisionUpdate(
         id=division_id,
         sitting_date=division.sitting_date,
@@ -444,8 +444,8 @@ def get_division_match(session: Session, plan: DivisionPlan) -> DivisionMatch:
             continue
         division_id = stored_ids.popleft()
         division_id_to_votes[division_id] = planned_division.votes
-        division_update = _get_division_update(division_id, division)
-        if division_update != _get_division_update(
+        division_update = _build_division_update(division_id, division)
+        if division_update != _build_division_update(
             division_id, division_id_to_stored_division[division_id]
         ):
             division_updates.append(division_update)
@@ -480,7 +480,7 @@ def _build_division_votes(
     ]
 
 
-def _get_added_division_votes(
+def _build_added_division_votes(
     plan: DivisionPlan, added_divisions: list[Division]
 ) -> list[DivisionVote]:
     sprs_report_id_and_number_to_votes = {
@@ -501,7 +501,7 @@ def _get_added_division_votes(
     ]
 
 
-def _get_division_shape(division: Union[Division, PlannedDivision]) -> _DivisionShape:
+def _build_division_shape(division: Union[Division, PlannedDivision]) -> _DivisionShape:
     return _DivisionShape(
         report_division_number=division.report_division_number,
         speech_ordinal=division.speech_ordinal,
@@ -566,14 +566,14 @@ def _validate_can_commit_divisions(session: Session, plan: DivisionPlan) -> None
         if stored_division.sprs_report_id is None:
             continue
         sprs_report_id_to_stored_shapes[stored_division.sprs_report_id].append(
-            _get_division_shape(stored_division)
+            _build_division_shape(stored_division)
         )
     sprs_report_id_to_planned_shapes: defaultdict[str, list[_DivisionShape]] = (
         defaultdict(list)
     )
     for planned_division in plan.divisions:
         sprs_report_id_to_planned_shapes[planned_division.sprs_report_id].append(
-            _get_division_shape(planned_division)
+            _build_division_shape(planned_division)
         )
     for sprs_report_id in plan.sprs_report_ids:
         if (
@@ -759,7 +759,7 @@ def write_division_plan(
             for division_id, planned_votes in division_match.division_id_to_votes.items()
             for division_vote in _build_division_votes(division_id, planned_votes)
         ]
-        + _get_added_division_votes(plan, division_match.divisions_to_add)
+        + _build_added_division_votes(plan, division_match.divisions_to_add)
     )
     _validate_can_commit_divisions(session, plan)
 
@@ -771,7 +771,9 @@ def populate_divisions(session: Session, report_ids: list[int]) -> list[int]:
         _build_division(planned_division) for planned_division in plan.divisions
     ]
     CRUDDivision(session).add_many(added_divisions)
-    CRUDDivisionVote(session).add_many(_get_added_division_votes(plan, added_divisions))
+    CRUDDivisionVote(session).add_many(
+        _build_added_division_votes(plan, added_divisions)
+    )
     _validate_can_commit_divisions(session, plan)
     logger.info(
         f"Divisions: added {len(plan.divisions)} rows for {len(plan.report_ids)} reports"

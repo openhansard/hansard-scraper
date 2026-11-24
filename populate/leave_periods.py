@@ -63,7 +63,7 @@ class PlannedLeavePrinting:
     leave_office: Optional[LeaveOffice]
 
 
-def _get_attendance_text_row(
+def _build_attendance_text_row(
     sitting_leave_text_row: SittingLeaveTextRow,
 ) -> SittingAttendanceTextRow:
     return SittingAttendanceTextRow(
@@ -76,7 +76,7 @@ def _get_attendance_text_row(
     )
 
 
-def _get_leave_entries(
+def _build_leave_entries(
     sitting_leave_text_row: SittingLeaveTextRow,
     sitting_date: date,
     leave_date_misprints: list[LeaveDateMisprint],
@@ -108,7 +108,7 @@ def _get_entry_name_key_to_speaker_ids(
 ) -> dict[str, list[Optional[int]]]:
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]] = {}
     for entry_name in get_sitting_entry_names(
-        _get_attendance_text_row(sitting_leave_text_row), lookups
+        _build_attendance_text_row(sitting_leave_text_row), lookups
     ):
         entry_name_key_to_speaker_ids.setdefault(
             get_leave_name_key(entry_name.printed_name), []
@@ -123,7 +123,7 @@ def _get_speaker_id_to_office_printed(
 ) -> dict[int, str]:
     speaker_id_to_office_printed: dict[int, str] = {}
     for entry_office in get_sitting_entry_offices(
-        _get_attendance_text_row(sitting_leave_text_row), lookups
+        _build_attendance_text_row(sitting_leave_text_row), lookups
     ):
         speaker_id = speaker_name_to_speaker_id.get(entry_office.speaker_name)
         if speaker_id is None:
@@ -132,7 +132,7 @@ def _get_speaker_id_to_office_printed(
     return speaker_id_to_office_printed
 
 
-def _get_leave_office(
+def _build_leave_office(
     leave_entry: LeaveEntry, attendance_office_printed: Optional[str]
 ) -> Optional[LeaveOffice]:
     if leave_entry.office_printed is not None:
@@ -144,7 +144,7 @@ def _get_leave_office(
     return LeaveOffice(attendance_office_printed, LeaveOfficeSource.ATTENDANCE_LIST)
 
 
-def _get_sitting_printings(
+def _build_sitting_printings(
     sitting_leave_text_row: SittingLeaveTextRow,
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
@@ -154,7 +154,7 @@ def _get_sitting_printings(
     leave_line_readings: list[LeaveLineReading],
 ) -> list[PlannedLeavePrinting]:
     sitting_date = parse_sitting_date(sitting_leave_text_row.sitting_date).date()
-    leave_entries = _get_leave_entries(
+    leave_entries = _build_leave_entries(
         sitting_leave_text_row,
         sitting_date,
         leave_date_misprints,
@@ -210,7 +210,9 @@ def _get_sitting_printings(
                 is_covering_sitting=is_covering_sitting(
                     start_date, end_date, sitting_date
                 ),
-                leave_office=_get_leave_office(leave_entry, attendance_office_printed),
+                leave_office=_build_leave_office(
+                    leave_entry, attendance_office_printed
+                ),
             )
         )
     return planned_printings
@@ -246,7 +248,7 @@ def get_leave_period_plan(
             batch_sitting_ids
         ):
             planned_printings.extend(
-                _get_sitting_printings(
+                _build_sitting_printings(
                     sitting_leave_text_row,
                     lookups,
                     name_parliament_number_to_speaker_id,

@@ -46,7 +46,7 @@ class _CaptureReading:
     conflicting_address_count: int
 
 
-def _get_capture_rows(
+def _parse_capture_rows(
     manifest_entry: MinutesIndexCaptureManifestEntry, captures_directory: Path
 ) -> list[MinutesIndexRow]:
     page = (captures_directory / manifest_entry.file).read_text()
@@ -55,7 +55,7 @@ def _get_capture_rows(
     return parse_archive_index_page(page, settings.minutes_index_url)
 
 
-def _get_planned_row(
+def _build_planned_row(
     sitting_date: date,
     stored_minutes: Optional[Minutes],
     sourced_row: Optional[_SourcedIndexRow],
@@ -121,7 +121,7 @@ def _read_captures(captures_directory: Path) -> _CaptureReading:
     conflicting_sitting_dates: set[date] = set()
     row_count = 0
     for manifest_entry in live_entries + archive_entries:
-        capture_rows = _get_capture_rows(manifest_entry, captures_directory)
+        capture_rows = _parse_capture_rows(manifest_entry, captures_directory)
         planned_captures.append(
             PlannedMinutesIndexCapture(
                 file=manifest_entry.file,
@@ -177,7 +177,7 @@ def get_minutes_index_plan(
     }
     planned_rows: list[PlannedMinutesRow] = []
     for sitting_date in planned_sitting_dates:
-        planned_row = _get_planned_row(
+        planned_row = _build_planned_row(
             sitting_date,
             sitting_date_to_stored_minutes.get(sitting_date),
             capture_reading.sitting_date_to_kept_row.get(sitting_date),
