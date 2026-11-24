@@ -28,18 +28,20 @@ def copy_sitting_lists_to_raw(is_commit: bool) -> None:
             logger.info("Dry run: nothing written")
             return
 
-        written = crud_raw.set_sections_annexures_vernaculars_and_a2b_from_sitting_by_sitting_date()
-        if written != plan.row_count:
+        written_count = crud_raw.set_sections_annexures_vernaculars_and_a2b_from_sitting_by_sitting_date()
+        if written_count != plan.row_count:
             raise HansardWriteCheckError(
-                f"Updated {written} raw rows, planned {plan.row_count}"
+                f"Updated {written_count} raw rows, planned {plan.row_count}"
             )
-        left = crud_raw.get_fill_counts_by_sitting_sitting_date_and_lists_null()
-        if left.row_count != 0:
+        remaining_fill_counts = (
+            crud_raw.get_fill_counts_by_sitting_sitting_date_and_lists_null()
+        )
+        if remaining_fill_counts.row_count != 0:
             raise HansardWriteCheckError(
-                f"{left.row_count} raw rows are still to fill after the update"
+                f"{remaining_fill_counts.row_count} raw rows are still to fill after the update"
             )
         session.commit()
-        logger.info(f"Committed: {written} raw rows filled")
+        logger.info(f"Committed: {written_count} raw rows filled")
         vacuum_analyze_written_tables(session, [_RAW_TABLE_NAME])
 
 

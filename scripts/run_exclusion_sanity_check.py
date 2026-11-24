@@ -159,11 +159,11 @@ def run_exclusion_sanity_check() -> None:
         elif len(speakers) >= _MIN_MULTI_SPEAKER_COUNT:
             multi_speaker[report.report_type].append((report, start_line, speakers))
 
-    total_multi = sum(
+    total_multi_speaker_report_count = sum(
         len(reports_of_type) for reports_of_type in multi_speaker.values()
     )
     logger.info(f"Excluded — zero-speaker:  {len(zero_speaker)}")
-    logger.info(f"Excluded — multi-speaker: {total_multi}")
+    logger.info(f"Excluded — multi-speaker: {total_multi_speaker_report_count}")
     logger.info(f"Excluded — no start line: {len(no_start_line)}")
     logger.info("")
 

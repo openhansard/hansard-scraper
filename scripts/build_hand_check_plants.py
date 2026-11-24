@@ -62,9 +62,12 @@ class PlantedRow:
 def get_nearest_credited_row_above(
     parse_rows: list[SpeechParseRow], ordinal: int
 ) -> Optional[SpeechParseRow]:
-    for report_row in reversed(parse_rows):
-        if report_row.ordinal < ordinal and report_row.speaker_id is not None:
-            return report_row
+    for speech_parse_row in reversed(parse_rows):
+        if (
+            speech_parse_row.ordinal < ordinal
+            and speech_parse_row.speaker_id is not None
+        ):
+            return speech_parse_row
     return None
 
 
@@ -74,8 +77,8 @@ def get_next_row(
     return next(
         (
             next_row
-            for report_row, next_row in pairwise(report_rows)
-            if report_row.id == speech_id
+            for speech_parse_row, next_row in pairwise(report_rows)
+            if speech_parse_row.id == speech_id
         ),
         None,
     )

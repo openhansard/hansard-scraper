@@ -70,8 +70,8 @@ _DRAW_TSV_HEADER = "frame\trow_id\treport_id\tgroup\tframe_position"
 class Frame:
     name: str
     seed: int
-    rows: list[ReportFrameRow]
-    group_to_rows: dict[str, list[ReportFrameRow]]
+    frame_rows: list[ReportFrameRow]
+    group_to_frame_rows: dict[str, list[ReportFrameRow]]
     frame_hash: str
 
 
@@ -79,7 +79,7 @@ class Frame:
 class Pick:
     group: str
     position: int
-    row: ReportFrameRow
+    frame_row: ReportFrameRow
 
 
 @dataclass(frozen=True)
@@ -100,24 +100,26 @@ def get_frame_seed(frame_name: str) -> int:
     return _FIRST_SEED + _FRAME_NAMES.index(frame_name)
 
 
-def _get_frame_sort_key(row: ReportFrameRow) -> tuple[Hashable, ...]:
+def _get_frame_sort_key(frame_row: ReportFrameRow) -> tuple[Hashable, ...]:
     return (
-        row.parliament_number,
-        row.report_version,
-        row.report_type,
-        row.sitting_date,
-        row.sprs_report_id,
-        0 if row.first_ordinal is None else row.first_ordinal,
-        row.id,
+        frame_row.parliament_number,
+        frame_row.report_version,
+        frame_row.report_type,
+        frame_row.sitting_date,
+        frame_row.sprs_report_id,
+        0 if frame_row.first_ordinal is None else frame_row.first_ordinal,
+        frame_row.id,
     )
 
 
-def validate_can_draw_frame_order(frame_name: str, rows: list[ReportFrameRow]) -> None:
+def validate_can_draw_frame_order(
+    frame_name: str, frame_rows: list[ReportFrameRow]
+) -> None:
     # NOTE: Python compares ASCII strings by code point, which is the byte order the database's COLLATE "C" gives
-    for previous_row, row in pairwise(rows):
-        if _get_frame_sort_key(previous_row) >= _get_frame_sort_key(row):
+    for previous_frame_row, frame_row in pairwise(frame_rows):
+        if _get_frame_sort_key(previous_frame_row) >= _get_frame_sort_key(frame_row):
             raise HansardHandCheckError(
-                f"Refusing to draw: frame {frame_name} is out of order or repeats a row at id {previous_row.id} then {row.id}"
+                f"Refusing to draw: frame {frame_name} is out of order or repeats a row at id {previous_frame_row.id} then {frame_row.id}"
             )
 
 
@@ -128,18 +130,20 @@ def validate_can_draw_from(database_label: str) -> None:
         )
 
 
-def build_frame(frame_name: str, rows: list[ReportFrameRow]) -> Frame:
-    validate_can_draw_frame_order(frame_name, rows)
-    group_to_rows: dict[str, list[ReportFrameRow]] = {}
+def build_frame(frame_name: str, frame_rows: list[ReportFrameRow]) -> Frame:
+    validate_can_draw_frame_order(frame_name, frame_rows)
+    group_to_frame_rows: dict[str, list[ReportFrameRow]] = {}
     frame_hasher = hashlib.sha256()
-    for row in rows:
-        group_to_rows.setdefault(get_group(row.parliament_number), []).append(row)
-        frame_hasher.update(f"{row.id}\n".encode("ascii"))
+    for frame_row in frame_rows:
+        group_to_frame_rows.setdefault(
+            get_group(frame_row.parliament_number), []
+        ).append(frame_row)
+        frame_hasher.update(f"{frame_row.id}\n".encode("ascii"))
     return Frame(
         name=frame_name,
         seed=get_frame_seed(frame_name),
-        rows=rows,
-        group_to_rows=group_to_rows,
+        frame_rows=frame_rows,
+        group_to_frame_rows=group_to_frame_rows,
         frame_hash=frame_hasher.hexdigest(),
     )
 
@@ -167,7 +171,7 @@ def get_frame_rows(session: Session, frame_name: str) -> list[ReportFrameRow]:
     )
 
 
-def _get_spread_or_none(
+def _get_allocation_spread(
     group_to_frame_count: dict[str, int], group_to_allocation: dict[str, int]
 ) -> Optional[Fraction]:
     if min(group_to_allocation.values()) == 0:
@@ -186,13 +190,13 @@ def get_sample_size(group_to_frame_count: dict[str, int]) -> SampleSize:
     if frame_count <= _BASE_SAMPLE_SIZE:
         return SampleSize(sample_size=frame_count, raise_reason=None)
     base_allocation = get_allocation(group_to_frame_count, _BASE_SAMPLE_SIZE)
-    base_spread = _get_spread_or_none(group_to_frame_count, base_allocation)
+    base_spread = _get_allocation_spread(group_to_frame_count, base_allocation)
     if base_spread is not None and base_spread <= _MAX_WEIGHT_SPREAD:
         return SampleSize(sample_size=_BASE_SAMPLE_SIZE, raise_reason=None)
     # NOTE: at the frame count every group's allocation is its own count, so the weights are equal and the search always ends
     for sample_size in range(_BASE_SAMPLE_SIZE + 1, frame_count + 1):
         group_to_allocation = get_allocation(group_to_frame_count, sample_size)
-        spread = _get_spread_or_none(group_to_frame_count, group_to_allocation)
+        spread = _get_allocation_spread(group_to_frame_count, group_to_allocation)
         if spread is not None and spread <= _MAX_WEIGHT_SPREAD:
             reason = (
                 "the weights spread by too much at 200"
@@ -216,7 +220,7 @@ class DistinctReportPicks:
 
 
 def get_distinct_report_picks(
-    group_rows: list[ReportFrameRow], positions: list[int]
+    group_frame_rows: list[ReportFrameRow], positions: list[int]
 ) -> DistinctReportPicks:
     drawn_report_ids: set[int] = set()
     picked_positions: set[int] = set()
@@ -224,10 +228,11 @@ def get_distinct_report_picks(
     repeat_count = 0
     for position in positions:
         scan_order = [
-            (position + step) % len(group_rows) for step in range(len(group_rows))
+            (position + step) % len(group_frame_rows)
+            for step in range(len(group_frame_rows))
         ]
         if (
-            group_rows[position].report_id not in drawn_report_ids
+            group_frame_rows[position].report_id not in drawn_report_ids
             and position not in picked_positions
         ):
             chosen_position = position
@@ -236,7 +241,7 @@ def get_distinct_report_picks(
                 candidate
                 for candidate in scan_order
                 if candidate not in picked_positions
-                and group_rows[candidate].report_id not in drawn_report_ids
+                and group_frame_rows[candidate].report_id not in drawn_report_ids
             ]
             if distinct_positions:
                 chosen_position = distinct_positions[0]
@@ -249,7 +254,7 @@ def get_distinct_report_picks(
                 )
                 repeat_count += 1
         picked_positions.add(chosen_position)
-        drawn_report_ids.add(group_rows[chosen_position].report_id)
+        drawn_report_ids.add(group_frame_rows[chosen_position].report_id)
     return DistinctReportPicks(
         positions=sorted(picked_positions),
         move_count=move_count,
@@ -259,19 +264,20 @@ def get_distinct_report_picks(
 
 def draw_frame(frame: Frame) -> FrameDraw:
     group_to_frame_count = {
-        group: len(rows) for group, rows in frame.group_to_rows.items()
+        group: len(frame_rows)
+        for group, frame_rows in frame.group_to_frame_rows.items()
     }
     sample = get_sample_size(group_to_frame_count)
     group_to_allocation = get_allocation(group_to_frame_count, sample.sample_size)
-    if sample.sample_size == len(frame.rows):
+    if sample.sample_size == len(frame.frame_rows):
         group_offset = 0
         picks = []
-        for group, group_rows in frame.group_to_rows.items():
+        for group, group_frame_rows in frame.group_to_frame_rows.items():
             picks.extend(
-                Pick(group=group, position=group_offset + index, row=row)
-                for index, row in enumerate(group_rows)
+                Pick(group=group, position=group_offset + index, frame_row=frame_row)
+                for index, frame_row in enumerate(group_frame_rows)
             )
-            group_offset += len(group_rows)
+            group_offset += len(group_frame_rows)
         return FrameDraw(
             frame=frame,
             sample_size=sample.sample_size,
@@ -295,22 +301,24 @@ def draw_frame(frame: Frame) -> FrameDraw:
     move_count = 0
     repeat_count = 0
     group_offset = 0
-    for group, group_rows in frame.group_to_rows.items():
+    for group, group_frame_rows in frame.group_to_frame_rows.items():
         distinct_picks = get_distinct_report_picks(
-            group_rows,
+            group_frame_rows,
             get_group_positions(
-                len(group_rows), group_to_allocation[group], group_to_start[group]
+                len(group_frame_rows), group_to_allocation[group], group_to_start[group]
             ),
         )
         picks.extend(
             Pick(
-                group=group, position=group_offset + position, row=group_rows[position]
+                group=group,
+                position=group_offset + position,
+                frame_row=group_frame_rows[position],
             )
             for position in distinct_picks.positions
         )
         move_count += distinct_picks.move_count
         repeat_count += distinct_picks.repeat_count
-        group_offset += len(group_rows)
+        group_offset += len(group_frame_rows)
     return FrameDraw(
         frame=frame,
         sample_size=sample.sample_size,
@@ -325,23 +333,31 @@ def draw_frame(frame: Frame) -> FrameDraw:
     )
 
 
-def _get_match_key(frame_name: str, row: ReportFrameRow) -> Hashable:
+def _get_match_key(frame_name: str, frame_row: ReportFrameRow) -> Hashable:
     if frame_name in QuestionState or frame_name == NO_ANSWER_FRAME:
-        return row.report_id
-    person = row.speaker_id if row.speaker_id is not None else row.printed_name
-    return (row.report_id, person)
+        return frame_row.report_id
+    person = (
+        frame_row.speaker_id
+        if frame_row.speaker_id is not None
+        else frame_row.printed_name
+    )
+    return (frame_row.report_id, person)
 
 
 def get_round_one_keys(
     frame_name: str, round_one_rows: list[ParliamentaryQuestionRolesRoundOneRow]
 ) -> set[Hashable]:
     if frame_name == NO_ANSWER_FRAME:
-        return {row.report_id for row in round_one_rows if row.kind == "question"}
+        return {
+            round_one_row.report_id
+            for round_one_row in round_one_rows
+            if round_one_row.kind == "question"
+        }
     if frame_name in QuestionState:
         return {
-            row.report_id
-            for row in round_one_rows
-            if row.kind == "state" and row.state == frame_name
+            round_one_row.report_id
+            for round_one_row in round_one_rows
+            if round_one_row.kind == "state" and round_one_row.state == frame_name
         }
     role = (
         ParticipantRole.ANSWERER.value
@@ -350,17 +366,19 @@ def get_round_one_keys(
     )
     return {
         (
-            row.report_id,
-            row.speaker_id if row.speaker_id is not None else row.printed_name,
+            round_one_row.report_id,
+            round_one_row.speaker_id
+            if round_one_row.speaker_id is not None
+            else round_one_row.printed_name,
         )
-        for row in round_one_rows
-        if row.kind == "participant"
-        and row.role == role
+        for round_one_row in round_one_rows
+        if round_one_row.kind == "participant"
+        and round_one_row.role == role
         and (
             frame_name != LATER_ANSWERER_FRAME
             or (
-                row.answerer_rank is not None
-                and row.answerer_rank >= _LATER_ANSWERER_MINIMUM_RANK
+                round_one_row.answerer_rank is not None
+                and round_one_row.answerer_rank >= _LATER_ANSWERER_MINIMUM_RANK
             )
         )
     }
@@ -373,7 +391,9 @@ def count_round_one_matches(
 ) -> int:
     round_one_keys = get_round_one_keys(frame_name, round_one_rows)
     return sum(
-        1 for pick in picks if _get_match_key(frame_name, pick.row) in round_one_keys
+        1
+        for pick in picks
+        if _get_match_key(frame_name, pick.frame_row) in round_one_keys
     )
 
 
@@ -381,7 +401,7 @@ def get_draw_tsv_lines(frame_draws: list[FrameDraw]) -> list[str]:
     return [
         _DRAW_TSV_HEADER,
         *(
-            f"{frame_draw.frame.name}\t{pick.row.id}\t{pick.row.report_id}\t{pick.group}\t{pick.position}"
+            f"{frame_draw.frame.name}\t{pick.frame_row.id}\t{pick.frame_row.report_id}\t{pick.group}\t{pick.position}"
             for frame_draw in frame_draws
             for pick in frame_draw.picks
         ),
@@ -397,7 +417,7 @@ def get_summary_lines(
         f"database_label: {database_label}",
         f"read_at: {read_at.isoformat()}",
         f"seed: {'none, taken whole' if frame_draw.is_whole else frame.seed}",
-        f"frame_count: {len(frame.rows)}",
+        f"frame_count: {len(frame.frame_rows)}",
         f"frame_hash: {frame.frame_hash}",
         f"sample_size: {frame_draw.sample_size}"
         + ("" if frame_draw.raise_reason is None else f" ({frame_draw.raise_reason})"),
@@ -407,8 +427,8 @@ def get_summary_lines(
         f"round_one_matches: {match_count}",
         "group\tframe_count\tallocation\tstart",
         *(
-            f"{group}\t{len(group_rows)}\t{frame_draw.group_to_allocation[group]}\t{frame_draw.group_to_start.get(group, '')}"
-            for group, group_rows in frame.group_to_rows.items()
+            f"{group}\t{len(group_frame_rows)}\t{frame_draw.group_to_allocation[group]}\t{frame_draw.group_to_start.get(group, '')}"
+            for group, group_frame_rows in frame.group_to_frame_rows.items()
         ),
         "",
     ]

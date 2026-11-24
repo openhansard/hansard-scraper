@@ -48,37 +48,37 @@ def test_the_seed_is_the_first_seed_plus_the_frame_index() -> None:
 
 
 def test_a_frame_in_order_passes_the_order_check() -> None:
-    rows = [
+    frame_rows = [
         _build_row(1, 10, parliament_number=0),
         _build_row(2, 10, first_ordinal=3),
         _build_row(3, 11, sprs_report_id="b"),
     ]
 
-    draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", rows)
+    draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", frame_rows)
 
 
 def test_the_order_check_refuses_a_row_that_sorts_before_the_one_above() -> None:
-    rows = [_build_row(1, 10, parliament_number=13), _build_row(2, 11)]
+    frame_rows = [_build_row(1, 10, parliament_number=13), _build_row(2, 11)]
 
     with pytest.raises(HansardHandCheckError, match="out of order"):
-        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", rows)
+        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", frame_rows)
 
 
 def test_the_order_check_compares_report_ids_by_byte_order() -> None:
-    rows = [
+    frame_rows = [
         _build_row(1, 10, sprs_report_id="a"),
         _build_row(2, 11, sprs_report_id="B"),
     ]
 
     with pytest.raises(HansardHandCheckError):
-        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", rows)
+        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", frame_rows)
 
 
 def test_the_order_check_refuses_a_repeated_row() -> None:
-    rows = [_build_row(1, 10), _build_row(1, 10)]
+    frame_rows = [_build_row(1, 10), _build_row(1, 10)]
 
     with pytest.raises(HansardHandCheckError):
-        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", rows)
+        draw_pq_roles_sample_script.validate_can_draw_frame_order("ASKER", frame_rows)
 
 
 def test_a_frame_of_200_or_fewer_is_taken_whole_with_no_raise() -> None:
@@ -138,14 +138,16 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
 
 
 def test_one_row_per_report_steps_forward_past_a_report_already_drawn() -> None:
-    group_rows = [
+    group_frame_rows = [
         _build_row(1, 10),
         _build_row(2, 10, first_ordinal=2),
         _build_row(3, 11),
         _build_row(4, 12),
     ]
 
-    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1])
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(
+        group_frame_rows, [0, 1]
+    )
 
     assert picks.positions == [0, 2]
     assert picks.move_count == 1
@@ -153,9 +155,11 @@ def test_one_row_per_report_steps_forward_past_a_report_already_drawn() -> None:
 
 
 def test_one_row_per_report_wraps_round_the_end_of_the_group() -> None:
-    group_rows = [_build_row(1, 10), _build_row(2, 11), _build_row(3, 11)]
+    group_frame_rows = [_build_row(1, 10), _build_row(2, 11), _build_row(3, 11)]
 
-    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [1, 2])
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(
+        group_frame_rows, [1, 2]
+    )
 
     assert picks.positions == [0, 1]
     assert picks.move_count == 1
@@ -163,9 +167,11 @@ def test_one_row_per_report_wraps_round_the_end_of_the_group() -> None:
 
 
 def test_one_row_per_report_counts_a_repeat_when_every_report_is_drawn() -> None:
-    group_rows = [_build_row(1, 10), _build_row(2, 10), _build_row(3, 11)]
+    group_frame_rows = [_build_row(1, 10), _build_row(2, 10), _build_row(3, 11)]
 
-    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1, 2])
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(
+        group_frame_rows, [0, 1, 2]
+    )
 
     assert picks.positions == [0, 1, 2]
     assert picks.move_count == 1
@@ -173,31 +179,31 @@ def test_one_row_per_report_counts_a_repeat_when_every_report_is_drawn() -> None
 
 
 def test_a_small_frame_is_taken_whole_even_when_it_repeats_a_report() -> None:
-    rows = [
+    frame_rows = [
         _build_row(1, 10),
         _build_row(2, 10, first_ordinal=2),
         _build_row(3, 11, sprs_report_id="b"),
     ]
-    frame = draw_pq_roles_sample_script.build_frame("UNLABELLED", rows)
+    frame = draw_pq_roles_sample_script.build_frame("UNLABELLED", frame_rows)
 
     frame_draw = draw_pq_roles_sample_script.draw_frame(frame)
 
     assert frame_draw.is_whole
-    assert [pick.row.id for pick in frame_draw.picks] == [1, 2, 3]
+    assert [pick.frame_row.id for pick in frame_draw.picks] == [1, 2, 3]
     assert (frame_draw.move_count, frame_draw.repeat_count) == (0, 0)
 
 
 def test_a_large_frame_draws_the_allocation_in_distinct_reports() -> None:
-    rows = [
+    frame_rows = [
         _build_row(index, 1000 + index, sprs_report_id=f"r{index:04d}")
         for index in range(1, 1001)
     ]
-    frame = draw_pq_roles_sample_script.build_frame("ASKER", rows)
+    frame = draw_pq_roles_sample_script.build_frame("ASKER", frame_rows)
 
     frame_draw = draw_pq_roles_sample_script.draw_frame(frame)
 
     assert len(frame_draw.picks) == _BASE_SIZE
-    assert len({pick.row.report_id for pick in frame_draw.picks}) == _BASE_SIZE
+    assert len({pick.frame_row.report_id for pick in frame_draw.picks}) == _BASE_SIZE
     assert not frame_draw.is_whole
 
 
@@ -220,10 +226,10 @@ def test_round_one_matches_count_on_report_role_and_person() -> None:
     ]
     picks = [
         draw_pq_roles_sample_script.Pick(
-            group=_SECOND_GROUP, position=0, row=_build_row(1, 10, speaker_id=5)
+            group=_SECOND_GROUP, position=0, frame_row=_build_row(1, 10, speaker_id=5)
         ),
         draw_pq_roles_sample_script.Pick(
-            group=_SECOND_GROUP, position=1, row=_build_row(2, 10, speaker_id=6)
+            group=_SECOND_GROUP, position=1, frame_row=_build_row(2, 10, speaker_id=6)
         ),
     ]
 
@@ -246,7 +252,9 @@ def test_round_one_state_matches_count_on_report_and_state() -> None:
     ]
     picks = [
         draw_pq_roles_sample_script.Pick(
-            group=_SECOND_GROUP, position=0, row=_build_row(10, 10, first_ordinal=None)
+            group=_SECOND_GROUP,
+            position=0,
+            frame_row=_build_row(10, 10, first_ordinal=None),
         )
     ]
 

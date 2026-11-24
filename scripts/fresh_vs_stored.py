@@ -48,16 +48,16 @@ _READ_ONLY_ENGINE = engine.execution_options(postgresql_readonly=True)
 @dataclass(frozen=True)
 class _FreshParse:
     markdown: Optional[str]
-    rows: Optional[list[ComparedSpeechRow]]
+    compared_rows: Optional[list[ComparedSpeechRow]]
 
 
 def tokenize(text: str) -> Counter[str]:
     return Counter(_TOKEN_RE.findall(text.lower()))
 
 
-def _count_row_tokens(rows: list[ComparedSpeechRow]) -> Counter[str]:
+def _count_row_tokens(compared_rows: list[ComparedSpeechRow]) -> Counter[str]:
     token_counts: Counter[str] = Counter()
-    for compared_row in rows:
+    for compared_row in compared_rows:
         token_counts.update(tokenize(compared_row.transcript))
     return token_counts
 
@@ -146,10 +146,11 @@ def _get_fresh_parse(
     report: Report, unlabelled_range: Optional[UnlabelledSpeechRange]
 ) -> _FreshParse:
     if report.content is None:
-        return _FreshParse(markdown=None, rows=None)
+        return _FreshParse(markdown=None, compared_rows=None)
     markdown = get_cleaned_report_markdown(report.content, report.report_version)
     return _FreshParse(
-        markdown=markdown, rows=_get_fresh_rows(report, markdown, unlabelled_range)
+        markdown=markdown,
+        compared_rows=_get_fresh_rows(report, markdown, unlabelled_range),
     )
 
 
@@ -161,9 +162,9 @@ def _get_status(
 ) -> FreshVsStoredStatus:
     if report.content is None:
         return FreshVsStoredStatus.NO_CONTENT
-    if fresh_parse.rows is None:
+    if fresh_parse.compared_rows is None:
         return FreshVsStoredStatus.NO_START_LINE
-    return compare_rows(stored_rows, stored_ordinals, fresh_parse.rows)
+    return compare_rows(stored_rows, stored_ordinals, fresh_parse.compared_rows)
 
 
 def _compare_report(
@@ -214,11 +215,14 @@ def _compare_report(
         held_reason=held_reason,
         status=status,
         stored_row_count=len(stored_rows),
-        fresh_row_count=0 if fresh_parse.rows is None else len(fresh_parse.rows),
+        fresh_row_count=0
+        if fresh_parse.compared_rows is None
+        else len(fresh_parse.compared_rows),
         is_markdown_different=report.markdown_content != fresh_parse.markdown,
         error=None,
-        differences=get_row_differences(stored_rows, fresh_parse.rows)
-        if status == FreshVsStoredStatus.CONTENT and fresh_parse.rows is not None
+        differences=get_row_differences(stored_rows, fresh_parse.compared_rows)
+        if status == FreshVsStoredStatus.CONTENT
+        and fresh_parse.compared_rows is not None
         else None,
     )
 

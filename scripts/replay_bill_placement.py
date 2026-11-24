@@ -176,7 +176,7 @@ def _get_differences(
     bill_id_to_kept_report_ids: dict[int, frozenset[int]],
     stored_bills: _StoredBills,
 ) -> list[BillReplayDifference]:
-    hand_kept_report_id_sets = [
+    hand_kept_report_id_groups = [
         frozenset(hand_kept_bill.report_ids) for hand_kept_bill in get_hand_kept_bills()
     ]
     corrected_report_ids = frozenset(
@@ -199,7 +199,7 @@ def _get_differences(
             if placed_bill.bill_id is None
             else bill_id_to_kept_report_ids.get(placed_bill.bill_id, frozenset())
         )
-        replayed_report_id_set = (
+        replayed_report_ids = (
             frozenset(report_row.id for report_row in placed_bill.report_rows)
             | kept_report_ids
         )
@@ -208,20 +208,15 @@ def _get_differences(
             if stored_bill_id is None:
                 kind = BillReplayDifferenceKind.PLACED_BUT_NOT_STORED
             else:
-                stored_report_id_set = stored_bills.bill_id_to_report_ids[
-                    stored_bill_id
-                ]
-                if stored_report_id_set == replayed_report_id_set:
+                stored_report_ids = stored_bills.bill_id_to_report_ids[stored_bill_id]
+                if stored_report_ids == replayed_report_ids:
                     continue
                 if any(
-                    hand_kept_report_id_set
-                    & (stored_report_id_set | replayed_report_id_set)
-                    for hand_kept_report_id_set in hand_kept_report_id_sets
+                    hand_kept_report_ids & (stored_report_ids | replayed_report_ids)
+                    for hand_kept_report_ids in hand_kept_report_id_groups
                 ):
                     kind = BillReplayDifferenceKind.HAND_KEPT_BILL
-                elif corrected_report_ids & (
-                    stored_report_id_set | replayed_report_id_set
-                ):
+                elif corrected_report_ids & (stored_report_ids | replayed_report_ids):
                     kind = BillReplayDifferenceKind.TITLE_CORRECTION
                 else:
                     kind = BillReplayDifferenceKind.DIFFERENT_BILL

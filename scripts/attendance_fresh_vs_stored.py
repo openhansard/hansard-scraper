@@ -88,31 +88,38 @@ class SourceEntry:
     line: str
 
 
-def _get_differing_fields(stored: RowView, fresh: RowView) -> tuple[str, ...]:
+def _get_differing_fields(
+    stored_row_view: RowView, fresh_row_view: RowView
+) -> tuple[str, ...]:
     return tuple(
-        field for field in _FIELDS if getattr(stored, field) != getattr(fresh, field)
+        field
+        for field in _FIELDS
+        if getattr(stored_row_view, field) != getattr(fresh_row_view, field)
     )
 
 
 def _get_difference_class(
-    stored: Optional[RowView],
-    fresh: Optional[RowView],
+    stored_row_view: Optional[RowView],
+    fresh_row_view: Optional[RowView],
     differing_fields: tuple[str, ...],
 ) -> str:
-    if stored is not None and stored.location_name == _ACTING_LOCATION:
+    if (
+        stored_row_view is not None
+        and stored_row_view.location_name == _ACTING_LOCATION
+    ):
         return _ACTING_LOCATION_CLASS
     if any(
         row_view is not None
         and row_view.speaker_name is not None
         and _OCR_NAME_RE.search(row_view.speaker_name)
-        for row_view in (stored, fresh)
+        for row_view in (stored_row_view, fresh_row_view)
     ):
         return _OCR_LBRAHIM_CLASS
-    if stored is not None and stored.speaker_id is None:
+    if stored_row_view is not None and stored_row_view.speaker_id is None:
         return _STORED_WITHOUT_SPEAKER_ID_CLASS
-    if stored is None:
+    if stored_row_view is None:
         return _FRESH_ONLY
-    if fresh is None:
+    if fresh_row_view is None:
         return _STORED_ONLY
     return "differs_" + "_".join(differing_fields)
 
@@ -125,19 +132,19 @@ def _pair_row_views(
     pairs = []
     remaining_stored = []
     remaining_fresh = list(unmatched_fresh)
-    for stored in unmatched_stored:
+    for stored_row_view in unmatched_stored:
         match_index = next(
             (
                 index
-                for index, fresh in enumerate(remaining_fresh)
-                if is_paired(stored, fresh)
+                for index, fresh_row_view in enumerate(remaining_fresh)
+                if is_paired(stored_row_view, fresh_row_view)
             ),
             None,
         )
         if match_index is None:
-            remaining_stored.append(stored)
+            remaining_stored.append(stored_row_view)
         else:
-            pairs.append(RowPair(stored, remaining_fresh.pop(match_index)))
+            pairs.append(RowPair(stored_row_view, remaining_fresh.pop(match_index)))
     return RowPairing(pairs, remaining_stored, remaining_fresh)
 
 
@@ -154,46 +161,49 @@ def _get_watched_class(row_view: RowView) -> Optional[str]:
 def get_row_differences(
     stored_row_views: list[RowView], fresh_row_views: list[RowView]
 ) -> list[RowDifference]:
-    fresh_key_to_count = Counter(fresh.get_key() for fresh in fresh_row_views)
+    fresh_key_to_count = Counter(
+        fresh_row_view.get_key() for fresh_row_view in fresh_row_views
+    )
     unmatched_stored = []
     watched_equal_row_views = []
-    for stored in stored_row_views:
-        if fresh_key_to_count[stored.get_key()] > 0:
-            fresh_key_to_count[stored.get_key()] -= 1
-            watched_class = _get_watched_class(stored)
+    for stored_row_view in stored_row_views:
+        if fresh_key_to_count[stored_row_view.get_key()] > 0:
+            fresh_key_to_count[stored_row_view.get_key()] -= 1
+            watched_class = _get_watched_class(stored_row_view)
             if watched_class is not None:
                 watched_equal_row_views.append(
                     RowDifference(
-                        stored,
+                        stored_row_view,
                         RowView(
                             id=None,
-                            speaker_name=stored.speaker_name,
-                            is_present=stored.is_present,
-                            location_name=stored.location_name,
-                            speaker_id=stored.speaker_id,
+                            speaker_name=stored_row_view.speaker_name,
+                            is_present=stored_row_view.is_present,
+                            location_name=stored_row_view.location_name,
+                            speaker_id=stored_row_view.speaker_id,
                         ),
                         (),
                         watched_class,
                     )
                 )
         else:
-            unmatched_stored.append(stored)
+            unmatched_stored.append(stored_row_view)
     unmatched_fresh = []
-    for fresh in fresh_row_views:
-        if fresh_key_to_count[fresh.get_key()] > 0:
-            fresh_key_to_count[fresh.get_key()] -= 1
-            unmatched_fresh.append(fresh)
+    for fresh_row_view in fresh_row_views:
+        if fresh_key_to_count[fresh_row_view.get_key()] > 0:
+            fresh_key_to_count[fresh_row_view.get_key()] -= 1
+            unmatched_fresh.append(fresh_row_view)
 
     name_pairing = _pair_row_views(
         unmatched_stored,
         unmatched_fresh,
-        lambda stored, fresh: stored.speaker_name == fresh.speaker_name,
+        lambda stored_row_view, fresh_row_view: stored_row_view.speaker_name
+        == fresh_row_view.speaker_name,
     )
     id_pairing = _pair_row_views(
         name_pairing.remaining_stored,
         name_pairing.remaining_fresh,
-        lambda stored, fresh: stored.speaker_id is not None
-        and stored.speaker_id == fresh.speaker_id,
+        lambda stored_row_view, fresh_row_view: stored_row_view.speaker_id is not None
+        and stored_row_view.speaker_id == fresh_row_view.speaker_id,
     )
     differences = watched_equal_row_views
     for pair in [*name_pairing.pairs, *id_pairing.pairs]:
@@ -207,12 +217,16 @@ def get_row_differences(
             )
         )
     differences.extend(
-        RowDifference(stored, None, (), _get_difference_class(stored, None, ()))
-        for stored in id_pairing.remaining_stored
+        RowDifference(
+            stored_row_view, None, (), _get_difference_class(stored_row_view, None, ())
+        )
+        for stored_row_view in id_pairing.remaining_stored
     )
     differences.extend(
-        RowDifference(None, fresh, (), _get_difference_class(None, fresh, ()))
-        for fresh in id_pairing.remaining_fresh
+        RowDifference(
+            None, fresh_row_view, (), _get_difference_class(None, fresh_row_view, ())
+        )
+        for fresh_row_view in id_pairing.remaining_fresh
     )
     return differences
 
@@ -236,15 +250,15 @@ def _iter_source_entries(sitting: Sitting) -> Iterator[SourceEntry]:
 
 def _get_source_lines(
     sitting: Sitting,
-    row_view: Optional[RowView],
-    other: Optional[RowView],
+    stored_row_view: Optional[RowView],
+    fresh_row_view: Optional[RowView],
     lookups: SpeakerLookups,
 ) -> list[str]:
     names = {
         name
         for name in (
-            row_view.speaker_name if row_view else None,
-            other.speaker_name if other else None,
+            stored_row_view.speaker_name if stored_row_view else None,
+            fresh_row_view.speaker_name if fresh_row_view else None,
         )
         if name
     }

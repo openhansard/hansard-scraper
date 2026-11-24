@@ -1305,11 +1305,11 @@ def build_hand_check_packets(
         ).root
     )
     snapshot_rows = [*sample_rows, *plant_rows]
-    hansard_report_id_to_rows: dict[str, list[HandCheckSnapshotRow]] = {}
+    hansard_report_id_to_snapshot_rows: dict[str, list[HandCheckSnapshotRow]] = {}
     for snapshot_row in snapshot_rows:
-        hansard_report_id_to_rows.setdefault(snapshot_row.hansard_report_id, []).append(
-            snapshot_row
-        )
+        hansard_report_id_to_snapshot_rows.setdefault(
+            snapshot_row.hansard_report_id, []
+        ).append(snapshot_row)
     speech_id_to_packet_id = dict(
         zip(
             (snapshot_row.speech_id for snapshot_row in snapshot_rows),
@@ -1322,7 +1322,7 @@ def build_hand_check_packets(
             sorted({snapshot_row.report_id for snapshot_row in snapshot_rows})
         )
         hansard_report_id_to_stored_text = get_validated_stored_texts(
-            list(hansard_report_id_to_rows), reports
+            list(hansard_report_id_to_snapshot_rows), reports
         )
         hansard_report_id_to_earlier_chair_lines = {
             report.report_id: get_earlier_chair_lines(
@@ -1332,12 +1332,12 @@ def build_hand_check_packets(
             )
             for report in reports
             if _has_chair_label_row(
-                hansard_report_id_to_rows[report.report_id], office_holders
+                hansard_report_id_to_snapshot_rows[report.report_id], office_holders
             )
         }
     hansard_report_id_to_live_check = {
         hansard_report_id: get_live_check(
-            _fetch_live_text(hansard_report_id_to_rows[hansard_report_id][0]),
+            _fetch_live_text(hansard_report_id_to_snapshot_rows[hansard_report_id][0]),
             hansard_report_id_to_stored_text[hansard_report_id],
         )
         for hansard_report_id in get_live_check_hansard_report_ids(
@@ -1346,7 +1346,10 @@ def build_hand_check_packets(
     }
     validate_can_build_after_live_check(hansard_report_id_to_live_check)
     packets: list[HandCheckPacket] = []
-    for hansard_report_id, report_snapshot_rows in hansard_report_id_to_rows.items():
+    for (
+        hansard_report_id,
+        report_snapshot_rows,
+    ) in hansard_report_id_to_snapshot_rows.items():
         paragraphs = split_source_paragraphs(
             hansard_report_id_to_stored_text[hansard_report_id]
         )

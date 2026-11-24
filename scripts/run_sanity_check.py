@@ -22,7 +22,7 @@ _PERCENT = 100
 
 
 @dataclass
-class _SanityStats:
+class _SanityStatistics:
     total: int = 0
     no_hansard_website_response: int = 0
     no_content: int = 0
@@ -82,13 +82,11 @@ def run_sanity_check() -> None:
 
     with Session(engine) as session:
         stored_reports = CRUDReport(session).get_by_ids(report_ids)
-        report_id_strings = {
-            stored_report.report_id for stored_report in stored_reports
-        }
+        sprs_report_ids = {stored_report.report_id for stored_report in stored_reports}
 
         hansard_website_responses = CRUDHansardWebsiteResponse(
             session
-        ).get_by_report_ids(report_id_strings)
+        ).get_by_report_ids(sprs_report_ids)
     report_id_to_hansard_website_response = {
         hansard_website_response.report_id: hansard_website_response
         for hansard_website_response in hansard_website_responses
@@ -100,7 +98,7 @@ def run_sanity_check() -> None:
     logger.info("")
 
     issues: list[Union[_MissingHansardWebsiteResponse, _FailedReport]] = []
-    stats = _SanityStats()
+    sanity_statistics = _SanityStatistics()
 
     logger.info(
         f"{'report_id':<14} {'type':<22} {'md':>2} {'sl':>2} {'sp':>4} {'v':>2}  checks"
@@ -113,10 +111,10 @@ def run_sanity_check() -> None:
         hansard_website_response = report_id_to_hansard_website_response.get(
             stored_report.report_id
         )
-        stats.total += 1
+        sanity_statistics.total += 1
 
         if hansard_website_response is None:
-            stats.no_hansard_website_response += 1
+            sanity_statistics.no_hansard_website_response += 1
             issues.append(
                 _MissingHansardWebsiteResponse(
                     stored_report.report_id, stored_report.report_type
@@ -128,7 +126,7 @@ def run_sanity_check() -> None:
             continue
 
         if hansard_website_response.content is None:
-            stats.no_content += 1
+            sanity_statistics.no_content += 1
             logger.info(
                 f"{stored_report.report_id:<14} {stored_report.report_type:<22} {'-':>2} {'-':>2} {'-':>4} {'-':>2}  no content (expected for some types)"
             )
@@ -139,25 +137,25 @@ def run_sanity_check() -> None:
         checks = []
 
         if regenerated_report.markdown_content is None:
-            stats.no_markdown += 1
+            sanity_statistics.no_markdown += 1
             checks.append(_Check.NO_MARKDOWN.value)
         markdown_flag = "Y" if regenerated_report.markdown_content else "N"
 
         if regenerated_report.title != stored_report.title:
-            stats.title_mismatch += 1
+            sanity_statistics.title_mismatch += 1
             checks.append(
                 f"{_Check.TITLE_MISMATCH}(stored={stored_report.title!r} regen={regenerated_report.title!r})"
             )
 
         if regenerated_report.subtitle != stored_report.subtitle:
-            stats.subtitle_mismatch += 1
+            sanity_statistics.subtitle_mismatch += 1
             checks.append(
                 f"{_Check.SUBTITLE_MISMATCH}(stored={stored_report.subtitle!r} regen={regenerated_report.subtitle!r})"
             )
 
         start_line = _get_start_line(regenerated_report)
         if start_line is None and regenerated_report.markdown_content:
-            stats.no_start_line += 1
+            sanity_statistics.no_start_line += 1
             checks.append(_Check.NO_START_LINE.value)
 
         speeches = (
@@ -171,7 +169,7 @@ def run_sanity_check() -> None:
             )
         )
         if start_line is not None and len(speeches) == 0:
-            stats.no_speeches += 1
+            sanity_statistics.no_speeches += 1
             checks.append(_Check.NO_SPEECHES.value)
         invalid = [
             speech
@@ -179,7 +177,7 @@ def run_sanity_check() -> None:
             if not speech.speaker or not speech.transcript.strip()
         ]
         if invalid:
-            stats.invalid_speeches += 1
+            sanity_statistics.invalid_speeches += 1
             checks.append(f"{_Check.INVALID_SPEECHES}({len(invalid)})")
 
         is_failed = bool(checks)
@@ -187,7 +185,7 @@ def run_sanity_check() -> None:
         valid_flag = "-" if start_line is None else ("N" if is_failed else "Y")
 
         if not is_failed:
-            stats.passed += 1
+            sanity_statistics.passed += 1
             checks.append(_Check.OK.value)
 
         start_line_flag = "Y" if start_line is not None else "N"
@@ -212,23 +210,29 @@ def run_sanity_check() -> None:
 
     logger.info("")
     logger.info("=" * _SEPARATOR_WIDTH)
-    logger.info(f"Total records:         {stats.total}")
-    logger.info(f"No matching HWR:       {stats.no_hansard_website_response}")
-    logger.info(f"No content:            {stats.no_content}")
-    logger.info(f"No markdown generated: {stats.no_markdown}")
-    logger.info(f"No start line:         {stats.no_start_line}")
-    logger.info(f"No speeches:           {stats.no_speeches}")
-    logger.info(f"Invalid speeches:      {stats.invalid_speeches}")
-    logger.info(f"Title mismatches:      {stats.title_mismatch}")
-    logger.info(f"Subtitle mismatches:   {stats.subtitle_mismatch}")
-    logger.info(f"PASS:                  {stats.passed}")
+    logger.info(f"Total records:         {sanity_statistics.total}")
+    logger.info(
+        f"No matching HWR:       {sanity_statistics.no_hansard_website_response}"
+    )
+    logger.info(f"No content:            {sanity_statistics.no_content}")
+    logger.info(f"No markdown generated: {sanity_statistics.no_markdown}")
+    logger.info(f"No start line:         {sanity_statistics.no_start_line}")
+    logger.info(f"No speeches:           {sanity_statistics.no_speeches}")
+    logger.info(f"Invalid speeches:      {sanity_statistics.invalid_speeches}")
+    logger.info(f"Title mismatches:      {sanity_statistics.title_mismatch}")
+    logger.info(f"Subtitle mismatches:   {sanity_statistics.subtitle_mismatch}")
+    logger.info(f"PASS:                  {sanity_statistics.passed}")
     logger.info("")
 
-    content_records = stats.total - stats.no_hansard_website_response - stats.no_content
+    content_records = (
+        sanity_statistics.total
+        - sanity_statistics.no_hansard_website_response
+        - sanity_statistics.no_content
+    )
     if content_records > 0:
-        pass_rate = stats.passed / content_records * _PERCENT
+        pass_rate = sanity_statistics.passed / content_records * _PERCENT
         logger.info(
-            f"Pass rate (content records): {stats.passed}/{content_records} = {pass_rate:.1f}%"
+            f"Pass rate (content records): {sanity_statistics.passed}/{content_records} = {pass_rate:.1f}%"
         )
 
     if issues:

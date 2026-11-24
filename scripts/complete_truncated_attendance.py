@@ -188,8 +188,8 @@ def _validate_can_commit_sitting_counts(
     session: Session, plan: AttendanceCompletionPlan
 ) -> None:
     sitting_id_to_row_count = {
-        count.sitting_id: count.row_count
-        for count in CRUDAttendance(session).get_sitting_counts()
+        sitting_count.sitting_id: sitting_count.row_count
+        for sitting_count in CRUDAttendance(session).get_sitting_counts()
     }
     for sitting in plan.sittings:
         row_count = sitting_id_to_row_count.get(sitting.sitting_id, 0)

@@ -276,12 +276,12 @@ def check_attached_file_addresses(output_path: Path) -> None:
         value_to_group, value_to_extension, random.Random(_SAMPLE_SEED)
     )
     sampled_value_to_group[_PLACEHOLDER_VALUE] = AttachedFileAddressGroup.PLACEHOLDER
-    results = []
+    address_results = []
     for value in sorted(sampled_value_to_group):
         group = sampled_value_to_group[value]
         answer = get_sprs_file_response(value)
         known_bad_answer = _get_known_bad_answer(group, known_bad_answers)
-        results.append(
+        address_results.append(
             AttachedFileAddressResult(
                 value=value,
                 group=group,
@@ -292,8 +292,12 @@ def check_attached_file_addresses(output_path: Path) -> None:
         )
 
     with output_path.open("x", encoding="utf-8") as output_file:
-        output_file.write(AttachedFileAddressResults(results).model_dump_json(indent=2))
-    finding_to_count = Counter(result.finding for result in results)
+        output_file.write(
+            AttachedFileAddressResults(address_results).model_dump_json(indent=2)
+        )
+    finding_to_count = Counter(
+        address_result.finding for address_result in address_results
+    )
     for finding in AttachedFileAddressFinding:
         logger.info(f"{finding.value}: {finding_to_count[finding]}")
     logger.info(_PDFS_OTHER_NOTE)

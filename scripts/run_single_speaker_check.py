@@ -19,18 +19,18 @@ def run_single_speaker_check() -> None:
     with Session(engine) as session:
         reports = CRUDReport(session).get_by_markdown_content_not_null()
 
-    single_speaker = [
+    single_speaker_reports = [
         report
         for report in reports
         if len(extract_mps_speaking(report.markdown_content)) == 1
     ]
-    logger.info(f"Single-speaker docs: {len(single_speaker)}")
+    logger.info(f"Single-speaker docs: {len(single_speaker_reports)}")
 
     report_type_to_passed_count: dict[str, int] = defaultdict(int)
     report_type_to_failed_count: dict[str, int] = defaultdict(int)
     report_type_to_no_start_count: dict[str, int] = defaultdict(int)
 
-    for report in single_speaker:
+    for report in single_speaker_reports:
         start_line = get_start_of_speech_line(
             report.markdown_content,
             report.title,

@@ -23,7 +23,7 @@ _SEPARATOR_WIDTH = 56
 
 
 @dataclass
-class _MatchStats:
+class _MatchStatistics:
     matched: int = 0
     total: int = 0
 
@@ -33,7 +33,7 @@ def speech_speaker_match_rate() -> None:
 
     with Session(engine) as session:
         speakers = CRUDSpeaker(session).get_all()
-        all_speech_rows: list[SpeechReportTypeRow] = CRUDSpeech(
+        speech_report_type_rows: list[SpeechReportTypeRow] = CRUDSpeech(
             session
         ).get_report_type_rows_by_speaker_not_null()
 
@@ -45,7 +45,7 @@ def speech_speaker_match_rate() -> None:
     lookups = build_speaker_lookups(speakers)
 
     report_type_to_speech_rows: dict[str, list[SpeechReportTypeRow]] = defaultdict(list)
-    for speech_row in all_speech_rows:
+    for speech_row in speech_report_type_rows:
         report_type_to_speech_rows[speech_row.report_type].append(speech_row)
 
     sample: list[SpeechReportTypeRow] = []
@@ -55,7 +55,9 @@ def speech_speaker_match_rate() -> None:
 
     matched = 0
     report_type_to_unmatched_speakers: dict[str, list[str]] = defaultdict(list)
-    report_type_to_stats: dict[str, _MatchStats] = defaultdict(_MatchStats)
+    report_type_to_match_statistics: dict[str, _MatchStatistics] = defaultdict(
+        _MatchStatistics
+    )
 
     for speech_row in sample:
         name = strip_title(speech_row.speaker.rstrip(":").strip())
@@ -71,10 +73,10 @@ def speech_speaker_match_rate() -> None:
             in name_parliament_number_to_speaker_id
         )
 
-        report_type_to_stats[speech_row.report_type].total += 1
+        report_type_to_match_statistics[speech_row.report_type].total += 1
         if is_found:
             matched += 1
-            report_type_to_stats[speech_row.report_type].matched += 1
+            report_type_to_match_statistics[speech_row.report_type].matched += 1
         else:
             report_type_to_unmatched_speakers[speech_row.report_type].append(
                 speech_row.speaker
@@ -84,10 +86,16 @@ def speech_speaker_match_rate() -> None:
     logger.info(f"\nOverall: {matched}/{total} = {matched / total * _PERCENT:.1f}%\n")
     logger.info(f"{'Report type':<30} {'Matched':>8} {'Total':>7} {'Rate':>7}")
     logger.info("-" * _SEPARATOR_WIDTH)
-    for report_type, stats in sorted(report_type_to_stats.items()):
-        rate = stats.matched / stats.total * _PERCENT if stats.total else 0
+    for report_type, match_statistics in sorted(
+        report_type_to_match_statistics.items()
+    ):
+        rate = (
+            match_statistics.matched / match_statistics.total * _PERCENT
+            if match_statistics.total
+            else 0
+        )
         logger.info(
-            f"{report_type:<30} {stats.matched:>8} {stats.total:>7} {rate:>6.1f}%"
+            f"{report_type:<30} {match_statistics.matched:>8} {match_statistics.total:>7} {rate:>6.1f}%"
         )
 
     all_unmatched = [

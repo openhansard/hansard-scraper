@@ -26,7 +26,7 @@ from utils.speaker_resolution_constants import OFFICE_TO_HEAD_OF_STATE_TERMS
 _STALE_EXIT_CODE = 1
 _CLEAN_EXIT_CODE = 0
 
-Key = tuple[str, int, Optional[datetime]]
+_SpeakerLinkKey = tuple[str, int, Optional[datetime]]
 
 
 def _is_context_linked(speaker: str) -> bool:
@@ -65,7 +65,7 @@ def trace_speaker_links() -> None:
         speaker_id_to_name = {speaker.id: speaker.name for speaker in speakers}
         lookups = build_speaker_lookups(speakers)
 
-        key_to_speaker_id_counts: dict[Key, Counter[int]] = {}
+        key_to_speaker_id_counts: dict[_SpeakerLinkKey, Counter[int]] = {}
         for start in range(0, len(reports), REPORT_BATCH):
             batch = reports[start : start + REPORT_BATCH]
             report_id_to_parliament_number_and_sitting_date = {

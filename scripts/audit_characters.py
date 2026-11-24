@@ -25,9 +25,9 @@ from settings import settings
 
 @dataclass
 class SignatureTally:
-    rows: int = 0
-    occurrences: int = 0
-    rows_not_in_raw: Optional[int] = None
+    row_count: int = 0
+    occurrence_count: int = 0
+    row_count_not_in_raw: Optional[int] = None
     example: Optional[str] = None
 
 
@@ -44,14 +44,16 @@ def _add_counts(
 ) -> None:
     for name, count in counts.items():
         tally = tallies[(column, name)]
-        tally.rows += 1
-        tally.occurrences += count
+        tally.row_count += 1
+        tally.occurrence_count += count
         # NOTE: only a character fault can be in the raw HTML; markup and pair counts have no raw side.
         if raw_signatures is not None and name in SIGNATURE_NAME_TO_PATTERN:
-            rows_not_in_raw = (
-                0 if tally.rows_not_in_raw is None else tally.rows_not_in_raw
+            row_count_not_in_raw = (
+                0 if tally.row_count_not_in_raw is None else tally.row_count_not_in_raw
             )
-            tally.rows_not_in_raw = rows_not_in_raw + (name not in raw_signatures)
+            tally.row_count_not_in_raw = row_count_not_in_raw + (
+                name not in raw_signatures
+            )
         if tally.example is None:
             tally.example = f"{row_label}: {get_signature_context(text, name)!r}"
 
@@ -161,11 +163,11 @@ def _get_lines(tallies: Tallies) -> list[str]:
     for (column, name), tally in sorted(tallies.items()):
         not_in_raw = (
             ""
-            if tally.rows_not_in_raw is None
-            else f", {tally.rows_not_in_raw} rows not in the raw text"
+            if tally.row_count_not_in_raw is None
+            else f", {tally.row_count_not_in_raw} rows not in the raw text"
         )
         lines.append(
-            f"{column} | {name} | {tally.rows} rows, {tally.occurrences} occurrences{not_in_raw} | e.g. {tally.example}"
+            f"{column} | {name} | {tally.row_count} rows, {tally.occurrence_count} occurrences{not_in_raw} | e.g. {tally.example}"
         )
     return lines
 

@@ -16,7 +16,7 @@ _PERCENT = 100
 
 
 @dataclass
-class ReportTypeSpeechStats:
+class ReportTypeSpeechStatistics:
     total: int = 0
     has_markdown: int = 0
     has_start_line: int = 0
@@ -45,14 +45,16 @@ def _get_speech_start(report: Report) -> Optional[int]:
     )
 
 
-def _get_has_markdown_count(item: tuple[str, ReportTypeSpeechStats]) -> int:
+def _get_has_markdown_count(item: tuple[str, ReportTypeSpeechStatistics]) -> int:
     report_type, speech_statistics = item
     return speech_statistics.has_markdown
 
 
-def get_report_type_speech_stats(session: Session) -> dict[str, ReportTypeSpeechStats]:
+def get_report_type_speech_statistics(
+    session: Session,
+) -> dict[str, ReportTypeSpeechStatistics]:
     hansard_website_responses = CRUDHansardWebsiteResponse(session).get_all()
-    report_type_to_counts = defaultdict(ReportTypeSpeechStats)
+    report_type_to_counts = defaultdict(ReportTypeSpeechStatistics)
 
     for hansard_website_response in hansard_website_responses:
         report_type = hansard_website_response.report_type
@@ -95,7 +97,7 @@ def get_baseline_results(
 def diagnose() -> None:
     with Session(engine) as session:
         logger.info("=== Setup: report_type speech stats ===")
-        report_type_to_counts = get_report_type_speech_stats(session)
+        report_type_to_counts = get_report_type_speech_statistics(session)
         no_speech_types = set()
         for report_type, speech_statistics in sorted(
             report_type_to_counts.items(),

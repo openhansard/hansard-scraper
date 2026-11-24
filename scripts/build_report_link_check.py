@@ -68,9 +68,9 @@ _LOOSER_RULES = (
 
 @dataclass(frozen=True)
 class _ReportLookups:
-    report_id_to_row: dict[str, ReportLinkReportRow]
-    day_to_rows: dict[date, list[ReportLinkReportRow]]
-    title_to_rows: dict[str, list[ReportLinkReportRow]]
+    report_id_to_report_row: dict[str, ReportLinkReportRow]
+    day_to_report_rows: dict[date, list[ReportLinkReportRow]]
+    title_to_report_rows: dict[str, list[ReportLinkReportRow]]
     source_report_id_to_target_report_ids: dict[str, set[str]]
 
 
@@ -107,8 +107,8 @@ class _DrawnLink:
     group: str
     planned_link: PlannedReportLink
     plant_kind: Optional[ReportLinkPlantKind]
-    target_row: ReportLinkReportRow
-    same_title_rows: list[ReportLinkReportRow]
+    target_report_row: ReportLinkReportRow
+    same_title_report_rows: list[ReportLinkReportRow]
 
 
 @dataclass(frozen=True)
@@ -151,11 +151,13 @@ def _validate_can_draw_check(session: Session, plan: ReportLinkPlan) -> None:
 def _build_lookups(
     report_rows: list[ReportLinkReportRow], plan: ReportLinkPlan
 ) -> _ReportLookups:
-    day_to_rows: dict[date, list[ReportLinkReportRow]] = {}
-    title_to_rows: dict[str, list[ReportLinkReportRow]] = {}
+    day_to_report_rows: dict[date, list[ReportLinkReportRow]] = {}
+    title_to_report_rows: dict[str, list[ReportLinkReportRow]] = {}
     for report_row in report_rows:
-        day_to_rows.setdefault(report_row.sitting_date.date(), []).append(report_row)
-        title_to_rows.setdefault(report_row.title, []).append(report_row)
+        day_to_report_rows.setdefault(report_row.sitting_date.date(), []).append(
+            report_row
+        )
+        title_to_report_rows.setdefault(report_row.title, []).append(report_row)
     source_report_id_to_target_report_ids: dict[str, set[str]] = {}
     for planned_link in plan.planned_links:
         source_report_id_to_target_report_ids.setdefault(
@@ -163,14 +165,14 @@ def _build_lookups(
         ).add(planned_link.target_report_id)
     return _ReportLookups(
         {report_row.report_id: report_row for report_row in report_rows},
-        day_to_rows,
-        title_to_rows,
+        day_to_report_rows,
+        title_to_report_rows,
         source_report_id_to_target_report_ids,
     )
 
 
 def _get_stage_one_group(
-    planned_link: PlannedReportLink, target_row: ReportLinkReportRow
+    planned_link: PlannedReportLink, target_report_row: ReportLinkReportRow
 ) -> Optional[str]:
     if planned_link.rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE:
         if planned_link.link_type == ReportLinkType.CORRECTION:
@@ -181,7 +183,7 @@ def _get_stage_one_group(
     if planned_link.rule == ReportLinkRule.SAME_TITLE_ON_PRINTED_DATE:
         return _ONE_TITLE_GROUP
     if planned_link.rule == ReportLinkRule.LAST_PART_ON_PRINTED_DATE:
-        if target_row.report_version == ReportVersion.SPRS3:
+        if target_report_row.report_version == ReportVersion.SPRS3:
             return _LAST_PART_NEWER_GROUP
         return _LAST_PART_OLDER_GROUP
     return None
@@ -190,10 +192,10 @@ def _get_stage_one_group(
 def _get_stage_two_group(
     planned_link: PlannedReportLink, lookups: _ReportLookups
 ) -> str:
-    source_row = lookups.report_id_to_row[planned_link.source_report_id]
-    sitting_year = source_row.sitting_date.year
+    source_report_row = lookups.report_id_to_report_row[planned_link.source_report_id]
+    sitting_year = source_report_row.sitting_date.year
     decade = sitting_year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
-    return f"{decade}s {source_row.report_type}"
+    return f"{decade}s {source_report_row.report_type}"
 
 
 def _get_stage_one_group_to_links(
@@ -204,7 +206,7 @@ def _get_stage_one_group_to_links(
     }
     for planned_link in plan.planned_links:
         group = _get_stage_one_group(
-            planned_link, lookups.report_id_to_row[planned_link.target_report_id]
+            planned_link, lookups.report_id_to_report_row[planned_link.target_report_id]
         )
         if group is not None:
             group_to_links[group].append(planned_link)
@@ -256,32 +258,32 @@ def _get_wrong_target_candidates(
     lookups: _ReportLookups,
 ) -> list[ReportLinkReportRow]:
     true_target_day = true_target.sitting_date.date()
-    day_rows = lookups.day_to_rows[true_target_day]
+    day_report_rows = lookups.day_to_report_rows[true_target_day]
     if plant_kind == ReportLinkPlantKind.OTHER_REPORT_SAME_DATE:
         return [
             report_row
-            for report_row in day_rows
+            for report_row in day_report_rows
             if report_row.title != true_target.title
         ]
     if plant_kind == ReportLinkPlantKind.SAME_TITLE_OTHER_DATE:
         return [
             report_row
-            for report_row in lookups.title_to_rows[true_target.title]
+            for report_row in lookups.title_to_report_rows[true_target.title]
             if report_row.sitting_date.date() != true_target_day
         ]
     true_part_number = get_part_number(true_target)
     if true_part_number is None:
         return []
-    earlier_rows: list[ReportLinkReportRow] = []
-    for report_row in day_rows:
+    earlier_report_rows: list[ReportLinkReportRow] = []
+    for report_row in day_report_rows:
         part_number = get_part_number(report_row)
         if (
             report_row.title == true_target.title
             and part_number is not None
             and part_number < true_part_number
         ):
-            earlier_rows.append(report_row)
-    return earlier_rows
+            earlier_report_rows.append(report_row)
+    return earlier_report_rows
 
 
 def _get_wrong_target(
@@ -290,7 +292,7 @@ def _get_wrong_target(
     lookups: _ReportLookups,
     generator: random.Random,
 ) -> Optional[ReportLinkReportRow]:
-    true_target = lookups.report_id_to_row[planned_link.target_report_id]
+    true_target = lookups.report_id_to_report_row[planned_link.target_report_id]
     excluded_report_ids = {
         planned_link.source_report_id,
         planned_link.target_report_id,
@@ -355,23 +357,25 @@ def _draw_plants(
     )
 
 
-def _get_same_title_rows(
-    target_row: ReportLinkReportRow,
+def _get_same_title_report_rows(
+    target_report_row: ReportLinkReportRow,
     link_type: ReportLinkType,
     lookups: _ReportLookups,
     generator: random.Random,
 ) -> list[ReportLinkReportRow]:
     if link_type != ReportLinkType.CONTINUATION:
         return []
-    target_title_key = get_title_key(target_row.title)
-    same_title_rows = [
+    target_title_key = get_title_key(target_report_row.title)
+    same_title_report_rows = [
         report_row
-        for report_row in lookups.day_to_rows[target_row.sitting_date.date()]
+        for report_row in lookups.day_to_report_rows[
+            target_report_row.sitting_date.date()
+        ]
         if get_title_key(report_row.title) == target_title_key
     ]
-    if len(same_title_rows) < _MIN_SAME_TITLE_REPORTS:
+    if len(same_title_report_rows) < _MIN_SAME_TITLE_REPORTS:
         return []
-    return generator.sample(same_title_rows, len(same_title_rows))
+    return generator.sample(same_title_report_rows, len(same_title_report_rows))
 
 
 def _get_drawn_links(
@@ -383,15 +387,17 @@ def _get_drawn_links(
     drawn_links: list[_DrawnLink] = []
     for group_draw in group_draws:
         for planned_link in group_draw.sampled:
-            target_row = lookups.report_id_to_row[planned_link.target_report_id]
+            target_report_row = lookups.report_id_to_report_row[
+                planned_link.target_report_id
+            ]
             drawn_links.append(
                 _DrawnLink(
                     group_draw.group,
                     planned_link,
                     None,
-                    target_row,
-                    _get_same_title_rows(
-                        target_row,
+                    target_report_row,
+                    _get_same_title_report_rows(
+                        target_report_row,
                         planned_link.link_type,
                         lookups,
                         group_to_generator[group_draw.group],
@@ -405,7 +411,7 @@ def _get_drawn_links(
                 plant.planned_link,
                 plant.plant_kind,
                 plant.wrong_target,
-                _get_same_title_rows(
+                _get_same_title_report_rows(
                     plant.wrong_target,
                     plant.planned_link.link_type,
                     lookups,
@@ -424,9 +430,11 @@ def _get_report_texts(
             report_row.id
             for drawn_link in drawn_links
             for report_row in (
-                lookups.report_id_to_row[drawn_link.planned_link.source_report_id],
-                drawn_link.target_row,
-                *drawn_link.same_title_rows,
+                lookups.report_id_to_report_row[
+                    drawn_link.planned_link.source_report_id
+                ],
+                drawn_link.target_report_row,
+                *drawn_link.same_title_report_rows,
             )
         }
     )
@@ -475,27 +483,30 @@ def _build_packet_draws(
             rule=planned_link.rule,
             link_type=planned_link.link_type,
             source_report_id=planned_link.source_report_id,
-            target_report_id=drawn_link.target_row.report_id,
+            target_report_id=drawn_link.target_report_row.report_id,
             printed_citation=planned_link.printed_citation,
             paragraph=planned_link.paragraph,
             source_report=_build_report_text(
-                lookups.report_id_to_row[planned_link.source_report_id],
+                lookups.report_id_to_report_row[planned_link.source_report_id],
                 report_id_to_text,
             ),
-            target_report=_build_report_text(drawn_link.target_row, report_id_to_text),
+            target_report=_build_report_text(
+                drawn_link.target_report_row, report_id_to_text
+            ),
             same_title_reports=[
                 ReportLinkCheckSameTitleReport(
-                    title=same_title_row.title,
-                    sitting_date=same_title_row.sitting_date.date(),
-                    opening_text=report_id_to_text[same_title_row.id][
+                    title=same_title_report_row.title,
+                    sitting_date=same_title_report_row.sitting_date.date(),
+                    opening_text=report_id_to_text[same_title_report_row.id][
                         :_OPENING_TEXT_LENGTH
                     ],
-                    closing_text=report_id_to_text[same_title_row.id][
+                    closing_text=report_id_to_text[same_title_report_row.id][
                         -_CLOSING_TEXT_LENGTH:
                     ],
-                    is_link_target=same_title_row.id == drawn_link.target_row.id,
+                    is_link_target=same_title_report_row.id
+                    == drawn_link.target_report_row.id,
                 )
-                for same_title_row in drawn_link.same_title_rows
+                for same_title_report_row in drawn_link.same_title_report_rows
             ],
         )
         packet_draws.append(_PacketDraw(packet, drawn_link))

@@ -55,7 +55,7 @@ class OfficeCheckRow:
 
 @dataclass(frozen=True)
 class OfficeCheckRuleRows:
-    rows: list[OfficeCheckRow]
+    check_rows: list[OfficeCheckRow]
     plant_values: list[str]
 
 
@@ -68,7 +68,7 @@ class OfficeCheckDraw:
 
 
 def _get_attendance_office_rule_rows(session: Session) -> OfficeCheckRuleRows:
-    rows = [
+    check_rows = [
         OfficeCheckRow(
             attendance_office_check_row.id,
             f"{AttendanceOffice.__tablename__}:{attendance_office_check_row.id}",
@@ -83,12 +83,13 @@ def _get_attendance_office_rule_rows(session: Session) -> OfficeCheckRuleRows:
         ).get_check_rows()
     ]
     return OfficeCheckRuleRows(
-        rows, sorted({office_check_row.data_says for office_check_row in rows})
+        check_rows,
+        sorted({office_check_row.data_says for office_check_row in check_rows}),
     )
 
 
 def _get_put_to_rule_rows(session: Session) -> OfficeCheckRuleRows:
-    rows = [
+    check_rows = [
         OfficeCheckRow(
             report_put_to_check_row.id,
             f"{ReportPutTo.__tablename__}:{report_put_to_check_row.id}",
@@ -100,7 +101,8 @@ def _get_put_to_rule_rows(session: Session) -> OfficeCheckRuleRows:
         for report_put_to_check_row in CRUDReportPutTo(session).get_check_rows()
     ]
     return OfficeCheckRuleRows(
-        rows, sorted({office_check_row.data_says for office_check_row in rows})
+        check_rows,
+        sorted({office_check_row.data_says for office_check_row in check_rows}),
     )
 
 
@@ -140,14 +142,14 @@ def _get_ministry_rule_rows(session: Session) -> OfficeCheckRuleRows:
         ministry.id: ministry.name for ministry in CRUDMinistry(session).get_all()
     }
     title_to_first_print = _get_title_to_first_print(session)
-    rows: list[OfficeCheckRow] = []
+    check_rows: list[OfficeCheckRow] = []
     for office_title_ministry_row in CRUDOfficeTitleMinistry(session).get_rows():
         first_print = title_to_first_print.get(office_title_ministry_row.office_printed)
         if first_print is None:
             raise HansardOfficeCheckError(
                 f"Title {office_title_ministry_row.office_printed!r} has a ministry row but is printed in no attendance entry, put-to or participant row"
             )
-        rows.append(
+        check_rows.append(
             OfficeCheckRow(
                 office_title_ministry_row.id,
                 f"{OfficeTitleMinistry.__tablename__}:{office_title_ministry_row.id}",
@@ -157,7 +159,7 @@ def _get_ministry_rule_rows(session: Session) -> OfficeCheckRuleRows:
                 office_title_ministry_row.source,
             )
         )
-    return OfficeCheckRuleRows(rows, sorted(ministry_id_to_name.values()))
+    return OfficeCheckRuleRows(check_rows, sorted(ministry_id_to_name.values()))
 
 
 def _get_rule_rows(session: Session, rule: OfficeCheckRule) -> OfficeCheckRuleRows:
@@ -189,44 +191,49 @@ def draw_office_check(
     rule: OfficeCheckRule, rule_rows: OfficeCheckRuleRows, seed: int
 ) -> OfficeCheckDraw:
     generator = random.Random(seed)
-    sorted_rows = sorted(
-        rule_rows.rows, key=lambda office_check_row: office_check_row.row_id
+    sorted_check_rows = sorted(
+        rule_rows.check_rows, key=lambda office_check_row: office_check_row.row_id
     )
-    group_to_rows: defaultdict[str, list[OfficeCheckRow]] = defaultdict(list)
-    for office_check_row in sorted_rows:
-        group_to_rows[office_check_row.group].append(office_check_row)
-    sampled_rows: list[OfficeCheckRow] = []
+    group_to_check_rows: defaultdict[str, list[OfficeCheckRow]] = defaultdict(list)
+    for office_check_row in sorted_check_rows:
+        group_to_check_rows[office_check_row.group].append(office_check_row)
+    sampled_check_rows: list[OfficeCheckRow] = []
     group_to_sample_count: dict[str, int] = {}
-    for group in sorted(group_to_rows):
+    for group in sorted(group_to_check_rows):
         group_sample = generator.sample(
-            group_to_rows[group], min(_SAMPLE_PER_GROUP, len(group_to_rows[group]))
+            group_to_check_rows[group],
+            min(_SAMPLE_PER_GROUP, len(group_to_check_rows[group])),
         )
-        sampled_rows.extend(group_sample)
+        sampled_check_rows.extend(group_sample)
         group_to_sample_count[group] = len(group_sample)
-    sampled_row_ids = {office_check_row.row_id for office_check_row in sampled_rows}
-    plantable_rows = [
+    sampled_row_ids = {
+        office_check_row.row_id for office_check_row in sampled_check_rows
+    }
+    plantable_check_rows = [
         office_check_row
-        for office_check_row in sorted_rows
+        for office_check_row in sorted_check_rows
         if office_check_row.row_id not in sampled_row_ids
         and any(value != office_check_row.data_says for value in rule_rows.plant_values)
     ]
-    planted_rows = generator.sample(
-        plantable_rows, min(_PLANTS_PER_ROUND, len(plantable_rows))
+    planted_check_rows = generator.sample(
+        plantable_check_rows, min(_PLANTS_PER_ROUND, len(plantable_check_rows))
     )
     packets = [
-        _build_packet(generator, rule, sampled_row, sampled_row.data_says)
-        for sampled_row in sampled_rows
+        _build_packet(generator, rule, sampled_check_row, sampled_check_row.data_says)
+        for sampled_check_row in sampled_check_rows
     ]
     planted_packets: list[OfficeCheckPacket] = []
-    for planted_row in planted_rows:
+    for planted_check_row in planted_check_rows:
         other_values = [
-            value for value in rule_rows.plant_values if value != planted_row.data_says
+            value
+            for value in rule_rows.plant_values
+            if value != planted_check_row.data_says
         ]
         planted_packets.append(
             _build_packet(
                 generator,
                 rule,
-                planted_row,
+                planted_check_row,
                 other_values[generator.randrange(len(other_values))],
             )
         )
@@ -235,7 +242,10 @@ def draw_office_check(
     return OfficeCheckDraw(
         packets,
         sorted(planted_packet.packet_id for planted_packet in planted_packets),
-        {group: len(group_rows) for group, group_rows in group_to_rows.items()},
+        {
+            group: len(group_check_rows)
+            for group, group_check_rows in group_to_check_rows.items()
+        },
         group_to_sample_count,
     )
 

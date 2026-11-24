@@ -51,12 +51,12 @@ def _log_plan(session: Session, plan: DivisionPlan) -> None:
     logger.info(
         f"Unread rows by reason: {', '.join(f'{reason} {count:,}' for reason, count in sorted(reason_to_count.items())) or 'none'}"
     )
-    match = get_division_match(session, plan)
-    updated_count = len(match.division_updates)
-    added_count = len(match.divisions_to_add)
+    division_match = get_division_match(session, plan)
+    updated_count = len(division_match.division_updates)
+    added_count = len(division_match.divisions_to_add)
     kept_count = len(plan.divisions) - updated_count - added_count
     logger.info(
-        f"Against stored: {kept_count:,} kept, {updated_count:,} updated, {added_count:,} added, {len(match.division_ids_to_delete):,} deleted"
+        f"Against stored: {kept_count:,} kept, {updated_count:,} updated, {added_count:,} added, {len(division_match.division_ids_to_delete):,} deleted"
     )
 
 
