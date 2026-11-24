@@ -24,7 +24,7 @@ _REFUSAL_SAME_PARLIAMENT = "same parliament"
 _REFUSAL_DISTINCT_DECISION = "distinct decision"
 
 
-class _PersonBasis(StrEnum):
+class _Basis(StrEnum):
     REVIEW_MERGE = "review:merge"
     AUTO_EXACT = "auto:exact"
     AUTO_NORMALISED = "auto:normalised"
@@ -56,7 +56,7 @@ class _SpeakerClusters:
             speaker.id: [speaker] for speaker in speakers
         }
         self.distinct: set[frozenset[int]] = distinct
-        self.basis: dict[int, _PersonBasis] = {}
+        self.basis: dict[int, _Basis] = {}
 
     def find(self, speaker_id: int) -> int:
         while self.parent[speaker_id] != speaker_id:
@@ -91,7 +91,7 @@ class _SpeakerClusters:
             return _REFUSAL_DISTINCT_DECISION
         return None
 
-    def union(self, left_id: int, right_id: int, basis: _PersonBasis) -> Optional[str]:
+    def union(self, left_id: int, right_id: int, basis: _Basis) -> Optional[str]:
         left_id, right_id = self.find(left_id), self.find(right_id)
         if left_id == right_id:
             return None
@@ -155,9 +155,7 @@ def cluster_speakers(
         first, *rest = (key_to_speaker[key].id for key in member_keys)
         for other in rest:
             if (
-                refusal_reason := clusters.union(
-                    first, other, _PersonBasis.REVIEW_MERGE
-                )
+                refusal_reason := clusters.union(first, other, _Basis.REVIEW_MERGE)
             ) is not None:
                 raise HansardDataFileError(
                     f"data/person_decisions.json merge decision refused ({refusal_reason}): {member_keys}"
@@ -173,9 +171,9 @@ def cluster_speakers(
         ] = decision.person_name
 
     for basis, key_function in (
-        (_PersonBasis.AUTO_EXACT, lambda speaker: speaker.name),
+        (_Basis.AUTO_EXACT, lambda speaker: speaker.name),
         (
-            _PersonBasis.AUTO_NORMALISED,
+            _Basis.AUTO_NORMALISED,
             lambda speaker: normalize_person_name(speaker.name),
         ),
     ):
@@ -202,7 +200,7 @@ def cluster_speakers(
             PersonCluster(
                 memberships=members,
                 canonical_name=decided[0] if decided else _get_canonical_name(members),
-                basis=clusters.basis.get(root, _PersonBasis.SINGLE).value,
+                basis=clusters.basis.get(root, _Basis.SINGLE).value,
             )
         )
     return cluster_result

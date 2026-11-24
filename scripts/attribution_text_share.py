@@ -135,7 +135,11 @@ def attribution_text_share(output_path: Optional[Path]) -> None:
         logger.info(
             f"  {label:<64} {character_count:>12} {_get_percent(character_count, body_total):>7}"
         )
-    logger.info(f"Rows by category: {dict(category_to_row_count)}")
+    category_value_to_row_count = {
+        category.value: row_count
+        for category, row_count in category_to_row_count.items()
+    }
+    logger.info(f"Rows by category: {category_value_to_row_count}")
     for group_figures in reported_figures:
         logger.info(f"{group_figures.group}, beside the headline:")
         _log_rates(
