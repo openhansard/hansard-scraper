@@ -1,6 +1,7 @@
 import argparse
 import sys
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlmodel import Session
 
@@ -9,6 +10,14 @@ from enums import RefreshRunStatus
 from populate.refresh_runs import populate_refresh_runs
 
 _HALTED_EXIT_CODE = 2
+
+
+def refresh(now: datetime, allowed_parliament_number: Optional[int]) -> None:
+    with Session(engine) as session:
+        status = populate_refresh_runs(session, now, allowed_parliament_number)
+    if status == RefreshRunStatus.HALTED:
+        sys.exit(_HALTED_EXIT_CODE)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -20,9 +29,4 @@ if __name__ == "__main__":
         help="accept this one new Parliament number, for the supervised backfill",
     )
     arguments = parser.parse_args()
-    with Session(engine) as session:
-        status = populate_refresh_runs(
-            session, datetime.now(timezone.utc), arguments.allow_parliament
-        )
-    if status == RefreshRunStatus.HALTED:
-        sys.exit(_HALTED_EXIT_CODE)
+    refresh(datetime.now(timezone.utc), arguments.allow_parliament)

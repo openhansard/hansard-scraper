@@ -8,7 +8,8 @@ from populate.sitting_details import populate_sitting_details
 from populate.sittings import populate_sittings
 from populate.speaker_links import populate_speaker_links
 
-if __name__ == "__main__":
+
+def script() -> None:
     create_db_and_tables()
     with Session(engine) as session:
         populate_hansard_sitting_dates(session)
@@ -17,3 +18,7 @@ if __name__ == "__main__":
         populate_attendances(session)
         populate_speaker_links(session)
         populate_persons(session)
+
+
+if __name__ == "__main__":
+    script()
