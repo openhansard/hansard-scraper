@@ -1191,7 +1191,7 @@ def test_the_script_writes_nothing_to_the_database(
     scratch_session.commit()
     monkeypatch.setattr(
         draw_division_check_sample_script,
-        "build_read_only_engine",
+        "build_repeatable_read_engine",
         lambda database_url: scratch_engine,
     )
     row_counts_before = _count_rows(scratch_session)
@@ -1236,7 +1236,7 @@ def test_the_script_refuses_an_existing_output_directory(
     scratch_session.commit()
     monkeypatch.setattr(
         draw_division_check_sample_script,
-        "build_read_only_engine",
+        "build_repeatable_read_engine",
         lambda database_url: scratch_engine,
     )
     (tmp_path / "check").mkdir()

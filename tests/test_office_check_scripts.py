@@ -282,7 +282,7 @@ def test_the_script_writes_packets_a_key_and_a_hash_and_hides_the_row_keys(
 ) -> None:
     _seed_office_rows(scratch_session)
     monkeypatch.setattr(
-        draw_script, "build_read_only_engine", lambda database_url: scratch_engine
+        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
     )
     monkeypatch.setattr(draw_script, "SAMPLE_PER_GROUP", 1)
     monkeypatch.setattr(draw_script, "PLANTS_PER_ROUND", 1)
@@ -328,7 +328,7 @@ def test_a_misprinted_opening_is_drawn_in_a_group_of_its_own(
     )
     scratch_session.commit()
     monkeypatch.setattr(
-        draw_script, "build_read_only_engine", lambda database_url: scratch_engine
+        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
     )
     output_directory = tmp_path / "draw"
 
@@ -354,7 +354,7 @@ def test_the_script_refuses_an_existing_output_directory(
 ) -> None:
     _seed_office_rows(scratch_session)
     monkeypatch.setattr(
-        draw_script, "build_read_only_engine", lambda database_url: scratch_engine
+        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
     )
 
     with pytest.raises(HansardOfficeCheckError, match="exists"):
