@@ -238,7 +238,6 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "chiam see chiam": "Chiam See Tong",
 }
 
-# NOTE: a key of Parliament 0 names a member who sat only in the Legislative Assembly; a key of 1 names one who also sat in Parliament 1.
 NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("d s marshall", 0): "David Marshall",
     # Mrs Devan Nair, not C. V. Devan Nair

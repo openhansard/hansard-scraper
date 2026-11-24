@@ -37,12 +37,13 @@ DEPUTY_SPEAKER_TERMS: tuple[tuple[date, date, str], ...] = (
     (date(2025, 9, 22), date.max, "Xie Yao Quan"),
 )
 
-# NOTE: Hansard addresses these Deputy Speakers as "Mdm"; the parliament.gov.sg list for 1955 to 2011 and the Wikipedia Deputy Speaker page name no other woman.
+# NOTE: Hansard addresses these Deputy Speakers as "Mdm", which the lookup needs.
+# Sources: parliament.gov.sg Deputy Speakers 1955 to 2011; Wikipedia
 DEPUTY_SPEAKER_WOMEN: frozenset[str] = frozenset(
     {"Lim Hwee Hua", "Indranee Rajah", "Jessica Tan Soon Neo"}
 )
 
-# NOTE: sources disagree on whether Lim Yew Hock took over on 7 or 8 June 1956. The sitting of 7 June names David Marshall as Chief Minister throughout (its attendance list and the header of every report he speaks in), so his term runs through that day. Prime Minister handovers fell on days without a sitting.
+# NOTE: the sitting of 7 June 1956 names David Marshall Chief Minister throughout, so his term runs through that day.
 # Sources: Al Jazeera 15 May 2024; pmo.gov.sg
 ROLE_TO_DATED_TERMS: dict[str, tuple[tuple[date, date, str], ...]] = {
     "The Chief Minister": (

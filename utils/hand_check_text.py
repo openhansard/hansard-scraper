@@ -64,7 +64,7 @@ def _get_turn_start_kind(
     if row_context.speaker is None:
         return None
     label = normalize_hand_check_text(row_context.speaker)
-    # NOTE: what the archive leaves out at the start of a turn, in printed order and possibly unspaced: the question number (register line 87), the row's own label, a language note (line 84) and the colon.
+    # NOTE: every group and every space is optional because the archive may drop any of them, and leave the rest unspaced.
     match = re.fullmatch(
         rf"(?P<question_number>\d+\.?)? ?(?P<label>{re.escape(label)})? ?(?P<language_note>{_LANGUAGE_NOTE_PATTERN})? ?(?P<colon>:)?",
         source_words,
