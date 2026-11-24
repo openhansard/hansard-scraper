@@ -21,7 +21,7 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
-from schemas.head_of_state import HeadOfStateResult, HeadsOfState
+from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReadings
@@ -291,9 +291,7 @@ def test_hand_kept_member_refuses_a_missing_comments_key() -> None:
 
 def test_head_of_state_refuses_a_missing_comments_key() -> None:
     with pytest.raises(ValidationError):
-        HeadOfStateResult.model_validate(
-            {"name": "John Nicoll", "parliament_number": 0}
-        )
+        HeadOfState.model_validate({"name": "John Nicoll", "parliament_number": 0})
 
 
 def test_the_office_holder_getter_returns_the_records_of_its_file(

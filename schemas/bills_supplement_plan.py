@@ -4,7 +4,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 
 
-class PlannedCapture(BaseModel):
+class PlannedBillsSupplementCapture(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     file_name: str
@@ -14,7 +14,7 @@ class PlannedCapture(BaseModel):
     row_count: int
 
 
-class PlannedEntry(BaseModel):
+class PlannedBillsSupplementEntry(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     printed_title: str
@@ -30,6 +30,6 @@ class PlannedEntry(BaseModel):
 class BillsSupplementPlan(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    captures: list[PlannedCapture]
-    entries: list[PlannedEntry]
+    captures: list[PlannedBillsSupplementCapture]
+    entries: list[PlannedBillsSupplementEntry]
     duplicate_count: int

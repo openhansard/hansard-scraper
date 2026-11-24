@@ -15,7 +15,7 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLink, HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
-from schemas.head_of_state import HeadOfStateResult, HeadsOfState
+from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprint, LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYear, LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReading, LeaveLineReadings
@@ -105,7 +105,7 @@ def get_speaker_overrides() -> SpeakerOverrides:
     return _read_data_file(_SPEAKER_OVERRIDES_FILE, SpeakerOverrides)
 
 
-def get_heads_of_state() -> list[HeadOfStateResult]:
+def get_heads_of_state() -> list[HeadOfState]:
     return _read_data_file(_HEADS_OF_STATE_FILE, HeadsOfState).root
 
 

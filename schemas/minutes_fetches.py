@@ -18,5 +18,5 @@ class MinutesFetchRecord(BaseModel):
     is_signature_passed: bool
 
 
-class MinutesFetches(RootModel[list[MinutesFetchRecord]]):
+class MinutesFetchRecords(RootModel[list[MinutesFetchRecord]]):
     model_config = ConfigDict(frozen=True)

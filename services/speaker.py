@@ -6,7 +6,7 @@ from database.speaker import Speaker
 from enums import LegislativeAssemblyFlag
 from exceptions import HansardMemberListError, HansardWriteCheckError
 from schemas.hand_kept_member import HandKeptMember
-from schemas.head_of_state import HeadOfStateResult
+from schemas.head_of_state import HeadOfState
 from schemas.parliament_member_list_response import ParliamentMemberListResponse
 from schemas.speaker import SpeakerResult
 from schemas.speaker_override import PartyOverride, SpeakerOverrides
@@ -177,7 +177,7 @@ def get_party_changes(
 def get_parliament_changes(
     speakers: list[Speaker],
     colonial_members: list[HandKeptMember],
-    heads_of_state: list[HeadOfStateResult],
+    heads_of_state: list[HeadOfState],
 ) -> list[ParliamentChange]:
     key_to_speaker = {
         (speaker.name, speaker.parliament_number): speaker for speaker in speakers

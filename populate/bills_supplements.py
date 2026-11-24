@@ -8,8 +8,8 @@ from database.bills_supplement import BillsSupplementCapture, BillsSupplementEnt
 from schemas.bills_supplement_capture import BillsSupplementCaptureManifest
 from schemas.bills_supplement_plan import (
     BillsSupplementPlan,
-    PlannedCapture,
-    PlannedEntry,
+    PlannedBillsSupplementCapture,
+    PlannedBillsSupplementEntry,
 )
 from services.bills_supplement import build_planned_entry, get_first_planned_entries
 from utils.sso_listing import parse_sso_listing_rows
@@ -21,14 +21,14 @@ def get_bills_supplement_plan(captures_directory: Path) -> BillsSupplementPlan:
     manifest = BillsSupplementCaptureManifest.model_validate_json(
         (captures_directory / _MANIFEST_FILE_NAME).read_bytes()
     )
-    planned_captures: list[PlannedCapture] = []
-    planned_entries: list[PlannedEntry] = []
+    planned_captures: list[PlannedBillsSupplementCapture] = []
+    planned_entries: list[PlannedBillsSupplementEntry] = []
     for manifest_entry in manifest.root:
         listing_rows = parse_sso_listing_rows(
             (captures_directory / manifest_entry.file_name).read_text()
         )
         planned_captures.append(
-            PlannedCapture(
+            PlannedBillsSupplementCapture(
                 file_name=manifest_entry.file_name,
                 original_url=manifest_entry.original_url,
                 archive_timestamp=manifest_entry.archive_timestamp,

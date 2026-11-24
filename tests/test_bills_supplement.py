@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from exceptions import HansardBillsSupplementError
-from schemas.bills_supplement_plan import PlannedEntry
+from schemas.bills_supplement_plan import PlannedBillsSupplementEntry
 from services.bills_supplement import (
     build_planned_entry,
     get_bill_number,
@@ -13,8 +13,10 @@ from services.bills_supplement import (
 from utils.sso_listing import ListingRow
 
 
-def _build_planned_entry(bill_number: str, link: str, capture_url: str) -> PlannedEntry:
-    return PlannedEntry(
+def _build_planned_entry(
+    bill_number: str, link: str, capture_url: str
+) -> PlannedBillsSupplementEntry:
+    return PlannedBillsSupplementEntry(
         printed_title="Title",
         printed_number="Bill 1 of 2000",
         link=link,

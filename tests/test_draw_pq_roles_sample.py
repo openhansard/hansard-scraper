@@ -7,7 +7,9 @@ import pytest
 import scripts.draw_pq_roles_sample as draw_pq_roles_sample_script
 from crud.report import ReportFrameRow
 from exceptions import HansardHandCheckError
-from schemas.pq_roles_round_one_row import PqRolesRoundOneRow
+from schemas.parliamentary_question_roles_round_one_row import (
+    ParliamentaryQuestionRolesRoundOneRow,
+)
 
 _FIRST_GROUP = "Parliaments 0 to 11"
 _SECOND_GROUP = "Parliament 12"
@@ -210,10 +212,10 @@ def test_the_script_refuses_any_database_but_the_asked_by_copy() -> None:
 
 def test_round_one_matches_count_on_report_role_and_person() -> None:
     round_one_rows = [
-        PqRolesRoundOneRow(
+        ParliamentaryQuestionRolesRoundOneRow(
             kind="participant", report_id=10, role="ASKER", speaker_id=5
         ),
-        PqRolesRoundOneRow(
+        ParliamentaryQuestionRolesRoundOneRow(
             kind="participant", report_id=10, role="READER", speaker_id=6
         ),
     ]
@@ -236,8 +238,12 @@ def test_round_one_matches_count_on_report_role_and_person() -> None:
 
 def test_round_one_state_matches_count_on_report_and_state() -> None:
     round_one_rows = [
-        PqRolesRoundOneRow(kind="state", report_id=10, state="CORRECTION"),
-        PqRolesRoundOneRow(kind="state", report_id=11, state="URGENT"),
+        ParliamentaryQuestionRolesRoundOneRow(
+            kind="state", report_id=10, state="CORRECTION"
+        ),
+        ParliamentaryQuestionRolesRoundOneRow(
+            kind="state", report_id=11, state="URGENT"
+        ),
     ]
     picks = [
         draw_pq_roles_sample_script.Pick(

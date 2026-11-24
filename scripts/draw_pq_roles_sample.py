@@ -15,7 +15,9 @@ from database.init import build_read_only_engine
 from enums import ParticipantRole, QuestionState
 from exceptions import HansardHandCheckError
 from logs import logger
-from schemas.pq_roles_round_one_row import PqRolesRoundOneRow
+from schemas.parliamentary_question_roles_round_one_row import (
+    ParliamentaryQuestionRolesRoundOneRow,
+)
 from scripts.draw_hand_check_sample import (
     get_allocation,
     get_group_positions,
@@ -311,7 +313,7 @@ def _get_match_key(frame_name: str, row: ReportFrameRow) -> Hashable:
 
 
 def get_round_one_keys(
-    frame_name: str, round_one_rows: list[PqRolesRoundOneRow]
+    frame_name: str, round_one_rows: list[ParliamentaryQuestionRolesRoundOneRow]
 ) -> set[Hashable]:
     if frame_name == NO_ANSWER_FRAME:
         return {row.report_id for row in round_one_rows if row.kind == "question"}
@@ -345,7 +347,9 @@ def get_round_one_keys(
 
 
 def count_round_one_matches(
-    frame_name: str, picks: list[Pick], round_one_rows: list[PqRolesRoundOneRow]
+    frame_name: str,
+    picks: list[Pick],
+    round_one_rows: list[ParliamentaryQuestionRolesRoundOneRow],
 ) -> int:
     round_one_keys = get_round_one_keys(frame_name, round_one_rows)
     return sum(
@@ -406,7 +410,7 @@ def draw_pq_roles_sample() -> None:
     validate_can_draw_from(database_label)
     logger.info(f"Drawing the PQ roles frames, read only, from {database_label}")
     round_one_rows = [
-        PqRolesRoundOneRow.model_validate_json(line)
+        ParliamentaryQuestionRolesRoundOneRow.model_validate_json(line)
         for line in _ROUND_ONE_SAMPLE_PATH.read_text(encoding="utf-8").splitlines()
     ]
     read_only_engine = build_read_only_engine(settings.database_url).execution_options(

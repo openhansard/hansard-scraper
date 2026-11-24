@@ -8,7 +8,7 @@ from crud.speech import SpeechSpeakerRow
 from database.speaker import Speaker
 from exceptions import HansardWriteCheckError
 from schemas.hand_kept_member import HandKeptMember
-from schemas.head_of_state import HeadOfStateResult
+from schemas.head_of_state import HeadOfState
 from services.attendance import build_speaker_lookups
 from services.speaker import ParliamentChange, get_parliament_changes
 from services.speaker_link import resolve_attendance_rows, resolve_speech_rows
@@ -68,8 +68,8 @@ def test_a_head_of_state_the_file_puts_in_parliament_zero_moves_too() -> None:
         _get_speaker(2, "Yusof bin Ishak", 1),
     ]
     heads_of_state = [
-        HeadOfStateResult(name="John Nicoll", parliament_number=0, comments="Governor"),
-        HeadOfStateResult(
+        HeadOfState(name="John Nicoll", parliament_number=0, comments="Governor"),
+        HeadOfState(
             name="Yusof bin Ishak",
             parliament_number=1,
             comments="Yang di-Pertuan Negara",

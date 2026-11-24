@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, RootModel
 
 
-class HeadOfStateResult(BaseModel):
+class HeadOfState(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str
@@ -9,5 +9,5 @@ class HeadOfStateResult(BaseModel):
     comments: str
 
 
-class HeadsOfState(RootModel[list[HeadOfStateResult]]):
+class HeadsOfState(RootModel[list[HeadOfState]]):
     model_config = ConfigDict(frozen=True)

@@ -3,7 +3,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 
 
-class PqRolesRoundOneRow(BaseModel):
+class ParliamentaryQuestionRolesRoundOneRow(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     kind: str

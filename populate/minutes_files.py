@@ -12,7 +12,7 @@ from crud.minutes import CRUDMinutes
 from database.minutes import Minutes
 from enums import MinutesFileFormat, MinutesIndexSource, MinutesStatus
 from exceptions import HansardMinutesFileError, HansardWriteCheckError
-from schemas.minutes_fetches import MinutesFetches, MinutesFetchRecord
+from schemas.minutes_fetches import MinutesFetchRecord, MinutesFetchRecords
 from schemas.minutes_files_plan import (
     FlaggedMinutesFile,
     MinutesFilesPlan,
@@ -256,7 +256,7 @@ def _get_listing_file_plan(
 
 
 def _read_fetch_records(files_directory: Path) -> dict[str, list[MinutesFetchRecord]]:
-    fetch_records = MinutesFetches.model_validate_json(
+    fetch_records = MinutesFetchRecords.model_validate_json(
         (files_directory / FETCH_RECORDS_FILE).read_text(encoding="utf8")
     ).root
     file_url_to_records: dict[str, list[MinutesFetchRecord]] = {}
