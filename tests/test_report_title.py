@@ -1,3 +1,5 @@
+from typing import Optional
+
 import pytest
 
 from services.report import build_report_header
@@ -71,7 +73,7 @@ from services.report import build_report_header
     ],
 )
 def test_title_is_trimmed_untagged_and_collapsed(
-    raw_title: str, title: str, subtitle: str
+    raw_title: str, title: str, subtitle: Optional[str]
 ) -> None:
     report_header = build_report_header(raw_title)
 
