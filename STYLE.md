@@ -111,10 +111,10 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
 - `blocking`: **Attempt the operation and catch the failure.** In `services/`, `gateway/`, `crud/` and `populate/`, wrap the work in `try` and catch at the end. **No LBYL pre-check in front of the attempt, including a cheap deterministic one.**
 
   ```python
-  # utils/text.py:14-20: no `if` in front of the attempt
+  # utils/text.py:17-23: no `if` in front of the attempt
   def _fix_mojibake_run(match: re.Match) -> str:
       try:
-          return match.group(0).encode("cp1252").decode("utf-8")
+          return match.group(0).encode(encoding="cp1252").decode(encoding="utf-8")
       except UnicodeDecodeError:
           return match.group(0)
       except UnicodeEncodeError:
@@ -124,7 +124,7 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
 - `expected`: **A `None` result is a result, not a pre-check, and `is None`, never a falsy check.** Read this immediately after the EAFP rule; the two are constantly confused. Checking a value you *already hold* and acting on it is legal everywhere: the operation already ran and you are handling its result. LBYL is testing a precondition *in order to avoid attempting* the operation. Use `is None` explicitly, because a SQLModel object, a regex match or a `bs4` tag can evaluate falsy in states you did not mean to test for. An emptiness check on a `str` or a `list` (`if not stripped`) is a different question and stays a falsy check.
 
   ```python
-  # Good: services/speech.py:1354-1355: a completed lookup's result, checked
+  # Good: services/speech.py:1997-1998: a completed lookup's result, checked
       if report.markdown_content is None:
           return ReportSpeeches([], ReportSkipReason.NO_MARKDOWN_CONTENT)
 
@@ -147,17 +147,17 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
 - `expected`: **The declared type admits only reachable states.** `Optional[T]` only where the value is genuinely absent or unknown; `""` and `[]` instead of nullability; **no field defaults on a schema that models a response**, because a default hides a field the caller forgot. One licensed exception, stated in a NOTE on the schema: an endpoint that returns several body shapes (`getHansardTopic` and `getHansardReport/` also answer with `{errorCode, description}`) gets a schema whose fields are all `Optional` with a `None` default, because the caller reads a missing field as absent, not as an error. **Standing design, not divergence:** the two raw response tables (`HansardWebsiteResponse`, `HansardSittingDateResponse`) declare every field `Optional`, because they store two API formats in one row shape and that is what the DB schema holds. An entity twin (`Report`, `Sitting`) keeps a column `Optional` until a migration makes it NOT NULL, as `Sitting.sitting_date` is. Changing either is a migration, not a style fix.
 
   ```python
-  # Good: database/report.py:38-39
+  # Good: database/report.py:61-62
       title: str
       subtitle: Optional[str] = None
   ```
 
 - `expected`: **An id that points at a row is a foreign key, a closed set is an enum, and no string literal stands in for either.** Integer ids across layer boundaries. `report_type` compared to `"motion"` inline is the same mistake as a bare id: the `ReportType` enum exists for it.
 - `expected`: **Enum value casing follows the enum's origin, until a column persists it.** An internal lifecycle enum's values are UPPER_SNAKE (`ParsedSpeechType.PARSED = "PARSED"`); an enum mirroring the API's wire vocabulary keeps the API's casing verbatim (`ReportType.ORAL_ANSWER = "oral-answer"`), so raw payload values round-trip without a case transform. The carve-out holds only while the enum stays on the wire: the moment a SQLModel column persists it, its values go UPPER_SNAKE, because SQLAlchemy persists the member *name* and a lowercase value writes a label the Postgres type does not have.
-- `expected`: **Several values come back as one typed `@dataclass`, never a tuple, and a `@dataclass` is the fallback, not the first move.** Returning one object is first choice; where a method produces a fixed set of scalars, split it into one method per value rather than wrapping the set in a new type. A tuple makes the caller unpack positionally, so adding a field breaks every call site silently, and `row[4]` assumes the value sits where the writer left it. A CRUD method that selects columns returns a list of a dataclass declared in the same `crud/` module, never a list of tuples (`SpeechRow` in `crud/speech.py:15-22`). A service that consumes such rows imports the dataclass from `crud/`; that import reaches no engine code, so the layer rule holds.
+- `expected`: **Several values come back as one typed `@dataclass`, never a tuple, and a `@dataclass` is the fallback, not the first move.** Returning one object is first choice; where a method produces a fixed set of scalars, split it into one method per value rather than wrapping the set in a new type. A tuple makes the caller unpack positionally, so adding a field breaks every call site silently, and `row[4]` assumes the value sits where the writer left it. A CRUD method that selects columns returns a list of a dataclass declared in the same `crud/` module, never a list of tuples (`SpeechRow` in `crud/speech.py:21-28`). A service that consumes such rows imports the dataclass from `crud/`; that import reaches no engine code, so the layer rule holds.
 
   ```python
-  # services/report.py:18-21: two values, one record
+  # services/report.py:19-22: two values, one record
   @dataclass(frozen=True)
   class ReportHeader:
       title: str
@@ -171,7 +171,7 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
   # utils/markdown_parser.py:10
   _MAX_ADJOURNMENT_CONTINUATIONS = 6
 
-  # services/attendance.py:46-47
+  # services/attendance.py:49-50
   _MIN_SURNAME_LOOKUP_LENGTH = 2
   _MIN_PREFIX_WORD_COUNT = 2
   ```
@@ -184,10 +184,17 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
 - `expected`: **Filtering, sorting, limiting and batching happen in SQL.** Name the `statement` before executing it, wrap a multi-line chain in one pair of parentheses (never a `\` continuation), and chain separate `.where()` calls rather than passing several filters to one so each reads independently. Bend this only when moving the work would change the result; the populate stages that diff two id sets in Python are the licensed bend, because the sets are small and the diff is the stage's whole logic.
 
   ```python
-  # crud/speech.py:175-181
+  # crud/speech.py:374-387
       def get_rows_by_report_ids(self, report_ids: list[int]) -> list[SpeechRow]:
           statement = (
-              select(Speech.id, Speech.ordinal, Speech.speaker, Speech.transcript, Speech.report_id, Speech.speaker_id)
+              select(
+                  Speech.id,
+                  Speech.ordinal,
+                  Speech.speaker,
+                  Speech.transcript,
+                  Speech.report_id,
+                  Speech.speaker_id,
+              )
               .where(col(Speech.report_id).in_(report_ids))
               .order_by(Speech.report_id, Speech.ordinal)
           )
@@ -198,7 +205,7 @@ The layer table in `CLAUDE.md` says where code goes. These rules say what each l
 - `expected`: **Every signature is annotated, parameters and return alike**, on public functions and private helpers equally, **except a class `__init__`, which takes no return annotation.** That carve-out is not a case-by-case argument: `__init__` never gets `-> None`. A value whose shape is genuinely unknown (a JSON tree of either API format) is annotated `object`, not `Any`; `ANN401` stays on and takes no `noqa`.
 
   ```python
-  # crud/speech.py:89-91
+  # crud/speech.py:201-203
   class CRUDSpeech:
       def __init__(self, session: Session):
           self.session = session
