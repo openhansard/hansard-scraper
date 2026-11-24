@@ -2,6 +2,7 @@ import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import datetime
+from typing import Optional
 from unittest.mock import patch
 
 from sqlmodel import Session
@@ -183,6 +184,29 @@ def _place_replayed_reports(
         )
 
 
+def _get_difference_kind(
+    report_id: int,
+    stored_bills: _StoredBills,
+    replayed_report_ids: frozenset[int],
+    hand_kept_report_id_groups: list[frozenset[int]],
+    corrected_report_ids: frozenset[int],
+) -> Optional[BillReplayDifferenceKind]:
+    stored_bill_id = stored_bills.report_id_to_bill_id.get(report_id)
+    if stored_bill_id is None:
+        return BillReplayDifferenceKind.PLACED_BUT_NOT_STORED
+    stored_report_ids = stored_bills.bill_id_to_report_ids[stored_bill_id]
+    if stored_report_ids == replayed_report_ids:
+        return None
+    if any(
+        hand_kept_report_ids & (stored_report_ids | replayed_report_ids)
+        for hand_kept_report_ids in hand_kept_report_id_groups
+    ):
+        return BillReplayDifferenceKind.HAND_KEPT_BILL
+    if corrected_report_ids & (stored_report_ids | replayed_report_ids):
+        return BillReplayDifferenceKind.TITLE_CORRECTION
+    return BillReplayDifferenceKind.DIFFERENT_BILL
+
+
 def _build_differences(
     bill_placement: BillPlacement,
     bill_id_to_kept_report_ids: dict[int, frozenset[int]],
@@ -216,22 +240,15 @@ def _build_differences(
             | kept_report_ids
         )
         for report_row in placed_bill.report_rows:
-            stored_bill_id = stored_bills.report_id_to_bill_id.get(report_row.id)
-            if stored_bill_id is None:
-                kind = BillReplayDifferenceKind.PLACED_BUT_NOT_STORED
-            else:
-                stored_report_ids = stored_bills.bill_id_to_report_ids[stored_bill_id]
-                if stored_report_ids == replayed_report_ids:
-                    continue
-                if any(
-                    hand_kept_report_ids & (stored_report_ids | replayed_report_ids)
-                    for hand_kept_report_ids in hand_kept_report_id_groups
-                ):
-                    kind = BillReplayDifferenceKind.HAND_KEPT_BILL
-                elif corrected_report_ids & (stored_report_ids | replayed_report_ids):
-                    kind = BillReplayDifferenceKind.TITLE_CORRECTION
-                else:
-                    kind = BillReplayDifferenceKind.DIFFERENT_BILL
+            kind = _get_difference_kind(
+                report_row.id,
+                stored_bills,
+                replayed_report_ids,
+                hand_kept_report_id_groups,
+                corrected_report_ids,
+            )
+            if kind is None:
+                continue
             differences.append(
                 BillReplayDifference(report_row.report_id, report_row.title, kind)
             )
