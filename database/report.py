@@ -12,7 +12,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from enums import PrintedPlaceRule
 
-EmptyStrNoneInt = Annotated[
+EmptyStringNoneInt = Annotated[
     Optional[int],
     BeforeValidator(
         lambda value: None if isinstance(value, str) and value.strip() == "" else value
@@ -53,7 +53,7 @@ class Report(SQLModel, table=True):
 
     volume_number: int = Field(alias="volumeNo")
     parliament_number: int = Field(alias="parlNo")
-    sitting_number: EmptyStrNoneInt = Field(None, alias="sittingNo")
+    sitting_number: EmptyStringNoneInt = Field(None, alias="sittingNo")
     sitting_date: datetime = Field(alias="sittingDate")
     speech_number: int = Field(alias="sno")
 
