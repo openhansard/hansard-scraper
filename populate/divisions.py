@@ -529,24 +529,26 @@ def _validate_can_commit_divisions(session: Session, plan: DivisionPlan) -> None
     stored_divisions = CRUDDivision(session).get_by_sprs_report_ids(
         plan.sprs_report_ids
     )
-    stored_counts = get_decade_and_source_counts(stored_divisions)
-    planned_counts = get_decade_and_source_counts(plan.divisions)
-    for key in stored_counts.keys() | planned_counts.keys():
-        if stored_counts[key] != planned_counts[key]:
+    stored_decade_source_to_count = get_decade_and_source_counts(stored_divisions)
+    planned_decade_source_to_count = get_decade_and_source_counts(plan.divisions)
+    for key in (
+        stored_decade_source_to_count.keys() | planned_decade_source_to_count.keys()
+    ):
+        if stored_decade_source_to_count[key] != planned_decade_source_to_count[key]:
             raise HansardWriteCheckError(
-                f"{key}: {stored_counts[key]} stored divisions, the plan has {planned_counts[key]}"
+                f"{key}: {stored_decade_source_to_count[key]} stored divisions, the plan has {planned_decade_source_to_count[key]}"
             )
-    stored_list_status_counts = Counter(
+    stored_list_status_to_count = Counter(
         stored_division.list_status for stored_division in stored_divisions
     )
-    planned_list_status_counts = Counter(
+    planned_list_status_to_count = Counter(
         planned_division.list_status for planned_division in plan.divisions
     )
-    if stored_list_status_counts != planned_list_status_counts:
+    if stored_list_status_to_count != planned_list_status_to_count:
         raise HansardWriteCheckError(
-            f"The stored divisions by list status {dict(stored_list_status_counts)} differ from the plan {dict(planned_list_status_counts)}"
+            f"The stored divisions by list status {dict(stored_list_status_to_count)} differ from the plan {dict(planned_list_status_to_count)}"
         )
-    stored_vote_counts = Counter(
+    stored_vote_key_to_row_count = Counter(
         (vote_row.vote_choice, vote_row.speaker_id is not None)
         for vote_row in CRUDDivisionVote(
             session
@@ -559,14 +561,14 @@ def _validate_can_commit_divisions(session: Session, plan: DivisionPlan) -> None
             DivisionVoteListSource.HANSARD,
         )
     )
-    planned_vote_counts = Counter(
+    planned_vote_key_to_row_count = Counter(
         (planned_vote.vote_choice, planned_vote.speaker_id is not None)
         for planned_division in plan.divisions
         for planned_vote in planned_division.votes
     )
-    if stored_vote_counts != planned_vote_counts:
+    if stored_vote_key_to_row_count != planned_vote_key_to_row_count:
         raise HansardWriteCheckError(
-            f"The stored Hansard vote rows by choice and link {dict(stored_vote_counts)} differ from the plan {dict(planned_vote_counts)}"
+            f"The stored Hansard vote rows by choice and link {dict(stored_vote_key_to_row_count)} differ from the plan {dict(planned_vote_key_to_row_count)}"
         )
     sprs_report_id_to_stored_shapes: defaultdict[str, list[_DivisionShape]] = (
         defaultdict(list)

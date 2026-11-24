@@ -31,10 +31,10 @@ class ColumnNumberCounts:
     reports_with_range: int = 0
     rows: int = 0
     rows_with_column: int = 0
-    missing_column_reason_counts: Counter[MissingColumnReason] = field(
+    missing_column_reason_to_count: Counter[MissingColumnReason] = field(
         default_factory=Counter
     )
-    column_note_counts: Counter[ColumnNote] = field(default_factory=Counter)
+    column_note_to_count: Counter[ColumnNote] = field(default_factory=Counter)
 
 
 @dataclass(frozen=True)
@@ -83,11 +83,11 @@ def _add_report(
         if speech_column.column_start is not None:
             counts.rows_with_column += 1
         if speech_column.missing_column_reason is not None:
-            counts.missing_column_reason_counts[
+            counts.missing_column_reason_to_count[
                 speech_column.missing_column_reason
             ] += 1
         if speech_column.column_note is not None:
-            counts.column_note_counts[speech_column.column_note] += 1
+            counts.column_note_to_count[speech_column.column_note] += 1
         if speech_column.column_start != speech_column_row.column_start:
             plan.speech_id_to_column_start[speech_column_row.id] = (
                 speech_column.column_start
@@ -146,7 +146,7 @@ def _get_stored_counts(
             ]
             counts.rows_with_column += speech_column_row.column_start is not None
             if speech_column_row.column_note is not None:
-                counts.column_note_counts[speech_column_row.column_note] += 1
+                counts.column_note_to_count[speech_column_row.column_note] += 1
     return parliament_to_counts
 
 
@@ -164,9 +164,9 @@ def _validate_can_commit_column_numbers(
             raise HansardWriteCheckError(
                 f"Parliament {parliament_number}: {stored_counts.rows_with_column} speech rows hold a start column, the plan has {counts.rows_with_column}"
             )
-        if stored_counts.column_note_counts != counts.column_note_counts:
+        if stored_counts.column_note_to_count != counts.column_note_to_count:
             raise HansardWriteCheckError(
-                f"Parliament {parliament_number}: stored column notes {dict(stored_counts.column_note_counts)}, the plan has {dict(counts.column_note_counts)}"
+                f"Parliament {parliament_number}: stored column notes {dict(stored_counts.column_note_to_count)}, the plan has {dict(counts.column_note_to_count)}"
             )
 
 

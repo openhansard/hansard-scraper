@@ -59,17 +59,17 @@ def _build_report_links(planned_links: list[PlannedReportLink]) -> list[ReportLi
 
 
 def _validate_can_commit_report_links(session: Session, plan: ReportLinkPlan) -> None:
-    stored_counts = Counter(
+    stored_link_type_rule_to_count = Counter(
         (report_link_row.link_type, report_link_row.rule)
         for report_link_row in CRUDReportLink(session).get_rows()
     )
-    planned_counts = Counter(
+    planned_link_type_rule_to_count = Counter(
         (planned_link.link_type, planned_link.rule)
         for planned_link in plan.planned_links
     )
-    if stored_counts != planned_counts:
+    if stored_link_type_rule_to_count != planned_link_type_rule_to_count:
         raise HansardWriteCheckError(
-            f"Stored report links by type and rule {dict(stored_counts)}, the plan has {dict(planned_counts)}"
+            f"Stored report links by type and rule {dict(stored_link_type_rule_to_count)}, the plan has {dict(planned_link_type_rule_to_count)}"
         )
 
 

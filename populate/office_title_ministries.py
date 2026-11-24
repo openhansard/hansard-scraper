@@ -118,7 +118,7 @@ def _validate_can_commit_ministries(session: Session, plan: MinistryPlan) -> Non
             f"Stored ministry names {stored_ministry_names}, the file has {sorted(plan.ministry_names)}"
         )
     ministry_id_to_name = {ministry.id: ministry.name for ministry in ministries}
-    stored_placements = Counter(
+    stored_placement_to_count = Counter(
         (
             office_title_ministry_row.office_printed,
             ministry_id_to_name[office_title_ministry_row.ministry_id],
@@ -126,7 +126,7 @@ def _validate_can_commit_ministries(session: Session, plan: MinistryPlan) -> Non
         )
         for office_title_ministry_row in CRUDOfficeTitleMinistry(session).get_rows()
     )
-    planned_placements = Counter(
+    planned_placement_to_count = Counter(
         (
             placed_office_title.office_printed,
             placed_office_title.ministry_name,
@@ -134,9 +134,9 @@ def _validate_can_commit_ministries(session: Session, plan: MinistryPlan) -> Non
         )
         for placed_office_title in plan.placed_office_titles
     )
-    if stored_placements != planned_placements:
+    if stored_placement_to_count != planned_placement_to_count:
         raise HansardWriteCheckError(
-            f"Stored office title placements differ from the plan: {sum((stored_placements - planned_placements).values())} stored rows not in the plan, {sum((planned_placements - stored_placements).values())} planned rows not stored"
+            f"Stored office title placements differ from the plan: {sum((stored_placement_to_count - planned_placement_to_count).values())} stored rows not in the plan, {sum((planned_placement_to_count - stored_placement_to_count).values())} planned rows not stored"
         )
 
 

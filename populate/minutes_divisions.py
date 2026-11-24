@@ -484,18 +484,18 @@ def _validate_can_commit_minutes_divisions(
         [stored_row.division_id for stored_row in stored_rows],
         DivisionVoteListSource.MINUTES,
     )
-    stored_vote_counts = Counter(
+    stored_vote_key_to_row_count = Counter(
         (vote_row.vote_choice, vote_row.speaker_id is not None)
         for vote_row in stored_vote_rows
     )
-    planned_vote_counts = Counter(
+    planned_vote_key_to_row_count = Counter(
         (vote.vote_choice, vote.speaker_id is not None)
         for planned_minutes_division in plan.minutes_divisions
         for vote in planned_minutes_division.votes
     )
-    if stored_vote_counts != planned_vote_counts:
+    if stored_vote_key_to_row_count != planned_vote_key_to_row_count:
         raise HansardWriteCheckError(
-            f"The stored minutes vote rows by choice and link {dict(stored_vote_counts)} differ from the plan {dict(planned_vote_counts)}"
+            f"The stored minutes vote rows by choice and link {dict(stored_vote_key_to_row_count)} differ from the plan {dict(planned_vote_key_to_row_count)}"
         )
 
 

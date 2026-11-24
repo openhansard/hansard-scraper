@@ -347,7 +347,7 @@ def _insert_leave_period_plan(
 def _validate_can_commit_leave_periods(
     session: Session, planned_printings: list[PlannedLeavePrinting]
 ) -> None:
-    stored_format_counts = Counter(
+    stored_format_key_to_printing_count = Counter(
         {
             (
                 entry_format_count.entry_format,
@@ -359,7 +359,7 @@ def _validate_can_commit_leave_periods(
             ).get_entry_format_and_name_source_and_year_source_counts()
         }
     )
-    planned_format_counts = Counter(
+    planned_format_key_to_printing_count = Counter(
         (
             planned_printing.leave_entry.entry_format,
             planned_printing.leave_entry.name_source,
@@ -367,9 +367,9 @@ def _validate_can_commit_leave_periods(
         )
         for planned_printing in planned_printings
     )
-    if stored_format_counts != planned_format_counts:
+    if stored_format_key_to_printing_count != planned_format_key_to_printing_count:
         raise HansardWriteCheckError(
-            f"Stored leave period printings by format, name source and year source {dict(stored_format_counts)}, the plan has {dict(planned_format_counts)}"
+            f"Stored leave period printings by format, name source and year source {dict(stored_format_key_to_printing_count)}, the plan has {dict(planned_format_key_to_printing_count)}"
         )
     stored_period_count = CRUDLeavePeriod(session).get_count()
     planned_period_count = len(

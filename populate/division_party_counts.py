@@ -111,19 +111,19 @@ def get_division_party_count_plan(
     )
 
 
-def _get_member_counts(
+def _get_vote_key_to_member_count(
     party_counts: Iterable[Union[DivisionPartyCountRow, PlannedDivisionPartyCount]],
 ) -> Counter:
-    member_counts: Counter = Counter()
+    vote_key_to_member_count: Counter = Counter()
     for party_count in party_counts:
-        member_counts[
+        vote_key_to_member_count[
             (
                 party_count.list_source,
                 party_count.vote_choice,
                 party_count.party is not None,
             )
         ] += party_count.member_count
-    return member_counts
+    return vote_key_to_member_count
 
 
 def _validate_can_commit_division_party_counts(
@@ -136,11 +136,11 @@ def _validate_can_commit_division_party_counts(
         raise HansardWriteCheckError(
             f"{len(stored_rows)} stored party count rows, planned {len(plan.party_counts)}"
         )
-    stored_member_counts = _get_member_counts(stored_rows)
-    planned_member_counts = _get_member_counts(plan.party_counts)
-    if stored_member_counts != planned_member_counts:
+    stored_vote_key_to_member_count = _get_vote_key_to_member_count(stored_rows)
+    planned_vote_key_to_member_count = _get_vote_key_to_member_count(plan.party_counts)
+    if stored_vote_key_to_member_count != planned_vote_key_to_member_count:
         raise HansardWriteCheckError(
-            f"The stored party counts by source, choice and link {dict(stored_member_counts)} differ from the plan {dict(planned_member_counts)}"
+            f"The stored party counts by source, choice and link {dict(stored_vote_key_to_member_count)} differ from the plan {dict(planned_vote_key_to_member_count)}"
         )
 
 

@@ -23,8 +23,8 @@ def _log_counts(label: str, counts: ColumnNumberCounts) -> None:
     logger.info(
         f"{label}: {counts.reports:,} reports, {counts.reports_with_markers:,} with column markers, {counts.reports_with_range:,} with a column range;"
         f" {counts.rows:,} rows, {counts.rows_with_column:,} with a start column;"
-        f" no start column: {', '.join(f'{reason} {count:,}' for reason, count in sorted(counts.missing_column_reason_counts.items())) or 'none'};"
-        f" notes: {', '.join(f'{column_note} {count:,}' for column_note, count in sorted(counts.column_note_counts.items())) or 'none'}"
+        f" no start column: {', '.join(f'{reason} {count:,}' for reason, count in sorted(counts.missing_column_reason_to_count.items())) or 'none'};"
+        f" notes: {', '.join(f'{column_note} {count:,}' for column_note, count in sorted(counts.column_note_to_count.items())) or 'none'}"
     )
 
 
@@ -37,10 +37,10 @@ def _log_plan(plan: ColumnNumberPlan) -> None:
         total_counts.reports_with_range += counts.reports_with_range
         total_counts.rows += counts.rows
         total_counts.rows_with_column += counts.rows_with_column
-        total_counts.missing_column_reason_counts.update(
-            counts.missing_column_reason_counts
+        total_counts.missing_column_reason_to_count.update(
+            counts.missing_column_reason_to_count
         )
-        total_counts.column_note_counts.update(counts.column_note_counts)
+        total_counts.column_note_to_count.update(counts.column_note_to_count)
     _log_counts("All", total_counts)
     logger.info(
         f"Plan: {len(plan.report_column_ranges):,} report column ranges, {len(plan.speech_id_to_column_start):,} speech start columns"
