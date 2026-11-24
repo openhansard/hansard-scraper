@@ -118,7 +118,7 @@ def _build_direct_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str]:
 
 def _build_bin_free_lookup(
     speakers: list[Speaker],
-    direct: dict[tuple[str, int], str],
+    direct_key_to_canonical_name: dict[tuple[str, int], str],
 ) -> dict[tuple[str, int], str]:
     key_to_count: dict[tuple[str, int], int] = {}
     entries: list[tuple[tuple[str, int], str]] = []
@@ -129,12 +129,12 @@ def _build_bin_free_lookup(
     return {
         key: canonical_name
         for key, canonical_name in entries
-        if key_to_count[key] == 1 and key not in direct
+        if key_to_count[key] == 1 and key not in direct_key_to_canonical_name
     }
 
 
 def _build_inverted_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str]:
-    inverted: dict[tuple[str, int], str] = {}
+    inverted_key_to_canonical_name: dict[tuple[str, int], str] = {}
     surname_key_to_count: dict[tuple[str, int], int] = {}
     surname_only_entries: list[tuple[tuple[str, int], str]] = []
     for speaker in speakers:
@@ -142,7 +142,7 @@ def _build_inverted_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str
         if INVERTED_NAME_SEPARATOR in speaker.name:
             natural_stripped = invert_to_natural(speaker.name)
             key = (normalize_for_lookup(natural_stripped), parliament_number)
-            inverted[key] = speaker.name
+            inverted_key_to_canonical_name[key] = speaker.name
             surname = speaker.name.split(INVERTED_NAME_SEPARATOR)[0]
             surname_words = surname.split()
             if len(surname_words) >= _MIN_MULTIWORD_SURNAME_LENGTH:
@@ -165,15 +165,15 @@ def _build_inverted_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str
                         normalize_for_lookup(rearranged_stripped),
                         parliament_number,
                     )
-                    if rearranged_key not in inverted:
-                        inverted[rearranged_key] = speaker.name
+                    if rearranged_key not in inverted_key_to_canonical_name:
+                        inverted_key_to_canonical_name[rearranged_key] = speaker.name
     for surname_key, canonical_name in surname_only_entries:
         if (
             surname_key_to_count.get(surname_key, 0) == 1
-            and surname_key not in inverted
+            and surname_key not in inverted_key_to_canonical_name
         ):
-            inverted[surname_key] = canonical_name
-    return inverted
+            inverted_key_to_canonical_name[surname_key] = canonical_name
+    return inverted_key_to_canonical_name
 
 
 def _build_wordset_lookup(
@@ -192,11 +192,11 @@ def _build_wordset_lookup(
         key = (frozenset(words), len(words), parliament_number)
         key_to_count[key] = key_to_count.get(key, 0) + 1
         entries.append((key, canonical_name))
-    wordset: dict[tuple[frozenset, int, int], str] = {}
+    wordset_key_to_canonical_name: dict[tuple[frozenset, int, int], str] = {}
     for key, canonical_name in entries:
-        if key_to_count[key] == 1 and key not in wordset:
-            wordset[key] = canonical_name
-    return wordset
+        if key_to_count[key] == 1 and key not in wordset_key_to_canonical_name:
+            wordset_key_to_canonical_name[key] = canonical_name
+    return wordset_key_to_canonical_name
 
 
 def _build_wordset_subset_lookup(
@@ -218,11 +218,11 @@ def _build_wordset_subset_lookup(
         key = (frozenset(words), parliament_number)
         key_to_count[key] = key_to_count.get(key, 0) + 1
         entries.append((key, canonical_name))
-    wordset_subset: dict[tuple[frozenset, int], str] = {}
+    wordset_subset_key_to_canonical_name: dict[tuple[frozenset, int], str] = {}
     for key, canonical_name in entries:
-        if key_to_count[key] == 1 and key not in wordset_subset:
-            wordset_subset[key] = canonical_name
-    return wordset_subset
+        if key_to_count[key] == 1 and key not in wordset_subset_key_to_canonical_name:
+            wordset_subset_key_to_canonical_name[key] = canonical_name
+    return wordset_subset_key_to_canonical_name
 
 
 def _build_prefix_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str]:
@@ -241,11 +241,14 @@ def _build_prefix_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str]:
             prefix_key = (joined_prefix, parliament_number)
             prefix_key_to_count[prefix_key] = prefix_key_to_count.get(prefix_key, 0) + 1
             prefix_entries.append((prefix_key, canonical_name))
-    prefix: dict[tuple[str, int], str] = {}
+    prefix_key_to_canonical_name: dict[tuple[str, int], str] = {}
     for prefix_key, canonical_name in prefix_entries:
-        if prefix_key_to_count[prefix_key] == 1 and prefix_key not in prefix:
-            prefix[prefix_key] = canonical_name
-    return prefix
+        if (
+            prefix_key_to_count[prefix_key] == 1
+            and prefix_key not in prefix_key_to_canonical_name
+        ):
+            prefix_key_to_canonical_name[prefix_key] = canonical_name
+    return prefix_key_to_canonical_name
 
 
 def _build_surname_fallback_lookup(
@@ -272,10 +275,10 @@ def _build_surname_fallback_lookup(
 
 
 def build_speaker_lookups(speakers: list[Speaker]) -> SpeakerLookups:
-    direct = _build_direct_lookup(speakers)
+    direct_key_to_canonical_name = _build_direct_lookup(speakers)
     return SpeakerLookups(
-        direct=direct,
-        bin_free=_build_bin_free_lookup(speakers, direct),
+        direct=direct_key_to_canonical_name,
+        bin_free=_build_bin_free_lookup(speakers, direct_key_to_canonical_name),
         inverted=_build_inverted_lookup(speakers),
         wordset=_build_wordset_lookup(speakers),
         wordset_subset=_build_wordset_subset_lookup(speakers),

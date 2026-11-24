@@ -93,7 +93,7 @@ class _Ole2Container:
     mini_stream_cutoff: int
     fat: tuple[int, ...]
     mini_fat: tuple[int, ...]
-    directory: dict[str, _DirectoryEntry]
+    name_to_directory_entry: dict[str, _DirectoryEntry]
 
 
 def get_minutes_file_format(content: bytes) -> MinutesFileFormat:
@@ -193,8 +193,8 @@ def _read_chain(
     return b"".join(_read_sector(content, sector_size, sector) for sector in chain)
 
 
-def _read_directory(directory_bytes: bytes) -> dict[str, _DirectoryEntry]:
-    directory = {}
+def _read_name_to_directory_entry(directory_bytes: bytes) -> dict[str, _DirectoryEntry]:
+    name_to_directory_entry = {}
     for entry_start in range(0, len(directory_bytes), _DIRECTORY_ENTRY_SIZE):
         name_length = _read_uint16(
             directory_bytes, entry_start + _DIRECTORY_NAME_LENGTH_OFFSET
@@ -202,13 +202,13 @@ def _read_directory(directory_bytes: bytes) -> dict[str, _DirectoryEntry]:
         name = _read_exact(directory_bytes, entry_start, name_length).decode(
             _SIXTEEN_BIT_ENCODING
         )
-        directory[name.rstrip(_NUL)] = _DirectoryEntry(
+        name_to_directory_entry[name.rstrip(_NUL)] = _DirectoryEntry(
             start_sector=_read_uint32(
                 directory_bytes, entry_start + _DIRECTORY_START_SECTOR_OFFSET
             ),
             size=_read_uint32(directory_bytes, entry_start + _DIRECTORY_SIZE_OFFSET),
         )
-    return directory
+    return name_to_directory_entry
 
 
 def _open_container(content: bytes) -> _Ole2Container:
@@ -235,7 +235,7 @@ def _open_container(content: bytes) -> _Ole2Container:
             ),
             mini_fat_bytes,
         ),
-        directory=_read_directory(
+        name_to_directory_entry=_read_name_to_directory_entry(
             _read_chain(
                 content,
                 fat,
@@ -247,13 +247,13 @@ def _open_container(content: bytes) -> _Ole2Container:
 
 
 def _read_stream(container: _Ole2Container, name: str) -> bytes:
-    entry = container.directory[name]
+    entry = container.name_to_directory_entry[name]
     if entry.size >= container.mini_stream_cutoff:
         stream = _read_chain(
             container.content, container.fat, entry.start_sector, container.sector_size
         )
         return _read_exact(stream, start=0, length=entry.size)
-    root_entry = container.directory[_ROOT_ENTRY_NAME]
+    root_entry = container.name_to_directory_entry[_ROOT_ENTRY_NAME]
     mini_stream = _read_chain(
         container.content, container.fat, root_entry.start_sector, container.sector_size
     )
