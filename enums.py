@@ -178,6 +178,11 @@ class PersonNameSpellingKind(StrEnum):
     OTHER_NAME = "OTHER_NAME"
 
 
+class CheckReader(StrEnum):
+    SONNET = "sonnet"
+    OPUS = "opus"
+
+
 class HandCheckFormOfAddress(StrEnum):
     MR = "MR"
     MDM = "MDM"

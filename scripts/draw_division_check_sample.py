@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 from pathlib import Path
 from typing import Optional
 
@@ -76,9 +77,6 @@ _NONE_TEXT = "none"
 _GROUP_SEPARATOR = "|"
 _CLAIM_CHOICE_SEPARATOR = ": "
 _NO_FILE_FORMAT = "NO_FILE"
-_ERA_PRE = "pre"
-_ERA_TABLE = "table"
-_ERA_PARAGRAPH = "paragraph"
 _SIDE_WITHOUT_PRINTED_COUNT_GROUP = "side without a printed count"
 _NO_VOTE_ROWS_GROUP = "no vote rows"
 _PRINTED_COUNT_LINE_PREFIX = "Printed count line: "
@@ -111,6 +109,12 @@ _COPY_SEED_LABEL = "copy"
 _PLANT_SEED_LABEL = "plant"
 _THIS_DIVISION_MARK = " (this one)"
 _DIGIT_BASE = 10
+
+
+class _LayoutEra(StrEnum):
+    PRE = "pre"
+    TABLE = "table"
+    PARAGRAPH = "paragraph"
 
 
 @dataclass(frozen=True)
@@ -516,18 +520,18 @@ def _get_pairing_candidates(
     return candidates
 
 
-def _get_layout_era(content: Optional[str]) -> str:
+def _get_layout_era(content: Optional[str]) -> _LayoutEra:
     if content is None:
-        return _ERA_PARAGRAPH
+        return _LayoutEra.PARAGRAPH
     opening_match = _ERA_OPENING_PATTERN.search(content)
     if opening_match is None:
-        return _ERA_PARAGRAPH
+        return _LayoutEra.PARAGRAPH
     block_match = _ERA_BLOCK_PATTERN.search(content, opening_match.end())
     if block_match is None:
-        return _ERA_PARAGRAPH
+        return _LayoutEra.PARAGRAPH
     if block_match.group(0).lower() == _PRE_BLOCK_MARKER:
-        return _ERA_PRE
-    return _ERA_TABLE
+        return _LayoutEra.PRE
+    return _LayoutEra.TABLE
 
 
 def _has_names_under_side_without_printed_count(
@@ -541,7 +545,9 @@ def _has_names_under_side_without_printed_count(
 
 
 def _get_layout_era_group(
-    division: Division, vote_choices: set[DivisionVoteChoice], layout_era: str
+    division: Division,
+    vote_choices: set[DivisionVoteChoice],
+    layout_era: _LayoutEra,
 ) -> str:
     if _has_names_under_side_without_printed_count(division, vote_choices):
         return _get_group(division.sitting_date, _SIDE_WITHOUT_PRINTED_COUNT_GROUP)
@@ -1158,7 +1164,7 @@ def write_check_files(
     (output_directory / _PACKETS_FILE_NAME).write_bytes(
         TypeAdapter(list[DivisionCheckPacket]).dump_json(packets, indent=2)
     )
-    key_bytes = key.model_dump_json(indent=2).encode("utf-8")
+    key_bytes = key.model_dump_json(indent=2).encode(encoding="utf-8")
     (output_directory / _KEY_FILE_NAME).write_bytes(key_bytes)
     (output_directory / _KEY_HASH_FILE_NAME).write_text(
         f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}", encoding="utf-8"

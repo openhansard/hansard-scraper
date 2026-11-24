@@ -248,7 +248,10 @@ def _iter_source_entries(sitting: Sitting) -> Iterator[SourceEntry]:
                 _LEAVE_NOTE_PREFIX
             ):
                 yield SourceEntry(
-                    "PRESENT" if entry.attendance else "ABSENT", entry.mp_name.strip()
+                    AttendanceSection.PRESENT.value
+                    if entry.attendance
+                    else AttendanceSection.ABSENT.value,
+                    entry.mp_name.strip(),
                 )
 
 

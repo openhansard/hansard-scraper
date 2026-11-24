@@ -5,6 +5,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
+from enum import StrEnum
 from fractions import Fraction
 from itertools import pairwise
 from math import ceil
@@ -50,6 +51,26 @@ from utils.database_label import get_database_label
 from utils.leave_entry import YEAR_ORDER_BREAK_GROUP, get_leave_gap_days
 from utils.sitting_dates import get_decade, parse_sitting_date
 
+
+class _GapBand(StrEnum):
+    ZERO = "0"
+    NEAR = "1-30"
+    FAR = "31-90"
+    OVER = "over-90"
+
+
+class _GroupFamily(StrEnum):
+    FORMAT = "format"
+    YEAR_GAP = "year_gap"
+    HEADING_YEAR_GAP = "heading_year_gap"
+    YEAR_OUTSIDE_HEADING = "year_outside_heading"
+    CARRIED = "carried"
+    LINK = "link"
+    OFFICE = "office"
+    SHARED_LINE = "shared_line"
+    SEAT = "seat"
+
+
 _ALLOWED_DATABASE_LABEL = "localhost:5437/hansard_positions"
 _SAMPLE_SIZE = 50
 _PLANT_SHARE = Fraction(1, 10)
@@ -72,22 +93,9 @@ _NO_ATTENDANCE_ENTRY_TEXT = "no attendance entry for this member at this sitting
 _BLANK_NAME_TEXT = "(blank)"
 _YEAR_RE = re.compile(r"\d{4}")
 _YEAR_SOURCE_RE = re.compile(r"year source: [^;]*;")
-_GAP_BAND_ZERO = "0"
-_GAP_BAND_NEAR = "1-30"
-_GAP_BAND_FAR = "31-90"
-_GAP_BAND_OVER = "over-90"
-_FORMAT_FAMILY = "format"
-_YEAR_GAP_FAMILY = "year_gap"
-_HEADING_YEAR_GAP_FAMILY = "heading_year_gap"
-_YEAR_OUTSIDE_HEADING_FAMILY = "year_outside_heading"
-_CARRIED_FAMILY = "carried"
-_LINK_FAMILY = "link"
-_OFFICE_FAMILY = "office"
-_SHARED_LINE_FAMILY = "shared_line"
-_SEAT_FAMILY = "seat"
 _MISSPELT_DIVISION_PLANT_INDEXES = frozenset({1, 3})
 _OFFICE_PRINTED_ON_ENTRY_GROUP_PREFIX = _GROUP_SEPARATOR.join(
-    [_OFFICE_FAMILY, str(LeaveOfficeSource.PRINTED_ON_ENTRY)]
+    [_GroupFamily.OFFICE, str(LeaveOfficeSource.PRINTED_ON_ENTRY)]
 )
 _LINE_SEPARATOR = "\n"
 _PACKETS_FILE_NAME = "packets.jsonl"
@@ -198,14 +206,14 @@ def _validate_can_draw_from(database_label: str) -> None:
         )
 
 
-def _get_gap_band(gap_days: int) -> str:
+def _get_gap_band(gap_days: int) -> _GapBand:
     if gap_days == 0:
-        return _GAP_BAND_ZERO
+        return _GapBand.ZERO
     if gap_days <= _YEAR_GAP_NEAR_DAYS:
-        return _GAP_BAND_NEAR
+        return _GapBand.NEAR
     if gap_days <= _YEAR_GAP_FAR_DAYS:
-        return _GAP_BAND_FAR
-    return _GAP_BAND_OVER
+        return _GapBand.FAR
+    return _GapBand.OVER
 
 
 def _is_year_outside_heading(check_row: LeavePeriodPrintingCheckRow) -> bool:
@@ -230,7 +238,7 @@ def get_leave_printing_groups(check_row: LeavePeriodPrintingCheckRow) -> list[st
     decade = get_decade(check_row.sitting_date)
     groups = [
         _GROUP_SEPARATOR.join(
-            [_FORMAT_FAMILY, str(check_row.entry_format), str(decade)]
+            [_GroupFamily.FORMAT, str(check_row.entry_format), str(decade)]
         )
     ]
     if check_row.start_date is not None:
@@ -240,27 +248,29 @@ def get_leave_printing_groups(check_row: LeavePeriodPrintingCheckRow) -> list[st
             )
         )
         if check_row.year_source == LeaveYearSource.NEAREST_TO_SITTING:
-            groups.append(_GROUP_SEPARATOR.join([_YEAR_GAP_FAMILY, gap_band]))
+            groups.append(_GROUP_SEPARATOR.join([_GroupFamily.YEAR_GAP, gap_band]))
         if check_row.year_source == LeaveYearSource.PRINTED_COLUMN_HEADING:
-            groups.append(_GROUP_SEPARATOR.join([_HEADING_YEAR_GAP_FAMILY, gap_band]))
+            groups.append(
+                _GROUP_SEPARATOR.join([_GroupFamily.HEADING_YEAR_GAP, gap_band])
+            )
     if _is_year_outside_heading(check_row):
-        groups.append(_YEAR_OUTSIDE_HEADING_FAMILY)
+        groups.append(_GroupFamily.YEAR_OUTSIDE_HEADING.value)
     if check_row.name_source == LeaveNameSource.CARRIED_FROM_ROW_ABOVE:
         groups.append(
             _GROUP_SEPARATOR.join(
-                [_CARRIED_FAMILY, str(check_row.entry_format), str(decade)]
+                [_GroupFamily.CARRIED, str(check_row.entry_format), str(decade)]
             )
         )
     if check_row.speaker_link_source is not None:
         groups.append(
             _GROUP_SEPARATOR.join(
-                [_LINK_FAMILY, str(check_row.speaker_link_source), str(decade)]
+                [_GroupFamily.LINK, str(check_row.speaker_link_source), str(decade)]
             )
         )
     if check_row.office_source is not None:
         groups.append(
             _GROUP_SEPARATOR.join(
-                [_OFFICE_FAMILY, str(check_row.office_source), str(decade)]
+                [_GroupFamily.OFFICE, str(check_row.office_source), str(decade)]
             )
         )
     return groups
@@ -268,7 +278,7 @@ def get_leave_printing_groups(check_row: LeavePeriodPrintingCheckRow) -> list[st
 
 def get_seat_holding_group(check_row: SeatHoldingCheckRow) -> str:
     return _GROUP_SEPARATOR.join(
-        [_SEAT_FAMILY, str(get_decade(check_row.first_sitting_date))]
+        [_GroupFamily.SEAT, str(get_decade(check_row.first_sitting_date))]
     )
 
 
@@ -555,7 +565,7 @@ def get_group_to_items(
         if check_row.id in shared_line_row_ids:
             groups.append(
                 _GROUP_SEPARATOR.join(
-                    [_SHARED_LINE_FAMILY, str(get_decade(check_row.sitting_date))]
+                    [_GroupFamily.SHARED_LINE, str(get_decade(check_row.sitting_date))]
                 )
             )
         if check_row.sitting_id in order_break_sitting_ids:
@@ -576,27 +586,27 @@ def _get_family(group: str) -> str:
 
 def _get_rule_text(group: str) -> str:
     family = _get_family(group)
-    if family == _FORMAT_FAMILY:
+    if family == _GroupFamily.FORMAT:
         return _RULE_FORMAT
-    if family == _YEAR_GAP_FAMILY:
+    if family == _GroupFamily.YEAR_GAP:
         return _RULE_YEAR_GAP
-    if family == _HEADING_YEAR_GAP_FAMILY:
+    if family == _GroupFamily.HEADING_YEAR_GAP:
         return _RULE_HEADING_YEAR_GAP
-    if family == _YEAR_OUTSIDE_HEADING_FAMILY:
+    if family == _GroupFamily.YEAR_OUTSIDE_HEADING:
         return _RULE_YEAR_OUTSIDE_HEADING
-    if family == _CARRIED_FAMILY:
+    if family == _GroupFamily.CARRIED:
         return _RULE_CARRIED
-    if family == _LINK_FAMILY:
+    if family == _GroupFamily.LINK:
         return _RULE_LINK
     if group.startswith(_OFFICE_PRINTED_ON_ENTRY_GROUP_PREFIX):
         return _RULE_OFFICE_PRINTED_ON_ENTRY
-    if family == _OFFICE_FAMILY:
+    if family == _GroupFamily.OFFICE:
         return _RULE_OFFICE_ATTENDANCE_LIST
-    if family == _SHARED_LINE_FAMILY:
+    if family == _GroupFamily.SHARED_LINE:
         return _RULE_SHARED_LINE
     if family == YEAR_ORDER_BREAK_GROUP:
         return _RULE_YEAR_ORDER_BREAK
-    if family == _SEAT_FAMILY:
+    if family == _GroupFamily.SEAT:
         return _RULE_SEAT
     return _RULE_NONE
 
@@ -685,7 +695,7 @@ def _build_plant(
     generator: random.Random,
 ) -> Optional[Plant]:
     family = _get_family(group)
-    if family == _CARRIED_FAMILY:
+    if family == _GroupFamily.CARRIED:
         donors = [
             other_item
             for other_item in group_items
@@ -700,7 +710,7 @@ def _build_plant(
             f" {_get_shown_text(item.member)} with {_get_shown_text(donor.member)} and the office"
             f" {_get_shown_text(item.office)} with {_get_shown_text(donor.office)}",
         )
-    if family == _LINK_FAMILY:
+    if family == _GroupFamily.LINK:
         members = sorted(
             {
                 other_item.member
@@ -715,7 +725,7 @@ def _build_plant(
             replace(item, member=member),
             f"replaced the linked member {_get_shown_text(item.member)} with {member}",
         )
-    if family == _OFFICE_FAMILY:
+    if family == _GroupFamily.OFFICE:
         offices = sorted(
             {
                 other_item.office
@@ -775,7 +785,7 @@ def _build_group_plant(
     generator: random.Random,
 ) -> Optional[Plant]:
     if (
-        _get_family(group) == _SEAT_FAMILY
+        _get_family(group) == _GroupFamily.SEAT
         and plant_index in _MISSPELT_DIVISION_PLANT_INDEXES
     ):
         return _build_misspelt_division_plant(
@@ -838,7 +848,7 @@ def draw_group_plants(
     for outside_index, outside_base in enumerate(outside_bases, start=len(plant_bases)):
         plant = (
             _build_blanked_dated_plant(outside_base)
-            if _get_family(group) == _FORMAT_FAMILY
+            if _get_family(group) == _GroupFamily.FORMAT
             else _build_group_plant(
                 outside_base,
                 outside_index,

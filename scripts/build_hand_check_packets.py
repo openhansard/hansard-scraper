@@ -20,6 +20,7 @@ from crud.sitting import CRUDSitting
 from database.init import build_read_only_engine
 from database.report import Report
 from enums import (
+    CheckReader,
     HandCheckAnswerStatus,
     HandCheckFormOfAddress,
     HandCheckLiveCheckStatus,
@@ -171,9 +172,6 @@ _BATCH_DIRECTORY_PREFIX = "batch-"
 _REPORT_ID_QUERY = "?reportid="
 _ROLE_SECTION_HEADING = "### Role section"
 _BULLET_PREFIX = "- "
-_SONNET_DIRECTORY_NAME = "sonnet"
-_OPUS_DIRECTORY_NAME = "opus"
-_READER_DIRECTORY_NAMES = (_SONNET_DIRECTORY_NAME, _OPUS_DIRECTORY_NAME)
 _BATCH_LEGEND = (
     "# Packets\n\n"
     "In text copied from the Official Report, <B>...</B> marks bold, <I>...</I> italic, "
@@ -1163,8 +1161,8 @@ def write_hand_check_packets(
     shuffled_packets = list(packets)
     secrets.SystemRandom().shuffle(shuffled_packets)
     directory_name_to_batch_count: dict[str, int] = {}
-    for reader_directory_name in _READER_DIRECTORY_NAMES:
-        is_for_sonnet = reader_directory_name == _SONNET_DIRECTORY_NAME
+    for reader in CheckReader:
+        is_for_sonnet = reader == CheckReader.SONNET
         batches = get_batches(
             [render_packet(packet, is_for_sonnet) for packet in shuffled_packets],
             _BATCH_PACKET_LIMIT,
@@ -1174,14 +1172,14 @@ def write_hand_check_packets(
             batch_directory = (
                 output_directory
                 / _BATCHES_DIRECTORY_NAME
-                / reader_directory_name
+                / reader
                 / f"{_BATCH_DIRECTORY_PREFIX}{batch_number:03d}"
             )
             batch_directory.mkdir(parents=True)
             (batch_directory / _BATCH_FILE_NAME).write_text(
                 render_batch(batch, is_for_sonnet), encoding="utf-8"
             )
-        directory_name_to_batch_count[reader_directory_name] = len(batches)
+        directory_name_to_batch_count[reader] = len(batches)
     return directory_name_to_batch_count
 
 

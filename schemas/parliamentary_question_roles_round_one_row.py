@@ -1,12 +1,19 @@
+from enum import StrEnum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
 
+class ParliamentaryQuestionRolesRoundOneKind(StrEnum):
+    QUESTION = "question"
+    STATE = "state"
+    PARTICIPANT = "participant"
+
+
 class ParliamentaryQuestionRolesRoundOneRow(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    kind: str
+    kind: ParliamentaryQuestionRolesRoundOneKind
     report_id: int
     role: Optional[str] = None
     speaker_id: Optional[int] = None

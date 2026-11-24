@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from enums import ReportLinkVerdict
+from enums import CheckReader, ReportLinkVerdict
 from exceptions import HansardReportLinkCheckError
 from logs import logger
 from schemas.report_link_check import (
@@ -19,8 +19,6 @@ from schemas.report_link_check import (
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
 _LISTED_PACKET_ID_COUNT = 5
-_SONNET_READER_NAME = "sonnet"
-_OPUS_READER_NAME = "opus"
 
 
 def _parse_verdict(path: Path, line_number: int, line: str) -> ReportLinkCheckVerdict:
@@ -45,7 +43,7 @@ def _read_verdicts(verdicts_directory: Path) -> list[ReportLinkCheckVerdict]:
 def _get_validated_packet_id_to_verdict(
     packets: list[ReportLinkCheckPacket],
     verdicts: list[ReportLinkCheckVerdict],
-    reader_name: str,
+    reader_name: CheckReader,
 ) -> dict[str, ReportLinkCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
     packet_id_to_verdict_count = Counter(verdict.packet_id for verdict in verdicts)
@@ -88,7 +86,7 @@ def _get_validated_key(key_path: Path, key_hash_path: Path) -> ReportLinkCheckKe
 
 def _log_recall(
     key: ReportLinkCheckKey,
-    reader_name: str,
+    reader_name: CheckReader,
     packet_id_to_verdict: dict[str, ReportLinkCheckVerdict],
 ) -> None:
     missed_packet_ids = [
@@ -103,7 +101,9 @@ def _log_recall(
 
 def _build_flag(
     packet: ReportLinkCheckPacket,
-    reader_name_to_packet_id_to_verdict: dict[str, dict[str, ReportLinkCheckVerdict]],
+    reader_name_to_packet_id_to_verdict: dict[
+        CheckReader, dict[str, ReportLinkCheckVerdict]
+    ],
 ) -> ReportLinkCheckFlag:
     return ReportLinkCheckFlag(
         packet_id=packet.packet_id,
@@ -136,11 +136,11 @@ def list_report_link_flags(
     ).root
     key = _get_validated_key(key_path, key_hash_path)
     reader_name_to_packet_id_to_verdict = {
-        _SONNET_READER_NAME: _get_validated_packet_id_to_verdict(
-            packets, _read_verdicts(sonnet_verdicts_directory), _SONNET_READER_NAME
+        CheckReader.SONNET: _get_validated_packet_id_to_verdict(
+            packets, _read_verdicts(sonnet_verdicts_directory), CheckReader.SONNET
         ),
-        _OPUS_READER_NAME: _get_validated_packet_id_to_verdict(
-            packets, _read_verdicts(opus_verdicts_directory), _OPUS_READER_NAME
+        CheckReader.OPUS: _get_validated_packet_id_to_verdict(
+            packets, _read_verdicts(opus_verdicts_directory), CheckReader.OPUS
         ),
     }
     plant_packet_ids = {plant.packet_id for plant in key.plants}

@@ -17,7 +17,7 @@ from crud.report import CRUDReport
 from crud.speech import CRUDSpeech, SpeechRow
 from database.attached_file import AttachedFile
 from database.init import build_read_only_engine
-from enums import AttachedFileCheckPlantKind, ParagraphTieRule
+from enums import AttachedFileCheckPlantKind, CheckReader, ParagraphTieRule
 from exceptions import HansardAttachedFileError
 from logs import logger
 from schemas.attached_file_check import (
@@ -39,7 +39,6 @@ _GROUP_SAMPLE_SIZE = 50
 _PLANTS_PER_KIND = 15
 _MAX_PACKETS_PER_BATCH = 50
 _MAX_CHARACTERS_PER_BATCH = 80_000
-_READER_NAMES = ("sonnet", "opus")
 _LOOKUP_BATCH_SIZE = 200
 _PACKET_ID_BITS = 48
 _PACKET_ID_LENGTH = 12
@@ -283,13 +282,13 @@ def _write_check_files(
     (records_directory / _PACKETS_FILE_NAME).write_text(
         AttachedFileCheckPackets(packets).model_dump_json(indent=2), encoding="utf-8"
     )
-    key_bytes = key.model_dump_json(indent=2).encode("utf-8")
+    key_bytes = key.model_dump_json(indent=2).encode(encoding="utf-8")
     (records_directory / _KEY_FILE_NAME).write_bytes(key_bytes)
     (records_directory / _KEY_HASH_FILE_NAME).write_text(
         f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}", encoding="utf-8"
     )
-    for reader_name in _READER_NAMES:
-        reader_directory = output_directory / _BATCHES_DIRECTORY_NAME / reader_name
+    for reader in CheckReader:
+        reader_directory = output_directory / _BATCHES_DIRECTORY_NAME / reader
         reader_directory.mkdir(parents=True)
         shuffled_packets = list(packets)
         generator.shuffle(shuffled_packets)

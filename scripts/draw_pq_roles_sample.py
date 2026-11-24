@@ -16,6 +16,7 @@ from enums import ParticipantRole, QuestionState
 from exceptions import HansardHandCheckError
 from logs import logger
 from schemas.parliamentary_question_roles_round_one_row import (
+    ParliamentaryQuestionRolesRoundOneKind,
     ParliamentaryQuestionRolesRoundOneRow,
 )
 from scripts.draw_hand_check_sample import (
@@ -141,7 +142,7 @@ def build_frame(frame_name: str, frame_rows: list[ReportFrameRow]) -> Frame:
         group_to_frame_rows.setdefault(
             get_group(frame_row.parliament_number), []
         ).append(frame_row)
-        frame_hasher.update(f"{frame_row.id}{_LINE_SEPARATOR}".encode("ascii"))
+        frame_hasher.update(f"{frame_row.id}{_LINE_SEPARATOR}".encode(encoding="ascii"))
     return Frame(
         name=frame_name,
         seed=get_frame_seed(frame_name),
@@ -354,13 +355,14 @@ def get_round_one_keys(
         return {
             round_one_row.report_id
             for round_one_row in round_one_rows
-            if round_one_row.kind == "question"
+            if round_one_row.kind == ParliamentaryQuestionRolesRoundOneKind.QUESTION
         }
     if frame_name in QuestionState:
         return {
             round_one_row.report_id
             for round_one_row in round_one_rows
-            if round_one_row.kind == "state" and round_one_row.state == frame_name
+            if round_one_row.kind == ParliamentaryQuestionRolesRoundOneKind.STATE
+            and round_one_row.state == frame_name
         }
     role = (
         ParticipantRole.ANSWERER.value
@@ -375,7 +377,7 @@ def get_round_one_keys(
             else round_one_row.printed_name,
         )
         for round_one_row in round_one_rows
-        if round_one_row.kind == "participant"
+        if round_one_row.kind == ParliamentaryQuestionRolesRoundOneKind.PARTICIPANT
         and round_one_row.role == role
         and (
             frame_name != _LATER_ANSWERER_FRAME

@@ -16,6 +16,7 @@ from crud.report_link import CRUDReportLink
 from crud.speech import CRUDSpeech, SpeechRow
 from database.init import build_read_only_engine
 from enums import (
+    CheckReader,
     ReportLinkPlantKind,
     ReportLinkRule,
     ReportLinkType,
@@ -59,7 +60,6 @@ _STAGE_ONE_GROUPS = (
     _LAST_PART_NEWER_GROUP,
     _LAST_PART_OLDER_GROUP,
 )
-_READER_NAMES = ("sonnet", "opus")
 _RECORDS_DIRECTORY_NAME = "records"
 _PACKETS_JSON_FILE_NAME = "packets.json"
 _DRAW_SUMMARY_FILE_NAME = "draw-summary.txt"
@@ -584,9 +584,9 @@ def _claim_batch_for_packet(
 
 
 def _build_batches(
-    packets: list[ReportLinkCheckPacket], seed: int, reader_name: str
+    packets: list[ReportLinkCheckPacket], seed: int, reader: CheckReader
 ) -> list[_Batch]:
-    generator = random.Random(f"{seed}{_SEED_SEPARATOR}{reader_name}")
+    generator = random.Random(f"{seed}{_SEED_SEPARATOR}{reader}")
     batches: list[_Batch] = []
     for packet in generator.sample(packets, len(packets)):
         markdown = _get_packet_markdown(packet)
@@ -635,21 +635,21 @@ def _write_check_files(
         summary_file.write(draw_summary)
     key_directory = output_directory / _KEY_DIRECTORY_NAME
     key_directory.mkdir()
-    key_bytes = key.model_dump_json(indent=2).encode("utf-8")
+    key_bytes = key.model_dump_json(indent=2).encode(encoding="utf-8")
     with (key_directory / _PLANT_KEY_FILE_NAME).open("xb") as key_file:
         key_file.write(key_bytes)
     with (key_directory / _PLANT_KEY_HASH_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as hash_file:
         hash_file.write(f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}")
-    for reader_name in _READER_NAMES:
+    for reader in CheckReader:
         for batch_number, batch in enumerate(
-            _build_batches(packets, seed, reader_name), start=1
+            _build_batches(packets, seed, reader), start=1
         ):
             batch_directory = (
                 output_directory
                 / _BATCHES_DIRECTORY_NAME
-                / reader_name
+                / reader
                 / f"{_BATCH_DIRECTORY_PREFIX}{batch_number:02d}"
             )
             batch_directory.mkdir(parents=True)

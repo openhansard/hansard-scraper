@@ -8,6 +8,7 @@ import scripts.draw_pq_roles_sample as draw_pq_roles_sample_script
 from crud.report import ReportFrameRow
 from exceptions import HansardHandCheckError
 from schemas.parliamentary_question_roles_round_one_row import (
+    ParliamentaryQuestionRolesRoundOneKind,
     ParliamentaryQuestionRolesRoundOneRow,
 )
 
@@ -218,10 +219,16 @@ def test_the_script_refuses_any_database_but_the_asked_by_copy() -> None:
 def test_round_one_matches_count_on_report_role_and_person() -> None:
     round_one_rows = [
         ParliamentaryQuestionRolesRoundOneRow(
-            kind="participant", report_id=10, role="ASKER", speaker_id=5
+            kind=ParliamentaryQuestionRolesRoundOneKind.PARTICIPANT,
+            report_id=10,
+            role="ASKER",
+            speaker_id=5,
         ),
         ParliamentaryQuestionRolesRoundOneRow(
-            kind="participant", report_id=10, role="READER", speaker_id=6
+            kind=ParliamentaryQuestionRolesRoundOneKind.PARTICIPANT,
+            report_id=10,
+            role="READER",
+            speaker_id=6,
         ),
     ]
     picks = [
@@ -244,10 +251,14 @@ def test_round_one_matches_count_on_report_role_and_person() -> None:
 def test_round_one_state_matches_count_on_report_and_state() -> None:
     round_one_rows = [
         ParliamentaryQuestionRolesRoundOneRow(
-            kind="state", report_id=10, state="CORRECTION"
+            kind=ParliamentaryQuestionRolesRoundOneKind.STATE,
+            report_id=10,
+            state="CORRECTION",
         ),
         ParliamentaryQuestionRolesRoundOneRow(
-            kind="state", report_id=11, state="URGENT"
+            kind=ParliamentaryQuestionRolesRoundOneKind.STATE,
+            report_id=11,
+            state="URGENT",
         ),
     ]
     picks = [
