@@ -22,6 +22,7 @@ from services.speech import (
     get_start_of_speech_line,
     is_artifact_line,
 )
+from utils.markdown_parser import BOLD_MARKER
 
 _REPORT_BATCH = 2_000
 _HEADER_SCAN_LINE_COUNT = 15
