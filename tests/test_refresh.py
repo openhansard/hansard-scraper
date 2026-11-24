@@ -173,7 +173,7 @@ _ADDED_COUNT_COLUMNS = (
 )
 
 
-@dataclass
+@dataclass(frozen=True)
 class _AlertRecorder:
     messages: list[str] = field(default_factory=list)
     pings: list[str] = field(default_factory=list)
@@ -2354,7 +2354,7 @@ def test_run_stores_the_leave_printings_and_the_seat_rows_of_the_new_sitting(
         )
 
 
-@dataclass
+@dataclass(frozen=True)
 class _StatementRecorder:
     statements: list[str] = field(default_factory=list)
 

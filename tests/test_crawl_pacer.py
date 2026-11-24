@@ -67,7 +67,7 @@ class _FakeClock:
         await asyncio.sleep(0)
 
 
-@dataclass
+@dataclass(frozen=True)
 class _RecordedRequest:
     started_at: float
     ended_at: float

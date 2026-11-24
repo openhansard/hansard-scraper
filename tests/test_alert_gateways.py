@@ -25,7 +25,7 @@ class _FakeResponse:
         pass
 
 
-@dataclass
+@dataclass(frozen=True)
 class _RequestRecorder:
     urls: list[str] = field(default_factory=list)
     bodies: list[object] = field(default_factory=list)

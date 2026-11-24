@@ -130,7 +130,7 @@ _SET_COLUMN_PATTERN = re.compile(r"(\w+)\s*=\s*%\(")
 _GRANTED_UPDATE_STATEMENT = "UPDATE minutes SET status=%(status)s, sha256=%(sha256)s WHERE minutes.id = %(id_1)s AND minutes.status = %(status_1)s"
 
 
-@dataclass
+@dataclass(frozen=True)
 class _AlertRecorder:
     messages: list[str] = field(default_factory=list)
 
