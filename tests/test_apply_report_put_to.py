@@ -14,7 +14,7 @@ from database.report_put_to import ReportPutTo
 from database.speech import Speech
 from enums import ReportPutToSource, ReportType, ReportVersion, SpeechKind
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
-from populate.report_put_to import populate_report_put_to
+from populate.report_put_tos import populate_report_put_tos
 from scripts.apply_report_put_to import apply_report_put_to
 
 _PARLIAMENT_NUMBER = 14
@@ -273,7 +273,7 @@ def test_populate_inserts_the_rows_of_new_reports_and_issues_no_delete(
 
     event.listen(scratch_engine, "before_cursor_execute", record_statement)
     try:
-        populate_report_put_to(scratch_session, [seeded_reports.oral_report.id])
+        populate_report_put_tos(scratch_session, [seeded_reports.oral_report.id])
         scratch_session.commit()
     finally:
         event.remove(scratch_engine, "before_cursor_execute", record_statement)

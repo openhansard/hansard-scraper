@@ -6,7 +6,7 @@ from crud.report import CRUDReport
 from database.init import engine
 from database.report_put_to import ReportPutTo
 from logs import logger
-from populate.report_put_to import (
+from populate.report_put_tos import (
     REPORT_PUT_TO_REPORT_TYPES,
     ReportPutToPlan,
     get_report_put_to_plan,

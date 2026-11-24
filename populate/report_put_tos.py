@@ -142,7 +142,7 @@ def write_report_put_to_plan(session: Session, plan: ReportPutToPlan) -> None:
 
 
 # NOTE: inserts only, because the refresh role has no DELETE grant and Postgres checks it per statement
-def populate_report_put_to(session: Session, report_ids: list[int]) -> None:
+def populate_report_put_tos(session: Session, report_ids: list[int]) -> None:
     plan = get_report_put_to_plan(session, report_ids)
     _insert_report_put_to(session, plan)
     logger.info(

@@ -218,7 +218,7 @@ def _build_sitting_printings(
     return planned_printings
 
 
-def get_leave_period_plan(
+def get_planned_leave_printings(
     session: Session, sitting_ids: list[int]
 ) -> list[PlannedLeavePrinting]:
     speakers = CRUDSpeaker(session).get_all()
@@ -383,7 +383,7 @@ def _validate_can_commit_leave_periods(
         )
 
 
-def write_leave_period_plan(
+def write_planned_leave_printings(
     session: Session, planned_printings: list[PlannedLeavePrinting]
 ) -> None:
     CRUDLeavePeriodPrinting(session).delete_all()
@@ -394,7 +394,7 @@ def write_leave_period_plan(
 
 # NOTE: inserts only, because the refresh role has no DELETE grant and Postgres checks it per statement
 def populate_leave_periods(session: Session, sitting_ids: list[int]) -> None:
-    planned_printings = get_leave_period_plan(session, sitting_ids)
+    planned_printings = get_planned_leave_printings(session, sitting_ids)
     _insert_leave_period_plan(session, planned_printings)
     logger.info(
         f"Leave periods: added {len(planned_printings)} printings for {len(sitting_ids)} sittings"

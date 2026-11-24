@@ -47,7 +47,7 @@ from populate.office_title_ministries import populate_office_title_ministries
 from populate.report_askers import populate_report_askers
 from populate.report_links import populate_report_links
 from populate.report_participants import populate_report_participants
-from populate.report_put_to import populate_report_put_to
+from populate.report_put_tos import populate_report_put_tos
 from populate.seat_holdings import populate_seat_holdings
 from populate.speaker_links import link_speakers_by_report_ids_and_sitting_ids
 from schemas.hansard_report_response import (
@@ -776,7 +776,7 @@ def _write_window_rows(
     populate_report_askers(session, report_ids)
     populate_report_participants(session, report_ids)
     populate_attendance_offices(session, sitting_ids)
-    populate_report_put_to(session, report_ids)
+    populate_report_put_tos(session, report_ids)
     window_result.unplaced_office_titles = populate_office_title_ministries(
         session, sitting_ids, report_ids
     )

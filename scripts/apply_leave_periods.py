@@ -11,8 +11,8 @@ from database.leave_period import LeavePeriod, LeavePeriodPrinting
 from logs import logger
 from populate.leave_periods import (
     PlannedLeavePrinting,
-    get_leave_period_plan,
-    write_leave_period_plan,
+    get_planned_leave_printings,
+    write_planned_leave_printings,
 )
 from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
@@ -74,7 +74,7 @@ def apply_leave_periods(is_commit: bool) -> None:
             # NOTE: locked before the plan is read, so a sitting the daily job commits is in the plan or waits
             CRUDLeavePeriod(session).lock_table_in_share_row_exclusive_mode()
             CRUDLeavePeriodPrinting(session).lock_table_in_share_row_exclusive_mode()
-        planned_printings = get_leave_period_plan(
+        planned_printings = get_planned_leave_printings(
             session,
             [
                 sitting_date_row.id
@@ -86,7 +86,7 @@ def apply_leave_periods(is_commit: bool) -> None:
             logger.info("Dry run: nothing written")
             return
 
-        write_leave_period_plan(session, planned_printings)
+        write_planned_leave_printings(session, planned_printings)
         session.commit()
         logger.info("Committed")
         vacuum_analyze_written_tables(
