@@ -380,7 +380,6 @@ def attendance_fresh_vs_stored(
         fresh_row_count = 0
         with output_path.open("w") as output_file:
             for sitting in sittings:
-                sitting_id = sitting.id
                 fresh_row_views = _build_fresh_row_views(
                     sitting,
                     lookups,
@@ -389,11 +388,11 @@ def attendance_fresh_vs_stored(
                 )
                 fresh_row_count += len(fresh_row_views)
                 for difference in get_row_differences(
-                    sitting_id_to_stored[sitting_id], fresh_row_views
+                    sitting_id_to_stored[sitting.id], fresh_row_views
                 ):
                     record = {
                         "class": difference.difference_class,
-                        "sitting_id": sitting_id,
+                        "sitting_id": sitting.id,
                         "sitting_date": sitting.sitting_date,
                         "build_path": "markdown"
                         if sitting.markdown_content is not None

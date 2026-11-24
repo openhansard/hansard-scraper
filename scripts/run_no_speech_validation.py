@@ -74,10 +74,11 @@ def run_no_speech_validation() -> None:
     logger.info(f"No start line:         {len(no_start_line)}")
     logger.info("")
 
-    logger.info("Breakdown by report_type:")
-    for report_type, no_speech_items in sorted(
+    report_type_items_by_count = sorted(
         report_type_to_no_speech_items.items(), key=lambda entry: -len(entry[1])
-    ):
+    )
+    logger.info("Breakdown by report_type:")
+    for report_type, no_speech_items in report_type_items_by_count:
         logger.info(f"  {report_type:<30} {len(no_speech_items)}")
     logger.info("")
 
@@ -88,9 +89,7 @@ def run_no_speech_validation() -> None:
     total_checked = 0
     suspicious = []
 
-    for report_type, no_speech_items in sorted(
-        report_type_to_no_speech_items.items(), key=lambda entry: -len(entry[1])
-    ):
+    for report_type, no_speech_items in report_type_items_by_count:
         sample = random.sample(
             no_speech_items, min(_SAMPLE_SIZE_PER_REPORT_TYPE, len(no_speech_items))
         )
