@@ -26,7 +26,6 @@ _DEFAULT_REPORT_TYPES = (
 def log_report_markdown(
     hansard_website_response: HansardWebsiteResponse,
     report: Report,
-    max_lines: int = _MAX_LINES_SHOWN,
 ) -> None:
     start_line = get_start_of_speech_line(
         report.markdown_content,
@@ -45,7 +44,7 @@ def log_report_markdown(
     logger.info(f"  has_start_line={start_line is not None} (line {start_line})")
     logger.info(f"  markdown ({len(report.markdown_content)} chars):")
     for line_number, line in enumerate(
-        report.markdown_content.splitlines()[:max_lines]
+        report.markdown_content.splitlines()[:_MAX_LINES_SHOWN]
     ):
         logger.info(f"    {line_number:3d}: {line}")
     logger.info("")
@@ -54,8 +53,6 @@ def log_report_markdown(
 def log_report_type_samples(
     session: Session,
     report_type: str,
-    max_failing: int = _MAX_FAILING_SHOWN,
-    max_passing: int = _MAX_PASSING_SHOWN,
 ) -> None:
     hansard_website_responses = CRUDHansardWebsiteResponse(session).get_by_report_type(
         report_type
@@ -84,12 +81,12 @@ def log_report_type_samples(
         f"report_type={report_type!r}: {len(failing)} failing, {len(passing)} passing (of those with markdown)"
     )
 
-    logger.info(f"\n--- FAILING (showing {min(max_failing, len(failing))}) ---")
-    for hansard_website_response, report in failing[:max_failing]:
+    logger.info(f"\n--- FAILING (showing {min(_MAX_FAILING_SHOWN, len(failing))}) ---")
+    for hansard_website_response, report in failing[:_MAX_FAILING_SHOWN]:
         log_report_markdown(hansard_website_response, report)
 
-    logger.info(f"\n--- PASSING (showing {min(max_passing, len(passing))}) ---")
-    for hansard_website_response, report in passing[:max_passing]:
+    logger.info(f"\n--- PASSING (showing {min(_MAX_PASSING_SHOWN, len(passing))}) ---")
+    for hansard_website_response, report in passing[:_MAX_PASSING_SHOWN]:
         log_report_markdown(hansard_website_response, report)
 
 
