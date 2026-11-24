@@ -139,7 +139,7 @@ def _get_link_value(href: str) -> Optional[str]:
     return None
 
 
-def _get_pointer_shape(value: str) -> Optional[AttachedFilePointerShape]:
+def _classify_pointer_shape(value: str) -> Optional[AttachedFilePointerShape]:
     if _DATED_VALUE_RE.match(value):
         return AttachedFilePointerShape.DATED
     if _PDFS_VALUE_RE.match(value):
@@ -165,7 +165,7 @@ def _extract_pointer_links(soup: BeautifulSoup) -> list[_PointerLink]:
         value = _get_link_value(href)
         if value is None:
             continue
-        shape = _get_pointer_shape(value)
+        shape = _classify_pointer_shape(value)
         if shape is None:
             continue
         pointer_links.append(_PointerLink(tag, href, value, shape, tag.get_text()))

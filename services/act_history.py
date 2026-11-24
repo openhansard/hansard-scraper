@@ -156,7 +156,7 @@ def split_history_entries(sso_code: str, text: str) -> list[HistoryEntryBlock]:
     ]
 
 
-def _read_entry_parts(block: HistoryEntryBlock) -> _EntryParts:
+def _parse_entry_parts(block: HistoryEntryBlock) -> _EntryParts:
     head = _ENTRY_HEAD.sub(r"\2", block.lines[0])
     fields: list[_Field] = []
     for line in block.lines[1:]:
@@ -200,7 +200,7 @@ def _remove_qualifier(head: str) -> str:
     return head[: qualifier_start.start()]
 
 
-def _get_entry_kind(printed_law_number: str) -> ActHistoryEntryKind:
+def _classify_entry_kind(printed_law_number: str) -> ActHistoryEntryKind:
     if (
         printed_law_number.startswith(_LAW_NUMBER_PREFIX)
         or printed_law_number.startswith(_SPACED_LAW_NUMBER_PREFIX)
@@ -235,7 +235,7 @@ def _build_date(date_match: re.Match[str]) -> date:
     return date(_TWENTY_FIRST_CENTURY_START + short_year, month, day)
 
 
-def _read_dates(
+def _parse_dates(
     sso_code: str, ordinal: int, value: str, defects: list[ActHistoryDefect]
 ) -> list[Optional[date]]:
     date_matches = list(_DATE.finditer(_PARENTHESIS.sub("", value)))
@@ -257,7 +257,7 @@ def _read_dates(
     return dates
 
 
-def _read_reading_name_to_date(
+def _parse_reading_name_to_date(
     sso_code: str,
     ordinal: int,
     fields: list[_Field],
@@ -268,7 +268,7 @@ def _read_reading_name_to_date(
         reading_names = _get_reading_names(field.label)
         if len(reading_names) == 0 or field.value == "":
             continue
-        dates = _read_dates(sso_code, ordinal, field.value, defects)
+        dates = _parse_dates(sso_code, ordinal, field.value, defects)
         for position, reading_name in enumerate(reading_names):
             if reading_name in reading_name_to_date:
                 continue
@@ -291,7 +291,7 @@ def _get_printed_bill_number(fields: list[_Field]) -> Optional[str]:
     return None
 
 
-def _get_commencement_date(
+def _parse_commencement_date(
     sso_code: str,
     ordinal: int,
     fields: list[_Field],
@@ -300,13 +300,13 @@ def _get_commencement_date(
     for field in fields:
         if field.label in _COMMENCEMENT_LABELS and (field.value != ""):
             return next(
-                iter(_read_dates(sso_code, ordinal, field.value, defects)), None
+                iter(_parse_dates(sso_code, ordinal, field.value, defects)), None
             )
     return None
 
 
 def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistoryEntry:
-    entry_parts = _read_entry_parts(block)
+    entry_parts = _parse_entry_parts(block)
     head = _SPACE_RUN_RE.sub(_SPACE, _remove_qualifier(entry_parts.head)).strip()
     kind_match = _ENTRY_KIND.match(head)
     if kind_match is None:
@@ -314,16 +314,16 @@ def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistor
             f"Act {sso_code}: entry {block.ordinal} has the head {head}"
         )
     printed_law_number = kind_match.group("law_number")
-    kind = _get_entry_kind(printed_law_number)
+    kind = _classify_entry_kind(printed_law_number)
     defects: list[ActHistoryDefect] = []
     if block.has_page_break_noise:
         defects.append(ActHistoryDefect.PAGE_BREAK_NOISE)
     if any(field.value == "" for field in entry_parts.fields):
         defects.append(ActHistoryDefect.EMPTY_VALUE)
-    reading_name_to_date = _read_reading_name_to_date(
+    reading_name_to_date = _parse_reading_name_to_date(
         sso_code, block.ordinal, entry_parts.fields, defects
     )
-    commencement_date = _get_commencement_date(
+    commencement_date = _parse_commencement_date(
         sso_code, block.ordinal, entry_parts.fields, defects
     )
     if (

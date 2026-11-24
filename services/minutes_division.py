@@ -87,7 +87,7 @@ class _ReadList:
     next_index: int
 
 
-def _get_vote_choice(label: str) -> DivisionVoteChoice:
+def _classify_vote_choice(label: str) -> DivisionVoteChoice:
     prefix = label[:_LABEL_PREFIX_LENGTH].lower()
     if prefix == _AYES_PREFIX:
         return DivisionVoteChoice.AYE
@@ -120,14 +120,14 @@ def _is_header(line: str) -> bool:
     )
 
 
-def _get_tokens(line: str) -> list[_Token]:
+def _build_tokens(line: str) -> list[_Token]:
     return [
         _Token(match.start(), match.group())
         for match in _COLUMN_GAP_PATTERN.finditer(line.expandtabs(_TAB_WIDTH))
     ]
 
 
-def _get_counts(
+def _build_counts(
     lines: list[str], index: int, opening_match: re.Match
 ) -> Optional[_PrintedCounts]:
     collapsed = _collapse_whitespace(lines[index][opening_match.start() :])
@@ -139,7 +139,7 @@ def _get_counts(
         vote_choice_to_count: dict[DivisionVoteChoice, int] = {}
         for count_match in count_matches:
             vote_choice_to_count.setdefault(
-                _get_vote_choice(count_match.group(1)),
+                _classify_vote_choice(count_match.group(1)),
                 _get_count_value(count_match.group(2)),
             )
         is_ayes_and_noes_printed = (
@@ -175,7 +175,7 @@ def _get_counts(
 def _is_list_end(line: str) -> bool:
     if _DIGIT_OR_QUOTATION_MARK_PATTERN.search(line):
         return True
-    tokens = _get_tokens(line)
+    tokens = _build_tokens(line)
     if any(len(token.text.split()) > _MAX_NAME_WORDS for token in tokens):
         return True
     if len(tokens) != 1:
@@ -200,7 +200,7 @@ def _get_list_row_indexes(lines: list[str], header_index: int) -> list[int]:
 def _get_side_to_start(
     first_row: str, header_sides: list[DivisionVoteChoice], counts: _PrintedCounts
 ) -> Optional[dict[DivisionVoteChoice, int]]:
-    tokens = _get_tokens(first_row)
+    tokens = _build_tokens(first_row)
     if len(tokens) > len(header_sides):
         return None
     if len(tokens) == len(header_sides):
@@ -269,10 +269,10 @@ def _is_name_continuation(previous_token: _Token, token: _Token) -> bool:
     )
 
 
-def _get_name_tokens(line: str) -> list[_Token]:
+def _build_name_tokens(line: str) -> list[_Token]:
     name_tokens: list[_Token] = []
     previous_token: Optional[_Token] = None
-    for token in _get_tokens(line):
+    for token in _build_tokens(line):
         if token.text.lower() == _NIL:
             previous_token = None
             continue
@@ -288,7 +288,7 @@ def _get_name_tokens(line: str) -> list[_Token]:
     return name_tokens
 
 
-def _read_names(
+def _parse_names(
     lines: list[str],
     row_indexes: list[int],
     first_side_to_start: dict[DivisionVoteChoice, int],
@@ -298,7 +298,7 @@ def _read_names(
     for position, line_index in enumerate(row_indexes):
         continued_headings = _get_continued_headings(lines[line_index])
         if len(continued_headings) == 0:
-            for token in _get_name_tokens(lines[line_index]):
+            for token in _build_name_tokens(lines[line_index]):
                 side = _get_nearest_side(token.start, side_to_start)
                 if side is None:
                     return None
@@ -314,17 +314,17 @@ def _read_names(
         if len(_get_continued_headings(next_line)) > 0:
             return None
         for continued_heading in continued_headings:
-            heading_side = _get_vote_choice(continued_heading.group(1))
+            heading_side = _classify_vote_choice(continued_heading.group(1))
             if heading_side not in side_to_start:
                 return None
             side_to_start[heading_side] = min(
-                _get_tokens(next_line),
+                _build_tokens(next_line),
                 key=lambda token: abs(token.start - continued_heading.start()),
             ).start
     return names
 
 
-def _read_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
+def _parse_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
     header_index = _get_next_line_index(lines, counts.last_line_index)
     if header_index is None or not _is_header(lines[header_index]):
         return _ReadList(
@@ -345,14 +345,15 @@ def _read_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
             DivisionListStatus.LAYOUT_UNREADABLE, printed_list, [], next_index
         )
     header_sides = [
-        _get_vote_choice(label) for label in _LABEL_PATTERN.findall(lines[header_index])
+        _classify_vote_choice(label)
+        for label in _LABEL_PATTERN.findall(lines[header_index])
     ]
     side_to_start = _get_side_to_start(lines[row_indexes[0]], header_sides, counts)
     if side_to_start is None:
         return _ReadList(
             DivisionListStatus.LAYOUT_UNREADABLE, printed_list, [], next_index
         )
-    names = _read_names(lines, row_indexes, side_to_start)
+    names = _parse_names(lines, row_indexes, side_to_start)
     if names is None:
         return _ReadList(
             DivisionListStatus.LAYOUT_UNREADABLE, printed_list, [], next_index
@@ -385,11 +386,11 @@ def get_minutes_divisions(extracted_text: str) -> MinutesTextDivisions:
             index += 1
             continue
         opening_count += 1
-        counts = _get_counts(lines, index, opening_match)
+        counts = _build_counts(lines, index, opening_match)
         if counts is None:
             index += 1
             continue
-        read_list = _read_list(lines, counts)
+        read_list = _parse_list(lines, counts)
         divisions.append(
             ParsedMinutesDivision(
                 ordinal=len(divisions) + 1,

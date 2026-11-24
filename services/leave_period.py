@@ -35,7 +35,7 @@ def _get_stored_text(printed_text: Optional[str]) -> Optional[str]:
     return printed_text
 
 
-def _get_day_and_month(printed_date: Optional[str]) -> Optional[DayAndMonth]:
+def _build_day_and_month(printed_date: Optional[str]) -> Optional[DayAndMonth]:
     if printed_date is None:
         return None
     match = _PRINTED_DAY_AND_MONTH_RE.match(printed_date.strip())
@@ -50,7 +50,7 @@ def _get_day_and_month(printed_date: Optional[str]) -> Optional[DayAndMonth]:
 def _get_list_entry_dates(
     permission_entry: HansardReportPermissionEntry, sitting_date: date
 ) -> Optional[LeaveDates]:
-    printed_start = _get_day_and_month(permission_entry.printed_from)
+    printed_start = _build_day_and_month(permission_entry.printed_from)
     if printed_start is None:
         return None
     if permission_entry.end_dt_flag is True:
@@ -60,7 +60,7 @@ def _get_list_entry_dates(
             sitting_date,
             get_open_period_candidate_years(printed_start, sitting_date),
         )
-    printed_end = _get_day_and_month(permission_entry.printed_to)
+    printed_end = _build_day_and_month(permission_entry.printed_to)
     if printed_end is None:
         return None
     return get_nearest_year_dates(

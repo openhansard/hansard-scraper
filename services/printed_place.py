@@ -49,7 +49,7 @@ def _get_normalized_heading(heading: Optional[str]) -> str:
     return _SPACE.join((heading or "").lower().split())
 
 
-def _get_title_place(
+def _build_title_place(
     sections: list[HansardReportSection],
     used_positions: set[int],
     placeable_report: PlaceableReport,
@@ -117,7 +117,7 @@ def get_newer_printed_places(
     for placeable_report in ordered_reports:
         if placeable_report.report_id in report_id_to_printed_place:
             continue
-        title_place = _get_title_place(
+        title_place = _build_title_place(
             hansard_report_sections, used_positions, placeable_report
         )
         report_id_to_printed_place[placeable_report.report_id] = title_place

@@ -221,7 +221,7 @@ def _get_inline_speaker_label(transcript: str) -> Optional[str]:
     return label
 
 
-def _get_mid_row_speaker(
+def _build_mid_row_speaker(
     speech_asker_row: SpeechAskerRow, get_speaker_id: Callable[[str], Optional[int]]
 ) -> Optional[_InlineSplitRow]:
     match = _MID_ROW_SPEAKER_PATTERN.search(speech_asker_row.transcript)
@@ -290,7 +290,7 @@ def read_inline_speakers(
         mid_row_speaker = (
             None
             if is_chair_row
-            else _get_mid_row_speaker(speech_asker_row, get_speaker_id)
+            else _build_mid_row_speaker(speech_asker_row, get_speaker_id)
         )
         if (
             mid_row_speaker is not None
@@ -329,7 +329,7 @@ def read_nested_label_speakers(
     return nested_speaker_rows
 
 
-def _get_participant_rows(
+def _build_participant_rows(
     speech_asker_rows: list[SpeechAskerRow],
 ) -> list[_ParticipantRow]:
     return [
@@ -796,7 +796,7 @@ def _build_answerer_participants(
     ]
 
 
-def _does_row_answer(
+def _is_answering_row(
     participant_row: _ParticipantRow, previous_label: Optional[str]
 ) -> bool:
     text = participant_row.transcript.strip()
@@ -833,7 +833,7 @@ def _is_answering_run(
     if _EARLIER_QUESTION_PATTERN.search(run[0].transcript):
         return False
     if not all(
-        _does_row_answer(run_row, ordinal_to_label.get(run_row.ordinal - 1))
+        _is_answering_row(run_row, ordinal_to_label.get(run_row.ordinal - 1))
         for run_row in run
     ):
         return False
@@ -929,9 +929,7 @@ def _is_reply_to_previous_row(
     )
 
 
-def _is_point_of_order_or_interjection(
-    transcript: str, is_reply_to_previous_row: bool
-) -> bool:
+def _is_procedural_row_text(transcript: str, is_reply_to_previous_row: bool) -> bool:
     text = transcript.strip()
     if _POINT_OF_ORDER_PATTERN.search(text):
         return True
@@ -965,7 +963,7 @@ def _get_procedural_person_keys(
             continue
         person_key_to_is_procedural[participant_row.person_key] = (
             person_key_to_is_procedural.get(participant_row.person_key, True)
-            and _is_point_of_order_or_interjection(
+            and _is_procedural_row_text(
                 participant_row.transcript,
                 _is_reply_to_previous_row(
                     participant_row,
@@ -1147,7 +1145,7 @@ def get_participants(
 ) -> list[ParticipantCandidate]:
     if _STOOD_OVER_LIST_TITLE_PATTERN.search(title):
         return []
-    participant_rows = _get_participant_rows(speech_asker_rows)
+    participant_rows = _build_participant_rows(speech_asker_rows)
     kept_asker_candidates = _get_kept_asker_candidates(asker_candidates)
     asker_participants = _build_asker_participants(kept_asker_candidates)
     asker_person_keys = frozenset(
@@ -1315,7 +1313,7 @@ def _get_first_matching_row(
     )
 
 
-def _get_correction_state(
+def _build_correction_state(
     title: str, speech_asker_rows: list[SpeechAskerRow]
 ) -> Optional[QuestionStateCandidate]:
     if _CORRECTION_TITLE_PATTERN.search(title):
@@ -1344,7 +1342,7 @@ def get_not_a_question_state(
 ) -> Optional[QuestionStateCandidate]:
     if asker_candidates or not speech_asker_rows:
         return None
-    if _get_correction_state(title, speech_asker_rows) is not None:
+    if _build_correction_state(title, speech_asker_rows) is not None:
         return None
     if (
         _get_first_matching_row(speech_asker_rows, _ABSENT_WHEN_CALLED_PATTERN)
@@ -1374,7 +1372,7 @@ def get_question_states(
     participant_candidates: list[ParticipantCandidate],
 ) -> list[QuestionStateCandidate]:
     question_states: list[QuestionStateCandidate] = []
-    correction_state = _get_correction_state(title, speech_asker_rows)
+    correction_state = _build_correction_state(title, speech_asker_rows)
     if correction_state is not None:
         question_states.append(correction_state)
     urgent_row = _get_first_matching_row(

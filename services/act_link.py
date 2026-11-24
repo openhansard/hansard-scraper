@@ -110,7 +110,7 @@ def _get_nearest_bill_index(
     return min(close_bills).bill_index
 
 
-def _get_bill_link_by_title_key(
+def _build_bill_link_by_title_key(
     title_key: str,
     first_reading_date: Optional[date],
     second_reading_date: Optional[date],
@@ -149,14 +149,14 @@ def get_bill_link(
 ) -> Optional[BillLink]:
     title_key = get_bill_title_key(printed_title)
     if not is_leading_the_title(printed_title):
-        return _get_bill_link_by_title_key(
+        return _build_bill_link_by_title_key(
             title_key,
             first_reading_date,
             second_reading_date,
             third_reading_date,
             bill_lookups,
         )
-    bill_link = _get_bill_link_by_title_key(
+    bill_link = _build_bill_link_by_title_key(
         f"{THE_KEY_PREFIX}{title_key}",
         first_reading_date,
         second_reading_date,
@@ -165,7 +165,7 @@ def get_bill_link(
     )
     if bill_link is not None:
         return bill_link
-    return _get_bill_link_by_title_key(
+    return _build_bill_link_by_title_key(
         title_key,
         first_reading_date,
         second_reading_date,

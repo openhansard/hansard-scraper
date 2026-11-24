@@ -5,7 +5,7 @@ import pytest
 from enums import OfficeTitleMinistrySource
 from services.office_title_ministry import (
     OfficeTitlePlacement,
-    get_office_title_placement,
+    get_office_title_placements,
 )
 from utils.data_files import get_ministry_names
 
@@ -17,7 +17,7 @@ _HAND_KEPT = OfficeTitleMinistrySource.HAND_KEPT_TITLE
 
 
 def _get_placement(office_printed: str) -> Optional[list[OfficeTitlePlacement]]:
-    return get_office_title_placement(
+    return get_office_title_placements(
         office_printed,
         sorted(get_ministry_names(), key=len, reverse=True),
         _TITLE_TO_MINISTRY_NAMES,
@@ -144,7 +144,7 @@ def test_title_placement(
 
 
 def test_an_exact_hand_kept_title_places_before_any_clause_is_read() -> None:
-    placements = get_office_title_placement(
+    placements = get_office_title_placements(
         "The  Minister of State.  Prime Minister's Office",
         sorted(get_ministry_names(), key=len, reverse=True),
         {"Minister of State. Prime Minister's Office": [_PRIME_MINISTERS_OFFICE]},
@@ -154,7 +154,7 @@ def test_an_exact_hand_kept_title_places_before_any_clause_is_read() -> None:
 
 
 def test_an_empty_hand_kept_entry_places_the_title_with_no_ministry() -> None:
-    placements = get_office_title_placement(
+    placements = get_office_title_placements(
         "(Anson)", sorted(get_ministry_names(), key=len, reverse=True), {"(Anson)": []}
     )
 

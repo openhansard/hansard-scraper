@@ -345,7 +345,7 @@ def _get_label_end(line: str, label_start: int, cut_start: int) -> int:
     return label_end
 
 
-def _get_prose_entry_parts(
+def _build_prose_entry_parts(
     line: str, leave_date_misprints: list[LeaveDateMisprint]
 ) -> Optional[_ProseEntryParts]:
     reading_line = apply_leave_date_misprints(line, leave_date_misprints)
@@ -420,7 +420,7 @@ def _get_printed_year(year_text: Optional[str]) -> Optional[int]:
     return int(year_text)
 
 
-def _get_date_item_texts(match: re.Match) -> _DateItemTexts:
+def _build_date_item_texts(match: re.Match) -> _DateItemTexts:
     if match.re is _DAY_ITEM_RE:
         first_day = _DAY_RE.findall(match.group("days"))[0]
         return _DateItemTexts(
@@ -472,7 +472,7 @@ def _get_range_end_year(
     return later_range_parts.start_year
 
 
-def _get_range_years(
+def _build_range_years(
     date_item_texts: _DateItemTexts,
     start_day: int,
     start_month: int,
@@ -496,8 +496,8 @@ def _get_range_years(
     return _RangeYears(end_year - 1 if is_end_earlier else end_year, end_year)
 
 
-def _get_range_parts(date_matches: list[re.Match]) -> Optional[list[_RangeParts]]:
-    date_items_texts = [_get_date_item_texts(match) for match in date_matches]
+def _build_range_parts(date_matches: list[re.Match]) -> Optional[list[_RangeParts]]:
+    date_items_texts = [_build_date_item_texts(match) for match in date_matches]
     is_year_printed = any(
         date_item_texts.start_year is not None or date_item_texts.end_year is not None
         for date_item_texts in date_items_texts
@@ -515,7 +515,7 @@ def _get_range_parts(date_matches: list[re.Match]) -> Optional[list[_RangeParts]
         start_day = _get_day(date_item_texts.start_day)
         end_day = _get_day(date_item_texts.end_day)
         range_years = (
-            _get_range_years(
+            _build_range_years(
                 date_item_texts,
                 start_day,
                 start_month,
@@ -542,7 +542,7 @@ def _get_range_parts(date_matches: list[re.Match]) -> Optional[list[_RangeParts]
     return range_parts_in_reverse[::-1]
 
 
-def _get_range_dates(
+def _build_range_dates(
     start_day: int,
     start_month: int,
     start_year: int,
@@ -578,7 +578,7 @@ def _get_printed_text(
     )
 
 
-def _get_range_printing(
+def _build_range_printing(
     range_parts: _RangeParts,
     entry_parts: _ProseEntryParts,
     sitting_date: date,
@@ -590,7 +590,7 @@ def _get_range_printing(
     ):
         return _UNREAD_PRINTING
     if range_parts.start_year is not None and range_parts.end_year is not None:
-        leave_dates = _get_range_dates(
+        leave_dates = _build_range_dates(
             range_parts.start_day,
             range_parts.start_month,
             range_parts.start_year,
@@ -618,7 +618,7 @@ def _get_range_printing(
     )
 
 
-def _get_range_printings(
+def _build_range_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> Optional[list[_PrintingDates]]:
     range_matches = list(_RANGE_RE.finditer(entry_parts.date_text))
@@ -626,18 +626,18 @@ def _get_range_printings(
         return None
     if _has_date_text_left(entry_parts.date_text, range_matches):
         return None
-    range_parts_in_order = _get_range_parts(range_matches)
+    range_parts_in_order = _build_range_parts(range_matches)
     if range_parts_in_order is None:
         return [_UNREAD_PRINTING]
     return [
-        _get_range_printing(
+        _build_range_printing(
             range_parts, entry_parts, sitting_date, LeaveEntryFormat.PROSE_RANGE
         )
         for range_parts in range_parts_in_order
     ]
 
 
-def _get_day_printings(
+def _build_day_printings(
     entry_parts: _ProseEntryParts,
     match: re.Match,
     month: int,
@@ -664,7 +664,7 @@ def _get_day_printings(
     return day_printings
 
 
-def _get_day_list_printings(
+def _build_day_list_printings(
     entry_parts: _ProseEntryParts,
 ) -> Optional[list[_PrintingDates]]:
     day_list_matches = list(_DAY_LIST_RE.finditer(entry_parts.date_text))
@@ -675,7 +675,7 @@ def _get_day_list_printings(
     return [
         printing_dates
         for match in day_list_matches
-        for printing_dates in _get_day_printings(
+        for printing_dates in _build_day_printings(
             entry_parts,
             match,
             _get_month(match.group("month")),
@@ -685,7 +685,7 @@ def _get_day_list_printings(
     ]
 
 
-def _get_single_day_printings(
+def _build_single_day_printings(
     entry_parts: _ProseEntryParts,
 ) -> Optional[list[_PrintingDates]]:
     single_day_match = _SINGLE_DAY_RE.match(entry_parts.date_text)
@@ -693,7 +693,7 @@ def _get_single_day_printings(
         return None
     if _has_date_text_left(entry_parts.date_text, [single_day_match]):
         return None
-    return _get_day_printings(
+    return _build_day_printings(
         entry_parts,
         single_day_match,
         _get_month(single_day_match.group("month")),
@@ -726,7 +726,7 @@ def _get_count(count_text: str) -> int:
         return _NUMBER_WORD_TO_COUNT[count_text.lower()]
 
 
-def _get_duration_leave_dates(match: re.Match, year: int) -> Optional[LeaveDates]:
+def _build_duration_leave_dates(match: re.Match, year: int) -> Optional[LeaveDates]:
     count = _get_count(match.group("count"))
     try:
         start_date = date(
@@ -749,13 +749,13 @@ def _get_nearest_year_duration_dates(
         [
             leave_dates
             for year in get_candidate_years(sitting_date)
-            if (leave_dates := _get_duration_leave_dates(match, year)) is not None
+            if (leave_dates := _build_duration_leave_dates(match, year)) is not None
         ],
         sitting_date,
     )
 
 
-def _get_from_only_leave_dates(match: re.Match) -> Optional[LeaveDates]:
+def _build_from_only_leave_dates(match: re.Match) -> Optional[LeaveDates]:
     try:
         return LeaveDates(
             date(
@@ -769,7 +769,7 @@ def _get_from_only_leave_dates(match: re.Match) -> Optional[LeaveDates]:
         return None
 
 
-def _get_start_date_printing(
+def _build_start_date_printing(
     entry_parts: _ProseEntryParts,
     match: re.Match,
     leave_dates: Optional[LeaveDates],
@@ -786,7 +786,7 @@ def _get_start_date_printing(
     )
 
 
-def _get_rest_parts(
+def _build_rest_parts(
     entry_parts: _ProseEntryParts, skipped_length: int
 ) -> _ProseEntryParts:
     return replace(
@@ -796,7 +796,7 @@ def _get_rest_parts(
     )
 
 
-def _get_duration_printings(
+def _build_duration_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> Optional[list[_PrintingDates]]:
     duration_match = _DURATION_RE.match(entry_parts.date_text)
@@ -804,43 +804,43 @@ def _get_duration_printings(
         return None
     printed_year = _get_printed_year(duration_match.group("year"))
     if printed_year is None:
-        duration_printing = _get_start_date_printing(
+        duration_printing = _build_start_date_printing(
             entry_parts,
             duration_match,
             _get_nearest_year_duration_dates(duration_match, sitting_date),
             LeaveYearSource.NEAREST_TO_SITTING,
         )
     else:
-        duration_printing = _get_start_date_printing(
+        duration_printing = _build_start_date_printing(
             entry_parts,
             duration_match,
-            _get_duration_leave_dates(duration_match, printed_year),
+            _build_duration_leave_dates(duration_match, printed_year),
             LeaveYearSource.PRINTED_IN_ENTRY,
         )
     if not _has_date_text_left(entry_parts.date_text, [duration_match]):
         return [duration_printing]
-    range_printings = _get_range_printings(
-        _get_rest_parts(entry_parts, duration_match.end()), sitting_date
+    range_printings = _build_range_printings(
+        _build_rest_parts(entry_parts, duration_match.end()), sitting_date
     )
     if range_printings is None:
         return None
     return [duration_printing, *range_printings]
 
 
-def _get_count_free_printings(
+def _build_count_free_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> Optional[list[_PrintingDates]]:
     count_match = _DURATION_COUNT_RE.match(entry_parts.date_text)
     if count_match is None:
         return None
-    count_free_parts = _get_rest_parts(entry_parts, count_match.end())
-    range_printings = _get_range_printings(count_free_parts, sitting_date)
+    count_free_parts = _build_rest_parts(entry_parts, count_match.end())
+    range_printings = _build_range_printings(count_free_parts, sitting_date)
     if range_printings is not None:
         return range_printings
-    return _get_day_list_printings(count_free_parts)
+    return _build_day_list_printings(count_free_parts)
 
 
-def _get_from_only_printings(
+def _build_from_only_printings(
     entry_parts: _ProseEntryParts,
 ) -> Optional[list[_PrintingDates]]:
     from_only_match = _FROM_ONLY_RE.match(entry_parts.date_text)
@@ -849,10 +849,10 @@ def _get_from_only_printings(
     if _has_date_text_left(entry_parts.date_text, [from_only_match]):
         return None
     return [
-        _get_start_date_printing(
+        _build_start_date_printing(
             entry_parts,
             from_only_match,
-            _get_from_only_leave_dates(from_only_match),
+            _build_from_only_leave_dates(from_only_match),
             LeaveYearSource.PRINTED_IN_ENTRY,
         )
     ]
@@ -873,26 +873,26 @@ def _get_mixed_date_matches(date_text: str) -> Optional[list[re.Match]]:
         return None
     if _has_date_text_left(date_text, date_matches):
         return None
-    last_date_item_texts = _get_date_item_texts(date_matches[-1])
+    last_date_item_texts = _build_date_item_texts(date_matches[-1])
     if last_date_item_texts.end_year is None:
         return None
     return date_matches
 
 
-def _get_mixed_printings(
+def _build_mixed_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> Optional[list[_PrintingDates]]:
     date_matches = _get_mixed_date_matches(entry_parts.date_text)
     if date_matches is None:
         return None
-    range_parts_in_order = _get_range_parts(date_matches)
+    range_parts_in_order = _build_range_parts(date_matches)
     if range_parts_in_order is None:
         return [_UNREAD_PRINTING]
     mixed_printings: list[_PrintingDates] = []
     for range_parts in range_parts_in_order:
         if range_parts.match.re is _RANGE_RE:
             mixed_printings.append(
-                _get_range_printing(
+                _build_range_printing(
                     range_parts, entry_parts, sitting_date, LeaveEntryFormat.PROSE_MIXED
                 )
             )
@@ -901,7 +901,7 @@ def _get_mixed_printings(
             mixed_printings.append(_UNREAD_PRINTING)
             continue
         mixed_printings.extend(
-            _get_day_printings(
+            _build_day_printings(
                 entry_parts,
                 range_parts.match,
                 range_parts.start_month,
@@ -912,43 +912,43 @@ def _get_mixed_printings(
     return mixed_printings
 
 
-def _get_dated_printings(
+def _build_dated_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> list[_PrintingDates]:
-    range_printings = _get_range_printings(entry_parts, sitting_date)
+    range_printings = _build_range_printings(entry_parts, sitting_date)
     if range_printings is not None:
         return range_printings
-    day_list_printings = _get_day_list_printings(entry_parts)
+    day_list_printings = _build_day_list_printings(entry_parts)
     if day_list_printings is not None:
         return day_list_printings
-    single_day_printings = _get_single_day_printings(entry_parts)
+    single_day_printings = _build_single_day_printings(entry_parts)
     if single_day_printings is not None:
         return single_day_printings
-    duration_printings = _get_duration_printings(entry_parts, sitting_date)
+    duration_printings = _build_duration_printings(entry_parts, sitting_date)
     if duration_printings is not None:
         return duration_printings
-    from_only_printings = _get_from_only_printings(entry_parts)
+    from_only_printings = _build_from_only_printings(entry_parts)
     if from_only_printings is not None:
         return from_only_printings
-    count_free_printings = _get_count_free_printings(entry_parts, sitting_date)
+    count_free_printings = _build_count_free_printings(entry_parts, sitting_date)
     if count_free_printings is not None:
         return count_free_printings
-    mixed_printings = _get_mixed_printings(entry_parts, sitting_date)
+    mixed_printings = _build_mixed_printings(entry_parts, sitting_date)
     if mixed_printings is not None:
         return mixed_printings
     return [_UNREAD_PRINTING]
 
 
-def _get_prose_printings(
+def _build_prose_printings(
     entry_parts: Optional[_ProseEntryParts], sitting_date: date
 ) -> list[_PrintingDates]:
     if entry_parts is None:
         return [_UNREAD_PRINTING]
-    dated_printings = _get_dated_printings(entry_parts, sitting_date)
+    dated_printings = _build_dated_printings(entry_parts, sitting_date)
     if dated_printings != [_UNREAD_PRINTING]:
         return dated_printings
     for trailing_text in _TRAILING_TEXT_RE.finditer(entry_parts.date_text):
-        trimmed_printings = _get_dated_printings(
+        trimmed_printings = _build_dated_printings(
             replace(
                 entry_parts, date_text=entry_parts.date_text[: trailing_text.start()]
             ),
@@ -966,7 +966,7 @@ def _has_title_prefix(text: str) -> bool:
 def _split_prose_line(
     line: str, leave_date_misprints: list[LeaveDateMisprint]
 ) -> list[str]:
-    entry_parts = _get_prose_entry_parts(line, leave_date_misprints)
+    entry_parts = _build_prose_entry_parts(line, leave_date_misprints)
     if entry_parts is None:
         return [line]
     for entry_break in _ENTRY_BREAK_RE.finditer(line, entry_parts.date_text_offset):
@@ -1032,7 +1032,7 @@ def _get_table_heading_years(year_match: re.Match) -> list[int]:
     return [first_year, second_year]
 
 
-def _get_table_heading(heading_text: str) -> _TableHeading:
+def _build_table_heading(heading_text: str) -> _TableHeading:
     year_matches = list(_TABLE_HEADING_YEAR_RE.finditer(heading_text))[
         :_TABLE_DATE_COLUMN_COUNT
     ]
@@ -1096,7 +1096,7 @@ def _get_table_printed_year(
     return century_year
 
 
-def _get_table_date_parts(cell_text: str, sitting_date: date) -> _TableDateParts:
+def _build_table_date_parts(cell_text: str, sitting_date: date) -> _TableDateParts:
     day_text, month_text, *year_texts = _GLUED_DAY_AND_MONTH_RE.sub(
         _SPACE, cell_text
     ).split()
@@ -1107,16 +1107,16 @@ def _get_table_date_parts(cell_text: str, sitting_date: date) -> _TableDateParts
     )
 
 
-def _get_table_printed_year_dates(
+def _build_table_printed_year_dates(
     start: _TableDateParts, end: _TableDateParts
 ) -> Optional[LeaveDates]:
     if start.year is not None and end.year is not None:
-        return _get_range_dates(
+        return _build_range_dates(
             start.day, start.month, start.year, end.day, end.month, end.year
         )
     year_step = int((end.month, end.day) < (start.month, start.day))
     if start.year is not None:
-        return _get_range_dates(
+        return _build_range_dates(
             start.day,
             start.month,
             start.year,
@@ -1125,7 +1125,7 @@ def _get_table_printed_year_dates(
             start.year + year_step,
         )
     if end.year is not None:
-        return _get_range_dates(
+        return _build_range_dates(
             start.day,
             start.month,
             end.year - year_step,
@@ -1136,7 +1136,7 @@ def _get_table_printed_year_dates(
     return None
 
 
-def _get_table_printing(
+def _build_table_printing(
     row_match: re.Match,
     from_group: str,
     to_group: str,
@@ -1146,14 +1146,14 @@ def _get_table_printing(
     heading_years: list[int],
 ) -> _PrintingDates:
     to_text = row_match.group(to_group)
-    start = _get_table_date_parts(row_match.group(from_group), sitting_date)
+    start = _build_table_date_parts(row_match.group(from_group), sitting_date)
     end = (
         start
         if _ONE_DAY_MARK_RE.match(to_text)
-        else _get_table_date_parts(to_text, sitting_date)
+        else _build_table_date_parts(to_text, sitting_date)
     )
     if start.year is not None or end.year is not None:
-        leave_dates = _get_table_printed_year_dates(start, end)
+        leave_dates = _build_table_printed_year_dates(start, end)
         year_source = LeaveYearSource.PRINTED_IN_ENTRY
     else:
         leave_dates = get_nearest_year_dates(
@@ -1217,7 +1217,7 @@ def _parse_table_entries(
         row_match = _ITALIC_TABLE_ROW_RE.match(reading_line)
     if row_match is not None:
         table_section.is_row_seen = True
-        heading = _get_table_heading(table_section.heading_text)
+        heading = _build_table_heading(table_section.heading_text)
         row_name = _take_table_row_name(table_section, row_match.group("name"))
         offered_years = _get_offered_years(heading, sitting_date, leave_heading_years)
         table_ranges: list[tuple[str, str]] = [_FIRST_TABLE_RANGE]
@@ -1229,7 +1229,7 @@ def _parse_table_entries(
                 printed_line,
                 row_name,
                 heading,
-                _get_table_printing(
+                _build_table_printing(
                     row_match,
                     from_group,
                     to_group,
@@ -1270,7 +1270,7 @@ def _parse_table_entries(
                 if is_name_cell
                 else _NO_TABLE_ROW_NAME
             ),
-            _get_table_heading(table_section.heading_text),
+            _build_table_heading(table_section.heading_text),
             _UNREAD_PRINTING,
         )
     ]
@@ -1323,8 +1323,8 @@ def _build_prose_entries(
 ) -> list[LeaveEntry]:
     leave_entries: list[LeaveEntry] = []
     for entry_text in _split_prose_line(entry_line, leave_date_misprints):
-        entry_parts = _get_prose_entry_parts(entry_text, leave_date_misprints)
-        for printing_dates in _get_prose_printings(entry_parts, sitting_date):
+        entry_parts = _build_prose_entry_parts(entry_text, leave_date_misprints)
+        for printing_dates in _build_prose_printings(entry_parts, sitting_date):
             leave_entries.append(
                 _build_prose_entry(
                     first_ordinal + len(leave_entries),
@@ -1360,7 +1360,7 @@ def _parse_italic_prose_entries(
     return italic_entries
 
 
-def _get_granted_sentence_entry_parts(line: str) -> Optional[_ProseEntryParts]:
+def _build_granted_sentence_entry_parts(line: str) -> Optional[_ProseEntryParts]:
     granted_sentence = _get_one_member_granted_sentence(line)
     if granted_sentence is None:
         return None
@@ -1400,10 +1400,10 @@ def _get_granted_sentence_entry_parts(line: str) -> Optional[_ProseEntryParts]:
 def _parse_granted_sentence_entries(
     line: str, first_ordinal: int, sitting_date: date
 ) -> Optional[list[LeaveEntry]]:
-    entry_parts = _get_granted_sentence_entry_parts(line)
+    entry_parts = _build_granted_sentence_entry_parts(line)
     if entry_parts is None:
         return None
-    printings = _get_prose_printings(entry_parts, sitting_date)
+    printings = _build_prose_printings(entry_parts, sitting_date)
     if all(printing.entry_format == LeaveEntryFormat.UNREAD for printing in printings):
         return None
     return [

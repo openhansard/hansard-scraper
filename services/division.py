@@ -188,7 +188,7 @@ def _get_number_value(text: str) -> int:
         )
 
 
-def _read_pairs(text: str, start: int, is_label_first: bool) -> Optional[_CountSpan]:
+def _parse_pairs(text: str, start: int, is_label_first: bool) -> Optional[_CountSpan]:
     first_pattern = _LABEL_TOKEN_PATTERN if is_label_first else _NUMBER_TOKEN_PATTERN
     second_pattern = _NUMBER_TOKEN_PATTERN if is_label_first else _LABEL_TOKEN_PATTERN
     position = start
@@ -215,18 +215,18 @@ def _read_pairs(text: str, start: int, is_label_first: bool) -> Optional[_CountS
     return _CountSpan(end, side_to_value, is_repeated_label)
 
 
-def _read_count_span(text: str, start: int) -> Optional[_CountSpan]:
-    label_first_span = _read_pairs(text, start, is_label_first=True)
+def _parse_count_span(text: str, start: int) -> Optional[_CountSpan]:
+    label_first_span = _parse_pairs(text, start, is_label_first=True)
     if label_first_span is not None:
         return label_first_span
-    return _read_pairs(text, start, is_label_first=False)
+    return _parse_pairs(text, start, is_label_first=False)
 
 
 def _is_division_span(side_to_value: dict[str, int]) -> bool:
     return _SIDE_AYES in side_to_value and len(side_to_value) > 1
 
 
-def _get_printed_line(
+def _build_printed_line(
     speech_parse_row: SpeechParseRow, position: int, opening: re.Match[str]
 ) -> Union[_CountLine, UnreadDivisionRow]:
     if speech_parse_row.kind not in _PRINTED_LINE_KINDS:
@@ -237,7 +237,7 @@ def _get_printed_line(
             speech_parse_row.transcript,
         )
     stripped = speech_parse_row.transcript.lstrip()
-    span = _read_count_span(stripped, opening.end())
+    span = _parse_count_span(stripped, opening.end())
     if span is not None and span.is_repeated_label:
         return UnreadDivisionRow(
             speech_parse_row.report_id,
@@ -268,7 +268,7 @@ def _get_printed_line(
     )
 
 
-def _get_spoken_total(
+def _build_spoken_total(
     speech_parse_row: SpeechParseRow, position: int
 ) -> Optional[Union[_CountLine, UnreadDivisionRow]]:
     stripped = speech_parse_row.transcript.lstrip()
@@ -276,7 +276,7 @@ def _get_spoken_total(
     span_and_read_starts = [(match.start(), match.end()) for match in phrase_matches]
     span_and_read_starts.append((0, 0))
     for span_start, read_start in span_and_read_starts:
-        span = _read_count_span(stripped, read_start)
+        span = _parse_count_span(stripped, read_start)
         if span is None or not _is_division_span(span.side_to_value):
             continue
         is_row_start_read = read_start == 0
@@ -311,15 +311,15 @@ def _get_spoken_total(
     )
 
 
-def _get_count_line(
+def _build_count_line(
     speech_parse_row: SpeechParseRow, position: int
 ) -> Optional[Union[_CountLine, UnreadDivisionRow]]:
     opening = _PRINTED_OPENING_PATTERN.match(speech_parse_row.transcript.lstrip())
     if opening is not None:
-        return _get_printed_line(speech_parse_row, position, opening)
+        return _build_printed_line(speech_parse_row, position, opening)
     if speech_parse_row.kind != SpeechKind.SPEECH:
         return None
-    return _get_spoken_total(speech_parse_row, position)
+    return _build_spoken_total(speech_parse_row, position)
 
 
 def _get_last_list_position(
@@ -387,7 +387,7 @@ def get_report_divisions(speech_parse_rows: list[SpeechParseRow]) -> ReportDivis
     count_lines: list[_CountLine] = []
     position_to_unread_row: dict[int, UnreadDivisionRow] = {}
     for position, speech_parse_row in enumerate(speech_parse_rows):
-        count_line = _get_count_line(speech_parse_row, position)
+        count_line = _build_count_line(speech_parse_row, position)
         if count_line is None:
             continue
         if isinstance(count_line, UnreadDivisionRow):

@@ -256,7 +256,7 @@ def _collect_items(parent: Tag, items: list[_Item], run_parts: list[str]) -> Non
         _flush_run(items, run_parts)
 
 
-def _get_items(report_content: str) -> list[_Item]:
+def _build_items(report_content: str) -> list[_Item]:
     items: list[_Item] = []
     run_parts: list[str] = []
     _collect_items(BeautifulSoup(report_content, _HTML_PARSER), items, run_parts)
@@ -264,7 +264,7 @@ def _get_items(report_content: str) -> list[_Item]:
     return items
 
 
-def _get_openings(items: list[_Item]) -> list[_Opening]:
+def _build_openings(items: list[_Item]) -> list[_Opening]:
     openings: list[_Opening] = []
     for item_index, item in enumerate(items):
         if item.kind != _ItemKind.PRE and item.kind != _ItemKind.TEXT:
@@ -383,11 +383,11 @@ def _add_cell(
     state.column_to_name_index[column] = len(state.names) - 1
 
 
-def _get_list_state() -> _ListState:
+def _build_list_state() -> _ListState:
     return _ListState({}, {}, [], is_ended=False, is_unreadable=False)
 
 
-def _get_parsed_names(state: _ListState) -> list[ParsedVoteName]:
+def _build_parsed_names(state: _ListState) -> list[ParsedVoteName]:
     return [
         ParsedVoteName(ordinal, name.printed_name, name.vote_choice)
         for ordinal, name in enumerate(state.names, start=1)
@@ -419,7 +419,7 @@ def _is_after_tab(line: str, offset: int) -> bool:
     return False
 
 
-def _get_pre_row_cells(line: str) -> list[_PreLineCell]:
+def _build_pre_row_cells(line: str) -> list[_PreLineCell]:
     return [
         _PreLineCell(match.start(), match.group())
         for match in _CELL_PATTERN.finditer(line)
@@ -427,10 +427,10 @@ def _get_pre_row_cells(line: str) -> list[_PreLineCell]:
 
 
 def _has_heading_cell(line: str) -> bool:
-    return any(_is_heading_cell(cell.text) for cell in _get_pre_row_cells(line))
+    return any(_is_heading_cell(cell.text) for cell in _build_pre_row_cells(line))
 
 
-def _get_column_starts(name_lines: list[str]) -> list[_ColumnStart]:
+def _build_column_starts(name_lines: list[str]) -> list[_ColumnStart]:
     width = max((len(line) for line in name_lines), default=0)
     is_blank_at = [
         all(position >= len(line) or line[position].isspace() for line in name_lines)
@@ -466,7 +466,7 @@ def _is_thin_column(
 
 
 def _get_column_offsets(name_lines: list[str]) -> list[int]:
-    column_starts = _get_column_starts(name_lines)
+    column_starts = _build_column_starts(name_lines)
     while True:
         thin_index = next(
             (
@@ -486,7 +486,7 @@ def _get_heading_column_offsets(lines: list[str]) -> list[int]:
     for line in lines:
         heading_offsets = [
             line_cell.offset
-            for line_cell in _get_pre_row_cells(line)
+            for line_cell in _build_pre_row_cells(line)
             if _is_heading_cell(line_cell.text)
         ]
         if len(heading_offsets) >= _MIN_HEADINGS_FOR_COLUMNS:
@@ -502,11 +502,11 @@ def _get_nearest_column(offset: int, column_offsets: list[int]) -> Optional[int]
     return distances.index(nearest_distance)
 
 
-def _get_nearest_line_cells(
+def _build_nearest_line_cells(
     line: str, column_offsets: list[int]
 ) -> Optional[list[_PreCell]]:
     pre_cells: list[_PreCell] = []
-    for line_cell in _get_pre_row_cells(line):
+    for line_cell in _build_pre_row_cells(line):
         column = _get_nearest_column(line_cell.offset, column_offsets)
         if column is None:
             return None
@@ -530,9 +530,9 @@ def _get_column_of(offset: int, column_offsets: list[int]) -> int:
     return 0
 
 
-def _get_heading_line_cells(line: str, column_offsets: list[int]) -> list[_PreCell]:
+def _build_heading_line_cells(line: str, column_offsets: list[int]) -> list[_PreCell]:
     pre_cells: list[_PreCell] = []
-    for line_cell in _get_pre_row_cells(line):
+    for line_cell in _build_pre_row_cells(line):
         lead = (
             _HEADING_CELL_LEAD_BEFORE_COLUMN if _is_heading_cell(line_cell.text) else 0
         )
@@ -556,7 +556,7 @@ def _get_other_lines_end(index: int, name_lines_ends: dict[int, int]) -> int:
     )
 
 
-def _get_name_line_cells(
+def _build_name_line_cells(
     line: str, column_offsets: list[int], other_lines_end: int
 ) -> list[_PreCell]:
     pre_cells: list[_PreCell] = []
@@ -584,7 +584,7 @@ def _get_modal_offsets(
 ) -> list[list[int]]:
     column_to_section_number = [0] * len(column_offsets)
     cell_section_keys: list[list[tuple[int, int]]] = []
-    section_to_offset_counts: dict[tuple[int, int], Counter[int]] = {}
+    section_to_offset_to_count: dict[tuple[int, int], Counter[int]] = {}
     for pre_cells in line_cells:
         section_keys: list[tuple[int, int]] = []
         for pre_cell in pre_cells:
@@ -593,14 +593,14 @@ def _get_modal_offsets(
             section_key = (pre_cell.column, column_to_section_number[pre_cell.column])
             section_keys.append(section_key)
             if not _is_heading_cell(pre_cell.text):
-                section_to_offset_counts.setdefault(section_key, Counter())[
+                section_to_offset_to_count.setdefault(section_key, Counter())[
                     pre_cell.offset
                 ] += 1
         cell_section_keys.append(section_keys)
     section_to_modal_offset = {
         section_key: modal_offset
-        for section_key, offset_counts in section_to_offset_counts.items()
-        for modal_offset, _ in offset_counts.most_common(n=1)
+        for section_key, offset_to_count in section_to_offset_to_count.items()
+        for modal_offset, _ in offset_to_count.most_common(n=1)
     }
     return [
         [
@@ -611,7 +611,7 @@ def _get_modal_offsets(
     ]
 
 
-def _get_spanning_heading_cells(
+def _build_spanning_heading_cells(
     pre_cells: list[_PreCell], column_offsets: list[int]
 ) -> list[_PreCell]:
     if len(column_offsets) < _MIN_SPANNING_COLUMNS or len(pre_cells) != 1:
@@ -629,7 +629,7 @@ def _get_spanning_heading_cells(
 
 
 def _read_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
-    state = _get_list_state()
+    state = _build_list_state()
     block_texts: list[str] = []
     for block_lines in pre_blocks:
         if state.is_ended:
@@ -652,22 +652,22 @@ def _read_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
             column_offsets = heading_column_offsets
             line_cells = []
             for line in expanded_lines:
-                nearest_cells = _get_nearest_line_cells(line, column_offsets)
+                nearest_cells = _build_nearest_line_cells(line, column_offsets)
                 if nearest_cells is None:
                     state.is_unreadable = True
                     nearest_cells = []
                 line_cells.append(nearest_cells)
         else:
             line_cells = [
-                _get_heading_line_cells(line, column_offsets)
+                _build_heading_line_cells(line, column_offsets)
                 if _has_heading_cell(line)
-                else _get_name_line_cells(
+                else _build_name_line_cells(
                     line, column_offsets, _get_other_lines_end(index, name_lines_ends)
                 )
                 for index, line in enumerate(expanded_lines)
             ]
         line_cells = [
-            _get_spanning_heading_cells(pre_cells, column_offsets)
+            _build_spanning_heading_cells(pre_cells, column_offsets)
             for pre_cells in line_cells
         ]
         modal_offsets = _get_modal_offsets(line_cells, column_offsets)
@@ -693,12 +693,12 @@ def _read_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
     return _ListReading(
         state.is_unreadable,
         _BLOCK_SEPARATOR.join(block_texts),
-        _get_parsed_names(state),
+        _build_parsed_names(state),
     )
 
 
 def _read_tables(tables: list[_Item]) -> _ListReading:
-    state = _get_list_state()
+    state = _build_list_state()
     block_texts: list[str] = []
     for table in tables:
         for table_row in table.table_rows:
@@ -720,12 +720,12 @@ def _read_tables(tables: list[_Item]) -> _ListReading:
     return _ListReading(
         state.is_unreadable,
         _BLOCK_SEPARATOR.join(block_texts),
-        _get_parsed_names(state),
+        _build_parsed_names(state),
     )
 
 
 def _read_runs(runs: list[str]) -> _ListReading:
-    state = _get_list_state()
+    state = _build_list_state()
     read_runs: list[str] = []
     for run in runs:
         _add_cell(state, column=0, cell=run, is_run=True, is_indented=False)
@@ -735,7 +735,7 @@ def _read_runs(runs: list[str]) -> _ListReading:
     return _ListReading(
         state.is_unreadable,
         _LINE_SEPARATOR.join(read_runs),
-        _get_parsed_names(state),
+        _build_parsed_names(state),
     )
 
 
@@ -797,7 +797,7 @@ def _read_list(
     return _ListReading(True, None, [])
 
 
-def _get_unreadable_list() -> ParsedDivisionList:
+def _build_unreadable_list() -> ParsedDivisionList:
     return ParsedDivisionList(DivisionListStatus.LAYOUT_UNREADABLE, None, [])
 
 
@@ -866,18 +866,18 @@ def get_division_list(
     paired: Optional[int],
 ) -> ParsedDivisionList:
     if not report_content:
-        return _get_unreadable_list()
-    items = _get_items(report_content)
+        return _build_unreadable_list()
+    items = _build_items(report_content)
     opening = _get_division_opening(
         items,
-        _get_openings(items),
+        _build_openings(items),
         division_index,
         other_division_counts,
         ayes,
         noes,
     )
     if opening is None:
-        return _get_unreadable_list()
+        return _build_unreadable_list()
     opening_item = items[opening.item_index]
     first_block_lines = (
         opening_item.text.split(_LINE_SEPARATOR)[opening.line_index + 1 :]

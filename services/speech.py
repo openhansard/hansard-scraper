@@ -787,7 +787,7 @@ def _split_division_records(lines: list[str]) -> list[str]:
     return [part for line in lines for part in _DIVISION_RECORD_SPLIT_RE.split(line)]
 
 
-def _get_bracketed_note_kind(note: str) -> Optional[SpeechKind]:
+def _classify_bracketed_note_kind(note: str) -> Optional[SpeechKind]:
     if not _WHOLE_BRACKETED_LINE_RE.match(note):
         return None
     if _VERNACULAR_NOTE_RE.match(note) or _STANDING_ORDER_NOTE_RE.match(note):
@@ -799,9 +799,9 @@ def _get_bracketed_note_kind(note: str) -> Optional[SpeechKind]:
     return None
 
 
-def _get_note_kind(line: str) -> Optional[SpeechKind]:
+def _classify_note_kind(line: str) -> Optional[SpeechKind]:
     language_note = _LANGUAGE_NOTE_RE.match(line)
-    bracketed_note_kind = _get_bracketed_note_kind(
+    bracketed_note_kind = _classify_bracketed_note_kind(
         line[language_note.end() :] if language_note is not None else line
     )
     if bracketed_note_kind is not None:
@@ -817,12 +817,12 @@ def _get_note_kind(line: str) -> Optional[SpeechKind]:
     return None
 
 
-def _get_non_speech_kind(line: str) -> Optional[SpeechKind]:
+def _classify_non_speech_kind(line: str) -> Optional[SpeechKind]:
     if _AMENDMENT_TEXT_RE.match(line):
         return SpeechKind.DOCUMENT_TEXT
     if _STOOD_IN_NAMES_NOTE_RE.match(line) or _WRITTEN_STATEMENT_NOTE_RE.match(line):
         return SpeechKind.EDITORIAL_NOTE
-    note_kind = _get_note_kind(line)
+    note_kind = _classify_note_kind(line)
     if note_kind is not None:
         return note_kind
     if _PLAIN_CHAMBER_EVENT_RE.match(line):
@@ -845,7 +845,7 @@ def _get_non_speech_kind(line: str) -> Optional[SpeechKind]:
 def _is_split_italic_title(line: str) -> bool:
     return (
         _ITALIC_TITLE_RE.match(line + EMPHASIS_MARK) is not None
-        and _get_non_speech_kind(line) is None
+        and _classify_non_speech_kind(line) is None
     )
 
 
@@ -864,8 +864,8 @@ def _close_split_italic_titles(lines: list[str]) -> list[str]:
     return closed
 
 
-def _get_no_speaker_kind(line: str) -> SpeechKind:
-    non_speech_kind = _get_non_speech_kind(line)
+def _classify_no_speaker_kind(line: str) -> SpeechKind:
+    non_speech_kind = _classify_non_speech_kind(line)
     if non_speech_kind is not None:
         return non_speech_kind
     if _SUPPLY_AMENDMENT_TEXT_RE.match(line) or _ORDER_PAPER_TEXT_RE.match(line):
@@ -886,7 +886,9 @@ def _build_current_speaker_speech(
         )
     if current_speaker is None:
         return ParsedSpeech(
-            speaker=None, transcript=transcript, kind=_get_no_speaker_kind(transcript)
+            speaker=None,
+            transcript=transcript,
+            kind=_classify_no_speaker_kind(transcript),
         )
     return ParsedSpeech(
         speaker=current_speaker, transcript=transcript, kind=SpeechKind.SPEECH
@@ -894,7 +896,7 @@ def _build_current_speaker_speech(
 
 
 def _build_line_speech(line: str, current_speaker: Optional[str]) -> ParsedSpeech:
-    non_speech_kind = _get_non_speech_kind(line)
+    non_speech_kind = _classify_non_speech_kind(line)
     if non_speech_kind is not None:
         return ParsedSpeech(speaker=None, transcript=line, kind=non_speech_kind)
     return _build_current_speaker_speech(current_speaker, line)
@@ -1030,7 +1032,7 @@ def _get_footnote_line_indexes(lines: list[str]) -> set[int]:
     return footnote_line_indexes
 
 
-def _get_single_speaker_speeches(
+def _build_single_speaker_speeches(
     markdown: str, start_of_speech_line: int, speaker: str
 ) -> list[ParsedSpeech]:
     speeches: list[ParsedSpeech] = []
@@ -1059,7 +1061,7 @@ def _get_single_speaker_speeches(
         if (
             record_continuations > 0
             and not is_heading_line
-            and _get_non_speech_kind(unmarked) is None
+            and _classify_non_speech_kind(unmarked) is None
         ):
             speeches[-1].transcript += _SPACE + unmarked
             record_continuations = (
@@ -1072,7 +1074,7 @@ def _get_single_speaker_speeches(
         is_resolved_line = bool(_RESOLVED_LINE_RE.match(unmarked))
         if not is_body_started and not is_resolved_line and is_heading_line:
             continue
-        non_speech_kind = _get_non_speech_kind(unmarked)
+        non_speech_kind = _classify_non_speech_kind(unmarked)
         if is_resolved_line or non_speech_kind is None:
             is_body_started = True
             is_speaker_line = (
@@ -1365,7 +1367,7 @@ def _parse_speeches(
                         ParsedSpeech(
                             speaker=None,
                             transcript=parsed_line,
-                            kind=_get_no_speaker_kind(parsed_line),
+                            kind=_classify_no_speaker_kind(parsed_line),
                         )
                     )
                 continue
@@ -1462,7 +1464,7 @@ def _parse_speeches(
                     and not transcript.strip(_EMPHASIS_MARK_CHARACTERS)
                 )
             )
-            non_speech_kind = _get_non_speech_kind(unbolded_line)
+            non_speech_kind = _classify_non_speech_kind(unbolded_line)
             is_question_stub = bool(
                 _QUESTION_NUMBER_ONLY_RE.match(parsed_line[: bold_match.start()])
             )
@@ -1483,7 +1485,7 @@ def _parse_speeches(
                 elif is_heading_line:
                     kind = SpeechKind.HEADING
                 else:
-                    kind = _get_no_speaker_kind(unbolded_line)
+                    kind = _classify_no_speaker_kind(unbolded_line)
                 (preamble_speeches if is_in_preamble else speeches).append(
                     ParsedSpeech(speaker=None, transcript=unbolded_line, kind=kind)
                 )
@@ -1717,7 +1719,7 @@ def _split_chamber_events(speeches: list[ParsedSpeech]) -> list[ParsedSpeech]:
     ]
 
 
-def _get_unlabelled_speeches(
+def _build_unlabelled_speeches(
     markdown: str, start_of_speech_line: int
 ) -> list[ParsedSpeech]:
     speeches: list[ParsedSpeech] = []
@@ -1736,7 +1738,7 @@ def _get_unlabelled_speeches(
                 )
             )
             continue
-        kind = _get_no_speaker_kind(edge_unmarked)
+        kind = _classify_no_speaker_kind(edge_unmarked)
         speeches.append(
             ParsedSpeech(
                 speaker=None,
@@ -1839,7 +1841,7 @@ def _credit_addenda_signers(speeches: list[ParsedSpeech]) -> list[ParsedSpeech]:
     return credited
 
 
-def _get_unsplit_speeches(
+def _build_unsplit_speeches(
     markdown: str, start_of_speech_line: int, report_type: str, report_version: str
 ) -> list[ParsedSpeech]:
     parsed_speeches = _parse_speeches(
@@ -1850,7 +1852,7 @@ def _get_unsplit_speeches(
         markdown, parsed_speeches, speakers, report_type, report_version
     )
     if fallback_speaker is not None:
-        speeches = _get_single_speaker_speeches(
+        speeches = _build_single_speaker_speeches(
             markdown, start_of_speech_line, fallback_speaker
         )
         if _is_resolved_record_without_speech(speeches):
@@ -1865,16 +1867,16 @@ def _get_unsplit_speeches(
         return parsed_speeches
     if report_type == ReportType.PRESIDENT_ADDRESS:
         return _credit_addenda_signers(
-            _get_unlabelled_speeches(markdown, start_of_speech_line)
+            _build_unlabelled_speeches(markdown, start_of_speech_line)
         )
-    return _get_unlabelled_speeches(markdown, start_of_speech_line)
+    return _build_unlabelled_speeches(markdown, start_of_speech_line)
 
 
 def get_speeches(
     markdown: str, start_of_speech_line: int, report_type: str, report_version: str
 ) -> list[ParsedSpeech]:
     speeches = _split_chamber_events(
-        _get_unsplit_speeches(
+        _build_unsplit_speeches(
             markdown, start_of_speech_line, report_type, report_version
         )
     )

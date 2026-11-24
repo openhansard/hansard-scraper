@@ -124,7 +124,7 @@ def _get_stood_printed_names(transcript: str) -> Optional[tuple[str, ...]]:
     )
 
 
-def _get_stood_lines(speech_asker_rows: list[SpeechAskerRow]) -> list[_StoodLine]:
+def _build_stood_lines(speech_asker_rows: list[SpeechAskerRow]) -> list[_StoodLine]:
     stood_lines: list[_StoodLine] = []
     for row_index, speech_asker_row in enumerate(speech_asker_rows):
         printed_names = _get_stood_printed_names(speech_asker_row.transcript)
@@ -236,7 +236,7 @@ def _is_unnumbered_to_ask_line(speech_asker_row: SpeechAskerRow) -> bool:
     )
 
 
-def _with_reader(
+def _attach_reader(
     asker_candidate: AskerCandidate, reader_row: SpeechAskerRow
 ) -> AskerCandidate:
     return replace(
@@ -261,7 +261,7 @@ def _is_called_name_of(called_name: str, label: str) -> bool:
     )
 
 
-def _with_block_reader(
+def _attach_block_reader(
     speech_asker_rows: list[SpeechAskerRow],
     row_index: int,
     asker_candidate: AskerCandidate,
@@ -306,11 +306,11 @@ def _with_block_reader(
             break
         if not _is_called_name_of(match.group("name"), asker_candidate.printed_name):
             break
-        return _with_reader(asker_candidate, read_out_row)
+        return _attach_reader(asker_candidate, read_out_row)
     return asker_candidate
 
 
-def _with_to_ask_reader(
+def _attach_to_ask_reader(
     speech_asker_rows: list[SpeechAskerRow],
     row_index: int,
     asker_candidate: AskerCandidate,
@@ -323,7 +323,7 @@ def _with_to_ask_reader(
         question_number = int(match.group("number"))
         for speech_asker_row in speech_asker_rows[row_index + 1 :]:
             if _get_read_out_number(speech_asker_row, filer_names) == question_number:
-                return _with_reader(asker_candidate, speech_asker_row)
+                return _attach_reader(asker_candidate, speech_asker_row)
         return asker_candidate
     if (
         row_index > 0 and _is_unnumbered_to_ask_line(speech_asker_rows[row_index - 1])
@@ -331,16 +331,16 @@ def _with_to_ask_reader(
         row_index + 1 < len(speech_asker_rows)
         and _is_unnumbered_to_ask_line(speech_asker_rows[row_index + 1])
     ):
-        return _with_block_reader(speech_asker_rows, row_index, asker_candidate)
+        return _attach_block_reader(speech_asker_rows, row_index, asker_candidate)
     for speech_asker_row in speech_asker_rows[row_index + 1 :]:
         if _is_asked_or_to_ask_line(speech_asker_row):
             break
         if _get_read_out_number(speech_asker_row, filer_names) is not None:
-            return _with_reader(asker_candidate, speech_asker_row)
+            return _attach_reader(asker_candidate, speech_asker_row)
     return asker_candidate
 
 
-def _with_asked_reader(
+def _attach_asked_reader(
     speech_asker_rows: list[SpeechAskerRow],
     row_index: int,
     asker_candidate: AskerCandidate,
@@ -357,12 +357,12 @@ def _with_asked_reader(
             speech_asker_row.speaker_id != asker_candidate.speaker_id
             and _get_read_out_number(speech_asker_row, filer_names) is not None
         ):
-            return _with_reader(asker_candidate, speech_asker_row)
+            return _attach_reader(asker_candidate, speech_asker_row)
         break
     return asker_candidate
 
 
-def _get_stood_candidates(
+def _build_stood_candidates(
     speech_asker_rows: list[SpeechAskerRow],
     stood_lines: list[_StoodLine],
     stood_line: _StoodLine,
@@ -399,7 +399,7 @@ def _get_stood_candidates(
     ]
 
 
-def _get_speaker_row_candidate(
+def _build_speaker_row_candidate(
     speech_asker_row: SpeechAskerRow,
     is_to_ask_line_counted: bool,
     is_leave_given_without_notice: bool,
@@ -440,7 +440,7 @@ def _get_speaker_row_candidate(
     return None
 
 
-def _get_name_in_text_candidate(
+def _build_name_in_text_candidate(
     speech_asker_row: SpeechAskerRow,
 ) -> Optional[AskerCandidate]:
     is_chair_row = speech_asker_row.speaker is not None and bool(
@@ -505,7 +505,7 @@ def _is_answerer_named_as_asker(
     )
 
 
-def _get_chair_call_candidate(
+def _build_chair_call_candidate(
     speech_asker_rows: list[SpeechAskerRow],
 ) -> Optional[AskerCandidate]:
     for chair_row, member_row in zip(speech_asker_rows, speech_asker_rows[1:]):
@@ -544,7 +544,7 @@ def get_asker_candidates(
 ) -> list[AskerCandidate]:
     if _STOOD_OVER_LIST_TITLE_PATTERN.search(report_title) is not None:
         return []
-    stood_lines = _get_stood_lines(speech_asker_rows)
+    stood_lines = _build_stood_lines(speech_asker_rows)
     filer_names = tuple(
         printed_name.lower()
         for stood_line in stood_lines
@@ -571,7 +571,7 @@ def get_asker_candidates(
         stood_line = row_index_to_stood_line.get(row_index)
         if stood_line is not None:
             asker_candidates.extend(
-                _get_stood_candidates(
+                _build_stood_candidates(
                     speech_asker_rows, stood_lines, stood_line, filer_names
                 )
             )
@@ -580,16 +580,16 @@ def get_asker_candidates(
             asker_candidate.source != ReportAskerSource.ASKED_LINE
             for asker_candidate in asker_candidates
         )
-        speaker_row_candidate = _get_speaker_row_candidate(
+        speaker_row_candidate = _build_speaker_row_candidate(
             speech_asker_row, is_to_ask_line_counted, is_leave_given_without_notice
         )
         if speaker_row_candidate is not None:
             if speaker_row_candidate.source == ReportAskerSource.TO_ASK_LINE:
-                speaker_row_candidate = _with_to_ask_reader(
+                speaker_row_candidate = _attach_to_ask_reader(
                     speech_asker_rows, row_index, speaker_row_candidate
                 )
             elif speaker_row_candidate.source == ReportAskerSource.ASKED_LINE:
-                speaker_row_candidate = _with_asked_reader(
+                speaker_row_candidate = _attach_asked_reader(
                     speech_asker_rows, row_index, speaker_row_candidate
                 )
             if not _is_answerer_named_as_asker(
@@ -597,12 +597,12 @@ def get_asker_candidates(
             ):
                 asker_candidates.append(speaker_row_candidate)
             continue
-        name_in_text_candidate = _get_name_in_text_candidate(speech_asker_row)
+        name_in_text_candidate = _build_name_in_text_candidate(speech_asker_row)
         if name_in_text_candidate is not None:
             asker_candidates.append(name_in_text_candidate)
     if asker_candidates:
         return asker_candidates
-    chair_call_candidate = _get_chair_call_candidate(speech_asker_rows)
+    chair_call_candidate = _build_chair_call_candidate(speech_asker_rows)
     if chair_call_candidate is None:
         return []
     return [chair_call_candidate]
@@ -613,7 +613,7 @@ def _is_question_row(speech_asker_row: SpeechAskerRow) -> bool:
         return True
     if _TO_ASK_LINE_PATTERN.search(speech_asker_row.transcript):
         return True
-    if _get_name_in_text_candidate(speech_asker_row) is not None:
+    if _build_name_in_text_candidate(speech_asker_row) is not None:
         return True
     if speech_asker_row.speaker is None:
         return False
@@ -634,7 +634,7 @@ def get_question_row_ordinals(
         for speech_asker_row in speech_asker_rows
         if _is_question_row(speech_asker_row)
     }
-    for stood_line in _get_stood_lines(speech_asker_rows):
+    for stood_line in _build_stood_lines(speech_asker_rows):
         question_row_ordinals.add(speech_asker_rows[stood_line.row_index].ordinal)
         question_row_index = stood_line.row_index + 1
         if question_row_index < len(speech_asker_rows):

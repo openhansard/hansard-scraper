@@ -18,7 +18,7 @@ from enums import OfficeTitleMinistrySource, ReportType
 from exceptions import HansardWriteCheckError
 from logs import logger
 from schemas.ministry_list import MinistrySeeAlsoEntry
-from services.office_title_ministry import get_office_title_placement
+from services.office_title_ministry import get_office_title_placements
 from utils.data_files import (
     get_ministry_names,
     get_ministry_see_also,
@@ -65,7 +65,7 @@ def _get_placed_office_titles(
     ministry_names_longest_first: list[str],
     title_to_ministry_names: dict[str, list[str]],
 ) -> Optional[list[PlacedOfficeTitle]]:
-    placements = get_office_title_placement(
+    placements = get_office_title_placements(
         office_printed, ministry_names_longest_first, title_to_ministry_names
     )
     if placements is None:

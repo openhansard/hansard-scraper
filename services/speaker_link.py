@@ -132,7 +132,7 @@ _ADDRESS_TITLES = (
 )
 
 # NOTE: SPRS prints these labels without the opening bracket.
-_LABELS_MISSING_OPENING_BRACKET = {
+_LABEL_WITHOUT_OPENING_BRACKET_TO_LABEL = {
     "Inche Mohd. Ali Bin Alwi Kampong Kembangan)": "Inche Mohd. Ali Bin Alwi (Kampong Kembangan)",
     "Ms Foo Mee Har West Coast)": "Ms Foo Mee Har (West Coast)",
 }
@@ -398,7 +398,7 @@ def get_deputy_speaker_names(
     return DeputySpeakerNames(speech_id_to_deputy_name, labelled, mentioned)
 
 
-def _get_chair_marks(text: str) -> list[ChairMark]:
+def _build_chair_marks(text: str) -> list[ChairMark]:
     chair_marks = []
     for match in _ANNOTATION_RE.finditer(text):
         named_deputy_match = _NAMED_DEPUTY_RE.search(match.group(1))
@@ -425,7 +425,7 @@ def _get_chair_marks(text: str) -> list[ChairMark]:
 
 def build_sitting_text_from_markdown(markdown: str) -> SittingText:
     text = _normalize_text(markdown)
-    return SittingText(text, [], _get_chair_marks(text))
+    return SittingText(text, [], _build_chair_marks(text))
 
 
 def build_sitting_text_from_sections(sections: str) -> SittingText:
@@ -447,7 +447,7 @@ def build_sitting_text_from_sections(sections: str) -> SittingText:
         parts.append(part)
         length += len(part)
     text = "".join(parts)
-    return SittingText(text, section_spans, _get_chair_marks(text))
+    return SittingText(text, section_spans, _build_chair_marks(text))
 
 
 def _get_chair_deputy_name(
@@ -610,7 +610,9 @@ def get_unlabelled_range_speaker_ids(
 
 def _clean_speaker_label(speaker_label: str) -> str:
     speaker_label = speaker_label.replace(BYTE_ORDER_MARK, "").strip()
-    speaker_label = _LABELS_MISSING_OPENING_BRACKET.get(speaker_label, speaker_label)
+    speaker_label = _LABEL_WITHOUT_OPENING_BRACKET_TO_LABEL.get(
+        speaker_label, speaker_label
+    )
     speaker_label = _LEADING_LIST_NUMBER_RE.sub("", speaker_label)
     speaker_label = _LEADING_DOT_RE.sub("", speaker_label)
     speaker_label = _ASSOC_PROF_RE.sub("Assoc. Prof.", speaker_label)

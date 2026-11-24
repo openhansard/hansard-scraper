@@ -448,7 +448,7 @@ def _build_title_key_to_candidates(
     return title_key_to_candidates
 
 
-def _get_single_bill_number(
+def _get_single_bill_number_candidate(
     matching_candidates: list[BillNumberCandidate],
 ) -> Optional[BillNumberCandidate]:
     bill_numbers = {candidate.bill_number for candidate in matching_candidates}
@@ -465,7 +465,7 @@ def _assign_bill_numbers(
     title_key_to_candidates: dict[str, list[BillNumberCandidate]],
 ) -> list[Optional[BillNumberCandidate]]:
     single_candidates = [
-        _get_single_bill_number(
+        _get_single_bill_number_candidate(
             _get_matching_candidates(
                 rule_bill.printed_title_keys,
                 rule_bill.first_reading_dates,
@@ -474,14 +474,14 @@ def _assign_bill_numbers(
         )
         for rule_bill in rule_bills
     ]
-    bill_number_counts = Counter(
+    bill_number_to_count = Counter(
         candidate.bill_number
         for candidate in single_candidates
         if candidate is not None
     )
     return [
         candidate
-        if candidate is not None and bill_number_counts[candidate.bill_number] == 1
+        if candidate is not None and bill_number_to_count[candidate.bill_number] == 1
         else None
         for candidate in single_candidates
     ]
@@ -551,7 +551,7 @@ def _merge_split_bills(
         ]
         for head_index in head_indexes
     }
-    tail_claim_counts = Counter(
+    tail_index_to_claim_count = Counter(
         tail_indexes[0]
         for tail_indexes in head_index_to_tail_indexes.values()
         if len(tail_indexes) == 1
@@ -560,7 +560,7 @@ def _merge_split_bills(
         head_index: tail_indexes[0]
         for head_index, tail_indexes in head_index_to_tail_indexes.items()
         if len(tail_indexes) == 1
-        and tail_claim_counts[tail_indexes[0]] == 1
+        and tail_index_to_claim_count[tail_indexes[0]] == 1
         and not _is_number_conflict(
             rule_bills[head_index],
             rule_bills[tail_indexes[0]],

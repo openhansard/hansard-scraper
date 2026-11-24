@@ -15,7 +15,7 @@ from crud.speech import CRUDSpeech
 from database.init import engine
 from logs import logger
 from services.character_audit import (
-    CHARACTER_SIGNATURES,
+    SIGNATURE_NAME_TO_PATTERN,
     get_character_fault_counts,
     get_derived_text_counts,
     get_signature_context,
@@ -47,7 +47,7 @@ def _add_counts(
         tally.rows += 1
         tally.occurrences += count
         # NOTE: only a character fault can be in the raw HTML; markup and pair counts have no raw side.
-        if raw_signatures is not None and name in CHARACTER_SIGNATURES:
+        if raw_signatures is not None and name in SIGNATURE_NAME_TO_PATTERN:
             rows_not_in_raw = (
                 0 if tally.rows_not_in_raw is None else tally.rows_not_in_raw
             )

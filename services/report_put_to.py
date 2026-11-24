@@ -93,7 +93,7 @@ class _PutToOpening:
     source: ReportPutToSource
 
 
-def _get_put_to_opening(transcript: str) -> Optional[_PutToOpening]:
+def _build_put_to_opening(transcript: str) -> Optional[_PutToOpening]:
     opening_match = _PUT_TO_OPENING_RE.search(transcript)
     if opening_match is not None:
         head_match = _OFFICE_HEAD_RE.match(transcript, opening_match.end())
@@ -157,7 +157,7 @@ def get_put_to_phrases(
         if speech_asker_row.ordinal not in question_row_ordinals:
             continue
         transcript = speech_asker_row.transcript
-        put_to_opening = _get_put_to_opening(transcript)
+        put_to_opening = _build_put_to_opening(transcript)
         if put_to_opening is None:
             continue
         title_end = _get_title_end(transcript, put_to_opening.title_position)

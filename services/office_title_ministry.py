@@ -119,7 +119,7 @@ def _get_segmented_names(
     return segmented_names
 
 
-def _get_hand_kept_placements(
+def _build_hand_kept_placements(
     ministry_names: list[str],
 ) -> list[OfficeTitlePlacement]:
     return [
@@ -128,7 +128,7 @@ def _get_hand_kept_placements(
     ]
 
 
-def _get_clause_placements(
+def _build_clause_placements(
     clause: str,
     ministry_names_longest_first: list[str],
     title_to_ministry_names: dict[str, list[str]],
@@ -138,7 +138,7 @@ def _get_clause_placements(
     if hand_kept_ministry_names is None:
         hand_kept_ministry_names = title_to_ministry_names.get(clause)
     if hand_kept_ministry_names is not None:
-        return _get_hand_kept_placements(hand_kept_ministry_names)
+        return _build_hand_kept_placements(hand_kept_ministry_names)
     if clause_without_rank in _ROLE_ONLY_CLAUSES:
         return []
     if _CHAIR_CLAUSE_RE.match(clause_without_rank):
@@ -161,7 +161,7 @@ def _get_clause_placements(
     ]
 
 
-def get_office_title_placement(
+def get_office_title_placements(
     office_printed: str,
     ministry_names_longest_first: list[str],
     title_to_ministry_names: dict[str, list[str]],
@@ -169,10 +169,10 @@ def get_office_title_placement(
     match_title = _get_match_title(office_printed)
     hand_kept_ministry_names = title_to_ministry_names.get(match_title)
     if hand_kept_ministry_names is not None:
-        return _get_hand_kept_placements(hand_kept_ministry_names)
+        return _build_hand_kept_placements(hand_kept_ministry_names)
     ministry_name_to_placement: dict[str, OfficeTitlePlacement] = {}
     for clause in _get_clauses(match_title):
-        clause_placements = _get_clause_placements(
+        clause_placements = _build_clause_placements(
             clause, ministry_names_longest_first, title_to_ministry_names
         )
         if clause_placements is None:
