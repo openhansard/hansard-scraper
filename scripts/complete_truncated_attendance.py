@@ -192,10 +192,6 @@ def _get_plan(session: Session) -> AttendanceCompletionPlan:
     return plan
 
 
-def _read_plan(plan_path: Path) -> AttendanceCompletionPlan:
-    return AttendanceCompletionPlan.model_validate_json(plan_path.read_text())
-
-
 def _validate_can_commit_sitting_counts(
     session: Session, plan: AttendanceCompletionPlan
 ) -> None:
@@ -220,7 +216,7 @@ def complete_truncated_attendance(plan_path: Path, is_commit: bool) -> None:
         return
 
     validate_can_write(settings.database_url)
-    reviewed_plan = _read_plan(plan_path)
+    reviewed_plan = AttendanceCompletionPlan.model_validate_json(plan_path.read_text())
     with Session(engine) as session:
         plan = _get_plan(session)
         if plan != reviewed_plan:

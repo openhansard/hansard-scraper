@@ -172,10 +172,6 @@ def _write_plan(plan_path: Path, plan: CoverageRefillPlan) -> None:
     plan_path.write_text(json.dumps(plan_json, indent=1))
 
 
-def _read_plan(plan_path: Path) -> CoverageRefillPlan:
-    return CoverageRefillPlan.model_validate_json(plan_path.read_text())
-
-
 def _validate_can_commit_speech_counts(
     session: Session, report_id_to_speech_count: dict[int, int]
 ) -> None:
@@ -265,7 +261,7 @@ def apply_coverage_refill(
         return
 
     validate_can_write(settings.database_url)
-    plan = _read_plan(plan_path)
+    plan = CoverageRefillPlan.model_validate_json(plan_path.read_text())
     with Session(engine) as session:
         _validate_can_store_search_results(
             session, [fetched_hit.search_result for fetched_hit in plan.fetched_hits]

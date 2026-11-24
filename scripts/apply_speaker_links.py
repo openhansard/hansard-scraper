@@ -122,10 +122,6 @@ def _get_plan(session: Session) -> SpeakerLinkPlan:
     return plan
 
 
-def _read_plan(plan_path: Path) -> SpeakerLinkPlan:
-    return SpeakerLinkPlan.model_validate_json(plan_path.read_text())
-
-
 def apply_speaker_links(plan_path: Path, is_commit: bool) -> None:
     if not is_commit:
         with Session(engine) as session:
@@ -135,7 +131,7 @@ def apply_speaker_links(plan_path: Path, is_commit: bool) -> None:
         return
 
     validate_can_write(settings.database_url)
-    reviewed_plan = _read_plan(plan_path)
+    reviewed_plan = SpeakerLinkPlan.model_validate_json(plan_path.read_text())
     with Session(engine) as session:
         _validate_can_commit_speech_speaker_ids(
             session, dict.fromkeys(reviewed_plan.speech_id_to_speaker_id)
