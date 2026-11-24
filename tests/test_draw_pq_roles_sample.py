@@ -212,8 +212,8 @@ def test_a_small_frame_is_taken_whole_even_when_it_repeats_a_report() -> None:
 
 def test_a_large_frame_draws_the_allocation_in_distinct_reports() -> None:
     frame_rows = [
-        _build_report_frame_row(index, 1000 + index, sprs_report_id=f"r{index:04d}")
-        for index in range(1, 1001)
+        _build_report_frame_row(index, 1_000 + index, sprs_report_id=f"r{index:04d}")
+        for index in range(1, 1_001)
     ]
     frame = draw_pq_roles_sample_script.build_frame("ASKER", frame_rows)
 
