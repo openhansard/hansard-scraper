@@ -251,7 +251,7 @@ def read_inline_speakers(
     speech_asker_rows: list[SpeechAskerRow],
     get_speaker_id: Callable[[str], Optional[int]],
 ) -> list[SpeechAskerRow]:
-    inline_speaker_rows: list[SpeechAskerRow] = []
+    inline_speech_asker_rows: list[SpeechAskerRow] = []
     printed_speaker: Optional[str] = None
     inline_speaker: Optional[_InlineSpeaker] = None
     for speech_asker_row in speech_asker_rows:
@@ -259,7 +259,7 @@ def read_inline_speakers(
             speech_asker_row.kind is not None
             and speech_asker_row.kind != SpeechKind.SPEECH
         ):
-            inline_speaker_rows.append(speech_asker_row)
+            inline_speech_asker_rows.append(speech_asker_row)
             continue
         is_chair_row = CHAIR_FORM_PATTERN.search(speech_asker_row.speaker) is not None
         label = (
@@ -278,9 +278,9 @@ def read_inline_speakers(
         elif speech_asker_row.speaker != printed_speaker:
             inline_speaker = None
         if inline_speaker is None:
-            inline_speaker_rows.append(speech_asker_row)
+            inline_speech_asker_rows.append(speech_asker_row)
         else:
-            inline_speaker_rows.append(
+            inline_speech_asker_rows.append(
                 replace(
                     speech_asker_row,
                     speaker=inline_speaker.label,
@@ -294,10 +294,10 @@ def read_inline_speakers(
         )
         if (
             mid_row_speaker is not None
-            and mid_row_speaker.speaker_id != inline_speaker_rows[-1].speaker_id
+            and mid_row_speaker.speaker_id != inline_speech_asker_rows[-1].speaker_id
         ):
-            inline_speaker_rows.append(mid_row_speaker)
-    return inline_speaker_rows
+            inline_speech_asker_rows.append(mid_row_speaker)
+    return inline_speech_asker_rows
 
 
 def read_nested_label_speakers(
@@ -309,7 +309,7 @@ def read_nested_label_speakers(
         for speech_asker_row in speech_asker_rows
         if speech_asker_row.speaker_id is not None
     }
-    nested_speaker_rows: list[SpeechAskerRow] = []
+    nested_speech_asker_rows: list[SpeechAskerRow] = []
     for speech_asker_row in speech_asker_rows:
         if (
             speech_asker_row.speaker is None
@@ -319,14 +319,14 @@ def read_nested_label_speakers(
                 and speech_asker_row.kind != SpeechKind.SPEECH
             )
         ):
-            nested_speaker_rows.append(speech_asker_row)
+            nested_speech_asker_rows.append(speech_asker_row)
             continue
         nested_name = get_nested_answering_for_name(speech_asker_row.speaker)
         speaker_id = None if nested_name is None else get_speaker_id(nested_name)
         if speaker_id in speaker_ids_in_report:
             speech_asker_row = replace(speech_asker_row, speaker_id=speaker_id)
-        nested_speaker_rows.append(speech_asker_row)
-    return nested_speaker_rows
+        nested_speech_asker_rows.append(speech_asker_row)
+    return nested_speech_asker_rows
 
 
 def _build_participant_rows(
@@ -559,7 +559,7 @@ def _build_number_call_reader_participants(
     if reader_participants:
         return []
     if not asker_participants:
-        first_answer_row = next(
+        first_answer_participant_row = next(
             (
                 participant_row
                 for participant_row in participant_rows
@@ -567,8 +567,8 @@ def _build_number_call_reader_participants(
             ),
             None,
         )
-        if first_answer_row is None or not _PROXY_PATTERN.search(
-            first_answer_row.transcript
+        if first_answer_participant_row is None or not _PROXY_PATTERN.search(
+            first_answer_participant_row.transcript
         ):
             return []
     number_call_reader_participants: list[ParticipantCandidate] = []
@@ -598,16 +598,18 @@ def _build_number_call_reader_participants(
 def _get_reply_to_call_ordinals(
     participant_rows: list[_ParticipantRow],
 ) -> frozenset[int]:
-    ordinal_to_row = {
+    ordinal_to_participant_row = {
         participant_row.ordinal: participant_row for participant_row in participant_rows
     }
     reply_to_call_ordinals: set[int] = set()
     for participant_row in participant_rows:
-        previous_row = ordinal_to_row.get(participant_row.ordinal - 1)
+        previous_participant_row = ordinal_to_participant_row.get(
+            participant_row.ordinal - 1
+        )
         if (
-            previous_row is not None
-            and CHAIR_FORM_PATTERN.search(previous_row.label)
-            and _CHAIR_CALL_PATTERN.search(previous_row.transcript.strip())
+            previous_participant_row is not None
+            and CHAIR_FORM_PATTERN.search(previous_participant_row.label)
+            and _CHAIR_CALL_PATTERN.search(previous_participant_row.transcript.strip())
             and len(participant_row.transcript.split()) <= _MAX_REPLY_TO_CHAIR_WORDS
         ):
             reply_to_call_ordinals.add(participant_row.ordinal)
@@ -741,57 +743,64 @@ def _get_answering_for_printed(labels: list[str]) -> Optional[str]:
 
 
 def _build_answerer_participant(
-    first_row: _ParticipantRow, role_source: ParticipantRoleSource, labels: list[str]
+    first_participant_row: _ParticipantRow,
+    role_source: ParticipantRoleSource,
+    labels: list[str],
 ) -> ParticipantCandidate:
     return ParticipantCandidate(
         role=ParticipantRole.ANSWERER,
         role_source=role_source,
-        first_ordinal=first_row.ordinal,
-        printed_name=first_row.label,
-        speaker_id=first_row.speaker_id,
+        first_ordinal=first_participant_row.ordinal,
+        printed_name=first_participant_row.label,
+        speaker_id=first_participant_row.speaker_id,
         answering_for_printed=_get_answering_for_printed(labels),
     )
 
 
 def _build_answerer_participants(
-    eligible_rows: list[_ParticipantRow],
+    eligible_participant_rows: list[_ParticipantRow],
     person_key_to_labels: dict[Union[int, str], list[str]],
     reader_person_keys: frozenset[Union[int, str]],
     speaker_id_to_office: dict[int, Office],
     first_question_ordinal: int,
 ) -> list[ParticipantCandidate]:
-    person_key_to_first_row: dict[Union[int, str], _ParticipantRow] = {}
-    for eligible_row in eligible_rows:
-        person_key_to_first_row.setdefault(eligible_row.person_key, eligible_row)
+    person_key_to_first_participant_row: dict[Union[int, str], _ParticipantRow] = {}
+    for eligible_participant_row in eligible_participant_rows:
+        person_key_to_first_participant_row.setdefault(
+            eligible_participant_row.person_key, eligible_participant_row
+        )
     answerer_participants: list[ParticipantCandidate] = []
-    for person_key, first_row in person_key_to_first_row.items():
+    for (
+        person_key,
+        first_participant_row,
+    ) in person_key_to_first_participant_row.items():
         labels = person_key_to_labels[person_key]
         role_source = _get_answerer_source(
-            labels, first_row.speaker_id, speaker_id_to_office
+            labels, first_participant_row.speaker_id, speaker_id_to_office
         )
         if role_source is None:
             continue
         answerer_participants.append(
-            _build_answerer_participant(first_row, role_source, labels)
+            _build_answerer_participant(first_participant_row, role_source, labels)
         )
     if answerer_participants:
         return answerer_participants
-    position_row = next(
+    position_participant_row = next(
         (
-            eligible_row
-            for eligible_row in eligible_rows
-            if eligible_row.ordinal > first_question_ordinal
-            and eligible_row.person_key not in reader_person_keys
+            eligible_participant_row
+            for eligible_participant_row in eligible_participant_rows
+            if eligible_participant_row.ordinal > first_question_ordinal
+            and eligible_participant_row.person_key not in reader_person_keys
         ),
         None,
     )
-    if position_row is None:
+    if position_participant_row is None:
         return []
     return [
         _build_answerer_participant(
-            position_row,
+            position_participant_row,
             ParticipantRoleSource.POSITION,
-            person_key_to_labels[position_row.person_key],
+            person_key_to_labels[position_participant_row.person_key],
         )
     ]
 
@@ -828,32 +837,41 @@ def _is_substantive_row(
 def _is_answering_run(
     run: list[_ParticipantRow], ordinal_to_label: dict[int, str]
 ) -> bool:
-    if any(_NON_ANSWER_PHRASE_PATTERN.search(run_row.transcript) for run_row in run):
+    if any(
+        _NON_ANSWER_PHRASE_PATTERN.search(run_participant_row.transcript)
+        for run_participant_row in run
+    ):
         return False
     if _EARLIER_QUESTION_PATTERN.search(run[0].transcript):
         return False
     if not all(
-        _is_answering_row(run_row, ordinal_to_label.get(run_row.ordinal - 1))
-        for run_row in run
+        _is_answering_row(
+            run_participant_row, ordinal_to_label.get(run_participant_row.ordinal - 1)
+        )
+        for run_participant_row in run
     ):
         return False
     return any(
-        _is_substantive_row(run_row, ordinal_to_label.get(run_row.ordinal - 1))
-        for run_row in run
+        _is_substantive_row(
+            run_participant_row, ordinal_to_label.get(run_participant_row.ordinal - 1)
+        )
+        for run_participant_row in run
     )
 
 
 def _has_answering_run(
-    person_rows: list[_ParticipantRow], ordinal_to_label: dict[int, str]
+    person_participant_rows: list[_ParticipantRow], ordinal_to_label: dict[int, str]
 ) -> bool:
     runs: list[list[_ParticipantRow]] = []
-    for person_row in person_rows:
-        if runs and runs[-1][-1].ordinal + 1 == person_row.ordinal:
-            runs[-1].append(person_row)
+    for person_participant_row in person_participant_rows:
+        if runs and runs[-1][-1].ordinal + 1 == person_participant_row.ordinal:
+            runs[-1].append(person_participant_row)
         else:
-            runs.append([person_row])
+            runs.append([person_participant_row])
     for run in runs:
-        if any(_is_asking(run_row.transcript) for run_row in run):
+        if any(
+            _is_asking(run_participant_row.transcript) for run_participant_row in run
+        ):
             return False
         if _is_answering_run(run, ordinal_to_label):
             return True
@@ -868,7 +886,7 @@ class _AnswererSplit:
 
 def _split_non_answering_holders(
     answerer_participants: list[ParticipantCandidate],
-    eligible_rows: list[_ParticipantRow],
+    eligible_participant_rows: list[_ParticipantRow],
     ordinal_to_label: dict[int, str],
 ) -> _AnswererSplit:
     kept_participants = answerer_participants[:1]
@@ -877,12 +895,12 @@ def _split_non_answering_holders(
         person_key = _get_person_key(
             answerer_participant.speaker_id, answerer_participant.printed_name
         )
-        person_rows = [
-            eligible_row
-            for eligible_row in eligible_rows
-            if eligible_row.person_key == person_key
+        person_participant_rows = [
+            eligible_participant_row
+            for eligible_participant_row in eligible_participant_rows
+            if eligible_participant_row.person_key == person_key
         ]
-        if _has_answering_run(person_rows, ordinal_to_label):
+        if _has_answering_run(person_participant_rows, ordinal_to_label):
             kept_participants.append(answerer_participant)
         else:
             dropped_person_keys.add(person_key)
@@ -890,18 +908,18 @@ def _split_non_answering_holders(
 
 
 def _get_supplementary_person_keys(
-    eligible_rows: list[_ParticipantRow],
+    eligible_participant_rows: list[_ParticipantRow],
     dropped_person_keys: frozenset[Union[int, str]],
     first_answer_ordinal: Optional[int],
 ) -> frozenset[Union[int, str]]:
     if first_answer_ordinal is None:
         return frozenset()
     return frozenset(
-        eligible_row.person_key
-        for eligible_row in eligible_rows
-        if eligible_row.person_key in dropped_person_keys
-        and eligible_row.ordinal > first_answer_ordinal
-        and _is_asking(eligible_row.transcript)
+        eligible_participant_row.person_key
+        for eligible_participant_row in eligible_participant_rows
+        if eligible_participant_row.person_key in dropped_person_keys
+        and eligible_participant_row.ordinal > first_answer_ordinal
+        and _is_asking(eligible_participant_row.transcript)
     )
 
 
@@ -916,16 +934,16 @@ def _is_called_by_name(participant_row: _ParticipantRow, chair_transcript: str) 
 
 def _is_reply_to_previous_row(
     participant_row: _ParticipantRow,
-    previous_row: Optional[_ParticipantRow],
+    previous_participant_row: Optional[_ParticipantRow],
     answerer_person_keys: frozenset[Union[int, str]],
 ) -> bool:
-    if previous_row is None:
+    if previous_participant_row is None:
         return False
-    if CHAIR_FORM_PATTERN.search(previous_row.label):
-        return _is_called_by_name(participant_row, previous_row.transcript)
+    if CHAIR_FORM_PATTERN.search(previous_participant_row.label):
+        return _is_called_by_name(participant_row, previous_participant_row.transcript)
     return (
-        previous_row.person_key in answerer_person_keys
-        and previous_row.transcript.strip().endswith(_QUESTION_MARK)
+        previous_participant_row.person_key in answerer_person_keys
+        and previous_participant_row.transcript.strip().endswith(_QUESTION_MARK)
     )
 
 
@@ -950,7 +968,7 @@ def _get_procedural_person_keys(
 ) -> frozenset[Union[int, str]]:
     if first_answer_ordinal is None:
         return frozenset()
-    ordinal_to_row = {
+    ordinal_to_participant_row = {
         participant_row.ordinal: participant_row for participant_row in participant_rows
     }
     person_key_to_is_procedural: dict[Union[int, str], bool] = {}
@@ -967,7 +985,7 @@ def _get_procedural_person_keys(
                 participant_row.transcript,
                 _is_reply_to_previous_row(
                     participant_row,
-                    ordinal_to_row.get(participant_row.ordinal - 1),
+                    ordinal_to_participant_row.get(participant_row.ordinal - 1),
                     answerer_person_keys,
                 ),
             )
@@ -1117,17 +1135,17 @@ def _add_office_mark(
 
 
 def _get_first_answer_ordinal(
-    eligible_rows: list[_ParticipantRow],
+    eligible_participant_rows: list[_ParticipantRow],
     answerer_participants: list[ParticipantCandidate],
     answerer_person_keys: frozenset[Union[int, str]],
     first_question_ordinal: int,
 ) -> Optional[int]:
     return next(
         (
-            eligible_row.ordinal
-            for eligible_row in eligible_rows
-            if eligible_row.ordinal > first_question_ordinal
-            and eligible_row.person_key in answerer_person_keys
+            eligible_participant_row.ordinal
+            for eligible_participant_row in eligible_participant_rows
+            if eligible_participant_row.ordinal > first_question_ordinal
+            and eligible_participant_row.person_key in answerer_person_keys
         ),
         min(
             (participant.first_ordinal for participant in answerer_participants),
@@ -1178,7 +1196,7 @@ def get_participants(
         for participant in reader_participants
     )
     first_question_ordinal = min(question_ordinals)
-    eligible_rows = [
+    eligible_participant_rows = [
         participant_row
         for participant_row in participant_rows
         if (
@@ -1191,13 +1209,13 @@ def get_participants(
     ]
     answerer_split = _split_non_answering_holders(
         _build_answerer_participants(
-            eligible_rows,
+            eligible_participant_rows,
             _get_person_key_to_labels(participant_rows),
             reader_person_keys,
             speaker_id_to_office,
             first_question_ordinal,
         ),
-        eligible_rows,
+        eligible_participant_rows,
         {
             participant_row.ordinal: participant_row.label
             for participant_row in participant_rows
@@ -1210,7 +1228,7 @@ def get_participants(
         for participant in answerer_participants
     )
     first_answer_ordinal = _get_first_answer_ordinal(
-        eligible_rows,
+        eligible_participant_rows,
         answerer_participants,
         answerer_person_keys,
         first_question_ordinal,
@@ -1246,7 +1264,7 @@ def get_participants(
         answerer_person_keys=answerer_person_keys,
         dropped_person_keys=dropped_person_keys,
         supplementary_person_keys=_get_supplementary_person_keys(
-            eligible_rows, dropped_person_keys, first_answer_ordinal
+            eligible_participant_rows, dropped_person_keys, first_answer_ordinal
         ),
         procedural_person_keys=_get_procedural_person_keys(
             participant_rows,
@@ -1318,7 +1336,7 @@ def _build_correction_state(
 ) -> Optional[QuestionStateCandidate]:
     if _CORRECTION_TITLE_PATTERN.search(title):
         return QuestionStateCandidate(QuestionState.CORRECTION, title, None)
-    correction_row = _get_first_matching_row(
+    correction_speech_asker_row = _get_first_matching_row(
         [
             speech_asker_row
             for speech_asker_row in speech_asker_rows
@@ -1327,10 +1345,12 @@ def _build_correction_state(
         ],
         _CORRECTION_ROW_PATTERN,
     )
-    if correction_row is None:
+    if correction_speech_asker_row is None:
         return None
     return QuestionStateCandidate(
-        QuestionState.CORRECTION, correction_row.transcript, correction_row.ordinal
+        QuestionState.CORRECTION,
+        correction_speech_asker_row.transcript,
+        correction_speech_asker_row.ordinal,
     )
 
 
@@ -1375,13 +1395,15 @@ def get_question_states(
     correction_state = _build_correction_state(title, speech_asker_rows)
     if correction_state is not None:
         question_states.append(correction_state)
-    urgent_row = _get_first_matching_row(
+    urgent_speech_asker_row = _get_first_matching_row(
         speech_asker_rows, _PRIVATE_NOTICE_PATTERN
     ) or _get_first_matching_row(speech_asker_rows, _URGENT_LEAVE_PATTERN)
-    if urgent_row is not None:
+    if urgent_speech_asker_row is not None:
         question_states.append(
             QuestionStateCandidate(
-                QuestionState.URGENT, urgent_row.transcript, urgent_row.ordinal
+                QuestionState.URGENT,
+                urgent_speech_asker_row.transcript,
+                urgent_speech_asker_row.ordinal,
             )
         )
     if _STOOD_OVER_LIST_TITLE_PATTERN.search(title):
@@ -1389,29 +1411,29 @@ def get_question_states(
             QuestionStateCandidate(QuestionState.NOT_ASKED_ALOUD, title, None)
         )
         return question_states
-    absent_when_called_row = _get_first_matching_row(
+    absent_when_called_speech_asker_row = _get_first_matching_row(
         speech_asker_rows, _ABSENT_WHEN_CALLED_PATTERN
     )
-    if absent_when_called_row is not None:
+    if absent_when_called_speech_asker_row is not None:
         question_states.append(
             QuestionStateCandidate(
                 QuestionState.NOT_ASKED_ALOUD,
-                absent_when_called_row.transcript,
-                absent_when_called_row.ordinal,
+                absent_when_called_speech_asker_row.transcript,
+                absent_when_called_speech_asker_row.ordinal,
             )
         )
         return question_states
     if not _has_asker_and_no_answerer(participant_candidates):
         return question_states
-    not_asked_aloud_row = _get_first_matching_row(
+    not_asked_aloud_speech_asker_row = _get_first_matching_row(
         speech_asker_rows, _NOT_ASKED_ALOUD_PATTERN
     )
-    if not_asked_aloud_row is not None:
+    if not_asked_aloud_speech_asker_row is not None:
         question_states.append(
             QuestionStateCandidate(
                 QuestionState.NOT_ASKED_ALOUD,
-                not_asked_aloud_row.transcript,
-                not_asked_aloud_row.ordinal,
+                not_asked_aloud_speech_asker_row.transcript,
+                not_asked_aloud_speech_asker_row.ordinal,
             )
         )
     return question_states

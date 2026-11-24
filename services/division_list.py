@@ -389,8 +389,8 @@ def _build_list_state() -> _ListState:
 
 def _build_parsed_names(state: _ListState) -> list[ParsedVoteName]:
     return [
-        ParsedVoteName(ordinal, name.printed_name, name.vote_choice)
-        for ordinal, name in enumerate(state.names, start=1)
+        ParsedVoteName(ordinal, name_draft.printed_name, name_draft.vote_choice)
+        for ordinal, name_draft in enumerate(state.names, start=1)
     ]
 
 
@@ -402,11 +402,11 @@ def _is_after_tab(line: str, offset: int) -> bool:
     position = 0
     has_text = False
     is_after_tab = False
-    for char in line:
-        if char == _TAB:
+    for character in line:
+        if character == _TAB:
             position = (position // _TAB_SIZE + 1) * _TAB_SIZE
             is_after_tab = has_text
-        elif char.isspace():
+        elif character.isspace():
             position += 1
         else:
             if position == offset:
@@ -900,7 +900,9 @@ def get_division_list(
         DivisionVoteChoice.ABSENT: absent,
         DivisionVoteChoice.PAIRED: paired,
     }
-    vote_choice_to_name_count = Counter(name.vote_choice for name in list_reading.names)
+    vote_choice_to_name_count = Counter(
+        parsed_vote_name.vote_choice for parsed_vote_name in list_reading.names
+    )
     for vote_choice, printed_count in vote_choice_to_printed_count.items():
         if printed_count is None and (
             vote_choice == DivisionVoteChoice.ABSENT

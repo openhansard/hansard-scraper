@@ -62,7 +62,7 @@ def _validate_can_link_row(
 def build_attendance_cleanup_plan(
     cleanup: AttendanceCleanup,
     attendance_id_to_attendance: dict[int, Attendance],
-    sitting_id_to_rows: dict[int, list[Attendance]],
+    sitting_id_to_attendances: dict[int, list[Attendance]],
     attendance_id_to_speaker_id: dict[int, int],
     speaker_id_to_name: dict[int, str],
 ) -> AttendanceCleanupPlan:
@@ -110,10 +110,10 @@ def build_attendance_cleanup_plan(
                 f"Attendance row {role.id}: no presiding officer for {role.sitting_date}"
             ) from error
         is_holder_repeated = any(
-            other.id != role.id
-            and other.id not in removal_id_to_reason
-            and other.speaker_id == holder_id
-            for other in sitting_id_to_rows[role.sitting_id]
+            other_attendance.id != role.id
+            and other_attendance.id not in removal_id_to_reason
+            and other_attendance.speaker_id == holder_id
+            for other_attendance in sitting_id_to_attendances[role.sitting_id]
         )
         if is_holder_repeated:
             removal_id_to_reason[role.id] = AttendanceCleanupReason.REPEATED_ATTENDEE

@@ -65,5 +65,8 @@ def build_seat_holding_records(
         )
     return sorted(
         seat_holding_records,
-        key=lambda record: (record.speaker_id, record.division_key),
+        key=lambda seat_holding_record: (
+            seat_holding_record.speaker_id,
+            seat_holding_record.division_key,
+        ),
     )

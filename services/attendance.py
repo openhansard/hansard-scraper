@@ -326,13 +326,13 @@ class ParsedAttendee:
 
 def _get_closing_parenthesis_index(text: str, open_index: int) -> Optional[int]:
     depth = 0
-    for char_index in range(open_index, len(text)):
-        if text[char_index] == OPENING_PARENTHESIS:
+    for character_index in range(open_index, len(text)):
+        if text[character_index] == OPENING_PARENTHESIS:
             depth += 1
-        elif text[char_index] == CLOSING_PARENTHESIS:
+        elif text[character_index] == CLOSING_PARENTHESIS:
             depth -= 1
             if depth == 0:
-                return char_index
+                return character_index
     return None
 
 
@@ -974,33 +974,41 @@ def _drop_equal_attendances(
 
 
 def get_attendance_name_changes(
-    sitting_id: int, stored_rows: list[Attendance], built_rows: list[Attendance]
+    sitting_id: int,
+    stored_attendances: list[Attendance],
+    built_attendances: list[Attendance],
 ) -> list[AttendanceNameChange]:
-    if len(stored_rows) != len(built_rows):
+    if len(stored_attendances) != len(built_attendances):
         raise HansardWriteCheckError(
-            f"Sitting {sitting_id}: {len(stored_rows)} stored attendance rows, stage 7 builds {len(built_rows)}"
+            f"Sitting {sitting_id}: {len(stored_attendances)} stored attendance rows, stage 7 builds {len(built_attendances)}"
         )
-    unmatched_stored_rows = _drop_equal_attendances(stored_rows, built_rows)
-    unmatched_built_rows = _drop_equal_attendances(built_rows, stored_rows)
+    unmatched_stored_attendances = _drop_equal_attendances(
+        stored_attendances, built_attendances
+    )
+    unmatched_built_attendances = _drop_equal_attendances(
+        built_attendances, stored_attendances
+    )
     name_changes = []
-    for stored_row, built_row in zip(unmatched_stored_rows, unmatched_built_rows):
-        if stored_row.is_present != built_row.is_present:
+    for stored_attendance, built_attendance in zip(
+        unmatched_stored_attendances, unmatched_built_attendances
+    ):
+        if stored_attendance.is_present != built_attendance.is_present:
             raise HansardWriteCheckError(
-                f"Attendance row {stored_row.id}: presence {stored_row.is_present}, stage 7 builds {built_row.is_present}"
+                f"Attendance row {stored_attendance.id}: presence {stored_attendance.is_present}, stage 7 builds {built_attendance.is_present}"
             )
-        if stored_row.location_name != built_row.location_name:
+        if stored_attendance.location_name != built_attendance.location_name:
             raise HansardWriteCheckError(
-                f"Attendance row {stored_row.id}: location {stored_row.location_name!r}, stage 7 builds {built_row.location_name!r}"
+                f"Attendance row {stored_attendance.id}: location {stored_attendance.location_name!r}, stage 7 builds {built_attendance.location_name!r}"
             )
         name_changes.append(
             AttendanceNameChange(
-                stored_row.id,
+                stored_attendance.id,
                 sitting_id,
-                stored_row.speaker_name,
-                built_row.speaker_name,
-                stored_row.is_present,
-                stored_row.location_name,
-                stored_row.speaker_id,
+                stored_attendance.speaker_name,
+                built_attendance.speaker_name,
+                stored_attendance.is_present,
+                stored_attendance.location_name,
+                stored_attendance.speaker_id,
             )
         )
     return name_changes

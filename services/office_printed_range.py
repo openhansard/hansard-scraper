@@ -24,11 +24,12 @@ def _split_into_runs(
         if not runs:
             runs.append([attendance_office_sitting_row])
             continue
-        last_row = runs[-1][-1]
+        last_attendance_office_sitting_row = runs[-1][-1]
         if (
             row_id_to_position[attendance_office_sitting_row.id]
-            == row_id_to_position[last_row.id] + 1
-            and attendance_office_sitting_row.office_printed == last_row.office_printed
+            == row_id_to_position[last_attendance_office_sitting_row.id] + 1
+            and attendance_office_sitting_row.office_printed
+            == last_attendance_office_sitting_row.office_printed
         ):
             runs[-1].append(attendance_office_sitting_row)
             continue
@@ -51,41 +52,43 @@ def build_office_printed_ranges(
         ]
         for attendance_office_sitting_row in attendance_office_sitting_rows
     }
-    speaker_id_to_rows: defaultdict[int, list[AttendanceOfficeSittingRow]] = (
-        defaultdict(list)
-    )
+    speaker_id_to_attendance_office_sitting_rows: defaultdict[
+        int, list[AttendanceOfficeSittingRow]
+    ] = defaultdict(list)
     for attendance_office_sitting_row in attendance_office_sitting_rows:
         if attendance_office_sitting_row.speaker_id is None:
             continue
-        speaker_id_to_rows[attendance_office_sitting_row.speaker_id].append(
-            attendance_office_sitting_row
-        )
+        speaker_id_to_attendance_office_sitting_rows[
+            attendance_office_sitting_row.speaker_id
+        ].append(attendance_office_sitting_row)
     office_printed_ranges = []
-    for speaker_id in sorted(speaker_id_to_rows):
-        sorted_rows = sorted(
-            speaker_id_to_rows[speaker_id],
+    for speaker_id in sorted(speaker_id_to_attendance_office_sitting_rows):
+        sorted_attendance_office_sitting_rows = sorted(
+            speaker_id_to_attendance_office_sitting_rows[speaker_id],
             key=lambda attendance_office_sitting_row: row_id_to_position[
                 attendance_office_sitting_row.id
             ],
         )
-        for run in _split_into_runs(sorted_rows, row_id_to_position):
-            first_row = run[0]
-            last_row = run[-1]
+        for run in _split_into_runs(
+            sorted_attendance_office_sitting_rows, row_id_to_position
+        ):
+            first_attendance_office_sitting_row = run[0]
+            last_attendance_office_sitting_row = run[-1]
             office_printed_ranges.append(
                 OfficePrintedRange(
-                    office_printed=first_row.office_printed,
-                    office_class=first_row.office_class,
+                    office_printed=first_attendance_office_sitting_row.office_printed,
+                    office_class=first_attendance_office_sitting_row.office_class,
                     sitting_count=len(run),
                     first_sitting_date=sorted_sitting_dates[
-                        row_id_to_position[first_row.id]
+                        row_id_to_position[first_attendance_office_sitting_row.id]
                     ],
                     last_sitting_date=sorted_sitting_dates[
-                        row_id_to_position[last_row.id]
+                        row_id_to_position[last_attendance_office_sitting_row.id]
                     ],
                     built_at=built_at,
                     speaker_id=speaker_id,
-                    first_attendance_office_id=first_row.id,
-                    last_attendance_office_id=last_row.id,
+                    first_attendance_office_id=first_attendance_office_sitting_row.id,
+                    last_attendance_office_id=last_attendance_office_sitting_row.id,
                 )
             )
     return office_printed_ranges
