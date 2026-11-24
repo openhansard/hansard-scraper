@@ -261,8 +261,8 @@ def _get_source_lines(
     names = {
         name
         for name in (
-            stored_row_view.speaker_name if stored_row_view else None,
-            fresh_row_view.speaker_name if fresh_row_view else None,
+            stored_row_view.speaker_name if stored_row_view is not None else None,
+            fresh_row_view.speaker_name if fresh_row_view is not None else None,
         )
         if name
     }
@@ -397,9 +397,11 @@ def attendance_fresh_vs_stored(
                         else "attendance_list",
                         "differing_fields": list(difference.differing_fields),
                         "stored": asdict(difference.stored)
-                        if difference.stored
+                        if difference.stored is not None
                         else None,
-                        "fresh": asdict(difference.fresh) if difference.fresh else None,
+                        "fresh": asdict(difference.fresh)
+                        if difference.fresh is not None
+                        else None,
                         "source_lines": _get_source_lines(
                             sitting, difference.stored, difference.fresh, lookups
                         ),
