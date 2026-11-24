@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 import pytest
 
@@ -37,7 +37,7 @@ def _build_speech_parse_row(
 
 
 def _build_speech_parse_rows(
-    kinds_and_transcripts: list[tuple[Optional[SpeechKind], str]],
+    kinds_and_transcripts: Sequence[tuple[Optional[SpeechKind], str]],
 ) -> list[SpeechParseRow]:
     return [
         _build_speech_parse_row(ordinal, kind, None, transcript)
