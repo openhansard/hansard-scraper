@@ -10,7 +10,7 @@ _SPRS_DOWNLOAD_URL = "https://sprs.parl.gov.sg/search/search/download?value="
 _FIRST_KILOBYTE_RANGE = "bytes=0-1023"
 _FIRST_CHUNK_BYTES = 1_024
 _PATH_SAFE_CHARACTERS = "/"
-REQUEST_TIMEOUT_SECONDS = 120
+_REQUEST_TIMEOUT_SECONDS = 120
 
 
 def get_sprs_file_response(download_value: str) -> SprsFileResponse:
@@ -21,7 +21,7 @@ def get_sprs_file_response(download_value: str) -> SprsFileResponse:
             requests.get(
                 url=url,
                 headers={**CRAWL_HEADERS, "Range": _FIRST_KILOBYTE_RANGE},
-                timeout=REQUEST_TIMEOUT_SECONDS,
+                timeout=_REQUEST_TIMEOUT_SECONDS,
                 stream=True,
             ) as response,
         ):

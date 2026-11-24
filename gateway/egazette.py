@@ -8,7 +8,7 @@ from gateway.http import CRAWL_HEADERS, send_with_retry
 from schemas.egazette_supplement_response import EgazetteSupplementResponse
 from settings import settings
 
-REQUEST_TIMEOUT_SECONDS = 120
+_REQUEST_TIMEOUT_SECONDS = 120
 _SUPPLEMENTS_PATH = "Legislative%20Supplements"
 _SUPPLEMENT_KIND_TO_PATH = {
     EgazetteSupplementKind.BILLS: "Bills%20Supplement",
@@ -17,7 +17,7 @@ _SUPPLEMENT_KIND_TO_PATH = {
 _FILE_NUMBER_WIDTH = 2
 
 
-def get_egazette_supplement_url(
+def _get_egazette_supplement_url(
     year: int, supplement_kind: EgazetteSupplementKind, number: int
 ) -> str:
     return (
@@ -29,14 +29,14 @@ def get_egazette_supplement_url(
 def get_egazette_supplement_response(
     year: int, supplement_kind: EgazetteSupplementKind, number: int
 ) -> EgazetteSupplementResponse:
-    url = get_egazette_supplement_url(year, supplement_kind, number)
+    url = _get_egazette_supplement_url(year, supplement_kind, number)
     try:
         response = send_with_retry(
             partial(
                 requests.get,
                 url=url,
                 headers=CRAWL_HEADERS,
-                timeout=REQUEST_TIMEOUT_SECONDS,
+                timeout=_REQUEST_TIMEOUT_SECONDS,
             )
         )
         return EgazetteSupplementResponse(
