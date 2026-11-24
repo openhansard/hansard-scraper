@@ -99,6 +99,11 @@ def _is_overlapping(match: re.Match, other_matches: list[re.Match]) -> bool:
     )
 
 
+def _get_match_start(match_and_is_misspelt: tuple[re.Match, bool]) -> int:
+    match, _ = match_and_is_misspelt
+    return match.start()
+
+
 def build_column_text(report_html: str) -> ColumnText:
     body_html = re.sub(
         _HEAD_BLOCK_PATTERN, "", report_html, flags=re.DOTALL | re.IGNORECASE
@@ -118,7 +123,7 @@ def build_column_text(report_html: str) -> ColumnText:
     for match, is_misspelt in sorted(
         [(match, False) for match in marker_matches]
         + [(match, True) for match in misspelt_matches],
-        key=lambda pair: pair[0].start(),
+        key=_get_match_start,
     ):
         fragment = _get_html_alphanumerics(body_html[fragment_start : match.start()])
         alphanumeric_parts.append(fragment)
