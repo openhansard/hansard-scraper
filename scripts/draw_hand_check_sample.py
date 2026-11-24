@@ -37,7 +37,9 @@ _DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _SNAPSHOT_FILE_NAME = "snapshot.json"
 _DRAW_TSV_FILE_NAME = "draw.tsv"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
-_DRAW_TSV_HEADER = "speech_id\tgroup\tframe_position"
+_TSV_SEPARATOR = "\t"
+_DRAW_TSV_HEADER = _TSV_SEPARATOR.join(("speech_id", "group", "frame_position"))
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,7 @@ def read_frame(frame_rows: Iterable[SpeechFrameRow]) -> Frame:
         group_to_speech_ids.setdefault(
             get_group(frame_row.parliament_number), []
         ).append(frame_row.id)
-        frame_hasher.update(f"{frame_row.id}\n".encode("ascii"))
+        frame_hasher.update(f"{frame_row.id}{_LINE_SEPARATOR}".encode("ascii"))
     return Frame(
         group_to_speech_ids=group_to_speech_ids, frame_hash=frame_hasher.hexdigest()
     )
@@ -217,7 +219,7 @@ def get_draw_tsv_lines(drawn_rows: list[DrawnRow]) -> list[str]:
     return [
         _DRAW_TSV_HEADER,
         *(
-            f"{drawn_row.speech_id}\t{drawn_row.group}\t{drawn_row.frame_position}"
+            f"{drawn_row.speech_id}{_TSV_SEPARATOR}{drawn_row.group}{_TSV_SEPARATOR}{drawn_row.frame_position}"
             for drawn_row in drawn_rows
         ),
     ]
@@ -231,9 +233,9 @@ def get_summary_lines(frame_summary: HandCheckFrameSummary) -> list[str]:
         f"sample_size: {frame_summary.sample_size}",
         f"frame_hash: {frame_summary.frame_hash}",
         f"weight_spread: {frame_summary.weight_spread}",
-        "group\tframe_count\tallocation\tstart",
+        _TSV_SEPARATOR.join(("group", "frame_count", "allocation", "start")),
         *(
-            f"{group}\t{group_frame_count}\t{frame_summary.group_to_allocation[group]}\t{frame_summary.group_to_start[group]}"
+            f"{group}{_TSV_SEPARATOR}{group_frame_count}{_TSV_SEPARATOR}{frame_summary.group_to_allocation[group]}{_TSV_SEPARATOR}{frame_summary.group_to_start[group]}"
             for group, group_frame_count in frame_summary.group_to_frame_count.items()
         ),
     ]
@@ -343,8 +345,8 @@ def draw_hand_check_sample(
         HandCheckSnapshot(frame=frame_summary, rows=snapshot_rows).model_dump_json(
             indent=1
         ),
-        "\n".join(get_draw_tsv_lines(drawn_rows)) + "\n",
-        "\n".join(summary_lines) + "\n",
+        _LINE_SEPARATOR.join(get_draw_tsv_lines(drawn_rows)) + _LINE_SEPARATOR,
+        _LINE_SEPARATOR.join(summary_lines) + _LINE_SEPARATOR,
     )
     for line in summary_lines:
         logger.info(line)

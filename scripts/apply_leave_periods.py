@@ -18,11 +18,13 @@ from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
 from utils.write_target import validate_can_write
 
+_LIST_SEPARATOR = ", "
+
 
 def _log_counts(label: str, value_to_count: Counter) -> None:
     logger.info(
         f"{label}: "
-        + ", ".join(
+        + _LIST_SEPARATOR.join(
             f"{value} {count:,}"
             for value, count in sorted(value_to_count.items(), key=str)
         )

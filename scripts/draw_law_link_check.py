@@ -68,6 +68,9 @@ _RULE_TO_RULE_TEXT = {
     LawLinkCheckRule.STAGE_SECOND_READING_AGREED: "A procedural or unclassified line that prints 'Bill accordingly read a Second time' proves the House agreed the second reading.",
     LawLinkCheckRule.STAGE_THIRD_READING: "A procedural or unclassified line that prints 'Bill' and then 'read a Third time', and is not a motion to read it, proves the third reading.",
 }
+_LINE_SEPARATOR = "\n"
+_PARAGRAPH_SEPARATOR = "\n\n"
+_TSV_SEPARATOR = "\t"
 
 
 @dataclass(frozen=True)
@@ -489,14 +492,14 @@ def build_act_packet_text(
     bill_row = _get_linked_bill(request.row_id, inputs)
     claimed_bill_row = _get_linked_bill(request.claimed_row_id, inputs)
     return PacketText(
-        source_text="\n".join(
+        source_text=_LINE_SEPARATOR.join(
             [
                 entry_row.printed_text,
                 "",
                 f"Dates the rule read: first reading {_get_date_text(entry_row.first_reading_date)}, second reading {_get_date_text(entry_row.second_reading_date)}, third reading {_get_date_text(entry_row.third_reading_date)}.",
             ]
         ),
-        data_says="\n".join(
+        data_says=_LINE_SEPARATOR.join(
             [
                 f"Linked to the Bill {claimed_bill_row.title}.",
                 "The Bill's reports:",
@@ -533,13 +536,13 @@ def build_member_packet_text(
         ) from error
     claimed_name = inputs.speaker_id_to_name[claimed_speaker_row.speaker_id]
     return PacketText(
-        source_text="\n".join(
+        source_text=_LINE_SEPARATOR.join(
             [
                 f"Report: {_get_report_line(report_id, texts)}",
                 f"{speech_parse_row.speaker}: {speech_parse_row.transcript}",
             ]
         ),
-        data_says="\n".join(
+        data_says=_LINE_SEPARATOR.join(
             [
                 f"Member: {claimed_name}",
                 f"Speech rows credited in this report: {speaker_row.speech_count}, the first printed as {speaker_row.printed_speaker}.",
@@ -561,7 +564,7 @@ def build_stage_packet_text(
         stage_line_row.sprs_report_id
     ].report_id
     return PacketText(
-        source_text="\n".join(
+        source_text=_LINE_SEPARATOR.join(
             [
                 f"Report: {_get_report_line(report_id, texts)}",
                 stage_line_row.printed_text,
@@ -610,9 +613,9 @@ def get_rule_lines(
         for rule, _ in {(candidate.rule, candidate.group) for candidate in candidates}
     )
     return [
-        "rule\tcandidates\tgroups\tdrawn\tplants",
+        _TSV_SEPARATOR.join(("rule", "candidates", "groups", "drawn", "plants")),
         *(
-            f"{rule.value}\t{rule_to_candidate_count[rule]}\t{rule_to_group_count[rule]}\t{rule_to_drawn_count[rule]}\t{rule_to_plant_count[rule]}"
+            f"{rule.value}{_TSV_SEPARATOR}{rule_to_candidate_count[rule]}{_TSV_SEPARATOR}{rule_to_group_count[rule]}{_TSV_SEPARATOR}{rule_to_drawn_count[rule]}{_TSV_SEPARATOR}{rule_to_plant_count[rule]}"
             for rule in LawLinkCheckRule
         ),
     ]
@@ -669,7 +672,7 @@ def get_law_link_check(session: Session, seed: int) -> LawLinkCheck:
 
 
 def render_packet(packet: LawLinkCheckPacket) -> str:
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         [
             f"## Packet {packet.packet_id}",
             "",
@@ -717,7 +720,7 @@ def write_law_link_check_files(
     with key_path.open("xb") as key_file:
         key_file.write(key_bytes)
     with hash_path.open("x", encoding="utf-8") as hash_file:
-        hash_file.write(f"{digest}\n")
+        hash_file.write(f"{digest}{_LINE_SEPARATOR}")
     records_directory = output_directory / _RECORDS_DIRECTORY_NAME
     batches_directory = output_directory / _BATCHES_DIRECTORY_NAME
     records_directory.mkdir(parents=True)
@@ -727,7 +730,9 @@ def write_law_link_check_files(
         encoding="utf-8",
     )
     (records_directory / _SUMMARY_FILE_NAME).write_text(
-        "\n".join([*summary_lines, f"key_sha256: {digest}"]) + "\n", encoding="utf-8"
+        _LINE_SEPARATOR.join([*summary_lines, f"key_sha256: {digest}"])
+        + _LINE_SEPARATOR,
+        encoding="utf-8",
     )
     for batch_number, batch in enumerate(
         get_batches([render_packet(packet) for packet in law_link_check.packets]),
@@ -735,7 +740,10 @@ def write_law_link_check_files(
     ):
         (
             batches_directory / _BATCH_FILE_NAME.format(batch_number=batch_number)
-        ).write_text("\n\n".join([_BATCH_LEGEND, *batch]) + "\n", encoding="utf-8")
+        ).write_text(
+            _PARAGRAPH_SEPARATOR.join([_BATCH_LEGEND, *batch]) + _LINE_SEPARATOR,
+            encoding="utf-8",
+        )
     return digest
 
 

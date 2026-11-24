@@ -73,6 +73,9 @@ _LOOSER_RULES = (
     ReportLinkRule.TITLE_KEY_ON_PRINTED_DATE,
     ReportLinkRule.HAND_KEPT_TITLE_ON_PRINTED_DATE,
 )
+_LINE_SEPARATOR = "\n"
+_PARAGRAPH_SEPARATOR = "\n\n"
+_TSV_SEPARATOR = "\t"
 
 
 @dataclass(frozen=True)
@@ -456,7 +459,7 @@ def _get_report_texts(
                 speech_row
             )
     return {
-        report_id: "\n\n".join(
+        report_id: _PARAGRAPH_SEPARATOR.join(
             speech_row.transcript
             if speech_row.speaker is None
             else f"{speech_row.speaker}: {speech_row.transcript}"
@@ -556,7 +559,7 @@ def _get_packet_markdown(packet: ReportLinkCheckPacket) -> str:
                     same_title_report.closing_text,
                 ]
             )
-    return "\n".join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def _is_packet_allowed_in_batch(
@@ -604,12 +607,12 @@ def _get_draw_summary(
     group_to_plant_count = Counter(plant.group for plant in plants)
     lines = [f"seed: {seed}", f"stage: {'1' if rule is None else f'2 {rule}'}"]
     lines.extend(
-        f"{group_draw.group}\t{_get_group_seed(seed, group_draw.group)}\t"
-        f"links {group_draw.link_count}\tsampled {len(group_draw.sampled)}\t"
+        f"{group_draw.group}{_TSV_SEPARATOR}{_get_group_seed(seed, group_draw.group)}{_TSV_SEPARATOR}"
+        f"links {group_draw.link_count}{_TSV_SEPARATOR}sampled {len(group_draw.sampled)}{_TSV_SEPARATOR}"
         f"plants {group_to_plant_count[group_draw.group]}"
         for group_draw in group_draws
     )
-    return "\n".join(lines) + "\n"
+    return _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR
 
 
 def _write_check_files(
@@ -638,7 +641,7 @@ def _write_check_files(
     with (key_directory / _PLANT_KEY_HASH_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as hash_file:
-        hash_file.write(f"{hashlib.sha256(key_bytes).hexdigest()}\n")
+        hash_file.write(f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}")
     for reader_name in _READER_NAMES:
         for batch_number, batch in enumerate(
             _build_batches(packets, seed, reader_name), start=1
@@ -653,7 +656,9 @@ def _write_check_files(
             with (batch_directory / _BATCH_PACKETS_FILE_NAME).open(
                 "x", encoding="utf-8"
             ) as batch_file:
-                batch_file.write("\n\n".join(batch.markdowns) + "\n")
+                batch_file.write(
+                    _PARAGRAPH_SEPARATOR.join(batch.markdowns) + _LINE_SEPARATOR
+                )
 
 
 def _build_group_pool(group_draw: _GroupDraw) -> list[_PoolEntry]:

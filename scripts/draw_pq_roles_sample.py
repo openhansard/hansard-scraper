@@ -63,7 +63,11 @@ _ROUND_ONE_SAMPLE_PATH = Path(
 )
 _DRAW_TSV_FILE_NAME = "draw.tsv"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
-_DRAW_TSV_HEADER = "frame\trow_id\treport_id\tgroup\tframe_position"
+_TSV_SEPARATOR = "\t"
+_DRAW_TSV_HEADER = _TSV_SEPARATOR.join(
+    ("frame", "row_id", "report_id", "group", "frame_position")
+)
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -138,7 +142,7 @@ def build_frame(frame_name: str, frame_rows: list[ReportFrameRow]) -> Frame:
         group_to_frame_rows.setdefault(
             get_group(frame_row.parliament_number), []
         ).append(frame_row)
-        frame_hasher.update(f"{frame_row.id}\n".encode("ascii"))
+        frame_hasher.update(f"{frame_row.id}{_LINE_SEPARATOR}".encode("ascii"))
     return Frame(
         name=frame_name,
         seed=get_frame_seed(frame_name),
@@ -401,7 +405,7 @@ def get_draw_tsv_lines(frame_draws: list[FrameDraw]) -> list[str]:
     return [
         _DRAW_TSV_HEADER,
         *(
-            f"{frame_draw.frame.name}\t{pick.frame_row.id}\t{pick.frame_row.report_id}\t{pick.group}\t{pick.position}"
+            f"{frame_draw.frame.name}{_TSV_SEPARATOR}{pick.frame_row.id}{_TSV_SEPARATOR}{pick.frame_row.report_id}{_TSV_SEPARATOR}{pick.group}{_TSV_SEPARATOR}{pick.position}"
             for frame_draw in frame_draws
             for pick in frame_draw.picks
         ),
@@ -425,9 +429,9 @@ def get_summary_lines(
         f"moves: {frame_draw.move_count}",
         f"repeats: {frame_draw.repeat_count}",
         f"round_one_matches: {match_count}",
-        "group\tframe_count\tallocation\tstart",
+        _TSV_SEPARATOR.join(("group", "frame_count", "allocation", "start")),
         *(
-            f"{group}\t{len(group_frame_rows)}\t{frame_draw.group_to_allocation[group]}\t{frame_draw.group_to_start.get(group, '')}"
+            f"{group}{_TSV_SEPARATOR}{len(group_frame_rows)}{_TSV_SEPARATOR}{frame_draw.group_to_allocation[group]}{_TSV_SEPARATOR}{frame_draw.group_to_start.get(group, '')}"
             for group, group_frame_rows in frame.group_to_frame_rows.items()
         ),
         "",
@@ -478,8 +482,8 @@ def draw_pq_roles_sample() -> None:
         )
     ]
     write_draw_files(
-        "\n".join(get_draw_tsv_lines(frame_draws)) + "\n",
-        "\n".join(summary_lines) + "\n",
+        _LINE_SEPARATOR.join(get_draw_tsv_lines(frame_draws)) + _LINE_SEPARATOR,
+        _LINE_SEPARATOR.join(summary_lines) + _LINE_SEPARATOR,
     )
     for line in summary_lines:
         logger.info(line)

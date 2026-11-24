@@ -24,6 +24,8 @@ from utils.write_target import validate_can_write
 _LEADING_UNDERSCORE_PATTERN = "^_"
 _REPORT_BATCH = 200
 _CLOSE_MARK = "_"
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
 
 @dataclass
@@ -123,7 +125,7 @@ def apply_language_note_close_marks(is_commit: bool) -> None:
             f"Plan: {len(plan.transcript_changes):,} transcripts in {len(plan.report_ids):,} reports lose the close mark a language note left open."
             f" Read {plan.report_count:,} reports with a transcript that starts with an underscore."
             f" Not written: {plan.other_difference_row_count:,} rows that differ from the parse in another way,"
-            f" and {len(plan.unaligned_report_ids):,} reports whose parse has another row count ({', '.join(map(str, plan.unaligned_report_ids)) or 'none'})"
+            f" and {len(plan.unaligned_report_ids):,} reports whose parse has another row count ({_LIST_SEPARATOR.join(map(str, plan.unaligned_report_ids)) or _NONE_TEXT})"
         )
         if not is_commit:
             logger.info("Dry run: nothing written")

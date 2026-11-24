@@ -67,6 +67,10 @@ _THE_KEY_PREFIX = "the"
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
 _READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _BILL_NUMBER_SEPARATOR = "/"
+_CLAUSE_SEPARATOR = "; "
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -183,7 +187,7 @@ def _is_loose_or_similar_title(review_bill: _ReviewBill, title_key: str) -> bool
 
 
 def _format_bills(review_bills: list[_ReviewBill]) -> str:
-    return "; ".join(
+    return _CLAUSE_SEPARATOR.join(
         f"{review_bill.bill_group.title} (reports {review_bill.bill_group.report_ids})"
         for review_bill in review_bills
     )
@@ -520,7 +524,7 @@ def _build_two_act_number_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
                 printed_title=None,
                 bill_title=review_bill.bill_group.title,
                 report_ids=review_bill.bill_group.report_ids,
-                detail=f"Last debated {review_bill.report_dates[-1]}; Acts Supplement entries of the title within the window: {', '.join(act_numbers)}",
+                detail=f"Last debated {review_bill.report_dates[-1]}; Acts Supplement entries of the title within the window: {_LIST_SEPARATOR.join(act_numbers)}",
             )
         )
     return items
@@ -552,7 +556,7 @@ def _build_two_repealed_act_items(inputs: _ReviewInputs) -> list[BillReviewItem]
                 printed_title=None,
                 bill_title=review_bill.bill_group.title,
                 report_ids=review_bill.bill_group.report_ids,
-                detail=f"First debated {review_bill.report_dates[0]}, last {review_bill.report_dates[-1]}; repealed Acts of the title that fit: {', '.join(sso_codes)}",
+                detail=f"First debated {review_bill.report_dates[0]}, last {review_bill.report_dates[-1]}; repealed Acts of the title that fit: {_LIST_SEPARATOR.join(sso_codes)}",
             )
         )
     return items
@@ -670,7 +674,7 @@ def _build_budget_report_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
                     bill_title=None,
                     report_ids=[report_row.id],
                     detail=f"Debated {report_row.sitting_date.date()}; supply bills in its window: "
-                    + "; ".join(
+                    + _CLAUSE_SEPARATOR.join(
                         f"{inputs.review_bills[bill_index].bill_group.title} (first debated {inputs.review_bills[bill_index].bill_group.first_sitting_date.date()})"
                         for bill_index in bill_indexes
                     ),
@@ -931,13 +935,13 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
         f"Review items: {len(review_list.items):,}",
         "Review items by kind: "
         + (
-            ", ".join(
+            _LIST_SEPARATOR.join(
                 f"{kind} {count:,}"
                 for kind, count in sorted(
                     Counter(item.kind.value for item in review_list.items).items()
                 )
             )
-            or "none"
+            or _NONE_TEXT
         ),
     ]
     for done_tests in review_list.done_tests:
@@ -977,7 +981,7 @@ def list_bill_review_items(review_path: Path, summary_path: Path) -> None:
     for line in lines:
         logger.info(line)
     review_path.write_text(review_list.model_dump_json(indent=1))
-    summary_path.write_text("\n".join(lines) + "\n")
+    summary_path.write_text(_LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR)
     logger.info(f"Wrote {review_path} and {summary_path}")
 
 

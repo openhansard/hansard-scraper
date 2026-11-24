@@ -97,7 +97,11 @@ _KEY_FILE_NAME = "key.json"
 _KEY_HASH_FILE_NAME = "key.sha256"
 _DRAW_TSV_FILE_NAME = "draw.tsv"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
-_DRAW_TSV_HEADER = "group\ttable\trow_id\tis_plant"
+_TSV_SEPARATOR = "\t"
+_CLAUSE_SEPARATOR = "; "
+_LOCATION_SEPARATOR = " / "
+_COLUMN_SEPARATOR = " | "
+_DRAW_TSV_HEADER = _TSV_SEPARATOR.join(("group", "table", "row_id", "is_plant"))
 _JUDGE_ONLY_THIS_RULE = " Judge only this rule."
 _RULE_FORMAT = "The row's entry format is the one the reader assigned from the printed line, and the name, dates and office follow from it."
 _RULE_YEAR_GAP = (
@@ -326,8 +330,8 @@ def _get_shown_text(value: object) -> str:
 
 def _get_printed_row_text(check_row: LeavePeriodPrintingCheckRow) -> str:
     return (
-        f"{check_row.printed_name or _BLANK_NAME_TEXT} | {check_row.printed_from or ''}"
-        f" | {check_row.printed_to or ''}"
+        f"{check_row.printed_name or _BLANK_NAME_TEXT}{_COLUMN_SEPARATOR}{check_row.printed_from or ''}"
+        f"{_COLUMN_SEPARATOR}{check_row.printed_to or ''}"
     )
 
 
@@ -381,7 +385,7 @@ def _get_hand_kept_lines(
     if listed_misprints:
         lines.append(
             "listed misprints read: "
-            + "; ".join(
+            + _CLAUSE_SEPARATOR.join(
                 f"{leave_date_misprint.printed} as {leave_date_misprint.reading}"
                 for leave_date_misprint in listed_misprints
             )
@@ -447,7 +451,7 @@ def _get_seat_neighbour_text(
             if parse_sitting_date(member_seat_row.sitting_date).date() == neighbour_date
         }
     )
-    return f"{' / '.join(location_names)} on {neighbour_date.isoformat()}"
+    return f"{_LOCATION_SEPARATOR.join(location_names)} on {neighbour_date.isoformat()}"
 
 
 def get_seat_source_text(
@@ -981,11 +985,11 @@ def _get_draw_tsv_lines(group_draws: list[GroupDraw]) -> list[str]:
     for group_draw in group_draws:
         for item in group_draw.sample:
             draw_tsv_lines.append(
-                f"{group_draw.group}\t{item.table_name}\t{item.row_id}\t{_FALSE_TEXT}"
+                f"{group_draw.group}{_TSV_SEPARATOR}{item.table_name}{_TSV_SEPARATOR}{item.row_id}{_TSV_SEPARATOR}{_FALSE_TEXT}"
             )
         for plant in group_draw.plants:
             draw_tsv_lines.append(
-                f"{group_draw.group}\t{plant.item.table_name}\t{plant.item.row_id}\t{_TRUE_TEXT}"
+                f"{group_draw.group}{_TSV_SEPARATOR}{plant.item.table_name}{_TSV_SEPARATOR}{plant.item.row_id}{_TSV_SEPARATOR}{_TRUE_TEXT}"
             )
     return draw_tsv_lines
 
@@ -1002,7 +1006,7 @@ def get_summary_lines(
     older_formats_lines = [
         *(["older_formats_only: True"] if is_older_formats_only else []),
         *(
-            f"left_out_group\t{group}\t{frame_count}"
+            f"left_out_group{_TSV_SEPARATOR}{group}{_TSV_SEPARATOR}{frame_count}"
             for group, frame_count in left_out_group_to_frame_count.items()
         ),
     ]
@@ -1011,10 +1015,10 @@ def get_summary_lines(
         f"seed: {seed}",
         f"read_at: {read_at.isoformat()}",
         *older_formats_lines,
-        "group\tframe\tsample\tplants\tskipped_plants",
+        _TSV_SEPARATOR.join(("group", "frame", "sample", "plants", "skipped_plants")),
         *(
-            f"{group_draw.group}\t{group_draw.frame_count}\t{len(group_draw.sample)}"
-            f"\t{len(group_draw.plants)}\t{group_draw.skipped_plant_count}"
+            f"{group_draw.group}{_TSV_SEPARATOR}{group_draw.frame_count}{_TSV_SEPARATOR}{len(group_draw.sample)}"
+            f"{_TSV_SEPARATOR}{len(group_draw.plants)}{_TSV_SEPARATOR}{group_draw.skipped_plant_count}"
             for group_draw in group_draws
         ),
         "",
@@ -1031,7 +1035,9 @@ def _write_draw_files(
         "x", encoding="utf-8"
     ) as packets_file:
         for packet_entry in packet_entries:
-            packets_file.write(packet_entry.packet.model_dump_json() + "\n")
+            packets_file.write(
+                packet_entry.packet.model_dump_json() + _SOURCE_TEXT_LINE_SEPARATOR
+            )
     key_bytes = _KEY_ADAPTER.dump_json(
         [packet_entry.key_entry for packet_entry in packet_entries], indent=2
     )
@@ -1041,7 +1047,7 @@ def _write_draw_files(
     with (output_directory / _KEY_HASH_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as key_hash_file:
-        key_hash_file.write(f"{digest}\n")
+        key_hash_file.write(f"{digest}{_SOURCE_TEXT_LINE_SEPARATOR}")
     with (output_directory / _DRAW_TSV_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as draw_tsv_file:
@@ -1232,8 +1238,9 @@ def build_leave_seat_check_packets(
     digest = _write_draw_files(
         output_directory,
         get_packet_entries(seed, group_draws, item_key_to_source_text),
-        "\n".join(_get_draw_tsv_lines(group_draws)) + "\n",
-        "\n".join(summary_lines),
+        _SOURCE_TEXT_LINE_SEPARATOR.join(_get_draw_tsv_lines(group_draws))
+        + _SOURCE_TEXT_LINE_SEPARATOR,
+        _SOURCE_TEXT_LINE_SEPARATOR.join(summary_lines),
     )
     for line in summary_lines:
         logger.info(line)

@@ -30,6 +30,8 @@ _FORMER_EXPONENT_MARKER_PATTERN = (
 )
 _REPORT_BATCH = 200
 _CHANGE_CONTEXT_LENGTH = 40
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
 
 @dataclass
@@ -154,9 +156,9 @@ def apply_footnote_markers(is_commit: bool) -> None:
         logger.info(
             f"Plan: {len(plan.markdown_changes):,} report markdowns and {len(plan.transcript_changes):,} transcripts in {len(plan.report_ids):,} reports"
             f" gain a footnote marker after a unit letter or a possessive. Read {plan.report_count:,} reports whose raw HTML holds a superscript."
-            f" Not written: {len(plan.other_markdown_report_ids):,} reports whose markdown differs from the parse in another way ({', '.join(map(str, plan.other_markdown_report_ids)) or 'none'}),"
+            f" Not written: {len(plan.other_markdown_report_ids):,} reports whose markdown differs from the parse in another way ({_LIST_SEPARATOR.join(map(str, plan.other_markdown_report_ids)) or _NONE_TEXT}),"
             f" {plan.other_difference_row_count:,} rows that differ from the parse in another way,"
-            f" and {len(plan.unaligned_report_ids):,} reports whose parse has another row count ({', '.join(map(str, plan.unaligned_report_ids)) or 'none'})"
+            f" and {len(plan.unaligned_report_ids):,} reports whose parse has another row count ({_LIST_SEPARATOR.join(map(str, plan.unaligned_report_ids)) or _NONE_TEXT})"
         )
         for transcript_change in plan.transcript_changes:
             change_start = len(

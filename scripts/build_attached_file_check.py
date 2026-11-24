@@ -61,6 +61,7 @@ _BATCH_LEGEND = (
     "A long source paragraph is cut to the text either side of the link, so it "
     "may start or end in the middle of a word.\n"
 )
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -245,7 +246,7 @@ def _build_packet(
 
 
 def _render_packet(packet: AttachedFileCheckPacket) -> str:
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         [
             f"## Packet {packet.packet_id}",
             "",
@@ -300,7 +301,7 @@ def _write_check_files(
     key_bytes = key.model_dump_json(indent=2).encode("utf-8")
     (records_directory / _KEY_FILE_NAME).write_bytes(key_bytes)
     (records_directory / _KEY_HASH_FILE_NAME).write_text(
-        f"{hashlib.sha256(key_bytes).hexdigest()}\n", encoding="utf-8"
+        f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}", encoding="utf-8"
     )
     for reader_name in _READER_NAMES:
         reader_directory = output_directory / _BATCHES_DIRECTORY_NAME / reader_name
@@ -312,7 +313,9 @@ def _write_check_files(
             (
                 reader_directory
                 / _BATCH_FILE_NAME_TEMPLATE.format(batch_number=batch_number)
-            ).write_text(_BATCH_LEGEND + "\n" + "".join(batch), encoding="utf-8")
+            ).write_text(
+                _BATCH_LEGEND + _LINE_SEPARATOR + "".join(batch), encoding="utf-8"
+            )
 
 
 @dataclass(frozen=True)

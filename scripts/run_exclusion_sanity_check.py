@@ -44,6 +44,7 @@ _HTML_BOLD_RE = re.compile(
     r"<(?:strong|b)\b[^>]*>(.*?)</(?:strong|b)>", re.IGNORECASE | re.DOTALL
 )
 _MARKDOWN_BOLD_RE = re.compile(r"\*\*[^* ][^*]*\*\*")
+_SPEAKER_LABEL_SUFFIX = ":"
 
 
 def _get_negative_report_count(
@@ -63,7 +64,7 @@ def _get_html_bold_texts(html: str) -> list[str]:
 
 def _is_speaker_like(text: str) -> bool:
     stripped_text = text.strip()
-    if stripped_text.endswith(":"):
+    if stripped_text.endswith(_SPEAKER_LABEL_SUFFIX):
         return True
     if _PERSONAL_TITLE_RE.search(stripped_text):
         return True

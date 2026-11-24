@@ -21,8 +21,17 @@ _LISTED_PACKET_ID_COUNT = 3
 _SONNET_NAME = "Sonnet"
 _OPUS_NAME = "Opus"
 _DEFAULT_OUTPUT_PATH = Path("plans/positions-over-time/flags/leave.json")
-_SUMMARY_HEADER = (
-    "group\tsample\tplants\tsonnet_plants_caught\topus_plants_caught\tflagged"
+_TSV_SEPARATOR = "\t"
+_LINE_SEPARATOR = "\n"
+_SUMMARY_HEADER = _TSV_SEPARATOR.join(
+    (
+        "group",
+        "sample",
+        "plants",
+        "sonnet_plants_caught",
+        "opus_plants_caught",
+        "flagged",
+    )
 )
 _KEY_ADAPTER = TypeAdapter(list[LeaveSeatCheckKeyEntry])
 _FLAG_ADAPTER = TypeAdapter(list[LeaveSeatCheckFlag])
@@ -85,9 +94,9 @@ def _get_summary_lines(
     return [
         _SUMMARY_HEADER,
         *(
-            f"{group}\t{group_to_sample_count[group]}\t{group_to_plant_count[group]}"
-            f"\t{group_to_sonnet_caught_count[group]}\t{group_to_opus_caught_count[group]}"
-            f"\t{group_to_flagged_count[group]}"
+            f"{group}{_TSV_SEPARATOR}{group_to_sample_count[group]}{_TSV_SEPARATOR}{group_to_plant_count[group]}"
+            f"{_TSV_SEPARATOR}{group_to_sonnet_caught_count[group]}{_TSV_SEPARATOR}{group_to_opus_caught_count[group]}"
+            f"{_TSV_SEPARATOR}{group_to_flagged_count[group]}"
             for group in groups
         ),
         "",
@@ -177,7 +186,7 @@ def list_leave_seat_flags(
     with output_path.open("xb") as output_file:
         output_file.write(_FLAG_ADAPTER.dump_json(flags, indent=2))
     with summary_path.open("x", encoding="utf-8") as summary_file:
-        summary_file.write("\n".join(summary_lines))
+        summary_file.write(_LINE_SEPARATOR.join(summary_lines))
     logger.info(f"Flagged {len(flags)} of {len(packets)} packets")
     for line in summary_lines:
         logger.info(line)

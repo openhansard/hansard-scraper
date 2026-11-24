@@ -11,6 +11,7 @@ from utils.sitting_dates import parse_sitting_date
 
 _READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _SITTING_BATCH = 20
+_LIST_SEPARATOR = ", "
 
 
 def check_leave_sections() -> None:
@@ -53,7 +54,7 @@ def check_leave_sections() -> None:
     for sitting_date, sitting_id, leave_section_wordings in sorted(unread_sittings):
         logger.info(
             f"Sitting {sitting_id} of {sitting_date.date()} prints"
-            f" {', '.join(leave_section_wordings)} and holds no leave period printing"
+            f" {_LIST_SEPARATOR.join(leave_section_wordings)} and holds no leave period printing"
         )
     if unread_sittings:
         raise HansardLeaveSectionCheckError(

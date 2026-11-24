@@ -49,6 +49,7 @@ _STRUCTURAL_EXCLUSIONS = frozenset(
 _SECTION_HEADER_RE = re.compile(r"^[A-Z][A-Z0-9 /(),.\-]+$")
 _TRAILING_PARENTHETICAL_RE = re.compile(r"\s*\(([^)]+)\)\s*$")
 _TITLE_WITH_PERIOD_RE = re.compile(r"^(Mr|Mrs|Dr|Ms)\.\s+")
+_SPEAKER_LABEL_SUFFIX = ":"
 
 
 def _is_excluded(speaker: str) -> bool:
@@ -68,7 +69,7 @@ def _is_unsampleable_speaker(speaker: str) -> bool:
 def _clean_speaker_label(speaker: str) -> Optional[str]:
     if _is_unsampleable_speaker(speaker):
         return None
-    raw = speaker.rstrip(":").strip()
+    raw = speaker.rstrip(_SPEAKER_LABEL_SUFFIX).strip()
     parenthetical_match = _TRAILING_PARENTHETICAL_RE.search(raw)
     if parenthetical_match is not None:
         inner = parenthetical_match.group(1).strip()

@@ -48,6 +48,7 @@ _DIFFERS_CLASS_PREFIX = "differs_"
 _DIFFERING_FIELD_SEPARATOR = "_"
 _BATCH_FILE_NAME_TEMPLATE = "{difference_class}-{batch_number:02d}.json"
 _FIELDS = ("speaker_name", "is_present", "location_name", "speaker_id")
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -403,7 +404,9 @@ def attendance_fresh_vs_stored(
                             sitting, difference.stored, difference.fresh, lookups
                         ),
                     }
-                    output_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    output_file.write(
+                        json.dumps(record, ensure_ascii=False) + _LINE_SEPARATOR
+                    )
                     class_to_records[difference.difference_class].append(record)
     logger.info(
         f"{sum(len(row_views) for row_views in sitting_id_to_stored.values())} stored rows, {fresh_row_count} fresh rows, {sum(1 for row_views in sitting_id_to_stored.values() for row_view in row_views if row_view.location_name == _ACTING_LOCATION)} stored Acting, {sum(1 for row_views in sitting_id_to_stored.values() for row_view in row_views if row_view.speaker_id is None)} stored without speaker_id"

@@ -20,6 +20,7 @@ _SEED = 42
 _TOP_UNMATCHED = 30
 _PERCENT = 100
 _SEPARATOR_WIDTH = 56
+_SPEAKER_LABEL_SUFFIX = ":"
 
 
 @dataclass
@@ -60,7 +61,7 @@ def speech_speaker_match_rate() -> None:
     )
 
     for speech_row in sample:
-        name = strip_title(speech_row.speaker.rstrip(":").strip())
+        name = strip_title(speech_row.speaker.rstrip(_SPEAKER_LABEL_SUFFIX).strip())
         name = normalize_name(name)
         canonical_name = (
             resolve_canonical_name(name, speech_row.parliament_number, lookups)

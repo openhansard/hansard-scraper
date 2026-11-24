@@ -47,6 +47,7 @@ _PDFS_OTHER_NOTE = (
     "A PDFS_OTHER value that is not a .pdf is compared with the .pdf known-bad, "
     "so its ANSWERED proves less"
 )
+_SPACE = " "
 
 
 @dataclass(frozen=True)
@@ -207,7 +208,9 @@ def _get_sampled_values(
             generator.sample(sample_values, min(_SAMPLE_PER_SHAPE, len(sample_values)))
         )
     sampled_values.update(
-        value for value in value_to_group if not value.isascii() or value.endswith(" ")
+        value
+        for value in value_to_group
+        if not value.isascii() or value.endswith(_SPACE)
     )
     return {value: value_to_group[value] for value in sorted(sampled_values)}
 

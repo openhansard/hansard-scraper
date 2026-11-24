@@ -38,6 +38,7 @@ _QUESTION_OPENER_RE = re.compile(
 )
 _HON_MEMBERS_RE = re.compile(r"hon\.? members?", re.IGNORECASE)
 _LETTER_RE = re.compile(r"[A-Za-z]")
+_LINE_SEPARATOR = "\n"
 
 
 class _PresenceStatus(StrEnum):
@@ -131,7 +132,7 @@ def _get_status(
 
 
 def _get_first_line(transcript: str) -> str:
-    return transcript.strip().split("\n", 1)[0][:_FIRST_LINE_MAX_LENGTH]
+    return transcript.strip().split(_LINE_SEPARATOR, 1)[0][:_FIRST_LINE_MAX_LENGTH]
 
 
 def _get_sitting_date_to_person_id_to_is_present(

@@ -45,6 +45,7 @@ _ROLE_LABEL_RE = re.compile(
     r"|(?:The|His Excellency the)\s+[^()]+)$",
     re.IGNORECASE,
 )
+_LINE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -143,7 +144,7 @@ def write_plant_files(
     with key_path.open("xb") as key_file:
         key_file.write(key_bytes)
     with hash_path.open("x", encoding="utf-8") as hash_file:
-        hash_file.write(f"{digest}\n")
+        hash_file.write(f"{digest}{_LINE_SEPARATOR}")
     return digest
 
 

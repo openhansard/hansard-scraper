@@ -27,6 +27,8 @@ from utils.write_target import validate_can_write
 
 _LOGGED_INVOLVED_LIMIT = 20
 _KEY_TO_VALUE = dict[tuple[object, ...], object]
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
 
 @dataclass(frozen=True)
@@ -63,7 +65,7 @@ def _build_table_difference(
 def _log_table_difference(label: str, difference: _TableDifference) -> None:
     shown_ids = difference.involved_ids[:_LOGGED_INVOLVED_LIMIT]
     hidden_count = len(difference.involved_ids) - len(shown_ids)
-    involved = ", ".join(shown_ids) or "none"
+    involved = _LIST_SEPARATOR.join(shown_ids) or _NONE_TEXT
     if hidden_count > 0:
         involved = f"{involved} and {hidden_count:,} more"
     logger.info(

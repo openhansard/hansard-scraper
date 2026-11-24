@@ -41,6 +41,8 @@ _SUMMARY_FILE_NAME = "summary.txt"
 _RANDOM_BITS = 128
 _MARKDOWN_SOURCE_GROUP = "markdown"
 _LIST_SOURCE_GROUP = "list"
+_LINE_SEPARATOR = "\n"
+_PARAGRAPH_SEPARATOR = "\n\n"
 
 
 @dataclass(frozen=True)
@@ -253,13 +255,13 @@ def draw_office_check(
 def _get_reader_packets_text(packets: list[OfficeCheckPacket]) -> str:
     blocks = ["# Office check packets"]
     for packet in packets:
-        quoted_source_text = "\n".join(
+        quoted_source_text = _LINE_SEPARATOR.join(
             f"> {line}" for line in packet.source_text.splitlines() or [""]
         )
         blocks.append(
             f"## Packet {packet.packet_id}\n\nSource text:\n\n{quoted_source_text}\n\nThe data says: {packet.data_says}"
         )
-    return "\n\n".join(blocks) + "\n"
+    return _PARAGRAPH_SEPARATOR.join(blocks) + _LINE_SEPARATOR
 
 
 def _get_summary_text(
@@ -277,7 +279,7 @@ def _get_summary_text(
         )
     lines.append(f"Sampled: {sum(draw.group_to_sample_count.values())}")
     lines.append(f"Plants: {len(draw.planted_packet_ids)}")
-    return "\n".join(lines) + "\n"
+    return _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR
 
 
 def draw_office_check_sample(
@@ -313,7 +315,8 @@ def draw_office_check_sample(
     )
     (output_directory / _PLANT_KEY_FILE_NAME).write_bytes(plant_key_bytes)
     (output_directory / _PLANT_KEY_HASH_FILE_NAME).write_text(
-        f"{hashlib.sha256(plant_key_bytes).hexdigest()}\n", encoding="utf-8"
+        f"{hashlib.sha256(plant_key_bytes).hexdigest()}{_LINE_SEPARATOR}",
+        encoding="utf-8",
     )
     summary_text = _get_summary_text(rule, round_number, seed, draw)
     (output_directory / _SUMMARY_FILE_NAME).write_text(summary_text, encoding="utf-8")

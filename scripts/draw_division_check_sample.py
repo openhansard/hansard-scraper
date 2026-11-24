@@ -72,6 +72,8 @@ _KEY_FILE_NAME = "key.json"
 _KEY_HASH_FILE_NAME = "key.sha256"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
 _LINE_SEPARATOR = "\n"
+_TSV_SEPARATOR = "\t"
+_NONE_TEXT = "none"
 _GROUP_SEPARATOR = "|"
 _CLAIM_CHOICE_SEPARATOR = ": "
 _NO_FILE_FORMAT = "NO_FILE"
@@ -672,7 +674,7 @@ def _get_party_on_date_candidates(session: Session) -> list[DivisionCheckCandida
         DivisionCheckCandidate(
             rule=DivisionCheckRule.PARTY_ON_DATE,
             group=_get_group(vote_row.sitting_date, vote_row.list_source),
-            source_text=f"{speaker_id_to_speaker[vote_row.speaker_id].name} on {vote_row.sitting_date}; ballot party {speaker_id_to_speaker[vote_row.speaker_id].party}{_SOURCE_SPANS_MARKER}{_SOURCE_SPAN_SEPARATOR.join(speaker_id_to_span_texts[vote_row.speaker_id]) or 'none'}",
+            source_text=f"{speaker_id_to_speaker[vote_row.speaker_id].name} on {vote_row.sitting_date}; ballot party {speaker_id_to_speaker[vote_row.speaker_id].party}{_SOURCE_SPANS_MARKER}{_SOURCE_SPAN_SEPARATOR.join(speaker_id_to_span_texts[vote_row.speaker_id]) or _NONE_TEXT}",
             data_claim=f"party {vote_row.party}, uncertain {vote_row.is_party_uncertain}",
             database_key=_get_vote_key(vote_row),
         )
@@ -1088,14 +1090,14 @@ def get_summary_lines(
     applicable_kinds = get_plant_kinds(rule)
     drawn_keys = {candidate.database_key for candidate in drawn_candidates}
     lines = [
-        f"rule\t{rule}",
-        f"seed\t{seed}",
-        f"database\t{database_label}",
-        f"candidates\t{len(candidates)}",
-        f"drawn\t{len(drawn_candidates)}",
-        "group\tsize\tdrawn",
+        f"rule{_TSV_SEPARATOR}{rule}",
+        f"seed{_TSV_SEPARATOR}{seed}",
+        f"database{_TSV_SEPARATOR}{database_label}",
+        f"candidates{_TSV_SEPARATOR}{len(candidates)}",
+        f"drawn{_TSV_SEPARATOR}{len(drawn_candidates)}",
+        _TSV_SEPARATOR.join(("group", "size", "drawn")),
         *[
-            f"{group}\t{group_to_size[group]}\t{group_to_draw_size[group]}"
+            f"{group}{_TSV_SEPARATOR}{group_to_size[group]}{_TSV_SEPARATOR}{group_to_draw_size[group]}"
             for group in sorted(group_to_size)
         ],
     ]
@@ -1160,7 +1162,7 @@ def write_check_files(
     key_bytes = key.model_dump_json(indent=2).encode("utf-8")
     (output_directory / _KEY_FILE_NAME).write_bytes(key_bytes)
     (output_directory / _KEY_HASH_FILE_NAME).write_text(
-        f"{hashlib.sha256(key_bytes).hexdigest()}\n", encoding="utf-8"
+        f"{hashlib.sha256(key_bytes).hexdigest()}{_LINE_SEPARATOR}", encoding="utf-8"
     )
     (output_directory / _SUMMARY_FILE_NAME).write_text(
         _LINE_SEPARATOR.join(summary_lines) + _LINE_SEPARATOR, encoding="utf-8"

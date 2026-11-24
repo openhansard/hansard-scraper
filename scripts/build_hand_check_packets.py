@@ -183,6 +183,13 @@ _WORD_DIFFERENCES_LEGEND = (
     "A Word differences part numbers the differences the script found between "
     "the source text and the snapshot text, one per line."
 )
+_SPACE = " "
+_UNDERSCORE = "_"
+_LIST_SEPARATOR = ", "
+_COLUMN_SEPARATOR = " | "
+_LINE_SEPARATOR = "\n"
+_PARAGRAPH_SEPARATOR = "\n\n"
+_SPEAKER_LABEL_SUFFIX = ":"
 
 
 @dataclass(frozen=True)
@@ -225,7 +232,7 @@ def _build_source_paragraph(paragraph_html: str, is_heading: bool) -> SourcePara
     label = label_text.rstrip(_LABEL_TRAILING_CHARACTERS)
     if _LETTER_RE.search(label) is None:
         return unlabelled_paragraph
-    is_colon_in_label = label_text.endswith(":")
+    is_colon_in_label = label_text.endswith(_SPEAKER_LABEL_SUFFIX)
     # NOTE: a language note after a label that already holds its colon is the transcript's, as the parser reads it
     body_start = (
         label_match.start("colon")
@@ -297,17 +304,17 @@ def _build_exact_runs(
         joined_text = body_text
         for last_index in range(first_index, len(full_texts)):
             if last_index != first_index:
-                joined_text = f"{joined_text} {full_texts[last_index]}"
+                joined_text = f"{joined_text}{_SPACE}{full_texts[last_index]}"
             if joined_text == row_text:
                 exact_runs.append(SourceRun(first_index, last_index))
                 break
-            if not row_text.startswith(f"{joined_text} "):
+            if not row_text.startswith(f"{joined_text}{_SPACE}"):
                 break
     return exact_runs
 
 
 def _is_word_run_in(probe: str, text: str) -> bool:
-    return f" {probe} " in f" {text} "
+    return f"{_SPACE}{probe}{_SPACE}" in f"{_SPACE}{text}{_SPACE}"
 
 
 def _build_closest_run(
@@ -317,12 +324,12 @@ def _build_closest_run(
     turn_label_keys: list[str],
     row_label_key: str,
 ) -> Optional[SourceRun]:
-    row_words = row_text.split(" ")
+    row_words = row_text.split(_SPACE)
     wide_run: Optional[SourceRun] = None
     for probe_word_count in _PROBE_WORD_COUNTS:
         probe_length = min(probe_word_count, len(row_words))
-        first_probe = " ".join(row_words[:probe_length])
-        last_probe = " ".join(row_words[-probe_length:])
+        first_probe = _SPACE.join(row_words[:probe_length])
+        last_probe = _SPACE.join(row_words[-probe_length:])
         first_indexes = [
             index
             for index, body_text in enumerate(body_texts)
@@ -358,8 +365,8 @@ def _build_closest_run(
 
 
 def _is_row_start(source_text: str, row_text: str) -> bool:
-    source_words = source_text.split(" ")
-    row_words = row_text.split(" ")
+    source_words = source_text.split(_SPACE)
+    row_words = row_text.split(_SPACE)
     probe_length = min(_GAP_PROBE_WORD_COUNT, len(source_words), len(row_words))
     return source_words[:probe_length] == row_words[:probe_length]
 
@@ -469,9 +476,9 @@ def _get_display_tag(tag_match: re.Match[str]) -> str:
 
 
 def render_source_html(source_html: str) -> str:
-    without_other_tags = _OTHER_TAG_RE.sub("", _CELL_END_RE.sub(" ", source_html))
+    without_other_tags = _OTHER_TAG_RE.sub("", _CELL_END_RE.sub(_SPACE, source_html))
     marked_text = _DISPLAY_TAG_RE.sub(_get_display_tag, without_other_tags)
-    return _WHITESPACE_RE.sub(" ", html.unescape(marked_text)).strip()
+    return _WHITESPACE_RE.sub(_SPACE, html.unescape(marked_text)).strip()
 
 
 def get_matched_source_html(
@@ -480,7 +487,7 @@ def get_matched_source_html(
     if source_match.run is None:
         return ""
     run = source_match.run
-    return " ".join(
+    return _SPACE.join(
         [
             paragraphs[run.first_index].body_html,
             *(
@@ -610,7 +617,7 @@ def get_label_office(label: str) -> Optional[str]:
     article_match = _ARTICLE_OFFICE_LABEL_RE.match(label)
     if article_match is None:
         return None
-    return _WHITESPACE_RE.sub(" ", article_match.group(1)).strip()
+    return _WHITESPACE_RE.sub(_SPACE, article_match.group(1)).strip()
 
 
 def get_office_holders_on(
@@ -625,7 +632,7 @@ def get_office_holders_on(
     ]
 
 
-def _get_printed_form_of_address(label: str) -> Optional[HandCheckFormOfAddress]:
+def _classify_printed_form_of_address(label: str) -> Optional[HandCheckFormOfAddress]:
     printed_match = _PRINTED_FORM_OF_ADDRESS_RE.match(label)
     if printed_match is None:
         return None
@@ -644,7 +651,7 @@ def is_chair_label(
     deputy_speakers = get_office_holders_on(
         _DEPUTY_SPEAKER_OFFICE, sitting_day, office_holders
     )
-    form_of_address = _get_printed_form_of_address(label)
+    form_of_address = _classify_printed_form_of_address(label)
     if form_of_address is not None:
         deputy_speakers = [
             deputy_speaker
@@ -793,7 +800,7 @@ def validate_can_build_after_live_check(
     if len(differing_hansard_report_ids) <= _MAX_LIVE_CHECK_DIFFERENCES:
         return
     logger.error(
-        f"Reports whose live SPRS text differs from the stored copy: {', '.join(differing_hansard_report_ids)}"
+        f"Reports whose live SPRS text differs from the stored copy: {_LIST_SEPARATOR.join(differing_hansard_report_ids)}"
     )
     raise HansardHandCheckError(
         f"{len(differing_hansard_report_ids)} of {len(hansard_report_id_to_live_check)} live-checked reports differ from the stored copy, and {_MAX_LIVE_CHECK_DIFFERENCES} is the most the build allows"
@@ -815,7 +822,7 @@ def get_validated_stored_texts(
     ]
     if missing_hansard_report_ids:
         raise HansardHandCheckError(
-            f"Stored text is missing or empty for {len(missing_hansard_report_ids)} of {len(hansard_report_ids)} reports: {', '.join(missing_hansard_report_ids)}"
+            f"Stored text is missing or empty for {len(missing_hansard_report_ids)} of {len(hansard_report_ids)} reports: {_LIST_SEPARATOR.join(missing_hansard_report_ids)}"
         )
     return hansard_report_id_to_stored_text
 
@@ -970,7 +977,7 @@ def build_packet(
 
 
 def _get_match_status_text(match_status: HandCheckMatchStatus) -> str:
-    return match_status.value.replace("_", " ").lower()
+    return match_status.value.replace(_UNDERSCORE, _SPACE).lower()
 
 
 def _get_office_holder_lines(office_holders: list[HandCheckOfficeHolder]) -> list[str]:
@@ -1017,7 +1024,7 @@ def _get_gap_check_lines(gap_check: Optional[HandCheckGapCheck]) -> list[str]:
         f"The next source paragraph starts the next row: {'yes' if gap_check.is_next_row else 'no'}",
         *(
             [
-                f"Skipped, as the site gives them no row: {' | '.join(gap_check.skipped_paragraphs)}"
+                f"Skipped, as the site gives them no row: {_COLUMN_SEPARATOR.join(gap_check.skipped_paragraphs)}"
             ]
             if gap_check.skipped_paragraphs
             else []
@@ -1127,7 +1134,7 @@ def render_packet(packet: HandCheckPacket, is_for_sonnet: bool) -> str:
             ]
         ),
     ]
-    return "\n".join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def get_batches(rendered_packets: list[str]) -> list[list[str]]:
@@ -1155,7 +1162,7 @@ def render_batch(rendered_packets: list[str], is_for_sonnet: bool) -> str:
         if is_for_sonnet
         else _BATCH_LEGEND
     )
-    return "\n\n".join([legend, *rendered_packets]) + "\n"
+    return _PARAGRAPH_SEPARATOR.join([legend, *rendered_packets]) + _LINE_SEPARATOR
 
 
 def write_hand_check_packets(

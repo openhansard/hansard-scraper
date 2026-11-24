@@ -22,6 +22,7 @@ _PERCENT = 100
 _YES_FLAG = "Y"
 _NO_FLAG = "N"
 _NOT_APPLICABLE_FLAG = "-"
+_CHECK_SEPARATOR = "  "
 
 
 @dataclass
@@ -198,7 +199,7 @@ def run_sanity_check() -> None:
             checks.append(_Check.OK.value)
 
         start_line_flag = _YES_FLAG if start_line is not None else _NO_FLAG
-        checks_text = "  ".join(checks)
+        checks_text = _CHECK_SEPARATOR.join(checks)
         logger.info(
             f"{stored_report.report_id:<14} {stored_report.report_type:<22} {markdown_flag:>2} {start_line_flag:>2} {speech_count_text:>4} {valid_flag:>2}  {checks_text}"
         )

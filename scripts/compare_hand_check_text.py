@@ -7,10 +7,15 @@ from logs import logger
 from schemas.hand_check_packet import HandCheckPacket, HandCheckPackets
 from utils.hand_check_text import RowContext, WordDifference, get_word_differences
 
-_HEADER_LINE = "packet_id\tmatch_status\tdifferences\tstray_markdown"
+_TSV_SEPARATOR = "\t"
+_HEADER_LINE = _TSV_SEPARATOR.join(
+    ("packet_id", "match_status", "differences", "stray_markdown")
+)
 _DIFFERENCE_SEPARATOR = " | "
 _STRAY_MARKDOWN_MARKERS = ("**", "__")
 _STRAY_MARKDOWN_SEPARATOR = " "
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
 
 
 def get_text_check_differences(packet: HandCheckPacket) -> list[WordDifference]:
@@ -48,7 +53,7 @@ def get_text_check_line(packet: HandCheckPacket) -> str:
     stray_markdown_text = _STRAY_MARKDOWN_SEPARATOR.join(
         get_stray_markdown_markers(packet)
     )
-    return f"{packet.packet_id}\t{packet.match_status.value}\t{differences_text}\t{stray_markdown_text}"
+    return f"{packet.packet_id}{_TSV_SEPARATOR}{packet.match_status.value}{_TSV_SEPARATOR}{differences_text}{_TSV_SEPARATOR}{stray_markdown_text}"
 
 
 def compare_hand_check_text(packets_path: Path, output_path: Path) -> None:
@@ -56,9 +61,11 @@ def compare_hand_check_text(packets_path: Path, output_path: Path) -> None:
         packets_path.read_text(encoding="utf-8")
     ).root
     lines = [_HEADER_LINE, *(get_text_check_line(packet) for packet in packets)]
-    output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    output_path.write_text(
+        _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR, encoding="utf-8"
+    )
     match_status_to_count = Counter(packet.match_status for packet in packets)
-    status_text = ", ".join(
+    status_text = _LIST_SEPARATOR.join(
         f"{status.value} {match_status_to_count[status]:,}"
         for status in HandCheckMatchStatus
     )

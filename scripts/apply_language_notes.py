@@ -24,6 +24,8 @@ from utils.write_target import validate_can_write
 # NOTE: wider than the parser's note pattern, because tags and &nbsp; sit between the words in report.content.
 _LANGUAGE_NOTE_CONTENT_PATTERN = r"(?i)\((\s|&nbsp;|&#160;|<[^>]*>|[_*])*(in|dalam)(\s|&nbsp;|&#160;|<[^>]*>)+(mandar|malay|english|tamil|hokkien|cantonese|teochew|hakka)"
 _REPORT_BATCH = 200
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
 
 @dataclass(frozen=True)
@@ -147,9 +149,9 @@ def _log_plan(plan: LanguageNotePlan) -> None:
     cleared_count = len(plan.language_note_changes) - language_note_to_row_count.total()
     logger.info(
         f"Plan: {language_note_to_row_count.total():,} rows take a language note and {cleared_count:,} lose one, in {len(plan.report_id_to_language_notes):,} reports."
-        f" Rows and reports by note: {', '.join(f'{language_note!r} {row_count:,} in {language_note_to_report_count[language_note]:,}' for language_note, row_count in language_note_to_row_count.most_common()) or 'none'}."
+        f" Rows and reports by note: {_LIST_SEPARATOR.join(f'{language_note!r} {row_count:,} in {language_note_to_report_count[language_note]:,}' for language_note, row_count in language_note_to_row_count.most_common()) or _NONE_TEXT}."
         f" Read {plan.report_count:,} reports. Notes in the parse: {plan.paired_note_count:,} paired with a stored row, {len(plan.unpaired_notes):,} not paired."
-        f" Not read: {len(plan.unparsed_report_ids):,} reports with no text or no start of speech ({', '.join(map(str, plan.unparsed_report_ids)) or 'none'})"
+        f" Not read: {len(plan.unparsed_report_ids):,} reports with no text or no start of speech ({_LIST_SEPARATOR.join(map(str, plan.unparsed_report_ids)) or _NONE_TEXT})"
     )
     for unpaired_note in plan.unpaired_notes:
         logger.info(

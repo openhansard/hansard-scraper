@@ -17,6 +17,8 @@ from schemas.minutes_index_plan import MinutesIndexPlan
 from settings import settings
 from utils.write_target import validate_can_write
 
+_LIST_SEPARATOR = ", "
+
 
 def _log_plan(plan: MinutesIndexPlan) -> None:
     logger.info(f"Captures: {len(plan.captures):,}")
@@ -35,7 +37,7 @@ def _log_plan(plan: MinutesIndexPlan) -> None:
     )
     status_to_count = Counter(planned_row.status.value for planned_row in plan.rows)
     logger.info(
-        f"Rows by status: {', '.join(f'{status} {count:,}' for status, count in sorted(status_to_count.items()))}"
+        f"Rows by status: {_LIST_SEPARATOR.join(f'{status} {count:,}' for status, count in sorted(status_to_count.items()))}"
     )
     index_source_to_count = Counter(
         planned_row.index_source.value
@@ -43,7 +45,7 @@ def _log_plan(plan: MinutesIndexPlan) -> None:
         if planned_row.index_source is not None
     )
     logger.info(
-        f"Rows by index source: {', '.join(f'{index_source} {count:,}' for index_source, count in sorted(index_source_to_count.items()))}"
+        f"Rows by index source: {_LIST_SEPARATOR.join(f'{index_source} {count:,}' for index_source, count in sorted(index_source_to_count.items()))}"
     )
     logger.info(
         f"Duplicates dropped: {plan.duplicate_count:,}, conflicting addresses: {plan.conflicting_address_count:,}"

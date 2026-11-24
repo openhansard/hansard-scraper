@@ -20,6 +20,7 @@ from utils.column_numbers import (
 
 _REPORT_BATCH = 200
 _SAMPLE_REPORT_COUNT = 10
+_LIST_SEPARATOR = ", "
 
 
 @dataclass
@@ -137,7 +138,7 @@ def count_column_coverage() -> None:
     )
     sample = sorted(rows_without_column_by_report, reverse=True)[:_SAMPLE_REPORT_COUNT]
     logger.info(
-        f"Reports with the most rows without a column: {', '.join(f'{report_id} ({rows_without_column})' for rows_without_column, report_id in sample)}"
+        f"Reports with the most rows without a column: {_LIST_SEPARATOR.join(f'{report_id} ({rows_without_column})' for rows_without_column, report_id in sample)}"
     )
 
 
