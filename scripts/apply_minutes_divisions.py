@@ -20,6 +20,7 @@ from populate.minutes_divisions import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.minutes_division_plan import MinutesDivisionPlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
 
@@ -28,22 +29,16 @@ def _log_plan(plan: MinutesDivisionPlan) -> None:
     logger.info(
         f"Plan: {len(plan.minutes_divisions):,} divisions in {len(plan.minutes_ids):,} minutes files"
     )
-    decade_counts = Counter(
+    decade_to_count = Counter(
         get_decade_label(planned.sitting_date) for planned in plan.minutes_divisions
     )
-    logger.info(
-        f"Divisions by decade: {', '.join(f'{decade} {count:,}' for decade, count in sorted(decade_counts.items())) or 'none'}"
-    )
-    list_status_counts = Counter(
+    logger.info(f"Divisions by decade: {format_row_counts(decade_to_count)}")
+    list_status_to_count = Counter(
         planned.list_status for planned in plan.minutes_divisions
     )
-    logger.info(
-        f"Divisions by list status: {', '.join(f'{list_status} {count:,}' for list_status, count in sorted(list_status_counts.items())) or 'none'}"
-    )
-    pairing_counts = Counter(planned.pairing for planned in plan.minutes_divisions)
-    logger.info(
-        f"Divisions by pairing: {', '.join(f'{pairing} {count:,}' for pairing, count in sorted(pairing_counts.items())) or 'none'}"
-    )
+    logger.info(f"Divisions by list status: {format_row_counts(list_status_to_count)}")
+    pairing_to_count = Counter(planned.pairing for planned in plan.minutes_divisions)
+    logger.info(f"Divisions by pairing: {format_row_counts(pairing_to_count)}")
     linked_count = sum(
         vote.speaker_id is not None
         for planned in plan.minutes_divisions

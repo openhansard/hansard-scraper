@@ -23,7 +23,7 @@ _SONNET_READER_NAME = "sonnet"
 _OPUS_READER_NAME = "opus"
 
 
-def _get_verdict(path: Path, line_number: int, line: str) -> ReportLinkCheckVerdict:
+def _parse_verdict(path: Path, line_number: int, line: str) -> ReportLinkCheckVerdict:
     try:
         return ReportLinkCheckVerdict.model_validate_json(line)
     except ValidationError as error:
@@ -32,13 +32,13 @@ def _get_verdict(path: Path, line_number: int, line: str) -> ReportLinkCheckVerd
         ) from error
 
 
-def _get_verdicts(verdicts_directory: Path) -> list[ReportLinkCheckVerdict]:
+def _read_verdicts(verdicts_directory: Path) -> list[ReportLinkCheckVerdict]:
     verdicts = []
     for path in sorted(verdicts_directory.rglob(_VERDICTS_FILE_NAME)):
         for line_number, line in enumerate(
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
-            verdicts.append(_get_verdict(path, line_number, line))
+            verdicts.append(_parse_verdict(path, line_number, line))
     return verdicts
 
 
@@ -48,21 +48,25 @@ def _get_validated_packet_id_to_verdict(
     reader_name: str,
 ) -> dict[str, ReportLinkCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
-    verdict_counts = Counter(verdict.packet_id for verdict in verdicts)
-    unknown_packet_ids = sorted(verdict_counts.keys() - set(packet_ids))
+    packet_id_to_verdict_count = Counter(verdict.packet_id for verdict in verdicts)
+    unknown_packet_ids = sorted(packet_id_to_verdict_count.keys() - set(packet_ids))
     if unknown_packet_ids:
         raise HansardReportLinkCheckError(
             f"{reader_name} wrote verdicts for {len(unknown_packet_ids)} packets that do not exist, first {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     repeated_packet_ids = sorted(
-        packet_id for packet_id, count in verdict_counts.items() if count > 1
+        packet_id
+        for packet_id, count in packet_id_to_verdict_count.items()
+        if count > 1
     )
     if repeated_packet_ids:
         raise HansardReportLinkCheckError(
             f"{reader_name} wrote more than one verdict for {len(repeated_packet_ids)} packets, first {repeated_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     missing_packet_ids = [
-        packet_id for packet_id in packet_ids if packet_id not in verdict_counts
+        packet_id
+        for packet_id in packet_ids
+        if packet_id not in packet_id_to_verdict_count
     ]
     if missing_packet_ids:
         raise HansardReportLinkCheckError(
@@ -133,10 +137,10 @@ def list_report_link_flags(
     key = _get_validated_key(key_path, key_hash_path)
     reader_name_to_packet_id_to_verdict = {
         _SONNET_READER_NAME: _get_validated_packet_id_to_verdict(
-            packets, _get_verdicts(sonnet_verdicts_directory), _SONNET_READER_NAME
+            packets, _read_verdicts(sonnet_verdicts_directory), _SONNET_READER_NAME
         ),
         _OPUS_READER_NAME: _get_validated_packet_id_to_verdict(
-            packets, _get_verdicts(opus_verdicts_directory), _OPUS_READER_NAME
+            packets, _read_verdicts(opus_verdicts_directory), _OPUS_READER_NAME
         ),
     }
     plant_packet_ids = {plant.packet_id for plant in key.plants}

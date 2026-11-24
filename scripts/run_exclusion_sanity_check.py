@@ -129,7 +129,9 @@ def run_exclusion_sanity_check() -> None:
     logger.info(f"Reports with markdown: {len(reports)}")
 
     zero_speaker: list[tuple[Report, int]] = []
-    multi_speaker: dict[str, list[tuple[Report, int, list[str]]]] = defaultdict(list)
+    report_type_to_multi_speaker_reports: dict[
+        str, list[tuple[Report, int, list[str]]]
+    ] = defaultdict(list)
     no_start_line: list[Report] = []
 
     for report in reports:
@@ -157,10 +159,13 @@ def run_exclusion_sanity_check() -> None:
         if len(speakers) == 0:
             zero_speaker.append((report, start_line))
         elif len(speakers) >= _MIN_MULTI_SPEAKER_COUNT:
-            multi_speaker[report.report_type].append((report, start_line, speakers))
+            report_type_to_multi_speaker_reports[report.report_type].append(
+                (report, start_line, speakers)
+            )
 
     total_multi_speaker_report_count = sum(
-        len(reports_of_type) for reports_of_type in multi_speaker.values()
+        len(reports_of_type)
+        for reports_of_type in report_type_to_multi_speaker_reports.values()
     )
     logger.info(f"Excluded — zero-speaker:  {len(zero_speaker)}")
     logger.info(f"Excluded — multi-speaker: {total_multi_speaker_report_count}")
@@ -190,7 +195,7 @@ def run_exclusion_sanity_check() -> None:
     logger.info(_SEPARATOR)
 
     for report_type, reports_of_type in sorted(
-        multi_speaker.items(), key=_get_negative_report_count
+        report_type_to_multi_speaker_reports.items(), key=_get_negative_report_count
     ):
         sample = random.sample(
             reports_of_type, min(_SAMPLE_SIZE_PER_REPORT_TYPE, len(reports_of_type))

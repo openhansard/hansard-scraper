@@ -15,22 +15,25 @@ from populate.printed_places import get_printed_place_plan, write_printed_place_
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.printed_place_plan import PrintedPlacePlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.sitting_dates import parse_sitting_date
 from utils.write_target import validate_can_write
 
 
 def _log_plan(plan: PrintedPlacePlan) -> None:
-    report_version_to_rule_counts: dict[str, Counter[str]] = {}
+    report_version_to_rule_to_count: dict[str, Counter[str]] = {}
     for rule_count in plan.rule_counts:
         logger.info(
             f"{rule_count.report_version} {rule_count.report_type} {rule_count.printed_place_rule}: {rule_count.report_count:,} reports"
         )
-        report_version_to_rule_counts.setdefault(rule_count.report_version, Counter())[
-            rule_count.printed_place_rule
-        ] += rule_count.report_count
-    for report_version, rule_counts in sorted(report_version_to_rule_counts.items()):
+        report_version_to_rule_to_count.setdefault(
+            rule_count.report_version, Counter()
+        )[rule_count.printed_place_rule] += rule_count.report_count
+    for report_version, rule_to_count in sorted(
+        report_version_to_rule_to_count.items()
+    ):
         logger.info(
-            f"{report_version}: {sum(rule_counts.values()):,} reports; {', '.join(f'{rule} {count:,}' for rule, count in sorted(rule_counts.items()))}"
+            f"{report_version}: {sum(rule_to_count.values()):,} reports; {format_row_counts(rule_to_count)}"
         )
     for agreement in plan.speech_number_agreements:
         if agreement.pair_count == 0:

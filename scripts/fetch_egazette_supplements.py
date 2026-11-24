@@ -87,7 +87,7 @@ def fetch_egazette_supplements(years: list[int], output_directory: Path) -> None
         for fetch_record in fetch_records
     }
     request_count = 0
-    status_counts: Counter[int] = Counter()
+    status_to_count: Counter[int] = Counter()
     for year in years:
         for supplement_kind in EgazetteSupplementKind:
             missing_run = 0
@@ -98,7 +98,7 @@ def fetch_egazette_supplements(years: list[int], output_directory: Path) -> None
                         output_directory, year, supplement_kind, number
                     )
                     request_count += 1
-                    status_counts[fetch_record.status_code] += 1
+                    status_to_count[fetch_record.status_code] += 1
                     fetch_records.append(fetch_record)
                     fetched_keys.add((year, supplement_kind, number))
                     _write_fetch_records(output_directory, fetch_records)
@@ -122,7 +122,7 @@ def fetch_egazette_supplements(years: list[int], output_directory: Path) -> None
                 f"{year} {supplement_kind.value}: stopped at {number - 1} after {_MAX_MISSING_RUN} files answered 403"
             )
     logger.info(
-        f"Requests to assets.egazette.gov.sg this run: {request_count}; by status: {dict(sorted(status_counts.items()))}"
+        f"Requests to assets.egazette.gov.sg this run: {request_count}; by status: {dict(sorted(status_to_count.items()))}"
     )
 
 

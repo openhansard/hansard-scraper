@@ -92,7 +92,7 @@ def find_unmatched(is_verbose: bool = False) -> dict[UnmatchedCategory, Counter[
     lookups = build_speaker_lookups(speakers)
     constituency_lookups = build_constituency_lookups(get_constituency_names())
 
-    category_to_counter: dict[UnmatchedCategory, Counter[str]] = {
+    category_to_name_to_count: dict[UnmatchedCategory, Counter[str]] = {
         category: Counter() for category in UnmatchedCategory
     }
     total = len(sittings)
@@ -111,9 +111,9 @@ def find_unmatched(is_verbose: bool = False) -> dict[UnmatchedCategory, Counter[
             if _is_resolved(attendance_record.speaker_name, parliament_number, lookups):
                 continue
             category = _get_category(attendance_record.speaker_name)
-            category_to_counter[category][attendance_record.speaker_name] += 1
+            category_to_name_to_count[category][attendance_record.speaker_name] += 1
 
-    return category_to_counter
+    return category_to_name_to_count
 
 
 def find_unmatched_attendees() -> None:
@@ -127,29 +127,32 @@ def find_unmatched_attendees() -> None:
     arguments = parser.parse_args()
 
     logger.info("Scanning sittings…")
-    category_to_counter = find_unmatched(is_verbose=arguments.verbose)
+    category_to_name_to_count = find_unmatched(is_verbose=arguments.verbose)
 
-    candidates = category_to_counter[UnmatchedCategory.CANDIDATE]
+    candidate_name_to_count = category_to_name_to_count[UnmatchedCategory.CANDIDATE]
     total_unmatched = sum(
-        sum(counter.values()) for counter in category_to_counter.values()
+        sum(name_to_count.values())
+        for name_to_count in category_to_name_to_count.values()
     )
-    total_candidates = sum(candidates.values())
+    total_candidates = sum(candidate_name_to_count.values())
 
     logger.info(f"\nUnmatched attendance rows: {total_unmatched}")
     logger.info(
         f"  Candidates (likely real people, no Speaker entry): {total_candidates}"
     )
-    for category, counter in category_to_counter.items():
+    for category, name_to_count in category_to_name_to_count.items():
         if category == UnmatchedCategory.CANDIDATE:
             continue
-        if counter:
-            logger.info(f"  {category}: {sum(counter.values())}")
+        if name_to_count:
+            logger.info(f"  {category}: {sum(name_to_count.values())}")
 
-    if candidates:
-        logger.info(f"\nTop candidates ({len(candidates)} distinct names):\n")
+    if candidate_name_to_count:
+        logger.info(
+            f"\nTop candidates ({len(candidate_name_to_count)} distinct names):\n"
+        )
         logger.info(f"  {'Count':>6}  Name")
         logger.info(f"  {'─' * _COUNT_COLUMN_WIDTH}  {'─' * _NAME_COLUMN_WIDTH}")
-        for name, count in candidates.most_common():
+        for name, count in candidate_name_to_count.most_common():
             logger.info(f"  {count:>6}  {name}")
 
     if arguments.json:
@@ -161,7 +164,7 @@ def find_unmatched_attendees() -> None:
                 "is_legislative_assembly": True,
                 "comments": None,
             }
-            for name, _ in candidates.most_common()
+            for name, _ in candidate_name_to_count.most_common()
         ]
         path = arguments.json
         with open(path, "w") as file:

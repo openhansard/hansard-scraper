@@ -20,6 +20,7 @@ from schemas.attached_file_check import (
 )
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
+_LINE_SEPARATOR = "\n"
 _LISTED_PACKET_ID_COUNT = 5
 _SONNET_NAME = "Sonnet"
 _OPUS_NAME = "Opus"
@@ -45,7 +46,7 @@ def _validate_can_write_flags(output_path: Path, summary_path: Path) -> None:
             raise HansardAttachedFileError(f"{path} already exists")
 
 
-def _get_verdicts(verdicts_directory: Path) -> list[AttachedFileCheckVerdict]:
+def _read_verdicts(verdicts_directory: Path) -> list[AttachedFileCheckVerdict]:
     verdicts = []
     for path in sorted(verdicts_directory.rglob(_VERDICTS_FILE_NAME)):
         for line_number, line in enumerate(
@@ -66,21 +67,25 @@ def _get_packet_id_to_verdict(
     reader_name: str,
 ) -> dict[str, AttachedFileCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
-    verdict_counts = Counter(verdict.packet_id for verdict in verdicts)
-    unknown_packet_ids = sorted(verdict_counts.keys() - set(packet_ids))
+    packet_id_to_verdict_count = Counter(verdict.packet_id for verdict in verdicts)
+    unknown_packet_ids = sorted(packet_id_to_verdict_count.keys() - set(packet_ids))
     if unknown_packet_ids:
         raise HansardAttachedFileError(
             f"{reader_name} wrote verdicts for {len(unknown_packet_ids)} packets that do not exist, first {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     repeated_packet_ids = sorted(
-        packet_id for packet_id, count in verdict_counts.items() if count > 1
+        packet_id
+        for packet_id, count in packet_id_to_verdict_count.items()
+        if count > 1
     )
     if repeated_packet_ids:
         raise HansardAttachedFileError(
             f"{reader_name} wrote more than one verdict for {len(repeated_packet_ids)} packets, first {repeated_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     missing_packet_ids = [
-        packet_id for packet_id in packet_ids if packet_id not in verdict_counts
+        packet_id
+        for packet_id in packet_ids
+        if packet_id not in packet_id_to_verdict_count
     ]
     if missing_packet_ids:
         raise HansardAttachedFileError(
@@ -221,10 +226,10 @@ def list_attached_file_flags(
         packets_path.read_text(encoding="utf-8")
     ).root
     packet_id_to_sonnet_verdict = _get_packet_id_to_verdict(
-        packets, _get_verdicts(sonnet_verdicts_directory), _SONNET_NAME
+        packets, _read_verdicts(sonnet_verdicts_directory), _SONNET_NAME
     )
     packet_id_to_opus_verdict = _get_packet_id_to_verdict(
-        packets, _get_verdicts(opus_verdicts_directory), _OPUS_NAME
+        packets, _read_verdicts(opus_verdicts_directory), _OPUS_NAME
     )
     plant_packet_ids = {plant.packet_id for plant in key.plants}
     unknown_plant_packet_ids = sorted(
@@ -259,7 +264,7 @@ def list_attached_file_flags(
     with output_path.open("x", encoding="utf-8") as output_file:
         output_file.write(AttachedFileCheckFlags(flags).model_dump_json(indent=2))
     with summary_path.open("x", encoding="utf-8") as summary_file:
-        summary_file.write("\n".join(summary_lines) + "\n")
+        summary_file.write(_LINE_SEPARATOR.join(summary_lines) + _LINE_SEPARATOR)
     logger.info(
         f"Round {key.round_number}: {len(flags)} flags from {len(packets)} packets"
     )

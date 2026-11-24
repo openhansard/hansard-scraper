@@ -22,6 +22,8 @@ from services.character_audit import (
 )
 from settings import settings
 
+_LINE_SEPARATOR = "\n"
+
 
 @dataclass
 class SignatureTally:
@@ -35,15 +37,15 @@ Tallies = dict[tuple[str, str], SignatureTally]
 
 
 def _add_counts(
-    tallies: Tallies,
+    column_and_name_to_tally: Tallies,
     column: str,
     row_label: str,
     text: str,
-    counts: dict[str, int],
+    name_to_count: dict[str, int],
     raw_signatures: Optional[frozenset[str]],
 ) -> None:
-    for name, count in counts.items():
-        tally = tallies[(column, name)]
+    for name, count in name_to_count.items():
+        tally = column_and_name_to_tally[(column, name)]
         tally.row_count += 1
         tally.occurrence_count += count
         # NOTE: only a character fault can be in the raw HTML; markup and pair counts have no raw side.
@@ -59,7 +61,7 @@ def _add_counts(
 
 
 def _tally(
-    tallies: Tallies,
+    column_and_name_to_tally: Tallies,
     column: str,
     row_label: str,
     text: Optional[str],
@@ -67,7 +69,7 @@ def _tally(
 ) -> None:
     if text:
         _add_counts(
-            tallies,
+            column_and_name_to_tally,
             column,
             row_label,
             text,
@@ -76,9 +78,16 @@ def _tally(
         )
 
 
-def _tally_raw(tallies: Tallies, column: str, row_label: str, raw_text: str) -> None:
+def _tally_raw(
+    column_and_name_to_tally: Tallies, column: str, row_label: str, raw_text: str
+) -> None:
     _add_counts(
-        tallies, column, row_label, raw_text, get_character_fault_counts(raw_text), None
+        column_and_name_to_tally,
+        column,
+        row_label,
+        raw_text,
+        get_character_fault_counts(raw_text),
+        None,
     )
 
 
@@ -87,19 +96,34 @@ def _get_raw_signatures(raw_text: Optional[str]) -> frozenset[str]:
 
 
 def _get_tallies(session: Session) -> Tallies:
-    tallies: Tallies = defaultdict(SignatureTally)
-    report_raw_signatures: dict[int, frozenset[str]] = {}
+    column_and_name_to_tally: Tallies = defaultdict(SignatureTally)
+    report_id_to_raw_signatures: dict[int, frozenset[str]] = {}
     for report in CRUDReport(session).get_text_rows():
         raw_signatures = _get_raw_signatures(report.content)
         if raw_signatures:
-            report_raw_signatures[report.id] = raw_signatures
+            report_id_to_raw_signatures[report.id] = raw_signatures
             _tally_raw(
-                tallies, "report.content (raw)", f"report {report.id}", report.content
+                column_and_name_to_tally,
+                "report.content (raw)",
+                f"report {report.id}",
+                report.content,
             )
-        _tally(tallies, "report.title", f"report {report.id}", report.title, None)
-        _tally(tallies, "report.subtitle", f"report {report.id}", report.subtitle, None)
         _tally(
-            tallies,
+            column_and_name_to_tally,
+            "report.title",
+            f"report {report.id}",
+            report.title,
+            None,
+        )
+        _tally(
+            column_and_name_to_tally,
+            "report.subtitle",
+            f"report {report.id}",
+            report.subtitle,
+            None,
+        )
+        _tally(
+            column_and_name_to_tally,
             "report.markdown_content",
             f"report {report.id}",
             report.markdown_content,
@@ -107,16 +131,16 @@ def _get_tallies(session: Session) -> Tallies:
         )
     logger.info("Reports read")
     for speech in CRUDSpeech(session).get_text_rows():
-        raw_signatures = report_raw_signatures.get(speech.report_id, frozenset())
+        raw_signatures = report_id_to_raw_signatures.get(speech.report_id, frozenset())
         _tally(
-            tallies,
+            column_and_name_to_tally,
             "speech.speaker",
             f"speech {speech.id}",
             speech.speaker,
             raw_signatures,
         )
         _tally(
-            tallies,
+            column_and_name_to_tally,
             "speech.transcript",
             f"speech {speech.id}",
             speech.transcript,
@@ -127,13 +151,13 @@ def _get_tallies(session: Session) -> Tallies:
         raw_signatures = _get_raw_signatures(sitting.html_full_content)
         if raw_signatures:
             _tally_raw(
-                tallies,
+                column_and_name_to_tally,
                 "sitting.html_full_content (raw)",
                 f"sitting {sitting.id}",
                 sitting.html_full_content,
             )
         _tally(
-            tallies,
+            column_and_name_to_tally,
             "sitting.markdown_content",
             f"sitting {sitting.id}",
             sitting.markdown_content,
@@ -142,25 +166,25 @@ def _get_tallies(session: Session) -> Tallies:
     logger.info("Sittings read")
     for attendance in CRUDAttendance(session).get_text_rows():
         _tally(
-            tallies,
+            column_and_name_to_tally,
             "attendance.speaker_name",
             f"attendance {attendance.id}",
             attendance.speaker_name,
             None,
         )
         _tally(
-            tallies,
+            column_and_name_to_tally,
             "attendance.location_name",
             f"attendance {attendance.id}",
             attendance.location_name,
             None,
         )
-    return tallies
+    return column_and_name_to_tally
 
 
-def _get_lines(tallies: Tallies) -> list[str]:
+def _get_lines(column_and_name_to_tally: Tallies) -> list[str]:
     lines = [f"Character audit of {make_url(settings.database_url).database}"]
-    for (column, name), tally in sorted(tallies.items()):
+    for (column, name), tally in sorted(column_and_name_to_tally.items()):
         not_in_raw = (
             ""
             if tally.row_count_not_in_raw is None
@@ -178,7 +202,9 @@ def audit_characters(output_path: Optional[Path]) -> None:
     for line in lines:
         logger.info(line)
     if output_path is not None:
-        output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        output_path.write_text(
+            _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR, encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

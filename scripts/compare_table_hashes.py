@@ -10,6 +10,9 @@ from crud.table_hash import CRUDTableHash, TableHash
 from logs import logger
 from utils.database_label import get_database_label
 
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
+
 
 def get_read_only_session(engine: Engine) -> Session:
     return Session(engine.execution_options(postgresql_readonly=True))
@@ -34,21 +37,25 @@ def _get_table_text(table_hash: Optional[TableHash]) -> str:
 
 def get_lines(
     first_label: str,
-    first: dict[str, TableHash],
+    first_table_name_to_table_hash: dict[str, TableHash],
     second_label: str,
-    second: dict[str, TableHash],
+    second_table_name_to_table_hash: dict[str, TableHash],
 ) -> list[str]:
     lines = [f"Table hashes of {first_label} (first) and {second_label} (second)"]
     differing_tables = []
-    for table_name in sorted(first.keys() | second.keys()):
-        is_same = first.get(table_name) == second.get(table_name)
+    for table_name in sorted(
+        first_table_name_to_table_hash.keys() | second_table_name_to_table_hash.keys()
+    ):
+        is_same = first_table_name_to_table_hash.get(
+            table_name
+        ) == second_table_name_to_table_hash.get(table_name)
         if not is_same:
             differing_tables.append(table_name)
         lines.append(
-            f"{table_name} | {_get_table_text(first.get(table_name))} | {_get_table_text(second.get(table_name))} | {'same' if is_same else 'DIFFERS'}"
+            f"{table_name} | {_get_table_text(first_table_name_to_table_hash.get(table_name))} | {_get_table_text(second_table_name_to_table_hash.get(table_name))} | {'same' if is_same else 'DIFFERS'}"
         )
     lines.append(
-        f"Differing tables: {', '.join(differing_tables)}"
+        f"Differing tables: {_LIST_SEPARATOR.join(differing_tables)}"
         if differing_tables
         else "No table differs"
     )
@@ -80,7 +87,9 @@ def compare_table_hashes(
     for line in lines:
         logger.info(line)
     if output_path is not None:
-        output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        output_path.write_text(
+            _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR, encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

@@ -18,12 +18,14 @@ from schemas.office_check import (
 )
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
 _LISTED_PACKET_ID_COUNT = 5
 _SONNET_READER = "Sonnet"
 _OPUS_READER = "Opus"
 
 
-def _get_verdict(path: Path, line_number: int, line: str) -> OfficeCheckVerdict:
+def _parse_verdict(path: Path, line_number: int, line: str) -> OfficeCheckVerdict:
     try:
         return OfficeCheckVerdict.model_validate_json(line)
     except ValidationError as error:
@@ -32,13 +34,13 @@ def _get_verdict(path: Path, line_number: int, line: str) -> OfficeCheckVerdict:
         ) from error
 
 
-def _get_verdicts(verdicts_directory: Path) -> list[OfficeCheckVerdict]:
+def _read_verdicts(verdicts_directory: Path) -> list[OfficeCheckVerdict]:
     verdicts: list[OfficeCheckVerdict] = []
     for path in sorted(verdicts_directory.rglob(_VERDICTS_FILE_NAME)):
         for line_number, line in enumerate(
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
-            verdicts.append(_get_verdict(path, line_number, line))
+            verdicts.append(_parse_verdict(path, line_number, line))
     return verdicts
 
 
@@ -48,21 +50,21 @@ def _get_packet_id_to_verdict(
     reader: str,
 ) -> dict[str, OfficeCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
-    verdict_counts = Counter(verdict.packet_id for verdict in verdicts)
-    unknown_packet_ids = sorted(verdict_counts.keys() - set(packet_ids))
+    packet_id_to_count = Counter(verdict.packet_id for verdict in verdicts)
+    unknown_packet_ids = sorted(packet_id_to_count.keys() - set(packet_ids))
     if unknown_packet_ids:
         raise HansardOfficeCheckError(
             f"{reader} wrote verdicts for {len(unknown_packet_ids)} packets that do not exist, first {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     repeated_packet_ids = sorted(
-        packet_id for packet_id, count in verdict_counts.items() if count > 1
+        packet_id for packet_id, count in packet_id_to_count.items() if count > 1
     )
     if repeated_packet_ids:
         raise HansardOfficeCheckError(
             f"{reader} wrote more than one verdict for {len(repeated_packet_ids)} packets, first {repeated_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     missing_packet_ids = [
-        packet_id for packet_id in packet_ids if packet_id not in verdict_counts
+        packet_id for packet_id in packet_ids if packet_id not in packet_id_to_count
     ]
     if missing_packet_ids:
         raise HansardOfficeCheckError(
@@ -123,7 +125,7 @@ def _get_summary_lines(
         )
         lines.append(
             f"{reader} verdicts: "
-            + ", ".join(
+            + _LIST_SEPARATOR.join(
                 f"{verdict_kind} {verdict_to_count[verdict_kind]}"
                 for verdict_kind in OfficeCheckVerdictKind
             )
@@ -159,10 +161,10 @@ def list_office_check_flags(
         packets,
     )
     sonnet_packet_id_to_verdict = _get_packet_id_to_verdict(
-        packets, _get_verdicts(sonnet_verdicts_directory), _SONNET_READER
+        packets, _read_verdicts(sonnet_verdicts_directory), _SONNET_READER
     )
     opus_packet_id_to_verdict = _get_packet_id_to_verdict(
-        packets, _get_verdicts(opus_verdicts_directory), _OPUS_READER
+        packets, _read_verdicts(opus_verdicts_directory), _OPUS_READER
     )
     planted_packet_ids = set(plant_key.planted_packet_ids)
     flags = [
@@ -200,7 +202,7 @@ def list_office_check_flags(
     with output_path.open("x", encoding="utf-8") as output_file:
         output_file.write(OfficeCheckFlags(flags).model_dump_json(indent=1))
     with summary_path.open("x", encoding="utf-8") as summary_file:
-        summary_file.write("\n".join(summary_lines) + "\n")
+        summary_file.write(_LINE_SEPARATOR.join(summary_lines) + _LINE_SEPARATOR)
     for summary_line in summary_lines:
         logger.info(summary_line)
     logger.info(f"Wrote {output_path} and {summary_path}")

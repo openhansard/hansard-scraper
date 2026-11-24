@@ -21,11 +21,16 @@ from schemas.egazette_supplement_plan import EgazetteSupplementPlan
 from settings import settings
 from utils.write_target import validate_can_write
 
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
-def _format_counts(counts: Counter[str]) -> str:
+
+def _format_counts(label_to_count: Counter[str]) -> str:
     return (
-        ", ".join(f"{label} {count:,}" for label, count in sorted(counts.items()))
-        or "none"
+        _LIST_SEPARATOR.join(
+            f"{label} {count:,}" for label, count in sorted(label_to_count.items())
+        )
+        or _NONE_TEXT
     )
 
 

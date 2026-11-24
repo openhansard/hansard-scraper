@@ -19,6 +19,7 @@ from populate.division_party_counts import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.division_party_count_plan import DivisionPartyCountPlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
 
@@ -31,20 +32,14 @@ def _log_plan(session: Session, plan: DivisionPartyCountPlan) -> None:
         division.id: get_decade_label(division.sitting_date)
         for division in CRUDDivision(session).get_by_ids(plan.division_ids)
     }
-    decade_counts = Counter(
+    decade_to_count = Counter(
         division_id_to_decade[planned.division_id] for planned in plan.party_counts
     )
-    logger.info(
-        f"Rows by decade: {', '.join(f'{decade} {count:,}' for decade, count in sorted(decade_counts.items())) or 'none'}"
-    )
-    list_source_counts = Counter(planned.list_source for planned in plan.party_counts)
-    logger.info(
-        f"Rows by list source: {', '.join(f'{list_source} {count:,}' for list_source, count in sorted(list_source_counts.items())) or 'none'}"
-    )
-    vote_choice_counts = Counter(planned.vote_choice for planned in plan.party_counts)
-    logger.info(
-        f"Rows by vote choice: {', '.join(f'{vote_choice} {count:,}' for vote_choice, count in sorted(vote_choice_counts.items())) or 'none'}"
-    )
+    logger.info(f"Rows by decade: {format_row_counts(decade_to_count)}")
+    list_source_to_count = Counter(planned.list_source for planned in plan.party_counts)
+    logger.info(f"Rows by list source: {format_row_counts(list_source_to_count)}")
+    vote_choice_to_count = Counter(planned.vote_choice for planned in plan.party_counts)
+    logger.info(f"Rows by vote choice: {format_row_counts(vote_choice_to_count)}")
 
 
 def apply_division_party_counts(

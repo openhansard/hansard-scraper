@@ -14,13 +14,16 @@ from schemas.law_link_check_plant_key import LawLinkCheckPlant, LawLinkCheckPlan
 from schemas.law_link_check_verdict import LawLinkCheckVerdict
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 _LISTED_PACKET_ID_COUNT = 5
 _ONE_SIDED_ALPHA = 0.05
 _SONNET_READER_NAME = "Sonnet"
 _OPUS_READER_NAME = "Opus"
 
 
-def _get_verdict(path: Path, line_number: int, line: str) -> LawLinkCheckVerdict:
+def _parse_verdict(path: Path, line_number: int, line: str) -> LawLinkCheckVerdict:
     try:
         return LawLinkCheckVerdict.model_validate_json(line)
     except ValidationError as error:
@@ -35,7 +38,7 @@ def get_verdicts(verdicts_directory: Path) -> list[LawLinkCheckVerdict]:
         for line_number, line in enumerate(
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
-            verdicts.append(_get_verdict(path, line_number, line))
+            verdicts.append(_parse_verdict(path, line_number, line))
     return verdicts
 
 
@@ -45,21 +48,25 @@ def get_packet_id_to_verdict(
     reader_name: str,
 ) -> dict[str, LawLinkCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
-    verdict_counts = Counter(verdict.packet_id for verdict in verdicts)
-    unknown_packet_ids = sorted(verdict_counts.keys() - set(packet_ids))
+    packet_id_to_verdict_count = Counter(verdict.packet_id for verdict in verdicts)
+    unknown_packet_ids = sorted(packet_id_to_verdict_count.keys() - set(packet_ids))
     if unknown_packet_ids:
         raise HansardLawLinkCheckError(
             f"{reader_name} wrote verdicts for {len(unknown_packet_ids)} packets that do not exist, first {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     repeated_packet_ids = sorted(
-        packet_id for packet_id, count in verdict_counts.items() if count > 1
+        packet_id
+        for packet_id, count in packet_id_to_verdict_count.items()
+        if count > 1
     )
     if repeated_packet_ids:
         raise HansardLawLinkCheckError(
             f"{reader_name} wrote more than one verdict for {len(repeated_packet_ids)} packets, first {repeated_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     missing_packet_ids = [
-        packet_id for packet_id in packet_ids if packet_id not in verdict_counts
+        packet_id
+        for packet_id in packet_ids
+        if packet_id not in packet_id_to_verdict_count
     ]
     if missing_packet_ids:
         raise HansardLawLinkCheckError(
@@ -225,11 +232,13 @@ def list_law_link_flags(
         if missed_plants:
             missed_reader_names.append(reader_name)
     lines.append(
-        f"Readers that missed a plant: {', '.join(missed_reader_names) or 'none'}"
+        f"Readers that missed a plant: {_LIST_SEPARATOR.join(missed_reader_names) or _NONE_TEXT}"
     )
     with flags_path.open("x", encoding="utf-8") as flags_file:
         flags_file.write(LawLinkCheckFlags(flags).model_dump_json(indent=1))
-    summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR, encoding="utf-8"
+    )
     for line in lines:
         logger.info(line)
 

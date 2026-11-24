@@ -20,37 +20,39 @@ from populate.divisions import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.division_plan import DivisionPlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
+
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 
 
 def _log_plan(session: Session, plan: DivisionPlan) -> None:
     logger.info(
         f"Plan: {len(plan.divisions):,} divisions in {len(plan.report_ids):,} reports, {len(plan.unread_rows):,} unread rows"
     )
-    decade_and_source_counts = get_decade_and_source_counts(plan.divisions)
+    decade_and_source_to_count = get_decade_and_source_counts(plan.divisions)
     logger.info(
-        f"Divisions by decade and source: {', '.join(f'{decade} {source} {count:,}' for (decade, source), count in sorted(decade_and_source_counts.items()))}"
+        f"Divisions by decade and source: {_LIST_SEPARATOR.join(f'{decade} {source} {count:,}' for (decade, source), count in sorted(decade_and_source_to_count.items()))}"
     )
-    decade_and_list_status_counts = Counter(
+    decade_and_list_status_to_count = Counter(
         (get_decade_label(division.sitting_date), division.list_status)
         for division in plan.divisions
     )
     logger.info(
-        f"Divisions by decade and list status: {', '.join(f'{decade} {list_status} {count:,}' for (decade, list_status), count in sorted(decade_and_list_status_counts.items()))}"
+        f"Divisions by decade and list status: {_LIST_SEPARATOR.join(f'{decade} {list_status} {count:,}' for (decade, list_status), count in sorted(decade_and_list_status_to_count.items()))}"
     )
-    vote_counts = Counter(
+    vote_choice_and_link_to_count = Counter(
         (vote.vote_choice, "linked" if vote.speaker_id is not None else "unlinked")
         for division in plan.divisions
         for vote in division.votes
     )
     logger.info(
-        f"Hansard vote rows by choice and link: {', '.join(f'{vote_choice} {link} {count:,}' for (vote_choice, link), count in sorted(vote_counts.items())) or 'none'}"
+        f"Hansard vote rows by choice and link: {_LIST_SEPARATOR.join(f'{vote_choice} {link} {count:,}' for (vote_choice, link), count in sorted(vote_choice_and_link_to_count.items())) or _NONE_TEXT}"
     )
     reason_to_count = Counter(unread_row.reason for unread_row in plan.unread_rows)
-    logger.info(
-        f"Unread rows by reason: {', '.join(f'{reason} {count:,}' for reason, count in sorted(reason_to_count.items())) or 'none'}"
-    )
+    logger.info(f"Unread rows by reason: {format_row_counts(reason_to_count)}")
     division_match = get_division_match(session, plan)
     updated_count = len(division_match.division_updates)
     added_count = len(division_match.divisions_to_add)

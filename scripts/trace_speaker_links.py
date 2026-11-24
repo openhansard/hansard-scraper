@@ -25,6 +25,7 @@ from utils.speaker_resolution_constants import OFFICE_TO_HEAD_OF_STATE_TERMS
 
 _STALE_EXIT_CODE = 1
 _CLEAN_EXIT_CODE = 0
+_LIST_SEPARATOR = ", "
 
 _SpeakerLinkKey = tuple[str, int, Optional[datetime]]
 
@@ -65,7 +66,7 @@ def trace_speaker_links() -> None:
         speaker_id_to_name = {speaker.id: speaker.name for speaker in speakers}
         lookups = build_speaker_lookups(speakers)
 
-        key_to_speaker_id_counts: dict[_SpeakerLinkKey, Counter[int]] = {}
+        key_to_speaker_id_to_count: dict[_SpeakerLinkKey, Counter[int]] = {}
         for start in range(0, len(reports), REPORT_BATCH):
             batch = reports[start : start + REPORT_BATCH]
             report_id_to_parliament_number_and_sitting_date = {
@@ -87,12 +88,13 @@ def trace_speaker_links() -> None:
                     if speech_row.speaker.startswith(DATE_DEPENDENT_ROLES)
                     else None
                 )
-                key_to_speaker_id_counts.setdefault(
+                key_to_speaker_id_to_count.setdefault(
                     (speech_row.speaker, parliament_number, date_key), Counter()
                 )[speech_row.speaker_id] += 1
 
     total_rows = sum(
-        sum(counter.values()) for counter in key_to_speaker_id_counts.values()
+        sum(speaker_id_to_row_count.values())
+        for speaker_id_to_row_count in key_to_speaker_id_to_count.values()
     )
     agree_key_count = 0
     agree_row_count = 0
@@ -103,8 +105,8 @@ def trace_speaker_links() -> None:
         speaker,
         parliament_number,
         sitting_date,
-    ), counts in key_to_speaker_id_counts.items():
-        key_row_count = sum(counts.values())
+    ), speaker_id_to_row_count in key_to_speaker_id_to_count.items():
+        key_row_count = sum(speaker_id_to_row_count.values())
         resolved = resolve_speech_speaker_id(
             speaker,
             parliament_number,
@@ -115,23 +117,28 @@ def trace_speaker_links() -> None:
         if resolved is None and _is_context_linked(speaker):
             context_key_count += 1
             context_row_count += key_row_count
-        elif set(counts) == {resolved}:
+        elif set(speaker_id_to_row_count) == {resolved}:
             agree_key_count += 1
             agree_row_count += key_row_count
         else:
             bad_rows = sum(
                 row_count
-                for speaker_id, row_count in counts.items()
+                for speaker_id, row_count in speaker_id_to_row_count.items()
                 if speaker_id != resolved
             )
             stale.append(
                 StaleLink(
-                    bad_rows, speaker, parliament_number, sitting_date, counts, resolved
+                    bad_rows,
+                    speaker,
+                    parliament_number,
+                    sitting_date,
+                    speaker_id_to_row_count,
+                    resolved,
                 )
             )
 
     stale_rows = sum(stale_link.bad_row_count for stale_link in stale)
-    logger.info(f"Total: {len(key_to_speaker_id_counts)} keys, {total_rows} rows")
+    logger.info(f"Total: {len(key_to_speaker_id_to_count)} keys, {total_rows} rows")
     logger.info(f"Agree: {agree_key_count} keys, {agree_row_count} rows")
     logger.info(
         f"Context-linked, not re-evaluated: {context_key_count} keys, {context_row_count} rows"
@@ -145,7 +152,7 @@ def trace_speaker_links() -> None:
             stale_link.parliament_number,
         ),
     ):
-        stored_text = ", ".join(
+        stored_text = _LIST_SEPARATOR.join(
             f"{speaker_id} {speaker_id_to_name.get(speaker_id)!r} x{row_count}"
             for speaker_id, row_count in sorted(
                 stale_link.speaker_id_to_row_count.items()

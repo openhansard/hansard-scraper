@@ -24,6 +24,9 @@ from schemas.hand_check_plant_key import HandCheckPlant, HandCheckPlantKey
 from schemas.hand_check_verdict import HandCheckVerdict
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
+_NONE_TEXT = "none"
 _LISTED_PACKET_ID_COUNT = 5
 _ONE_SIDED_ALPHA = 0.05
 _FIRST_RUN_NUMBER = 1
@@ -46,7 +49,7 @@ SONNET_READER = HandCheckReader(name="Sonnet", is_shown_word_differences=True)
 OPUS_READER = HandCheckReader(name="Opus", is_shown_word_differences=False)
 
 
-def _get_verdict(path: Path, line_number: int, line: str) -> HandCheckVerdict:
+def _parse_verdict(path: Path, line_number: int, line: str) -> HandCheckVerdict:
     try:
         return HandCheckVerdict.model_validate_json(line)
     except ValidationError as error:
@@ -61,7 +64,7 @@ def get_verdicts(verdicts_directory: Path) -> list[HandCheckVerdict]:
         for line_number, line in enumerate(
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
-            verdicts.append(_get_verdict(path, line_number, line))
+            verdicts.append(_parse_verdict(path, line_number, line))
     return verdicts
 
 
@@ -80,21 +83,21 @@ def get_packet_id_to_verdict(
     reader: HandCheckReader,
 ) -> dict[str, HandCheckVerdict]:
     packet_ids = [packet.packet_id for packet in packets]
-    verdict_counts = Counter(verdict.packet_id for verdict in verdicts)
-    unknown_packet_ids = sorted(verdict_counts.keys() - set(packet_ids))
+    packet_id_to_count = Counter(verdict.packet_id for verdict in verdicts)
+    unknown_packet_ids = sorted(packet_id_to_count.keys() - set(packet_ids))
     if unknown_packet_ids:
         raise HansardHandCheckError(
             f"{reader.name} wrote verdicts for {len(unknown_packet_ids)} packets that do not exist, first {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     repeated_packet_ids = sorted(
-        packet_id for packet_id, count in verdict_counts.items() if count > 1
+        packet_id for packet_id, count in packet_id_to_count.items() if count > 1
     )
     if repeated_packet_ids:
         raise HansardHandCheckError(
             f"{reader.name} wrote more than one verdict for {len(repeated_packet_ids)} packets, first {repeated_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     missing_packet_ids = [
-        packet_id for packet_id in packet_ids if packet_id not in verdict_counts
+        packet_id for packet_id in packet_ids if packet_id not in packet_id_to_count
     ]
     if missing_packet_ids:
         raise HansardHandCheckError(
@@ -122,7 +125,7 @@ def validate_can_open_plant_key(key_bytes: bytes, committed_sha256: str) -> None
         )
 
 
-def _get_plants(plant_key_paths: PlantKeyPaths) -> list[HandCheckPlant]:
+def _read_plants(plant_key_paths: PlantKeyPaths) -> list[HandCheckPlant]:
     key_bytes = plant_key_paths.key_path.read_bytes()
     validate_can_open_plant_key(
         key_bytes, plant_key_paths.hash_path.read_text(encoding="utf-8").strip()
@@ -176,7 +179,7 @@ def get_recall_lines(
 
 
 def get_missed_reader_line(missed_reader_names: list[str]) -> str:
-    return f"Readers that missed a plant: {', '.join(missed_reader_names) or 'none'}"
+    return f"Readers that missed a plant: {_LIST_SEPARATOR.join(missed_reader_names) or _NONE_TEXT}"
 
 
 def _is_speaker_verdict_not_right(verdict: Optional[HandCheckVerdict]) -> bool:
@@ -257,7 +260,9 @@ def _get_latest_verdict(
     return earlier_verdict if verdict is None else verdict
 
 
-def _get_merged_flag(earlier_flag: HandCheckFlag, flag: HandCheckFlag) -> HandCheckFlag:
+def _build_merged_flag(
+    earlier_flag: HandCheckFlag, flag: HandCheckFlag
+) -> HandCheckFlag:
     return HandCheckFlag(
         packet_id=flag.packet_id,
         speech_id=flag.speech_id,
@@ -285,7 +290,7 @@ def get_union_of_flags(
     for flag in flags:
         earlier_flag = speech_id_to_flag.get(flag.speech_id)
         speech_id_to_flag[flag.speech_id] = (
-            flag if earlier_flag is None else _get_merged_flag(earlier_flag, flag)
+            flag if earlier_flag is None else _build_merged_flag(earlier_flag, flag)
         )
     return [speech_id_to_flag[speech_id] for speech_id in sorted(speech_id_to_flag)]
 
@@ -418,7 +423,7 @@ def list_hand_check_flags(
             packets, get_verdicts(opus_verdicts_path), OPUS_READER
         )
     )
-    plants = [] if plant_key_paths is None else _get_plants(plant_key_paths)
+    plants = [] if plant_key_paths is None else _read_plants(plant_key_paths)
     plant_speech_ids = frozenset(plant.speech_id for plant in plants)
     sampled_packets = [
         packet
@@ -475,7 +480,9 @@ def list_hand_check_flags(
         lines.append(get_missed_reader_line(missed_reader_names))
     with flags_path.open("x", encoding="utf-8") as flags_file:
         flags_file.write(HandCheckFlags(listed_flags).model_dump_json(indent=1))
-    summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        _LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR, encoding="utf-8"
+    )
     for line in lines:
         logger.info(line)
 

@@ -42,6 +42,7 @@ _TASKS_PER_WORKER = 25
 _PROGRESS_EVERY = 2_000
 _TRACEBACK_LIMIT = 4
 _EQUAL_OPCODE = "equal"
+_LIST_SEPARATOR = ", "
 _READ_ONLY_ENGINE = engine.execution_options(postgresql_readonly=True)
 
 
@@ -56,31 +57,32 @@ def tokenize(text: str) -> Counter[str]:
 
 
 def _count_row_tokens(compared_rows: list[ComparedSpeechRow]) -> Counter[str]:
-    token_counts: Counter[str] = Counter()
+    token_to_count: Counter[str] = Counter()
     for compared_row in compared_rows:
-        token_counts.update(tokenize(compared_row.transcript))
-    return token_counts
+        token_to_count.update(tokenize(compared_row.transcript))
+    return token_to_count
 
 
 def compare_rows(
-    stored_rows: list[ComparedSpeechRow],
+    stored_compared_rows: list[ComparedSpeechRow],
     stored_ordinals: list[int],
-    fresh_rows: list[ComparedSpeechRow],
+    fresh_compared_rows: list[ComparedSpeechRow],
 ) -> FreshVsStoredStatus:
-    if stored_rows != fresh_rows:
+    if stored_compared_rows != fresh_compared_rows:
         return FreshVsStoredStatus.CONTENT
-    if stored_ordinals != list(range(1, len(fresh_rows) + 1)):
+    if stored_ordinals != list(range(1, len(fresh_compared_rows) + 1)):
         return FreshVsStoredStatus.ORDINAL_ONLY
     return FreshVsStoredStatus.SAME
 
 
 def get_row_differences(
-    stored_rows: list[ComparedSpeechRow], fresh_rows: list[ComparedSpeechRow]
+    stored_compared_rows: list[ComparedSpeechRow],
+    fresh_compared_rows: list[ComparedSpeechRow],
 ) -> RowDifferences:
-    stored_tokens = _count_row_tokens(stored_rows)
-    fresh_tokens = _count_row_tokens(fresh_rows)
-    tokens_lost = stored_tokens - fresh_tokens
-    tokens_gained = fresh_tokens - stored_tokens
+    stored_token_to_count = _count_row_tokens(stored_compared_rows)
+    fresh_token_to_count = _count_row_tokens(fresh_compared_rows)
+    lost_token_to_count = stored_token_to_count - fresh_token_to_count
+    gained_token_to_count = fresh_token_to_count - stored_token_to_count
     blocks = tuple(
         DifferingBlock(
             tag=tag,
@@ -88,31 +90,38 @@ def get_row_differences(
             stored_end=stored_end,
             fresh_start=fresh_start,
             fresh_end=fresh_end,
-            stored_rows=tuple(stored_rows[stored_start:stored_end]),
-            fresh_rows=tuple(fresh_rows[fresh_start:fresh_end]),
+            stored_rows=tuple(stored_compared_rows[stored_start:stored_end]),
+            fresh_rows=tuple(fresh_compared_rows[fresh_start:fresh_end]),
         )
         for tag, stored_start, stored_end, fresh_start, fresh_end in difflib.SequenceMatcher(
-            a=stored_rows, b=fresh_rows, autojunk=False
+            a=stored_compared_rows, b=fresh_compared_rows, autojunk=False
         ).get_opcodes()
         if tag != _EQUAL_OPCODE
     )
     is_kind_only = [
-        (stored_row.speaker, stored_row.transcript) for stored_row in stored_rows
-    ] == [(fresh_row.speaker, fresh_row.transcript) for fresh_row in fresh_rows]
+        (stored_compared_row.speaker, stored_compared_row.transcript)
+        for stored_compared_row in stored_compared_rows
+    ] == [
+        (fresh_compared_row.speaker, fresh_compared_row.transcript)
+        for fresh_compared_row in fresh_compared_rows
+    ]
     return RowDifferences(
         blocks=blocks,
-        tokens_lost=dict(tokens_lost),
-        tokens_gained=dict(tokens_gained),
-        word_lost_count=sum(tokens_lost.values()),
-        word_gained_count=sum(tokens_gained.values()),
+        tokens_lost=dict(lost_token_to_count),
+        tokens_gained=dict(gained_token_to_count),
+        word_lost_count=sum(lost_token_to_count.values()),
+        word_gained_count=sum(gained_token_to_count.values()),
         is_kind_only=is_kind_only,
         is_kind_null_only=is_kind_only
         and all(
-            stored_row.kind is None or stored_row.kind == fresh_row.kind
-            for stored_row, fresh_row in zip(stored_rows, fresh_rows, strict=True)
+            stored_compared_row.kind is None
+            or stored_compared_row.kind == fresh_compared_row.kind
+            for stored_compared_row, fresh_compared_row in zip(
+                stored_compared_rows, fresh_compared_rows, strict=True
+            )
         ),
-        stored_rows=tuple(stored_rows),
-        fresh_rows=tuple(fresh_rows),
+        stored_rows=tuple(stored_compared_rows),
+        fresh_rows=tuple(fresh_compared_rows),
     )
 
 
@@ -157,14 +166,16 @@ def _get_fresh_parse(
 def _get_status(
     report: Report,
     fresh_parse: _FreshParse,
-    stored_rows: list[ComparedSpeechRow],
+    stored_compared_rows: list[ComparedSpeechRow],
     stored_ordinals: list[int],
 ) -> FreshVsStoredStatus:
     if report.content is None:
         return FreshVsStoredStatus.NO_CONTENT
     if fresh_parse.compared_rows is None:
         return FreshVsStoredStatus.NO_START_LINE
-    return compare_rows(stored_rows, stored_ordinals, fresh_parse.compared_rows)
+    return compare_rows(
+        stored_compared_rows, stored_ordinals, fresh_parse.compared_rows
+    )
 
 
 def _compare_report(
@@ -173,7 +184,7 @@ def _compare_report(
     held_reason: Optional[str],
     unlabelled_range: Optional[UnlabelledSpeechRange],
 ) -> FreshVsStoredReport:
-    stored_rows = [
+    stored_compared_rows = [
         ComparedSpeechRow(
             speaker=speech_parse_row.speaker,
             transcript=speech_parse_row.transcript,
@@ -193,7 +204,7 @@ def _compare_report(
             title=report.title,
             held_reason=held_reason,
             status=FreshVsStoredStatus.ERROR,
-            stored_row_count=len(stored_rows),
+            stored_row_count=len(stored_compared_rows),
             fresh_row_count=None,
             is_markdown_different=None,
             error=traceback.format_exc(limit=_TRACEBACK_LIMIT),
@@ -202,7 +213,7 @@ def _compare_report(
     status = _get_status(
         report,
         fresh_parse,
-        stored_rows,
+        stored_compared_rows,
         [speech_parse_row.ordinal for speech_parse_row in speech_parse_rows],
     )
     return FreshVsStoredReport(
@@ -214,13 +225,13 @@ def _compare_report(
         title=report.title,
         held_reason=held_reason,
         status=status,
-        stored_row_count=len(stored_rows),
+        stored_row_count=len(stored_compared_rows),
         fresh_row_count=0
         if fresh_parse.compared_rows is None
         else len(fresh_parse.compared_rows),
         is_markdown_different=report.markdown_content != fresh_parse.markdown,
         error=None,
-        differences=get_row_differences(stored_rows, fresh_parse.compared_rows)
+        differences=get_row_differences(stored_compared_rows, fresh_parse.compared_rows)
         if status == FreshVsStoredStatus.CONTENT
         and fresh_parse.compared_rows is not None
         else None,
@@ -298,11 +309,11 @@ def fresh_vs_stored(output_path: Path, held_path: Path, report_ids: list[int]) -
         FreshVsStoredReports(fresh_vs_stored_reports).model_dump_json()
     )
 
-    status_counts = Counter(
+    status_to_count = Counter(
         fresh_vs_stored_report.status
         for fresh_vs_stored_report in fresh_vs_stored_reports
     )
-    held_status_counts = Counter(
+    held_status_to_count = Counter(
         fresh_vs_stored_report.status
         for fresh_vs_stored_report in fresh_vs_stored_reports
         if fresh_vs_stored_report.held_reason is not None
@@ -314,13 +325,13 @@ def fresh_vs_stored(output_path: Path, held_path: Path, report_ids: list[int]) -
     )
     logger.info(
         f"Done: {len(fresh_vs_stored_reports):,} reports. "
-        + ", ".join(
-            f"{status.value} {status_counts[status]:,}"
+        + _LIST_SEPARATOR.join(
+            f"{status.value} {status_to_count[status]:,}"
             for status in FreshVsStoredStatus
         )
         + f". {kind_only_count:,} of the CONTENT reports differ in kind only. Held: "
-        + ", ".join(
-            f"{status.value} {held_status_counts[status]:,}"
+        + _LIST_SEPARATOR.join(
+            f"{status.value} {held_status_to_count[status]:,}"
             for status in FreshVsStoredStatus
         )
         + f". Written to {output_path}"

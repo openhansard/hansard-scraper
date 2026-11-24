@@ -20,6 +20,7 @@ from settings import settings
 from utils.write_target import validate_can_write
 
 _YEARS_PER_DECADE = 10
+_LIST_SEPARATOR = ", "
 
 
 def _get_decade_label(act_number: str) -> str:
@@ -40,7 +41,7 @@ def _log_plan(session: Session, plan: ActsSupplementPlan) -> None:
         _get_decade_label(planned_entry.act_number) for planned_entry in plan.entries
     )
     logger.info(
-        f"Entries by decade of act number: {', '.join(f'{decade} {count:,}' for decade, count in sorted(decade_to_count.items()))}"
+        f"Entries by decade of act number: {_LIST_SEPARATOR.join(f'{decade} {count:,}' for decade, count in sorted(decade_to_count.items()))}"
     )
     stored_capture_urls = {
         capture_row.capture_url
@@ -58,14 +59,17 @@ def _log_plan(session: Session, plan: ActsSupplementPlan) -> None:
 def _validate_can_commit_acts_supplement(
     session: Session, plan: ActsSupplementPlan
 ) -> None:
-    stored_and_planned_counts = {
+    label_to_stored_and_planned_counts = {
         "captures": (
             CRUDActsSupplementCapture(session).get_count(),
             len(plan.captures),
         ),
         "entries": (CRUDActsSupplementEntry(session).get_count(), len(plan.entries)),
     }
-    for label, (stored_count, planned_count) in stored_and_planned_counts.items():
+    for label, (
+        stored_count,
+        planned_count,
+    ) in label_to_stored_and_planned_counts.items():
         if stored_count != planned_count:
             raise HansardWriteCheckError(
                 f"{stored_count} {label} are stored, the plan has {planned_count}"

@@ -50,6 +50,10 @@ from utils.sitting_dates import get_decade_label, parse_sitting_date
 
 _REPORT_BATCH = 200
 _SOURCE_TEXT_LIMIT = 400
+_LINE_SEPARATOR = "\n"
+_LIST_SEPARATOR = ", "
+_CLAUSE_SEPARATOR = "; "
+_NONE_TEXT = "none"
 _READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _UNREAD_ROW_DATA_SAYS = "no division was made from this row"
 _UNREAD_ROW_RULE = "The division opening or spoken total test matched this row, and the row was left unread because of"
@@ -175,14 +179,14 @@ def _build_list_status_items(
 
 def _format_hansard_divisions(hansard_divisions: list[PairableHansardDivision]) -> str:
     if not hansard_divisions:
-        return "none"
-    return "; ".join(
+        return _NONE_TEXT
+    return _CLAUSE_SEPARATOR.join(
         f"division {hansard_division.division_id} of report {hansard_division.sprs_report_id}, speech {hansard_division.speech_number}, row {hansard_division.speech_ordinal}, Abstentions {hansard_division.abstentions}"
         for hansard_division in hansard_divisions
     )
 
 
-def _get_pairing_review(pairing: MinutesDivisionPairing) -> Optional[_PairingReview]:
+def _build_pairing_review(pairing: MinutesDivisionPairing) -> Optional[_PairingReview]:
     if pairing == MinutesDivisionPairing.NO_MATCHING_DIVISION:
         return _PairingReview(
             DivisionReviewItemKind.MINUTES_DIVISION_WITHOUT_HANSARD_DIVISION,
@@ -205,7 +209,7 @@ def _get_pairing_review(pairing: MinutesDivisionPairing) -> Optional[_PairingRev
 def _build_pairing_items(inputs: _ReviewInputs) -> list[DivisionReviewItem]:
     items: list[DivisionReviewItem] = []
     for minutes_division in inputs.minutes_divisions:
-        pairing_review = _get_pairing_review(minutes_division.pairing)
+        pairing_review = _build_pairing_review(minutes_division.pairing)
         if pairing_review is None:
             continue
         kind = pairing_review.kind
@@ -387,7 +391,7 @@ def _build_two_sides_items(
                 division_id=first_vote_row.division_id,
                 minutes_id=_get_minutes_id(first_vote_row, division_id_to_minutes_id),
                 sprs_report_id=first_vote_row.sprs_report_id,
-                source_text="; ".join(
+                source_text=_CLAUSE_SEPARATOR.join(
                     f"{vote_row.printed_name} ({vote_row.vote_choice})"
                     for vote_row in group_vote_rows
                 ),
@@ -500,32 +504,34 @@ def get_division_review_list(session: Session) -> DivisionReviewList:
         + _build_vote_items(session, inputs)
         + _build_needs_review_items(stored_minutes)
     )
-    kind_counts = Counter(item.kind for item in items)
-    decade_and_list_status_counts = Counter(
-        (get_decade_label(division_row.sitting_date), division_row.list_status)
-        for division_row in CRUDDivision(
+    item_kind_to_count = Counter(item.kind for item in items)
+    decade_and_list_status_to_count = Counter(
+        (get_decade_label(list_status_row.sitting_date), list_status_row.list_status)
+        for list_status_row in CRUDDivision(
             session
         ).get_list_status_rows_by_sprs_report_id_not_null()
     )
-    minutes_decade_and_list_status_counts = Counter(
+    minutes_decade_and_list_status_to_count = Counter(
         (
             get_decade_label(minutes_id_to_sitting_date[minutes_division.minutes_id]),
             minutes_division.list_status,
         )
         for minutes_division in minutes_divisions
     )
-    pairing_counts = Counter(
+    pairing_to_count = Counter(
         minutes_division.pairing for minutes_division in minutes_divisions
     )
     return DivisionReviewList(
         items=items,
-        kind_to_count={kind: kind_counts[kind] for kind in DivisionReviewItemKind},
+        kind_to_count={
+            kind: item_kind_to_count[kind] for kind in DivisionReviewItemKind
+        },
         list_status_counts=[
             DivisionListStatusCount(
                 decade=decade, list_status=list_status, division_count=division_count
             )
             for (decade, list_status), division_count in sorted(
-                decade_and_list_status_counts.items()
+                decade_and_list_status_to_count.items()
             )
         ],
         minutes_list_status_counts=[
@@ -535,14 +541,14 @@ def get_division_review_list(session: Session) -> DivisionReviewList:
                 minutes_division_count=minutes_division_count,
             )
             for (decade, list_status), minutes_division_count in sorted(
-                minutes_decade_and_list_status_counts.items()
+                minutes_decade_and_list_status_to_count.items()
             )
         ],
         pairing_counts=[
             MinutesDivisionPairingCount(
                 pairing=pairing, minutes_division_count=minutes_division_count
             )
-            for pairing, minutes_division_count in sorted(pairing_counts.items())
+            for pairing, minutes_division_count in sorted(pairing_to_count.items())
         ],
     )
 
@@ -562,7 +568,7 @@ def _get_list_status_lines(
         decade_to_total[decade] += count
     return [
         f"{label} of the {decade} by list status: "
-        + ", ".join(
+        + _LIST_SEPARATOR.join(
             f"{list_status} {_format_share(count, decade_to_total[decade])}"
             for (count_decade, list_status), count in sorted(
                 decade_and_list_status_to_count.items()
@@ -584,12 +590,12 @@ def get_summary_lines(review_list: DivisionReviewList) -> list[str]:
         f"Review items that are defects: {sum(defect_kind_to_count.values()):,}",
         "Defects by kind: "
         + (
-            ", ".join(
+            _LIST_SEPARATOR.join(
                 f"{kind} {count:,}"
                 for kind, count in sorted(defect_kind_to_count.items())
                 if count > 0
             )
-            or "none"
+            or _NONE_TEXT
         ),
         f"Expected, not defects, {expected_kind}: {review_list.kind_to_count[expected_kind]:,}",
     ]
@@ -624,11 +630,11 @@ def get_summary_lines(review_list: DivisionReviewList) -> list[str]:
     lines.append(
         "Minutes divisions by pairing: "
         + (
-            ", ".join(
+            _LIST_SEPARATOR.join(
                 f"{pairing_count.pairing} {_format_share(pairing_count.minutes_division_count, pairing_total)}"
                 for pairing_count in review_list.pairing_counts
             )
-            or "none"
+            or _NONE_TEXT
         )
     )
     return lines
@@ -644,7 +650,7 @@ def list_division_review_items(review_path: Path, summary_path: Path) -> None:
     for line in lines:
         logger.info(line)
     review_path.write_text(review_list.model_dump_json(indent=1))
-    summary_path.write_text("\n".join(lines) + "\n")
+    summary_path.write_text(_LINE_SEPARATOR.join(lines) + _LINE_SEPARATOR)
     logger.info(f"Wrote {review_path} and {summary_path}")
 
 
