@@ -4,8 +4,8 @@ from exceptions import HansardSsoListingError
 from utils.sso_listing import (
     ActListingRow,
     ListingRow,
-    parse_sso_act_listing,
-    parse_sso_listing,
+    parse_sso_act_listing_rows,
+    parse_sso_listing_rows,
 )
 
 _ALL_YEARS_ROW = """
@@ -41,7 +41,7 @@ _YEAR_PAGE_ROW = """
 
 
 def test_parse_reads_a_row_of_the_all_years_page() -> None:
-    assert parse_sso_listing(_ALL_YEARS_ROW) == [
+    assert parse_sso_listing_rows(_ALL_YEARS_ROW) == [
         ListingRow(
             printed_title="Singapore Workforce Development Agency  (Amendment) Bill",
             printed_number="Bill 19 of 2016",
@@ -53,7 +53,7 @@ def test_parse_reads_a_row_of_the_all_years_page() -> None:
 
 
 def test_parse_reads_a_row_of_a_year_page_without_a_pdf() -> None:
-    assert parse_sso_listing(_YEAR_PAGE_ROW) == [
+    assert parse_sso_listing_rows(_YEAR_PAGE_ROW) == [
         ListingRow(
             printed_title="Coastal Protection & Other Amendments Bill",
             printed_number="Bill 2 of 2026",
@@ -65,21 +65,21 @@ def test_parse_reads_a_row_of_a_year_page_without_a_pdf() -> None:
 
 
 def test_parse_of_a_page_without_rows_is_empty() -> None:
-    assert parse_sso_listing("<html></html>") == []
+    assert parse_sso_listing_rows("<html></html>") == []
 
 
 def test_parse_raises_on_a_row_without_a_title_link() -> None:
     html = '<tr data-toggle="popover"><td class="col-no">Bill 2 of 2026</td></tr>'
 
     with pytest.raises(HansardSsoListingError, match="no title link"):
-        parse_sso_listing(html)
+        parse_sso_listing_rows(html)
 
 
 def test_parse_raises_on_a_row_without_a_number() -> None:
     html = '<tr data-toggle="popover"><td><a class="non-ajax" href="/x">T</a></td></tr>'
 
     with pytest.raises(HansardSsoListingError, match="has no number"):
-        parse_sso_listing(html)
+        parse_sso_listing_rows(html)
 
 
 _REPEALED_ROW_WITH_CHAPTER = """
@@ -103,7 +103,7 @@ _REPEALED_ROW_WITHOUT_CHAPTER = """
 
 
 def test_parse_act_listing_reads_a_row_with_a_chapter() -> None:
-    assert parse_sso_act_listing(_REPEALED_ROW_WITH_CHAPTER) == [
+    assert parse_sso_act_listing_rows(_REPEALED_ROW_WITH_CHAPTER) == [
         ActListingRow(
             printed_title="Accountants Act (Repealed)",
             link="/Act/AA1987/Repealed/20040401?DocDate=20011231",
@@ -113,7 +113,7 @@ def test_parse_act_listing_reads_a_row_with_a_chapter() -> None:
 
 
 def test_parse_act_listing_reads_a_spent_row_without_a_chapter() -> None:
-    assert parse_sso_act_listing(_REPEALED_ROW_WITHOUT_CHAPTER) == [
+    assert parse_sso_act_listing_rows(_REPEALED_ROW_WITHOUT_CHAPTER) == [
         ActListingRow(
             printed_title="Supply Act 1994 (Spent)",
             link="/Act/SA1994/Repealed/20240101?DocDate=20231231",
@@ -126,4 +126,4 @@ def test_parse_act_listing_raises_on_a_row_without_a_title_link() -> None:
     html = '<tr data-toggle="popover"><td class="col-no">Cap. 2</td></tr>'
 
     with pytest.raises(HansardSsoListingError, match="no title link"):
-        parse_sso_act_listing(html)
+        parse_sso_act_listing_rows(html)

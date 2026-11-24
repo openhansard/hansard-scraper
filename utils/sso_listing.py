@@ -81,7 +81,7 @@ def _build_listing_row(table_row: Tag) -> ListingRow:
     )
 
 
-def parse_sso_listing(html: str) -> list[ListingRow]:
+def parse_sso_listing_rows(html: str) -> list[ListingRow]:
     soup = BeautifulSoup(html, _HTML_PARSER)
     return [
         _build_listing_row(table_row)
@@ -101,7 +101,7 @@ def _build_act_listing_row(table_row: Tag) -> ActListingRow:
     )
 
 
-def parse_sso_act_listing(html: str) -> list[ActListingRow]:
+def parse_sso_act_listing_rows(html: str) -> list[ActListingRow]:
     soup = BeautifulSoup(html, _HTML_PARSER)
     return [
         _build_act_listing_row(table_row)

@@ -12,7 +12,7 @@ from schemas.repealed_acts_plan import (
     RepealedActsPlan,
 )
 from services.repealed_acts import build_planned_entry, get_first_planned_entries
-from utils.sso_listing import parse_sso_act_listing
+from utils.sso_listing import parse_sso_act_listing_rows
 
 _MANIFEST_FILE_NAME = "captures.json"
 
@@ -24,7 +24,7 @@ def get_repealed_acts_plan(captures_directory: Path) -> RepealedActsPlan:
     planned_captures: list[PlannedRepealedActsCapture] = []
     planned_entries: list[PlannedRepealedActEntry] = []
     for manifest_entry in manifest.root:
-        act_act_listing_rows = parse_sso_act_listing(
+        act_act_listing_rows = parse_sso_act_listing_rows(
             (captures_directory / manifest_entry.file_name).read_text()
         )
         planned_captures.append(

@@ -12,7 +12,7 @@ from schemas.acts_supplement_plan import (
     PlannedActsSupplementEntry,
 )
 from services.acts_supplement import build_planned_entry, get_first_planned_entries
-from utils.sso_listing import parse_sso_listing
+from utils.sso_listing import parse_sso_listing_rows
 
 _MANIFEST_FILE_NAME = "captures.json"
 
@@ -24,7 +24,7 @@ def get_acts_supplement_plan(captures_directory: Path) -> ActsSupplementPlan:
     planned_captures: list[PlannedActsSupplementCapture] = []
     planned_entries: list[PlannedActsSupplementEntry] = []
     for manifest_entry in manifest.root:
-        listing_rows = parse_sso_listing(
+        listing_rows = parse_sso_listing_rows(
             (captures_directory / manifest_entry.file_name).read_text()
         )
         planned_captures.append(
