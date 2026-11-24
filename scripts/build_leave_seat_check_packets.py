@@ -23,7 +23,7 @@ from crud.seat_holding import CRUDSeatHolding, SeatHoldingCheckRow
 from crud.sitting import CRUDSitting, SittingAttendanceTextRow
 from crud.speaker import CRUDSpeaker
 from database.init import build_repeatable_read_engine
-from database.leave_period_printing import LeavePeriodPrinting
+from database.leave_period import LeavePeriodPrinting
 from database.seat_holding import SeatHolding
 from enums import (
     LeaveEntryFormat,
