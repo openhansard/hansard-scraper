@@ -222,6 +222,21 @@ def get_leave_section_wordings(markdown_content: str) -> list[LeaveSectionWordin
     return leave_section_wordings
 
 
+def _get_one_member_granted_sentence(line: str) -> Optional[re.Match[str]]:
+    """The match of a granting sentence that names one Member, else None.
+
+    A sentence with two constituency brackets before "to be absent" names two
+    Members. Reading it as one entry would store the second Member as the first
+    one's office, so it is left unread and `check_leave_sections.py` names its sitting.
+    """
+    granted_sentence = _GRANTED_SENTENCE_RE.search(line)
+    if granted_sentence is None:
+        return None
+    if len(_CONSTITUENCY_BRACKET_RE.findall(granted_sentence.group("who"))) > 1:
+        return None
+    return granted_sentence
+
+
 def get_leave_sections(markdown_content: str) -> list[list[str]]:
     sections: list[list[str]] = []
     section_lines: Optional[list[str]] = None
@@ -1342,21 +1357,6 @@ def _parse_italic_prose_entries(
     ):
         return None
     return italic_entries
-
-
-def _get_one_member_granted_sentence(line: str) -> Optional[re.Match[str]]:
-    """The match of a granting sentence that names one Member, else None.
-
-    A sentence with two constituency brackets before "to be absent" names two
-    Members. Reading it as one entry would store the second Member as the first
-    one's office, so it is left unread and `check_leave_sections.py` names its sitting.
-    """
-    granted_sentence = _GRANTED_SENTENCE_RE.search(line)
-    if granted_sentence is None:
-        return None
-    if len(_CONSTITUENCY_BRACKET_RE.findall(granted_sentence.group("who"))) > 1:
-        return None
-    return granted_sentence
 
 
 def _get_granted_sentence_entry_parts(line: str) -> Optional[_ProseEntryParts]:

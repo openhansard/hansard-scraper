@@ -779,28 +779,6 @@ def _merge_wrapped_bold_lines(lines: list[str]) -> list[str]:
     return merged
 
 
-def _is_split_italic_title(line: str) -> bool:
-    return (
-        _ITALIC_TITLE_RE.match(line + EMPHASIS_MARK) is not None
-        and _get_non_speech_kind(line) is None
-    )
-
-
-# NOTE: the older system closes some titles after a line break ("<I>Title<BR></I>"), which leaves the closing "_" alone on the next line.
-def _close_split_italic_titles(lines: list[str]) -> list[str]:
-    closed: list[str] = []
-    for line in lines:
-        if (
-            line.strip() == EMPHASIS_MARK
-            and closed
-            and _is_split_italic_title(closed[-1].strip())
-        ):
-            closed[-1] = closed[-1].strip() + EMPHASIS_MARK
-            continue
-        closed.append(line)
-    return closed
-
-
 def _split_division_records(lines: list[str]) -> list[str]:
     return [part for line in lines for part in _DIVISION_RECORD_SPLIT_RE.split(line)]
 
@@ -858,6 +836,28 @@ def _get_non_speech_kind(line: str) -> Optional[SpeechKind]:
     if _COPIES_LINE_RE.match(line):
         return SpeechKind.CHAMBER_EVENT
     return SpeechKind.PROCEDURAL
+
+
+def _is_split_italic_title(line: str) -> bool:
+    return (
+        _ITALIC_TITLE_RE.match(line + EMPHASIS_MARK) is not None
+        and _get_non_speech_kind(line) is None
+    )
+
+
+# NOTE: the older system closes some titles after a line break ("<I>Title<BR></I>"), which leaves the closing "_" alone on the next line.
+def _close_split_italic_titles(lines: list[str]) -> list[str]:
+    closed: list[str] = []
+    for line in lines:
+        if (
+            line.strip() == EMPHASIS_MARK
+            and closed
+            and _is_split_italic_title(closed[-1].strip())
+        ):
+            closed[-1] = closed[-1].strip() + EMPHASIS_MARK
+            continue
+        closed.append(line)
+    return closed
 
 
 def _get_no_speaker_kind(line: str) -> SpeechKind:

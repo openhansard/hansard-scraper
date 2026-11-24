@@ -346,6 +346,13 @@ def _get_kept_asker_candidates(
     return kept_asker_candidates
 
 
+def _has_government_label_office(label: str) -> bool:
+    label_office = get_label_office(label)
+    if label_office is None:
+        return False
+    return is_government_office(label_office)
+
+
 def _get_government_row_ordinals(
     participant_rows: list[_ParticipantRow], speaker_id_to_office: dict[int, Office]
 ) -> frozenset[int]:
@@ -362,6 +369,13 @@ def _get_government_row_ordinals(
         if office is not None and is_government_office(office.printed):
             government_row_ordinals.add(participant_row.ordinal)
     return frozenset(government_row_ordinals)
+
+
+def _is_asking(transcript: str) -> bool:
+    text = transcript.strip()
+    if _ASKING_PATTERN.search(text):
+        return True
+    return text.endswith("?") and len(text.split()) <= _MAX_QUESTION_QUIP_WORDS
 
 
 def _get_called_question_ordinals(
@@ -450,6 +464,20 @@ def _get_called_question_number(transcript: str) -> Optional[str]:
     if match is None:
         return None
     return match.group("number")
+
+
+def _build_other_role_participant(
+    participant_row: _ParticipantRow,
+    role: ParticipantRole,
+    role_source: ParticipantRoleSource,
+) -> ParticipantCandidate:
+    return ParticipantCandidate(
+        role=role,
+        role_source=role_source,
+        first_ordinal=participant_row.ordinal,
+        printed_name=participant_row.label,
+        speaker_id=participant_row.speaker_id,
+    )
 
 
 def _build_second_reader_participants(
@@ -571,6 +599,17 @@ def _is_chair_name_call(transcript: str) -> bool:
     return _CHAIR_NAME_CALL_PATTERN.search(transcript.strip()) is not None
 
 
+def _get_office(
+    speaker_id: int,
+    speaker_id_to_label_office: dict[int, str],
+    speaker_id_to_office: dict[int, Office],
+) -> Optional[Office]:
+    label_office = speaker_id_to_label_office.get(speaker_id)
+    if label_office is not None:
+        return Office(label_office, OfficeSource.LABEL_IN_REPORT)
+    return speaker_id_to_office.get(speaker_id)
+
+
 def _get_speaker_office_ids(
     participant_rows: list[_ParticipantRow],
     speaker_id_to_label_office: dict[int, str],
@@ -655,13 +694,6 @@ def _get_person_key_to_labels(
     return person_key_to_labels
 
 
-def _has_government_label_office(label: str) -> bool:
-    label_office = get_label_office(label)
-    if label_office is None:
-        return False
-    return is_government_office(label_office)
-
-
 def _get_answerer_source(
     labels: list[str],
     speaker_id: Optional[int],
@@ -741,13 +773,6 @@ def _build_answerer_participants(
             person_key_to_labels[position_row.person_key],
         )
     ]
-
-
-def _is_asking(transcript: str) -> bool:
-    text = transcript.strip()
-    if _ASKING_PATTERN.search(text):
-        return True
-    return text.endswith("?") and len(text.split()) <= _MAX_QUESTION_QUIP_WORDS
 
 
 def _does_row_answer(
@@ -929,20 +954,6 @@ def _get_procedural_person_keys(
     )
 
 
-def _build_other_role_participant(
-    participant_row: _ParticipantRow,
-    role: ParticipantRole,
-    role_source: ParticipantRoleSource,
-) -> ParticipantCandidate:
-    return ParticipantCandidate(
-        role=role,
-        role_source=role_source,
-        first_ordinal=participant_row.ordinal,
-        printed_name=participant_row.label,
-        speaker_id=participant_row.speaker_id,
-    )
-
-
 def _build_row_participant(
     participant_row: _ParticipantRow, report_roles: _ReportRoles
 ) -> Optional[ParticipantCandidate]:
@@ -1052,17 +1063,6 @@ def _get_speaker_id_to_label_office(
             continue
         speaker_id_to_label_office[participant_row.speaker_id] = label_office
     return speaker_id_to_label_office
-
-
-def _get_office(
-    speaker_id: int,
-    speaker_id_to_label_office: dict[int, str],
-    speaker_id_to_office: dict[int, Office],
-) -> Optional[Office]:
-    label_office = speaker_id_to_label_office.get(speaker_id)
-    if label_office is not None:
-        return Office(label_office, OfficeSource.LABEL_IN_REPORT)
-    return speaker_id_to_office.get(speaker_id)
 
 
 def _add_office_mark(
@@ -1273,27 +1273,6 @@ def build_report_participants(
     ]
 
 
-def get_not_a_question_state(
-    title: str,
-    speech_asker_rows: list[SpeechAskerRow],
-    asker_candidates: list[AskerCandidate],
-    question_row_ordinals: frozenset[int],
-) -> Optional[QuestionStateCandidate]:
-    if asker_candidates or not speech_asker_rows:
-        return None
-    if _get_correction_state(title, speech_asker_rows) is not None:
-        return None
-    if (
-        _get_first_matching_row(speech_asker_rows, _ABSENT_WHEN_CALLED_PATTERN)
-        is not None
-    ):
-        return None
-    is_non_question_title = _NOT_A_QUESTION_TITLE_PATTERN.search(title) is not None
-    if not is_non_question_title and question_row_ordinals:
-        return None
-    return QuestionStateCandidate(QuestionState.NOT_A_QUESTION, title, None)
-
-
 def _get_first_matching_row(
     speech_asker_rows: list[SpeechAskerRow], pattern: re.Pattern[str]
 ) -> Optional[SpeechAskerRow]:
@@ -1326,6 +1305,27 @@ def _get_correction_state(
     return QuestionStateCandidate(
         QuestionState.CORRECTION, correction_row.transcript, correction_row.ordinal
     )
+
+
+def get_not_a_question_state(
+    title: str,
+    speech_asker_rows: list[SpeechAskerRow],
+    asker_candidates: list[AskerCandidate],
+    question_row_ordinals: frozenset[int],
+) -> Optional[QuestionStateCandidate]:
+    if asker_candidates or not speech_asker_rows:
+        return None
+    if _get_correction_state(title, speech_asker_rows) is not None:
+        return None
+    if (
+        _get_first_matching_row(speech_asker_rows, _ABSENT_WHEN_CALLED_PATTERN)
+        is not None
+    ):
+        return None
+    is_non_question_title = _NOT_A_QUESTION_TITLE_PATTERN.search(title) is not None
+    if not is_non_question_title and question_row_ordinals:
+        return None
+    return QuestionStateCandidate(QuestionState.NOT_A_QUESTION, title, None)
 
 
 def _has_asker_and_no_answerer(
