@@ -131,6 +131,7 @@ _STALE_RUN_HOURS = 12
 _MAX_FAILURE_REASON_LENGTH = 1_000
 _HTTP_TIMEOUT_SECONDS = 60
 _AFTER_DATA_COMMIT = "After the data commit: "
+_STALE_RUN_FAILURE_REASON = "Run ended without finishing"
 
 
 @dataclass(frozen=True)
@@ -279,7 +280,7 @@ def _insert_refresh_run(session: Session, now: datetime) -> int:
             session.rollback()
             continue
         stale_run.status = RefreshRunStatus.FAILED
-        stale_run.failure_reason = "Run ended without finishing"
+        stale_run.failure_reason = _STALE_RUN_FAILURE_REASON
         stale_run.finished_at = datetime.now(timezone.utc)
         CRUDRefreshRun(session).update(stale_run)
     refresh_run = RefreshRun(started_at=now)

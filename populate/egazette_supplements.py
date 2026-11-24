@@ -25,6 +25,7 @@ FETCH_RECORDS_FILE = "fetches.json"
 _HTTP_OK = 200
 _HTTP_FORBIDDEN = 403
 _MAX_PAGES_READ = 4
+_PAGE_SEPARATOR = "\n"
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class EgazetteSupplementWrite:
 def get_egazette_supplement_text(file_path: Path) -> str:
     text = ""
     for page in PdfReader(file_path).pages[:_MAX_PAGES_READ]:
-        text += page.extract_text() + "\n"
+        text += page.extract_text() + _PAGE_SEPARATOR
         if BILL_NUMBER_LINE.search(text) is not None:
             break
     return text

@@ -9,16 +9,18 @@ from logs import logger
 from services.person import Key, build_person_name_spellings, cluster_speakers
 from utils.data_files import get_person_decisions, get_person_name_spellings
 
+_EXCLUDED_COLUMNS = frozenset({"id"})
+
 
 def _replace_person_name_spellings(
     session: Session, person_name_spellings: list[PersonNameSpelling]
 ) -> int:
     stored_rows = [
-        person_name_spelling.model_dump(exclude={"id"})
+        person_name_spelling.model_dump(exclude=_EXCLUDED_COLUMNS)
         for person_name_spelling in CRUDPersonNameSpelling(session).get_all()
     ]
     planned_rows = [
-        planned_person_name_spelling.model_dump(exclude={"id"})
+        planned_person_name_spelling.model_dump(exclude=_EXCLUDED_COLUMNS)
         for planned_person_name_spelling in sorted(
             person_name_spellings,
             key=lambda spelling: (spelling.person_id, spelling.ordinal),

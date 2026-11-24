@@ -62,7 +62,7 @@ def _get_body_character_count(report: Report) -> int:
             continue
         total += get_countable_character_count(
             _LEADING_BOLD_LABEL_RE.sub("", stripped, count=1)
-            if "**" in stripped
+            if BOLD_MARKER in stripped
             else stripped
         )
     return total

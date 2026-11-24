@@ -47,11 +47,15 @@ from utils.speaker_resolution_constants import (
 _WRITE_BATCH = 50_000
 REPORT_BATCH = 200
 _DEPUTY_SPEAKER_PAIR_SIZE = 2
+_ALTERNATION_SEPARATOR = "|"
+_LINE_START_ANCHOR = "^"
+_LINE_END_ANCHOR = "$"
+_SITTING_CACHE_TAG = "sitting"
 
-_ROLE_CONTEXT_PATTERN = "|".join(
+_ROLE_CONTEXT_PATTERN = _ALTERNATION_SEPARATOR.join(
     [CHAIRMAN_RE.pattern]
     + [
-        f"^{re.escape(role)}$"
+        f"{_LINE_START_ANCHOR}{re.escape(role)}{_LINE_END_ANCHOR}"
         for role in (*CARRIED_ROLES, *OFFICE_TO_HEAD_OF_STATE_TERMS)
     ]
 )
@@ -299,7 +303,7 @@ def _get_deputy_speaker_ids_for_report_ids(
                 report.parliament_number,
             )
             named_today = _get_day_speaker_ids(
-                ("sitting", sitting_date),
+                (_SITTING_CACHE_TAG, sitting_date),
                 sitting_date_key_to_markdown.get(
                     get_sitting_date_key(sitting_date), ""
                 ),

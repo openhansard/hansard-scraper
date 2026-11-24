@@ -86,6 +86,7 @@ from utils.egazette_supplement_update import EgazetteLinkUpdate
 _BILL_REPORT_TYPES = (ReportType.BILL, ReportType.BILL_INTRODUCTION)
 _BUDGET_REPORT_TYPES = (ReportType.BUDGET,)
 _HARVEST_LISTING_FILE = "acts.json"
+_HARVEST_ACT_TEXT_SUFFIX = ".txt"
 
 
 @dataclass(frozen=True)
@@ -490,9 +491,10 @@ def get_act_link_plan(
     unparsed_entries: list[UnparsedEntry] = []
     for harvested_act in harvested_acts.root:
         try:
-            text = (harvest_directory / f"{harvested_act.sso_code}.txt").read_text(
-                encoding="utf8"
-            )
+            text = (
+                harvest_directory
+                / f"{harvested_act.sso_code}{_HARVEST_ACT_TEXT_SUFFIX}"
+            ).read_text(encoding="utf8")
         except FileNotFoundError:
             unfetched_sso_codes.append(harvested_act.sso_code)
             continue

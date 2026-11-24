@@ -77,7 +77,7 @@ def _get_character_count(extracted_text: Optional[str]) -> Optional[int]:
 def _get_text_sha256(extracted_text: Optional[str]) -> Optional[str]:
     if extracted_text is None:
         return None
-    return hashlib.sha256(extracted_text.encode("utf-8")).hexdigest()
+    return hashlib.sha256(extracted_text.encode(encoding="utf-8")).hexdigest()
 
 
 def _get_extracted_file(content: bytes) -> _ExtractedFile:

@@ -24,6 +24,7 @@ from settings import settings
 from utils.sitting_dates import parse_sitting_date
 
 _HTTP_TIMEOUT_SECONDS = 120
+_EXCLUDED_COLUMNS = frozenset({"id"})
 _SITTING_NESTED_COLUMNS = frozenset({"markdown_content"})
 
 
@@ -120,7 +121,7 @@ def populate_sitting_details(session: Session) -> None:
         )
         _fill_null_fields(
             stored_hansard_sitting_date_response,
-            built_hansard_sitting_date_response.model_dump(exclude={"id"}),
+            built_hansard_sitting_date_response.model_dump(exclude=_EXCLUDED_COLUMNS),
             sitting_date,
         )
         CRUDHansardSittingDateResponse(session).update(
@@ -130,7 +131,9 @@ def populate_sitting_details(session: Session) -> None:
         rebuilt_sitting = build_sitting(stored_hansard_sitting_date_response)
         _fill_null_fields(
             sitting,
-            rebuilt_sitting.model_dump(exclude={"id"} | _SITTING_NESTED_COLUMNS),
+            rebuilt_sitting.model_dump(
+                exclude=_EXCLUDED_COLUMNS | _SITTING_NESTED_COLUMNS
+            ),
             sitting_date,
         )
         CRUDSitting(session).update(sitting)

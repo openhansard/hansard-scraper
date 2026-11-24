@@ -98,7 +98,7 @@ def _read_index_page(index_response: MinutesResponse) -> str:
             f" (x-amzn-waf-action: {index_response.waf_action}, x-cache: {index_response.cache_status})"
         )
     try:
-        return index_response.content.decode("utf-8")
+        return index_response.content.decode(encoding="utf-8")
     except UnicodeDecodeError as error:
         raise HansardMinutesIndexError(
             "The minutes index page is not UTF-8 text"
