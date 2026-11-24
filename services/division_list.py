@@ -628,7 +628,7 @@ def _build_spanning_heading_cells(
     ]
 
 
-def _read_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
+def _parse_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
     state = _build_list_state()
     block_texts: list[str] = []
     for block_lines in pre_blocks:
@@ -697,7 +697,7 @@ def _read_pre_blocks(pre_blocks: list[list[str]]) -> _ListReading:
     )
 
 
-def _read_tables(tables: list[_Item]) -> _ListReading:
+def _parse_tables(tables: list[_Item]) -> _ListReading:
     state = _build_list_state()
     block_texts: list[str] = []
     for table in tables:
@@ -724,7 +724,7 @@ def _read_tables(tables: list[_Item]) -> _ListReading:
     )
 
 
-def _read_runs(runs: list[str]) -> _ListReading:
+def _parse_runs(runs: list[str]) -> _ListReading:
     state = _build_list_state()
     read_runs: list[str] = []
     for run in runs:
@@ -766,27 +766,27 @@ def _get_pre_items(following_items: list[_Item]) -> list[list[str]]:
     return pre_items
 
 
-def _read_list(
+def _parse_list(
     following_items: list[_Item], first_block_lines: list[str]
 ) -> Optional[_ListReading]:
     pre_items = _get_pre_items(following_items)
     has_first_block = any(line.strip() for line in first_block_lines)
     if has_first_block:
-        return _read_pre_blocks([first_block_lines, *pre_items])
+        return _parse_pre_blocks([first_block_lines, *pre_items])
     if not following_items:
         return None
     first_kind = following_items[0].kind
     if first_kind == _ItemKind.PRE:
-        return _read_pre_blocks(pre_items)
+        return _parse_pre_blocks(pre_items)
     if first_kind == _ItemKind.TABLE:
-        return _read_tables(
+        return _parse_tables(
             list(takewhile(lambda item: item.kind == _ItemKind.TABLE, following_items))
         )
     if first_kind == _ItemKind.TEXT:
         first_line = following_items[0].text.split(_LINE_SEPARATOR)[0].strip()
         if not _is_heading_cell(first_line):
             return None
-        return _read_runs(
+        return _parse_runs(
             [
                 item.text
                 for item in takewhile(
@@ -884,7 +884,7 @@ def get_division_list(
         if opening_item.kind == _ItemKind.PRE
         else []
     )
-    list_reading = _read_list(items[opening.item_index + 1 :], first_block_lines)
+    list_reading = _parse_list(items[opening.item_index + 1 :], first_block_lines)
     if list_reading is None:
         return ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])
     if list_reading.is_unreadable:

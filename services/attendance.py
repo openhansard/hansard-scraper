@@ -817,7 +817,7 @@ def _get_markdown_entry_lines(markdown_content: str) -> list[str]:
     ]
 
 
-def _get_list_entry_lines(attendance_list: str) -> list[str]:
+def _parse_list_entry_lines(attendance_list: str) -> list[str]:
     entry_lines = []
     for raw_entry in json.loads(attendance_list):
         entry = HansardReportAttendanceEntry.model_validate(raw_entry)
@@ -836,7 +836,7 @@ def _get_entry_lines(
         return _get_markdown_entry_lines(sitting_attendance_text_row.markdown_content)
     if sitting_attendance_text_row.attendance_list is None:
         return []
-    return _get_list_entry_lines(sitting_attendance_text_row.attendance_list)
+    return _parse_list_entry_lines(sitting_attendance_text_row.attendance_list)
 
 
 @dataclass(frozen=True)
