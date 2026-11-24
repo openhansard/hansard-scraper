@@ -130,7 +130,7 @@ def test_a_speech_line_never_proves_a_stage(scratch_session: Session) -> None:
             "Bill read a Third time and passed.",
         )
 
-    rows = CRUDSpeech(
+    ordinal_transcript_rows = CRUDSpeech(
         scratch_session
     ).get_ordinal_transcript_rows_by_report_ids_and_kinds_and_transcript_regex_and_transcript_not_regexes(
         [report_id],
@@ -139,4 +139,4 @@ def test_a_speech_line_never_proves_a_stage(scratch_session: Session) -> None:
         NOT_THIRD_READING_PATTERNS,
     )
 
-    assert rows == []
+    assert ordinal_transcript_rows == []

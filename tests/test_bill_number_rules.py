@@ -108,7 +108,7 @@ def test_egazette_candidate_window_is_a_day_either_side_of_the_first_reading() -
     )
 
 
-_MONEYLENDERS_ROWS = [
+_MONEYLENDERS_REPORT_ROWS = [
     _build_report_row(1, datetime(2005, 10, 17), "MONEYLENDERS (AMENDMENT) BILL"),
     _build_report_row(2, datetime(2005, 11, 21), "MONEYLENDERS (AMENDMENT) BILL"),
 ]
@@ -116,7 +116,7 @@ _MONEYLENDERS_ROWS = [
 
 def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> None:
     grouping = _group_bills(
-        _MONEYLENDERS_ROWS,
+        _MONEYLENDERS_REPORT_ROWS,
         {1},
         {2},
         [
@@ -134,7 +134,7 @@ def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> N
 
 def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
     grouping = _group_bills(
-        _MONEYLENDERS_ROWS,
+        _MONEYLENDERS_REPORT_ROWS,
         {1},
         {2},
         [
@@ -149,7 +149,7 @@ def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
 
 def test_an_entry_published_after_the_window_numbers_nothing() -> None:
     grouping = _group_bills(
-        _MONEYLENDERS_ROWS,
+        _MONEYLENDERS_REPORT_ROWS,
         {1},
         {2},
         [
@@ -164,7 +164,7 @@ def test_an_entry_published_after_the_window_numbers_nothing() -> None:
 
 def test_a_bill_matched_by_two_numbers_gets_none() -> None:
     grouping = _group_bills(
-        _MONEYLENDERS_ROWS,
+        _MONEYLENDERS_REPORT_ROWS,
         {1},
         {2},
         [
@@ -277,7 +277,7 @@ def test_a_supply_bill_takes_the_supply_class() -> None:
     assert _get_only_bill_group(grouping).bill_class == BillClass.SUPPLY
 
 
-_CONSTITUTION_1987_ROWS = [
+_CONSTITUTION_1987_REPORT_ROWS = [
     _build_report_row(
         1,
         datetime(1987, 7, 28),
@@ -313,7 +313,7 @@ _CONSTITUTION_1987_CANDIDATE = build_listing_bill_number_candidate(
 
 def test_a_bill_renamed_in_committee_is_one_bill_under_its_last_title() -> None:
     grouping = _group_bills(
-        _CONSTITUTION_1987_ROWS, {1, 3}, {2, 5}, [_CONSTITUTION_1987_CANDIDATE]
+        _CONSTITUTION_1987_REPORT_ROWS, {1, 3}, {2, 5}, [_CONSTITUTION_1987_CANDIDATE]
     )
 
     assert _get_report_ids(grouping) == [[1, 2], [3, 4, 5]]
@@ -487,7 +487,7 @@ def test_a_long_title_cut_to_a_short_one_is_not_merged() -> None:
     assert _get_report_ids(grouping) == [[1], [2, 3]]
 
 
-_HOUSING_ROWS = [
+_HOUSING_REPORT_ROWS = [
     _build_report_row(
         1, datetime(1962, 6, 27), "HOUSING AND DEVELOPMENT (AMENDMENT) BILL"
     ),
@@ -505,7 +505,7 @@ _HOUSING_ROWS = [
 
 def test_two_bills_the_listing_numbers_differently_are_not_merged() -> None:
     grouping = _group_bills(
-        _HOUSING_ROWS,
+        _HOUSING_REPORT_ROWS,
         {1},
         {4},
         [
@@ -563,7 +563,7 @@ def test_a_misprinted_publication_date_is_flagged_and_an_in_year_date_is_not() -
 
 
 def test_the_same_two_bills_merge_when_no_listing_tells_them_apart() -> None:
-    grouping = _group_bills(_HOUSING_ROWS, {1}, {4})
+    grouping = _group_bills(_HOUSING_REPORT_ROWS, {1}, {4})
 
     assert _get_report_ids(grouping) == [[1, 2, 3, 4]]
 
@@ -598,7 +598,7 @@ def test_a_head_more_than_800_days_before_the_tail_is_not_merged() -> None:
 
 def test_a_hand_kept_bill_equal_to_a_merge_stays_one_bill() -> None:
     grouping = _group_bills(
-        _CONSTITUTION_1987_ROWS,
+        _CONSTITUTION_1987_REPORT_ROWS,
         {1, 3},
         {2, 5},
         [_CONSTITUTION_1987_CANDIDATE],
@@ -618,7 +618,7 @@ def test_a_hand_kept_bill_equal_to_a_merge_stays_one_bill() -> None:
 def test_a_hand_kept_bill_that_splits_a_merge_is_refused() -> None:
     with pytest.raises(HansardHandKeptEntryError):
         _group_bills(
-            _CONSTITUTION_1987_ROWS,
+            _CONSTITUTION_1987_REPORT_ROWS,
             {1, 3},
             {2, 5},
             [_CONSTITUTION_1987_CANDIDATE],

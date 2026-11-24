@@ -176,7 +176,7 @@ def test_retries_are_paced(
     monkeypatch.setattr(gateway.http.random, "uniform", _get_fixed_jitter)
     recorded_requests: list[_RecordedRequest] = []
 
-    response = asyncio.run(
+    http_response = asyncio.run(
         _post_one_request(
             _get_async_handler(fake_clock, recorded_requests, list(_RETRY_STATUS_CODES))
         )
@@ -184,7 +184,7 @@ def test_retries_are_paced(
 
     assert len(recorded_requests) == len(_RETRY_STATUS_CODES)
     _assert_paced(recorded_requests)
-    assert response.status_code == _HTTP_OK
+    assert http_response.status_code == _HTTP_OK
 
 
 def test_sync_requests_are_paced(fake_clock: _FakeClock) -> None:
@@ -452,9 +452,9 @@ def test_async_transport_error_is_retried_through_the_pacer(
             raise httpx.ConnectError("connection refused", request=request)
         return httpx.Response(_HTTP_OK)
 
-    response = asyncio.run(_post_one_request(handle_request))
+    http_response = asyncio.run(_post_one_request(handle_request))
 
-    assert response.status_code == _HTTP_OK
+    assert http_response.status_code == _HTTP_OK
     assert len(recorded_requests) == _ASYNC_ATTEMPT_COUNT
     _assert_paced(recorded_requests)
 

@@ -158,7 +158,9 @@ def test_two_bills_merging_move_their_entries_to_the_merged_bill(
         for bill_row in CRUDBill(scratch_session).get_rows()
         if bill_row.title_key == "c"
     )
-    entry_ids = [row.id for row in CRUDActHistoryEntry(scratch_session).get_rows()]
+    entry_ids = [
+        entry_row.id for entry_row in CRUDActHistoryEntry(scratch_session).get_rows()
+    ]
     second_plan = _build_plan(
         [_build_planned_bill("ab", [first, second]), _build_planned_bill("c", [third])],
         [
@@ -186,7 +188,7 @@ def test_two_bills_merging_move_their_entries_to_the_merged_bill(
     ]
     assert stored_bill_report_row.report_id == third
     entry_rows = CRUDActHistoryEntry(scratch_session).get_rows()
-    assert [row.id for row in entry_rows] == entry_ids
+    assert [entry_row.id for entry_row in entry_rows] == entry_ids
     assert entry_rows[0].bill_id == entry_rows[1].bill_id == bill_rows[1].id
     assert entry_rows[2].bill_id == third_bill_id
     assert (
@@ -231,7 +233,9 @@ def test_an_entry_relinked_to_another_bill_keeps_its_id(
     _write(scratch_session, relinked_plan)
 
     after = CRUDActHistoryEntry(scratch_session).get_rows()
-    assert [row.id for row in after] == [row.id for row in before]
+    assert [entry_row.id for entry_row in after] == [
+        entry_row.id for entry_row in before
+    ]
     assert after[0] == before[0]
     assert after[1].bill_id != before[1].bill_id
     assert after[1].bill_id == CRUDBill(scratch_session).get_rows()[1].id
@@ -503,8 +507,8 @@ def test_a_new_budget_link_is_inserted_with_the_budget_debate_role(
     )
     _write(scratch_session, plan)
     assert [
-        (row.bill_id, row.report_id, row.role)
-        for row in CRUDBillReport(scratch_session).get_rows()
+        (bill_report_row.bill_id, bill_report_row.report_id, bill_report_row.role)
+        for bill_report_row in CRUDBillReport(scratch_session).get_rows()
     ] == [
         (bill_id, reading, BillReportRole.READING),
         (bill_id, budget, BillReportRole.BUDGET_DEBATE),
@@ -530,9 +534,10 @@ def test_a_stored_budget_link_the_plan_lacks_is_deleted(
     assert len(act_link_write.budget_report_ids_to_delete) == 1
     assert get_first_difference(act_link_write) is not None
     _write(scratch_session, empty_plan)
-    assert [row.role for row in CRUDBillReport(scratch_session).get_rows()] == [
-        BillReportRole.READING
-    ]
+    assert [
+        bill_report_row.role
+        for bill_report_row in CRUDBillReport(scratch_session).get_rows()
+    ] == [BillReportRole.READING]
 
 
 def test_a_kept_reading_set_keeps_its_bill_id_when_a_budget_row_is_added(
@@ -551,7 +556,9 @@ def test_a_kept_reading_set_keeps_its_bill_id_when_a_budget_row_is_added(
 
     assert act_link_write.kept_bill_index_to_id == {0: bill_id_before}
     assert act_link_write.bill_indexes_to_insert == []
-    assert [row.id for row in CRUDBill(scratch_session).get_rows()] == [bill_id_before]
+    assert [bill_row.id for bill_row in CRUDBill(scratch_session).get_rows()] == [
+        bill_id_before
+    ]
 
 
 def test_the_first_difference_names_a_missing_budget_row() -> None:

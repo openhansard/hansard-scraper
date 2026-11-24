@@ -30,14 +30,14 @@ def _get_header(session_number: Optional[int], sitting_number: Optional[int]) ->
 
 def _add_sitting(
     session: Session,
-    session_no: Optional[int],
-    sitting_no: Optional[int],
+    session_number: Optional[int],
+    sitting_number: Optional[int],
     markdown_content: str,
 ) -> Sitting:
     sitting = Sitting(
         sitting_date="22-10-2007",
-        session_no=session_no,
-        sitting_no=sitting_no,
+        session_no=session_number,
+        sitting_no=sitting_number,
         markdown_content=markdown_content,
     )
     session.add(sitting)

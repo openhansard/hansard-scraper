@@ -52,9 +52,11 @@ def _build_speech_parse_rows(
 )
 def test_golden_fixture(fixture_path: Path) -> None:
     fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
-    rows = [_build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]]
+    speech_parse_rows = [
+        _build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]
+    ]
 
-    report_divisions = get_report_divisions(rows)
+    report_divisions = get_report_divisions(speech_parse_rows)
 
     assert len(report_divisions.divisions) == len(fixture["expected_divisions"])
     for division, expected in zip(
@@ -200,7 +202,9 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
             encoding="utf-8"
         )
     )
-    rows = [_build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]]
+    speech_parse_rows = [
+        _build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]
+    ]
     second_opening = _build_speech_parse_row(
         _SECOND_OPENING_ORDINAL,
         "PROCEDURAL",
@@ -209,7 +213,10 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
     )
 
     report_divisions = get_report_divisions(
-        sorted([*rows, second_opening], key=lambda row: row.ordinal)
+        sorted(
+            [*speech_parse_rows, second_opening],
+            key=lambda speech_parse_row: speech_parse_row.ordinal,
+        )
     )
 
     assert [

@@ -23,31 +23,31 @@ def _build_bill_report_row(
 
 
 def test_the_key_is_the_earliest_reading_report() -> None:
-    later_row = _build_bill_report_row(
+    later_bill_report_row = _build_bill_report_row(
         1, "30000", datetime(2025, 1, 8), BillReportRole.READING
     )
-    earlier_row = _build_bill_report_row(
+    earlier_bill_report_row = _build_bill_report_row(
         2, "20000", datetime(2024, 11, 12), BillReportRole.READING
     )
 
-    assert get_bill_key(1, [later_row, earlier_row]) == "20000"
-    assert get_bill_key(1, [earlier_row, later_row]) == "20000"
+    assert get_bill_key(1, [later_bill_report_row, earlier_bill_report_row]) == "20000"
+    assert get_bill_key(1, [earlier_bill_report_row, later_bill_report_row]) == "20000"
 
 
 def test_a_tie_on_the_sitting_date_goes_to_the_lower_sprs_report_id_in_byte_order() -> (
     None
 ):
     sitting_date = datetime(2024, 11, 12)
-    rows = [
+    bill_report_rows = [
         _build_bill_report_row(1, "9", sitting_date, BillReportRole.READING),
         _build_bill_report_row(2, "10753", sitting_date, BillReportRole.READING),
     ]
 
-    assert get_bill_key(1, rows) == "10753"
+    assert get_bill_key(1, bill_report_rows) == "10753"
 
 
 def test_a_budget_debate_report_never_gives_the_key() -> None:
-    rows = [
+    bill_report_rows = [
         _build_bill_report_row(
             1, "10000", datetime(2024, 3, 1), BillReportRole.BUDGET_DEBATE
         ),
@@ -56,16 +56,16 @@ def test_a_budget_debate_report_never_gives_the_key() -> None:
         ),
     ]
 
-    assert get_bill_key(1, rows) == "20000"
+    assert get_bill_key(1, bill_report_rows) == "20000"
 
 
 def test_a_bill_with_no_reading_report_raises_the_key_error() -> None:
-    budget_row = _build_bill_report_row(
+    budget_bill_report_row = _build_bill_report_row(
         1, "10000", datetime(2024, 3, 1), BillReportRole.BUDGET_DEBATE
     )
 
     with pytest.raises(HansardBillKeyError, match="Bill 7 has no READING report"):
-        get_bill_key(7, [budget_row])
+        get_bill_key(7, [budget_bill_report_row])
     with pytest.raises(HansardBillKeyError, match="Bill 7 has no READING report"):
         get_bill_key(7, [])
 

@@ -37,7 +37,7 @@ def add_division_report(
 def add_division_speech_rows(
     session: Session,
     report: Report,
-    rows: list[tuple[SpeechKind, Optional[str], str]],
+    speech_rows: list[tuple[SpeechKind, Optional[str], str]],
 ) -> None:
     assert report.id is not None
     session.add_all(
@@ -51,6 +51,6 @@ def add_division_speech_rows(
             report_id=report.id,
             speaker_id=None,
         )
-        for ordinal, (kind, speaker, transcript) in enumerate(rows, 1)
+        for ordinal, (kind, speaker, transcript) in enumerate(speech_rows, 1)
     )
     session.flush()

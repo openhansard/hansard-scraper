@@ -49,7 +49,7 @@ def load_speaker_rows() -> list[dict]:
     )
 
 
-def seed_stored(
+def seed_stored_sitting(
     session: Session, speaker_names_to_drop: frozenset[str] = frozenset()
 ) -> None:
     stored_sitting = load_fixture("stored_sitting.json")
@@ -157,12 +157,17 @@ def build_live_index_row(
     }
 
 
-def build_live_index_page(rows: list[dict]) -> str:
-    rows_text = json.dumps(
-        {"initialMPs": {"meta": {"filter_count": len(rows)}, "data": rows}},
+def build_live_index_page(index_rows: list[dict]) -> str:
+    index_rows_text = json.dumps(
+        {
+            "initialMPs": {
+                "meta": {"filter_count": len(index_rows)},
+                "data": index_rows,
+            }
+        },
         separators=(",", ":"),
     )
-    return f"<html><body><script>self.__next_f.push([1,{json.dumps(rows_text)}])</script></body></html>"
+    return f"<html><body><script>self.__next_f.push([1,{json.dumps(index_rows_text)}])</script></body></html>"
 
 
 def _get_date(sitting_date: str) -> date:

@@ -81,11 +81,11 @@ def test_a_report_with_no_stored_bill_starts_a_new_bill() -> None:
 
 
 def test_two_reports_of_one_new_bill_in_one_call_make_one_bill() -> None:
-    first_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
-    second_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
+    first_report_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
+    second_report_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
 
     placement = _place(
-        [first_row, second_row],
+        [first_report_row, second_report_row],
         first_reading_report_ids=frozenset({1}),
         third_reading_report_ids=frozenset({2}),
     )
@@ -93,19 +93,19 @@ def test_two_reports_of_one_new_bill_in_one_call_make_one_bill() -> None:
     assert len(placement.placed_bills) == 1
     placed_bill = placement.placed_bills[0]
     assert [report_row.id for report_row in placed_bill.report_rows] == [1, 2]
-    assert placed_bill.first_sitting_date == first_row.sitting_date
-    assert placed_bill.last_sitting_date == second_row.sitting_date
+    assert placed_bill.first_sitting_date == first_report_row.sitting_date
+    assert placed_bill.last_sitting_date == second_report_row.sitting_date
     assert placed_bill.is_passed
 
 
 def test_reports_are_placed_in_sitting_date_then_id_order_whatever_the_input_order() -> (
     None
 ):
-    first_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
-    second_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
+    first_report_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
+    second_report_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
 
     placement = _place(
-        [second_row, first_row],
+        [second_report_row, first_report_row],
         first_reading_report_ids=frozenset({1}),
         third_reading_report_ids=frozenset({2}),
     )
@@ -113,8 +113,8 @@ def test_reports_are_placed_in_sitting_date_then_id_order_whatever_the_input_ord
     assert len(placement.placed_bills) == 1
     placed_bill = placement.placed_bills[0]
     assert [report_row.id for report_row in placed_bill.report_rows] == [1, 2]
-    assert placed_bill.first_sitting_date == first_row.sitting_date
-    assert placed_bill.last_sitting_date == second_row.sitting_date
+    assert placed_bill.first_sitting_date == first_report_row.sitting_date
+    assert placed_bill.last_sitting_date == second_report_row.sitting_date
     assert placed_bill.is_passed
 
 
@@ -192,14 +192,14 @@ def test_a_first_reading_after_an_unpassed_bill_starts_a_new_bill() -> None:
 
 
 def test_a_bill_report_titled_adjournment_is_left_out() -> None:
-    adjournment_row = _build_report_row(
+    adjournment_report_row = _build_report_row(
         1, "adjourn-1", datetime(2025, 1, 15), "ADJOURNMENT"
     )
-    exempted_row = _build_report_row(
+    exempted_report_row = _build_report_row(
         2, "exempt-1", datetime(2025, 1, 15), "Exempted Business"
     )
 
-    placement = _place([adjournment_row, exempted_row])
+    placement = _place([adjournment_report_row, exempted_report_row])
 
     assert placement.placed_bills == []
     assert len(placement.left_out_reports) == _TWO_REPORTS

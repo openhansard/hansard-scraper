@@ -50,9 +50,16 @@ def _get_raw_lists(
 ) -> dict[str, tuple[Optional[str], ...]]:
     session.expire_all()
     return {
-        raw.sitting_date: (raw.sections, raw.annexures, raw.vernaculars, raw.a2b)
-        for raw in session.exec(select(HansardSittingDateResponse)).all()
-        if raw.sitting_date is not None
+        hansard_sitting_date_response.sitting_date: (
+            hansard_sitting_date_response.sections,
+            hansard_sitting_date_response.annexures,
+            hansard_sitting_date_response.vernaculars,
+            hansard_sitting_date_response.a2b,
+        )
+        for hansard_sitting_date_response in session.exec(
+            select(HansardSittingDateResponse)
+        ).all()
+        if hansard_sitting_date_response.sitting_date is not None
     }
 
 

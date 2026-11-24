@@ -43,10 +43,12 @@ def _read_live_rows_text() -> str:
 
 
 def test_live_page_rows_carry_date_label_parliament_and_built_address() -> None:
-    rows = parse_live_index_page(_read_fixture("live-index-3-rows.html"), _MEDIA_URL)
+    minutes_index_rows = parse_live_index_page(
+        _read_fixture("live-index-3-rows.html"), _MEDIA_URL
+    )
 
-    assert len(rows) == _LIVE_ROW_COUNT
-    assert rows[0] == MinutesIndexRow(
+    assert len(minutes_index_rows) == _LIVE_ROW_COUNT
+    assert minutes_index_rows[0] == MinutesIndexRow(
         date(2026, 8, 5),
         "Votes and Proceedings No. 34",
         "15th Parliament",
@@ -87,11 +89,11 @@ def test_live_page_with_no_rows_is_empty() -> None:
 
 
 def test_archive_page_rows_carry_date_label_parliament_and_absolute_address() -> None:
-    rows = parse_archive_index_page(
+    minutes_index_rows = parse_archive_index_page(
         _read_fixture("archive-index-2021-08.html"), _INDEX_URL
     )
 
-    assert rows[0] == MinutesIndexRow(
+    assert minutes_index_rows[0] == MinutesIndexRow(
         date(2021, 8, 3),
         "Votes and Proceedings No. 36",
         "14th Parliament",
@@ -102,10 +104,14 @@ def test_archive_page_rows_carry_date_label_parliament_and_absolute_address() ->
 
 
 def test_archive_word_row_is_word() -> None:
-    rows = parse_archive_index_page(
+    minutes_index_rows = parse_archive_index_page(
         _read_fixture("archive-index-2010-03-doc.html"), _INDEX_URL
     )
-    third_march_row = next(row for row in rows if row.sitting_date == date(2010, 3, 3))
+    third_march_row = next(
+        minutes_index_row
+        for minutes_index_row in minutes_index_rows
+        if minutes_index_row.sitting_date == date(2010, 3, 3)
+    )
 
     assert third_march_row.file_format == MinutesFileFormat.WORD
     assert third_march_row.printed_label == "Votes and Proceedings No. 18"
@@ -113,11 +119,11 @@ def test_archive_word_row_is_word() -> None:
 
 
 def test_archive_named_capture_label_comes_from_the_span() -> None:
-    rows = parse_archive_index_page(
+    minutes_index_rows = parse_archive_index_page(
         _read_fixture("archive-index-2025-06-named-capture.html"), _INDEX_URL
     )
 
-    assert rows[0] == MinutesIndexRow(
+    assert minutes_index_rows[0] == MinutesIndexRow(
         date(2011, 4, 11),
         "Votes and Proceedings No. 52 (DOC, 79.87 KB)",
         "11th Parliament",
@@ -136,11 +142,11 @@ def test_archive_row_with_neither_heading_nor_span_raises() -> None:
 
 
 def test_archive_row_with_a_heading_and_no_span_keeps_the_heading_text() -> None:
-    rows = parse_archive_index_page(
+    minutes_index_rows = parse_archive_index_page(
         _read_fixture("archive-index-2021-08.html"), _INDEX_URL
     )
 
-    assert rows[0].printed_label == "Votes and Proceedings No. 36"
+    assert minutes_index_rows[0].printed_label == "Votes and Proceedings No. 36"
 
 
 def test_archive_row_without_a_parseable_date_raises() -> None:

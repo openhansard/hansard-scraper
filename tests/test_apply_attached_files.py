@@ -168,8 +168,8 @@ def _get_stored_file_count(session: Session) -> int:
 def _get_row_dumps(session: Session) -> list[dict]:
     session.expire_all()
     return [
-        row.model_dump()
-        for row in [
+        stored_record.model_dump()
+        for stored_record in [
             *session.exec(select(Report).order_by(col(Report.id))).all(),
             *session.exec(select(Speech).order_by(col(Speech.id))).all(),
         ]

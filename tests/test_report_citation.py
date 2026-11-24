@@ -246,9 +246,13 @@ def test_a_tail_with_no_title_gives_no_printed_title() -> None:
 
 
 def test_a_repeat_call_gives_equal_output() -> None:
-    row = _build_speech_citation_row(f'[Please refer to "A", {_TAIL_A}]')
+    speech_citation_row = _build_speech_citation_row(
+        f'[Please refer to "A", {_TAIL_A}]'
+    )
 
-    assert get_printed_citations(row) == get_printed_citations(row)
+    assert get_printed_citations(speech_citation_row) == get_printed_citations(
+        speech_citation_row
+    )
 
 
 def test_heading_with_order_read_for() -> None:
@@ -303,8 +307,10 @@ def test_a_date_beyond_the_longest_gap_gives_none() -> None:
 
 
 def test_a_repeat_heading_call_gives_equal_output() -> None:
-    row = _build_speech_citation_row(
+    speech_citation_row = _build_speech_citation_row(
         "Resumption of Debate on Question [6 October 2026]"
     )
 
-    assert get_resumption_heading(row) == get_resumption_heading(row)
+    assert get_resumption_heading(speech_citation_row) == get_resumption_heading(
+        speech_citation_row
+    )

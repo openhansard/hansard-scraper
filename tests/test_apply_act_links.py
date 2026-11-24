@@ -185,7 +185,9 @@ def test_commit_applies_a_changed_plan_to_tables_that_hold_rows(
     plan_path = tmp_path / "plan.json"
     apply_act_links(tmp_path, plan_path, is_commit=False)
     apply_act_links(tmp_path, plan_path, is_commit=True)
-    entry_ids = [row.id for row in CRUDActHistoryEntry(scratch_session).get_rows()]
+    entry_ids = [
+        entry_row.id for entry_row in CRUDActHistoryEntry(scratch_session).get_rows()
+    ]
     _write_changed_harvest(tmp_path)
     apply_act_links(tmp_path, plan_path, is_commit=False)
 
@@ -195,9 +197,9 @@ def test_commit_applies_a_changed_plan_to_tables_that_hold_rows(
     scratch_session.expire_all()
     assert _get_stored_counts(scratch_session) == (1, 2, 2, 2, 1)
     assert [
-        row.id for row in CRUDActHistoryEntry(scratch_session).get_rows()
+        entry_row.id for entry_row in CRUDActHistoryEntry(scratch_session).get_rows()
     ] == entry_ids
-    assert sorted(row.title for row in CRUDAct(scratch_session).get_rows()) == [
+    assert sorted(act_row.title for act_row in CRUDAct(scratch_session).get_rows()) == [
         "Estate Duty Act 2025 (renamed)",
         "New Act 2026",
     ]
@@ -226,7 +228,9 @@ def test_commit_raises_when_the_stored_rows_differ_from_the_plan(
         apply_act_links(tmp_path, plan_path, is_commit=True)
 
     scratch_session.expire_all()
-    assert "Renamed" not in [row.title for row in CRUDAct(scratch_session).get_rows()]
+    assert "Renamed" not in [
+        act_row.title for act_row in CRUDAct(scratch_session).get_rows()
+    ]
 
 
 def test_commit_refuses_a_plan_that_differs_from_the_reviewed_plan(

@@ -69,7 +69,7 @@ def _build_search_result(max_result: Optional[str]) -> HansardSearchResult:
 
 
 def _post_body(monkeypatch: pytest.MonkeyPatch, body: object) -> None:
-    def fake_post(**kwargs: object) -> _FakeResponse:
+    def fake_post(**keyword_arguments: object) -> _FakeResponse:
         return _FakeResponse(body)
 
     monkeypatch.setattr(requests, "post", fake_post)

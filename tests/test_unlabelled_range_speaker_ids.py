@@ -32,29 +32,33 @@ def _build_range(
     )
 
 
-def _build_row(
-    row_id: int,
+def _build_speech_kind_row(
+    speech_id: int,
     transcript: str,
     speaker: Optional[str] = None,
     kind: SpeechKind = SpeechKind.SPEECH,
     speaker_id: Optional[int] = None,
 ) -> SpeechKindRow:
-    return SpeechKindRow(row_id, speaker, transcript, kind, speaker_id)
+    return SpeechKindRow(speech_id, speaker, transcript, kind, speaker_id)
 
 
 def _build_chair_resumption() -> list[SpeechKindRow]:
     return [
-        _build_row(
+        _build_speech_kind_row(
             1, "May I speak in Malay?", _MEMBER, speaker_id=_CREDITED_SPEAKER_ID
         ),
-        _build_row(2, "Please do.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID),
-        _build_row(3, "[_Please refer to Vernacular Speech_.] We have been working"),
-        _build_row(
+        _build_speech_kind_row(2, "Please do.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID),
+        _build_speech_kind_row(
+            3, "[_Please refer to Vernacular Speech_.] We have been working"
+        ),
+        _build_speech_kind_row(
             _CHAMBER_EVENT_ROW_ID, "[_Applause._]", kind=SpeechKind.CHAMBER_EVENT
         ),
-        _build_row(5, "Healthy living starts with you and me."),
-        _build_row(6, "Thank you.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID),
-        _build_row(_ROW_AFTER_RANGE_ID, "An unlabelled row after the range."),
+        _build_speech_kind_row(5, "Healthy living starts with you and me."),
+        _build_speech_kind_row(6, "Thank you.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID),
+        _build_speech_kind_row(
+            _ROW_AFTER_RANGE_ID, "An unlabelled row after the range."
+        ),
     ]
 
 
@@ -100,7 +104,10 @@ def test_a_row_with_a_label_inside_the_range_keeps_its_speaker() -> None:
     )
     speech_rows = _build_chair_resumption()
     speech_rows.insert(
-        3, _build_row(_LABELLED_ROW_ID, "Order.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID)
+        3,
+        _build_speech_kind_row(
+            _LABELLED_ROW_ID, "Order.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID
+        ),
     )
 
     speaker_ids = get_unlabelled_range_speaker_ids(
@@ -112,8 +119,10 @@ def test_a_row_with_a_label_inside_the_range_keeps_its_speaker() -> None:
 
 def test_a_stray_underscore_before_the_locator_still_matches() -> None:
     speech_rows = [
-        _build_row(1, "_[_Please refer to Vernacular Speech_.] Mdm Speaker, I learn"),
-        _build_row(2, "I hope that the message in this year's Budget"),
+        _build_speech_kind_row(
+            1, "_[_Please refer to Vernacular Speech_.] Mdm Speaker, I learn"
+        ),
+        _build_speech_kind_row(2, "I hope that the message in this year's Budget"),
     ]
     speech_range = _build_range(
         "[_Please refer to Vernacular Speech_.] Mdm Speaker, I learn",
@@ -129,11 +138,11 @@ def test_a_stray_underscore_before_the_locator_still_matches() -> None:
 
 def test_a_labelled_row_with_the_locator_text_does_not_start_the_range() -> None:
     speech_rows = [
-        _build_row(
+        _build_speech_kind_row(
             1, "Healthy living starts here.", _CHAIR, speaker_id=_OTHER_SPEAKER_ID
         ),
-        _build_row(2, "We have been working"),
-        _build_row(3, "Healthy living starts with you and me."),
+        _build_speech_kind_row(2, "We have been working"),
+        _build_speech_kind_row(3, "Healthy living starts with you and me."),
     ]
     speech_range = _build_range(_OPENING_LOCATOR, _CLOSING_LOCATOR)
 
@@ -145,7 +154,7 @@ def test_a_labelled_row_with_the_locator_text_does_not_start_the_range() -> None
 
 
 def test_a_range_of_one_row_credits_that_row() -> None:
-    speech_rows = [_build_row(1, "As we look forward to scale new heights")]
+    speech_rows = [_build_speech_kind_row(1, "As we look forward to scale new heights")]
     speech_range = _build_range("As we look forward", "As we look forward")
 
     speaker_ids = get_unlabelled_range_speaker_ids(
@@ -157,8 +166,10 @@ def test_a_range_of_one_row_credits_that_row() -> None:
 
 def test_a_credited_row_is_not_planned_again_but_still_marks_the_range() -> None:
     speech_rows = [
-        _build_row(1, "We have been working", speaker_id=_CREDITED_SPEAKER_ID),
-        _build_row(2, "Healthy living starts with you and me."),
+        _build_speech_kind_row(
+            1, "We have been working", speaker_id=_CREDITED_SPEAKER_ID
+        ),
+        _build_speech_kind_row(2, "Healthy living starts with you and me."),
     ]
     speech_range = _build_range(_OPENING_LOCATOR, _CLOSING_LOCATOR)
 

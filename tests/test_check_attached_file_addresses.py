@@ -136,12 +136,12 @@ def _seed_attached_file_pointers(session: Session) -> None:
     session.commit()
 
 
-def _read_results(
+def _read_address_results(
     output_path: Path,
 ) -> dict[str, tuple[AttachedFileAddressGroup, AttachedFileAddressFinding]]:
     return {
-        result.value: (result.group, result.finding)
-        for result in AttachedFileAddressResults.model_validate_json(
+        address_result.value: (address_result.group, address_result.finding)
+        for address_result in AttachedFileAddressResults.model_validate_json(
             output_path.read_text(encoding="utf-8")
         ).root
     }
@@ -154,16 +154,18 @@ def test_every_sampled_address_is_requested_once_and_the_results_are_written(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    results = _read_results(tmp_path / "addresses.json")
-    assert set(results) == {
+    address_results = _read_address_results(tmp_path / "addresses.json")
+    assert set(address_results) == {
         *(value for _, value in _STORED_VALUES),
         _PLACEHOLDER_VALUE,
     }
-    assert results[_ANNEX_VALUE] == (
+    assert address_results[_ANNEX_VALUE] == (
         AttachedFileAddressGroup.DATED_ANNEX,
         AttachedFileAddressFinding.ANSWERED,
     )
-    assert results[_PLACEHOLDER_VALUE][0] == AttachedFileAddressGroup.PLACEHOLDER
+    assert (
+        address_results[_PLACEHOLDER_VALUE][0] == AttachedFileAddressGroup.PLACEHOLDER
+    )
     assert len(requested_values) == len(set(requested_values))
     assert _KNOWN_GOOD_VALUE in requested_values
 
@@ -259,7 +261,7 @@ def test_an_htm_answer_matching_the_known_bad_is_unproven(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    assert _read_results(tmp_path / "addresses.json")[_HTM_VALUE] == (
+    assert _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE] == (
         AttachedFileAddressGroup.PDFS_HTM,
         AttachedFileAddressFinding.UNPROVEN,
     )
@@ -287,7 +289,7 @@ def test_an_htm_answer_with_an_echoed_name_is_unproven(
     check_attached_file_addresses(tmp_path / "addresses.json")
 
     assert (
-        _read_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
+        _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
         == AttachedFileAddressFinding.UNPROVEN
     )
 
@@ -310,7 +312,7 @@ def test_a_200_with_an_empty_body_is_failed(
     check_attached_file_addresses(tmp_path / "addresses.json")
 
     assert (
-        _read_results(tmp_path / "addresses.json")[_ANNEX_VALUE][1]
+        _read_address_results(tmp_path / "addresses.json")[_ANNEX_VALUE][1]
         == AttachedFileAddressFinding.FAILED
     )
 
@@ -333,7 +335,7 @@ def test_an_htm_answering_404_is_failed(
     check_attached_file_addresses(tmp_path / "addresses.json")
 
     assert (
-        _read_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
+        _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
         == AttachedFileAddressFinding.FAILED
     )
 
@@ -358,7 +360,7 @@ def test_a_pdf_answering_like_the_known_bad_is_failed(
     check_attached_file_addresses(tmp_path / "addresses.json")
 
     assert (
-        _read_results(tmp_path / "addresses.json")[_PDF_VALUE][1]
+        _read_address_results(tmp_path / "addresses.json")[_PDF_VALUE][1]
         == AttachedFileAddressFinding.FAILED
     )
 

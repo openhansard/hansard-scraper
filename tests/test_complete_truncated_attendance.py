@@ -42,57 +42,67 @@ def _build_planned_attendance(speaker_id: Optional[int]) -> PlannedAttendance:
 
 
 def test_rows_to_insert_are_the_built_rows_no_stored_row_matches() -> None:
-    stored_rows = [_build_attendance("A"), _build_attendance("C")]
-    built_rows = [
+    stored_attendances = [_build_attendance("A"), _build_attendance("C")]
+    built_attendances = [
         _build_attendance("A"),
         _build_attendance("B"),
         _build_attendance("C"),
         _build_attendance("D", is_present=False),
     ]
 
-    rows_to_insert = get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
+    attendances_to_insert = get_attendances_to_insert(
+        _SITTING_ID, stored_attendances, built_attendances
+    )
 
-    assert [row_to_insert.speaker_name for row_to_insert in rows_to_insert] == [
+    assert [
+        attendance_to_insert.speaker_name
+        for attendance_to_insert in attendances_to_insert
+    ] == [
         "B",
         "D",
     ]
 
 
 def test_a_repeated_built_row_is_matched_once_per_stored_row() -> None:
-    stored_rows = [_build_attendance("A")]
-    built_rows = [_build_attendance("A"), _build_attendance("A")]
+    stored_attendances = [_build_attendance("A")]
+    built_attendances = [_build_attendance("A"), _build_attendance("A")]
 
-    rows_to_insert = get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
+    attendances_to_insert = get_attendances_to_insert(
+        _SITTING_ID, stored_attendances, built_attendances
+    )
 
-    assert [row_to_insert.speaker_name for row_to_insert in rows_to_insert] == ["A"]
+    assert [
+        attendance_to_insert.speaker_name
+        for attendance_to_insert in attendances_to_insert
+    ] == ["A"]
 
 
 def test_a_stored_row_stage_7_does_not_build_refuses_the_sitting() -> None:
-    stored_rows = [_build_attendance("A"), _build_attendance("Old Spelling")]
-    built_rows = [
+    stored_attendances = [_build_attendance("A"), _build_attendance("Old Spelling")]
+    built_attendances = [
         _build_attendance("A"),
         _build_attendance("B"),
         _build_attendance("C"),
     ]
 
     with pytest.raises(HansardWriteCheckError, match="1 stored rows are not built"):
-        get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
+        get_attendances_to_insert(_SITTING_ID, stored_attendances, built_attendances)
 
 
 def test_a_stored_row_with_another_presence_or_location_is_not_matched() -> None:
-    stored_rows = [_build_attendance("A", is_present=False)]
-    built_rows = [_build_attendance("A"), _build_attendance("B")]
+    stored_attendances = [_build_attendance("A", is_present=False)]
+    built_attendances = [_build_attendance("A"), _build_attendance("B")]
 
     with pytest.raises(HansardWriteCheckError):
-        get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
+        get_attendances_to_insert(_SITTING_ID, stored_attendances, built_attendances)
 
 
 def test_a_planned_speaker_already_in_the_sitting_is_refused() -> None:
-    stored_rows = [_build_attendance("A", speaker_id=5)]
+    stored_attendances = [_build_attendance("A", speaker_id=5)]
 
     with pytest.raises(HansardWriteCheckError, match="repeats a speaker"):
         validate_can_plan_speaker_ids(
-            _SITTING_ID, stored_rows, [_build_planned_attendance(5)]
+            _SITTING_ID, stored_attendances, [_build_planned_attendance(5)]
         )
 
 

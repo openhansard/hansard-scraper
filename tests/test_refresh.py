@@ -78,7 +78,7 @@ from tests.refresh_fixtures import (
     build_live_index_page,
     build_live_index_row,
     load_speaker_rows,
-    seed_stored,
+    seed_stored_sitting,
 )
 from utils.data_files import get_ministry_names
 from utils.sitting_dates import get_sitting_date_key, parse_sitting_date
@@ -400,7 +400,7 @@ def test_clean_run_adds_rows_and_links_them(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(
@@ -607,7 +607,7 @@ def test_clean_run_places_each_new_report(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
@@ -638,7 +638,7 @@ def test_clean_run_places_each_new_report(
 def test_new_report_pointer_ties_to_a_stored_file(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     stored_file_id = _seed_stored_attached_file(scratch_session, fake_parliament)
     report_id = _add_pointer_to_first_new_report(fake_parliament)
 
@@ -654,7 +654,7 @@ def test_new_report_pointer_ties_to_a_stored_file(
 def test_new_report_without_text_gives_no_pointers(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     atbp_report_id = fake_parliament.new_search_results[-1]["reportId"]
     fake_parliament.new_search_results[-1]["reportType"] = ReportType.ATBP
     fake_parliament.report_id_to_topic[atbp_report_id] = {
@@ -679,7 +679,7 @@ def test_new_report_without_text_gives_no_pointers(
 def test_sitting_that_arrives_after_its_report_ties_the_stored_pointer(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     scratch_session.add(
         AttachedFilePointer(
             ordinal=1,
@@ -710,7 +710,7 @@ def test_sitting_that_arrives_after_its_report_ties_the_stored_pointer(
 def test_pointer_whose_file_never_arrives_stays_untied(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     report_id = _add_pointer_to_first_new_report(fake_parliament)
 
     status = refresh_runs.populate_refresh_runs(
@@ -735,7 +735,7 @@ def test_halt_after_attached_files_are_written_leaves_no_file_or_pointer(
         for speaker_row in load_speaker_rows()
         if any(speaker_row["name"] in content for content in new_contents)
     )
-    seed_stored(scratch_session, speaker_names_to_drop)
+    seed_stored_sitting(scratch_session, speaker_names_to_drop)
     row_counts_before = _get_row_counts(scratch_engine)
     _add_pointer_to_first_new_report(fake_parliament)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
@@ -770,7 +770,7 @@ def test_halt_after_attached_files_are_written_leaves_no_file_or_pointer(
 def test_clean_run_with_no_pointers_adds_none(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
@@ -786,7 +786,7 @@ def test_run_that_adds_nothing_sends_no_message(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
     row_counts_before = _get_row_counts(scratch_engine)
     alerts.messages.clear()
@@ -815,7 +815,7 @@ def test_clean_run_vacuums_after_the_data_commit_and_before_it_succeeds(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     vacuum_counts_before = _get_vacuum_counts(scratch_engine)
     new_report_ids = {
         search_result["reportId"]
@@ -855,7 +855,7 @@ def test_clean_run_vacuums_after_the_data_commit_and_before_it_succeeds(
 def test_run_that_adds_nothing_still_vacuums(
     scratch_engine: Engine, scratch_session: Session, fake_parliament: FakeParliament
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
     vacuum_counts_before = _get_vacuum_counts(scratch_engine)
 
@@ -877,7 +877,7 @@ def test_skipped_vacuum_fails_the_run_and_keeps_its_rows(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     monkeypatch.setattr(CRUDSpeech, "vacuum_analyze", _skip_vacuum_analyze)
 
@@ -914,7 +914,7 @@ def test_vacuum_database_error_fails_the_run_and_keeps_its_rows(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
 
     def vacuum_analyze_missing_table(crud_report: CRUDReport) -> None:
@@ -955,7 +955,7 @@ def test_clean_run_links_reports_after_the_vacuum(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     vacuum_analyze_speech = CRUDSpeech.vacuum_analyze
     speech_vacuum_count = 0
     speech_vacuum_counts_at_link: list[int] = []
@@ -993,7 +993,7 @@ def test_stale_report_links_are_alerted(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     monkeypatch.setattr(refresh_runs, "populate_report_links", lambda session: 3)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1011,7 +1011,7 @@ def test_run_with_no_stale_report_links_sends_no_such_alert(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     monkeypatch.setattr(refresh_runs, "populate_report_links", lambda session: 0)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1031,7 +1031,7 @@ def test_report_link_failure_fails_the_run_and_keeps_its_rows(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
 
     def populate_report_links_that_fails(session: Session) -> int:
@@ -1070,7 +1070,7 @@ def test_new_parliament_number_halts(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
 
@@ -1098,7 +1098,7 @@ def test_new_parliament_number_in_sitting_body_halts(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     fake_parliament.new_sitting["metadata"]["parlimentNO"] = _NEW_PARLIAMENT_NUMBER
 
@@ -1119,7 +1119,7 @@ def test_allowed_parliament_number_runs(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     scratch_session.add_all(
         [
             Speaker(**{**speaker_row, "parliament_number": _NEW_PARLIAMENT_NUMBER})
@@ -1151,7 +1151,7 @@ def test_other_parliament_number_halts_when_one_is_allowed(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _set_new_parliament_number(fake_parliament, _OTHER_PARLIAMENT_NUMBER)
 
@@ -1171,7 +1171,7 @@ def test_field_mapping_failure_halts(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     report_id = _get_first_new_report_id(fake_parliament)
     content = fake_parliament.report_id_to_topic[report_id]["resultHTML"]["content"]
@@ -1194,7 +1194,7 @@ def test_sitting_field_mapping_failure_halts(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     assert fake_parliament.new_sitting["metadata"]["sessionNO"] not in (None, "")
     build_new_hansard_sitting_date_response = (
@@ -1248,7 +1248,7 @@ def test_attached_file_list_missing_file_path_halts(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
     del fake_parliament.new_sitting["annexureList"][0]["filePath"]
@@ -1272,7 +1272,7 @@ def test_attached_file_list_path_without_solr_files_halts(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
     fake_parliament.new_sitting["annexureList"][0]["filePath"] = "d:/apps/Annex.pdf"
@@ -1302,7 +1302,7 @@ def test_unlinked_share_over_limit_halts(
         for speaker_row in load_speaker_rows()
         if any(speaker_row["name"] in content for content in new_contents)
     )
-    seed_stored(scratch_session, speaker_names_to_drop)
+    seed_stored_sitting(scratch_session, speaker_names_to_drop)
     row_counts_before = _get_row_counts(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1328,7 +1328,7 @@ def test_missing_member_is_stored_unlinked(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     report_id, match = next(
         (search_result["reportId"], match)
@@ -1375,7 +1375,7 @@ def test_changed_report_in_window_alerts_and_keeps_text(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     stored_report_id = fake_parliament.stored_search_results[0]["reportId"]
     with Session(scratch_engine) as session:
@@ -1433,7 +1433,7 @@ def test_report_without_text_is_held(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     held_report_id = _get_first_new_report_id(fake_parliament)
     fake_parliament.report_id_to_topic[held_report_id] = {
@@ -1485,7 +1485,7 @@ def test_run_where_every_topic_is_an_error_body_fails(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     for report_id in fake_parliament.report_id_to_topic:
         fake_parliament.report_id_to_topic[report_id] = {
             "errorMessage": "Internal error"
@@ -1518,7 +1518,7 @@ def test_many_new_hits_without_text_alert_the_same_day(
     held_count: int,
     is_alert_expected: bool,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     for search_result in fake_parliament.new_search_results[:held_count]:
         fake_parliament.report_id_to_topic[search_result["reportId"]] = {
             "resultHTML": {"content": None}
@@ -1543,7 +1543,7 @@ def test_gateway_failure_fails_the_run(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
 
     async def raise_gateway_error(
@@ -1573,7 +1573,7 @@ def test_unread_division_openings_are_alerted_once_for_the_run(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     monkeypatch.setattr(
         refresh_runs,
         "populate_divisions",
@@ -1601,7 +1601,7 @@ def test_a_division_failure_rolls_back_the_month(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
 
     def raise_division_error(session: Session, report_ids: list[int]) -> list[int]:
@@ -1626,7 +1626,7 @@ def test_a_run_sends_no_minutes_request(
     fake_parliament: FakeParliament,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     add_division_report(scratch_session, "MINUTES-REPORT", datetime(2018, 1, 11))
     scratch_session.commit()
     fake_parliament.minutes_index_page = build_live_index_page(
@@ -1672,7 +1672,7 @@ def test_database_error_mid_write_fails_the_run(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     monkeypatch.setattr(CRUDSpeech, "add_many", _raise_database_error)
 
@@ -1692,7 +1692,7 @@ def test_failure_at_start_still_alerts_and_pings(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     monkeypatch.setattr(CRUDRefreshRun, "create", _raise_database_error)
 
@@ -1716,7 +1716,7 @@ def test_finish_guard_error_in_halt_still_alerts_and_pings(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
 
@@ -1758,7 +1758,7 @@ def test_finish_database_error_in_halt_still_alerts_and_pings(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
     monkeypatch.setattr(CRUDRefreshRun, "get_by_id_for_update", _raise_database_error)
@@ -1784,7 +1784,7 @@ def test_unset_alert_settings_send_nothing(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     monkeypatch.setattr(settings, "telegram_bot_token", None)
     monkeypatch.setattr(settings, "telegram_chat_id", None)
@@ -1825,7 +1825,7 @@ def test_fresh_running_row_blocks_a_second_run(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     now = _get_now(fake_parliament)
     running_run_id = _seed_running_run(scratch_session, now - _FRESH_RUN_AGE)
@@ -1851,7 +1851,7 @@ def test_stale_running_row_is_marked_failed(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     now = _get_now(fake_parliament)
     stale_run_id = _seed_running_run(scratch_session, now - _STALE_RUN_AGE)
     row_counts_before = _get_row_counts(scratch_engine)
@@ -1915,7 +1915,7 @@ def test_halt_in_a_later_month_keeps_the_earlier_months(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _add_october_hit(fake_parliament, _OTHER_PARLIAMENT_NUMBER)
 
@@ -1952,7 +1952,7 @@ def test_rerun_after_a_failure_resumes_without_refetching(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     is_october_search_failed = False
 
     def fail_the_first_october_search(
@@ -2006,7 +2006,7 @@ def test_unlinked_share_halt_in_a_later_month_records_only_committed_counts(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _add_october_hit(fake_parliament, _PREVIOUS_PARLIAMENT_NUMBER)
 
@@ -2087,7 +2087,7 @@ def test_clean_run_stores_the_office_rows_of_the_new_sitting_and_reports(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_ministries(scratch_session)
 
     status = refresh_runs.populate_refresh_runs(
@@ -2118,7 +2118,7 @@ def test_database_error_in_the_range_step_leaves_no_office_rows_of_the_month(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     monkeypatch.setattr(
         refresh_runs, "populate_office_printed_ranges", _raise_database_error
@@ -2139,7 +2139,7 @@ def test_late_sitting_writes_no_range_and_sends_one_alert(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_ministries(scratch_session)
     _seed_late_office_row(
         scratch_session, fake_parliament.new_sitting_date + timedelta(days=1)
@@ -2174,7 +2174,7 @@ def test_new_title_with_no_placement_sends_one_alert_and_the_run_succeeds(
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_ministries(scratch_session)
     fake_parliament.new_sitting["attendanceList"][0]["mpName"] = _UNPLACED_ENTRY_LINE
 
@@ -2201,7 +2201,7 @@ def test_office_steps_issue_no_delete_statement(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_ministries(scratch_session)
     statements: list[str] = []
 
@@ -2235,7 +2235,7 @@ def test_run_probes_dates_without_a_hit_only_inside_the_recheck_window(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_october_now(), None
@@ -2256,7 +2256,7 @@ def test_run_asks_once_for_a_probed_date_without_a_hit(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
 
     refresh_runs.populate_refresh_runs(scratch_session, _get_october_now(), None)
 
@@ -2275,7 +2275,7 @@ def test_stored_hit_date_without_a_sitting_is_probed_after_the_recheck_window(
     fake_parliament: FakeParliament,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     new_sitting_date_key = get_sitting_date_key(fake_parliament.new_sitting_date)
 
     def get_unpublished_new_sitting(
@@ -2318,7 +2318,7 @@ def test_run_stores_the_leave_printings_and_the_seat_rows_of_the_new_sitting(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _set_new_sitting_permission_list(fake_parliament)
 
     status = refresh_runs.populate_refresh_runs(
@@ -2394,7 +2394,7 @@ def test_run_issues_no_delete_and_updates_only_the_three_seat_bounds(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_earlier_seat_holding(scratch_session)
     _set_new_sitting_permission_list(fake_parliament)
     statement_recorder = _StatementRecorder()
@@ -2443,7 +2443,7 @@ def test_a_second_run_leaves_the_same_leave_and_seat_rows(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _set_new_sitting_permission_list(fake_parliament)
     refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
     with Session(scratch_engine) as session:
@@ -2486,7 +2486,7 @@ def test_a_failing_seat_step_rolls_the_month_back_and_leaves_no_printing(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     row_counts_before = _get_row_counts(scratch_engine)
     _set_new_sitting_permission_list(fake_parliament)
     monkeypatch.setattr(refresh_runs, "populate_seat_holdings", _raise_database_error)

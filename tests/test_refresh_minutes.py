@@ -43,7 +43,7 @@ from tests.refresh_fixtures import (
     FakeParliament,
     build_live_index_page,
     build_live_index_row,
-    seed_stored,
+    seed_stored_sitting,
 )
 from tests.refresh_role_grants import (
     get_grant_violations,
@@ -248,7 +248,7 @@ def _seed_division_scenario(
         "get_minutes_pdf_text",
         lambda content: _DIVISION_TEXT_FIXTURE.read_text(encoding="utf-8"),
     )
-    seed_stored(session)
+    seed_stored_sitting(session)
     report = add_division_report(session, "MINUTES-REPORT", datetime(2018, 1, 10))
     session.add(Minutes(sitting_date=_FIRST_DATE, status=MinutesStatus.NOT_YET_LISTED))
     session.commit()
@@ -733,7 +733,7 @@ def test_an_unreadable_division_file_is_needs_review_with_no_division_rows(
     monkeypatch.setattr(
         minutes_step, "get_minutes_pdf_text", lambda content: _UNREADABLE_DIVISION_TEXT
     )
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _add_report(scratch_session, _SECOND_DATE, "MINUTES-REPORT")
     _list_dates(fake_parliament, [_SECOND_DATE])
     _answer_file(fake_parliament, _SECOND_DATE, _PDF_FIXTURE.read_bytes())

@@ -14,7 +14,7 @@ _HEALTH_TRANSCRIPT = "asked the Minister for Health if"
 _DEFENCE_TRANSCRIPT = "To ask the Minister for Defence for details"
 
 
-def _build_row(ordinal: int, transcript: str) -> SpeechAskerRow:
+def _build_speech_asker_row(ordinal: int, transcript: str) -> SpeechAskerRow:
     return SpeechAskerRow(
         id=ordinal,
         report_id=1,
@@ -28,7 +28,7 @@ def _build_row(ordinal: int, transcript: str) -> SpeechAskerRow:
 
 def _get_single_phrase(transcript: str) -> Optional[PutToPhrase]:
     phrases = get_put_to_phrases(
-        [_build_row(_ORDINAL, transcript)], frozenset({_ORDINAL})
+        [_build_speech_asker_row(_ORDINAL, transcript)], frozenset({_ORDINAL})
     )
     return phrases[0] if phrases else None
 
@@ -308,7 +308,7 @@ def test_only_the_first_opening_of_a_row_is_read() -> None:
     assert (
         len(
             get_put_to_phrases(
-                [_build_row(_ORDINAL, _TWO_OPENINGS_TRANSCRIPT)],
+                [_build_speech_asker_row(_ORDINAL, _TWO_OPENINGS_TRANSCRIPT)],
                 frozenset({_ORDINAL}),
             )
         )
@@ -318,7 +318,8 @@ def test_only_the_first_opening_of_a_row_is_read() -> None:
 
 def test_a_row_outside_the_question_rows_gives_none() -> None:
     phrases = get_put_to_phrases(
-        [_build_row(_ORDINAL, _HEALTH_TRANSCRIPT)], frozenset({_ORDINAL + 1})
+        [_build_speech_asker_row(_ORDINAL, _HEALTH_TRANSCRIPT)],
+        frozenset({_ORDINAL + 1}),
     )
 
     assert phrases == []
@@ -326,7 +327,10 @@ def test_a_row_outside_the_question_rows_gives_none() -> None:
 
 def test_two_rows_with_one_phrase_give_one_record_at_the_first_ordinal() -> None:
     phrases = get_put_to_phrases(
-        [_build_row(2, _HEALTH_TRANSCRIPT), _build_row(5, _HEALTH_TRANSCRIPT)],
+        [
+            _build_speech_asker_row(2, _HEALTH_TRANSCRIPT),
+            _build_speech_asker_row(5, _HEALTH_TRANSCRIPT),
+        ],
         frozenset({2, 5}),
     )
 
@@ -337,7 +341,10 @@ def test_two_rows_with_one_phrase_give_one_record_at_the_first_ordinal() -> None
 
 def test_two_rows_with_two_phrases_give_two_records_in_order() -> None:
     phrases = get_put_to_phrases(
-        [_build_row(2, _HEALTH_TRANSCRIPT), _build_row(5, _DEFENCE_TRANSCRIPT)],
+        [
+            _build_speech_asker_row(2, _HEALTH_TRANSCRIPT),
+            _build_speech_asker_row(5, _DEFENCE_TRANSCRIPT),
+        ],
         frozenset({2, 5}),
     )
 

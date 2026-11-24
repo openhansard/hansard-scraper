@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
-import scripts.draw_office_check_sample as draw_script
+import scripts.draw_office_check_sample as draw_office_check_sample_script
 from database.attendance import Attendance
 from database.attendance_office import AttendanceOffice
 from database.ministry import Ministry
@@ -66,7 +66,7 @@ _RIGHT_PACKET_IDS = ("p0", "p1", "p2", "p3")
 _PLANTED_VERDICT_NOTE = "checked against the line"
 
 
-def _build_rows() -> list[OfficeCheckRow]:
+def _build_office_check_rows() -> list[OfficeCheckRow]:
     large_rows = [
         OfficeCheckRow(
             row_id,
@@ -95,7 +95,7 @@ def _build_rows() -> list[OfficeCheckRow]:
 def _draw(seed: int) -> OfficeCheckDraw:
     return draw_office_check(
         OfficeCheckRule.ATTENDANCE_OFFICE,
-        OfficeCheckRuleRows(_build_rows(), _PLANT_VALUES),
+        OfficeCheckRuleRows(_build_office_check_rows(), _PLANT_VALUES),
         seed,
     )
 
@@ -109,14 +109,17 @@ def test_a_group_smaller_than_the_sample_is_sampled_whole() -> None:
     draw = _draw(_SEED)
 
     assert draw.group_to_sample_count[_SMALL_GROUP] == _SMALL_GROUP_ROW_COUNT
-    assert draw.group_to_sample_count[_LARGE_GROUP] == draw_script.SAMPLE_PER_GROUP
+    assert (
+        draw.group_to_sample_count[_LARGE_GROUP]
+        == draw_office_check_sample_script.SAMPLE_PER_GROUP
+    )
 
 
 def test_plants_come_from_outside_the_sample_with_another_rows_value() -> None:
     draw = _draw(_SEED)
     row_key_to_data_says = {
         office_check_row.row_key: office_check_row.data_says
-        for office_check_row in _build_rows()
+        for office_check_row in _build_office_check_rows()
     }
 
     planted_packets = [
@@ -128,7 +131,7 @@ def test_plants_come_from_outside_the_sample_with_another_rows_value() -> None:
         if packet.packet_id not in draw.planted_packet_ids
     ]
 
-    assert len(planted_packets) == draw_script.PLANTS_PER_ROUND
+    assert len(planted_packets) == draw_office_check_sample_script.PLANTS_PER_ROUND
     assert {packet.row_key for packet in planted_packets}.isdisjoint(
         {packet.row_key for packet in sampled_packets}
     )
@@ -282,10 +285,12 @@ def test_the_script_writes_packets_a_key_and_a_hash_and_hides_the_row_keys(
 ) -> None:
     _seed_office_rows(scratch_session)
     monkeypatch.setattr(
-        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
+        draw_office_check_sample_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
     )
-    monkeypatch.setattr(draw_script, "SAMPLE_PER_GROUP", 1)
-    monkeypatch.setattr(draw_script, "PLANTS_PER_ROUND", 1)
+    monkeypatch.setattr(draw_office_check_sample_script, "SAMPLE_PER_GROUP", 1)
+    monkeypatch.setattr(draw_office_check_sample_script, "PLANTS_PER_ROUND", 1)
     output_directory = tmp_path / "draw"
 
     draw_office_check_sample(rule, _ROUND_NUMBER, _SEED, output_directory)
@@ -328,7 +333,9 @@ def test_a_misprinted_opening_is_drawn_in_a_group_of_its_own(
     )
     scratch_session.commit()
     monkeypatch.setattr(
-        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
+        draw_office_check_sample_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
     )
     output_directory = tmp_path / "draw"
 
@@ -354,7 +361,9 @@ def test_the_script_refuses_an_existing_output_directory(
 ) -> None:
     _seed_office_rows(scratch_session)
     monkeypatch.setattr(
-        draw_script, "build_repeatable_read_engine", lambda database_url: scratch_engine
+        draw_office_check_sample_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
     )
 
     with pytest.raises(HansardOfficeCheckError, match="exists"):

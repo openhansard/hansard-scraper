@@ -113,8 +113,8 @@ def _add_listed_minutes(session: Session, sitting_date: date, file_url: str) -> 
 
 def _get_minutes(session: Session, sitting_date: date) -> Optional[Minutes]:
     session.expire_all()
-    stored_rows = CRUDMinutes(session).get_by_sitting_dates([sitting_date])
-    return stored_rows[0] if stored_rows else None
+    stored_minutes_rows = CRUDMinutes(session).get_by_sitting_dates([sitting_date])
+    return stored_minutes_rows[0] if stored_minutes_rows else None
 
 
 def _get_capture_count(session: Session) -> int:
@@ -155,13 +155,13 @@ def test_new_report_date_gets_a_not_yet_listed_row(
 ) -> None:
     _add_report(scratch_session, _PDF_DATE, "R1")
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
     assert stored_minutes is not None
     assert stored_minutes.status == MinutesStatus.NOT_YET_LISTED
     assert stored_minutes.file_url is None
-    assert (result.rows_added, result.rows_listed) == (1, 0)
+    assert (minutes_step_result.rows_added, minutes_step_result.rows_listed) == (1, 0)
 
 
 def test_report_date_before_the_first_index_date_gets_none(
@@ -179,7 +179,7 @@ def test_index_row_lists_a_new_date_and_stores_one_live_capture(
 ) -> None:
     _list_dates(fake_parliament, [_PDF_DATE, _OTHER_DATE])
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     assert _get_capture_count(scratch_session) == 1
     capture = scratch_session.exec(select(MinutesIndexCapture)).one()
@@ -191,7 +191,7 @@ def test_index_row_lists_a_new_date_and_stores_one_live_capture(
         assert stored_minutes.status == MinutesStatus.LISTED
         assert stored_minutes.index_source == MinutesIndexSource.LIVE_PAGE
         assert stored_minutes.index_capture_id == capture.id
-    assert (result.rows_added, result.rows_listed) == (2, 2)
+    assert (minutes_step_result.rows_added, minutes_step_result.rows_listed) == (2, 2)
 
 
 def test_page_that_lists_nothing_new_stores_no_capture(
@@ -200,10 +200,10 @@ def test_page_that_lists_nothing_new_stores_no_capture(
     _list_dates(fake_parliament, [_PDF_DATE])
     minutes_step.populate_minutes(scratch_session, set())
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     assert _get_capture_count(scratch_session) == 1
-    assert (result.rows_added, result.rows_listed) == (0, 0)
+    assert (minutes_step_result.rows_added, minutes_step_result.rows_listed) == (0, 0)
 
 
 def test_not_yet_listed_row_moves_to_listed_when_the_index_shows_it(
@@ -215,7 +215,7 @@ def test_not_yet_listed_row_moves_to_listed_when_the_index_shows_it(
     )
     _list_dates(fake_parliament, [_PDF_DATE])
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
     assert stored_minutes is not None
@@ -223,7 +223,7 @@ def test_not_yet_listed_row_moves_to_listed_when_the_index_shows_it(
     assert stored_minutes.status == MinutesStatus.LISTED
     assert stored_minutes.file_url == _FILE_URL
     assert stored_minutes.index_capture_id is not None
-    assert (result.rows_added, result.rows_listed) == (0, 1)
+    assert (minutes_step_result.rows_added, minutes_step_result.rows_listed) == (0, 1)
 
 
 def test_listed_file_is_fetched_and_its_text_stored(
@@ -234,7 +234,7 @@ def test_listed_file_is_fetched_and_its_text_stored(
     content = _read_fixture(_PDF_FIXTURE)
     _answer_file(fake_parliament, _FILE_URL, content)
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
     assert stored_minutes is not None
@@ -247,8 +247,12 @@ def test_listed_file_is_fetched_and_its_text_stored(
     assert stored_minutes.archive_timestamp is None
     assert stored_minutes.extracted_text is not None
     assert "JANUARY 2018" in stored_minutes.extracted_text
-    assert (result.rows_added, result.rows_listed, result.files_stored) == (1, 1, 1)
-    assert result.minutes_to_review == []
+    assert (
+        minutes_step_result.rows_added,
+        minutes_step_result.rows_listed,
+        minutes_step_result.files_stored,
+    ) == (1, 1, 1)
+    assert minutes_step_result.minutes_to_review == []
 
 
 def test_held_date_and_date_without_a_report_are_not_fetched(
@@ -281,18 +285,18 @@ def test_network_failure_and_non_200_leave_the_row_listed(
         if status_code is not None:
             _answer_file(fake_parliament, _FILE_URL, b"", status_code)
 
-        result = minutes_step.populate_minutes(scratch_session, set())
+        minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
         assert [
             (minutes_not_fetched.sitting_date, minutes_not_fetched.reason)
-            for minutes_not_fetched in result.minutes_not_fetched
+            for minutes_not_fetched in minutes_step_result.minutes_not_fetched
         ] == [(_PDF_DATE, expected_reason)]
 
         stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
         assert stored_minutes is not None
         assert stored_minutes.status == MinutesStatus.LISTED
         assert stored_minutes.sha256 is None
-        assert result.minutes_to_review == []
+        assert minutes_step_result.minutes_to_review == []
     assert fake_parliament.minutes_file_calls == [_FILE_URL] * 3
 
 
@@ -308,7 +312,7 @@ def test_unreadable_scan_and_non_pdf_become_needs_review(
     _add_listed_minutes(scratch_session, _PDF_DATE, _FILE_URL)
     _answer_file(fake_parliament, _FILE_URL, content)
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
     assert stored_minutes is not None
@@ -320,7 +324,7 @@ def test_unreadable_scan_and_non_pdf_become_needs_review(
     assert stored_minutes.extracted_text is None
     assert [
         (minutes_to_review.sitting_date, minutes_to_review.status_note)
-        for minutes_to_review in result.minutes_to_review
+        for minutes_to_review in minutes_step_result.minutes_to_review
     ] == [(_PDF_DATE, stored_minutes.status_note)]
 
 
@@ -346,7 +350,7 @@ def test_head_date_mismatch_becomes_needs_review(
     _add_listed_minutes(scratch_session, _OTHER_DATE, _OTHER_FILE_URL)
     _answer_file(fake_parliament, _OTHER_FILE_URL, _read_fixture(_PDF_FIXTURE))
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     stored_minutes = _get_minutes(scratch_session, _OTHER_DATE)
     assert stored_minutes is not None
@@ -354,7 +358,8 @@ def test_head_date_mismatch_becomes_needs_review(
     assert stored_minutes.status_note is not None
     assert "10 January 2018" in stored_minutes.status_note
     assert [
-        minutes_to_review.sitting_date for minutes_to_review in result.minutes_to_review
+        minutes_to_review.sitting_date
+        for minutes_to_review in minutes_step_result.minutes_to_review
     ] == [_OTHER_DATE]
 
 
@@ -416,7 +421,7 @@ def test_daily_step_never_touches_file_not_found_or_needs_review(
     _answer_file(fake_parliament, _FILE_URL, _read_fixture(_PDF_FIXTURE))
     _answer_file(fake_parliament, _OTHER_FILE_URL, _read_fixture(_PDF_FIXTURE))
 
-    result = minutes_step.populate_minutes(scratch_session, set())
+    minutes_step_result = minutes_step.populate_minutes(scratch_session, set())
 
     not_found_minutes = _get_minutes(scratch_session, _PDF_DATE)
     assert not_found_minutes is not None
@@ -427,7 +432,11 @@ def test_daily_step_never_touches_file_not_found_or_needs_review(
     assert review_minutes.status == MinutesStatus.NEEDS_REVIEW
     assert review_minutes.status_note == "kept"
     assert fake_parliament.minutes_file_calls == []
-    assert (result.rows_added, result.rows_listed, result.files_stored) == (0, 0, 0)
+    assert (
+        minutes_step_result.rows_added,
+        minutes_step_result.rows_listed,
+        minutes_step_result.files_stored,
+    ) == (0, 0, 0)
 
 
 def test_index_page_failures_raise_typed_errors(

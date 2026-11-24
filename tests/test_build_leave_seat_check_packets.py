@@ -7,7 +7,7 @@ from typing import Optional
 import pytest
 from sqlmodel import Session
 
-import scripts.build_leave_seat_check_packets as packets_script
+import scripts.build_leave_seat_check_packets as build_leave_seat_check_packets_script
 from crud.attendance import AttendanceSeatRow
 from crud.leave_period_printing import (
     CRUDLeavePeriodPrinting,
@@ -86,7 +86,7 @@ _LEAVE_ROW = LeavePeriodPrintingCheckRow(
     end_date=date(2020, 3, 7),
     end_text=None,
 )
-_SEAT_ROW = SeatHoldingCheckRow(
+_SEAT_HOLDING_ROW = SeatHoldingCheckRow(
     id=1,
     division_key="ang mo kio",
     location_name="Ang Mo Kio GRC",
@@ -138,24 +138,24 @@ def test_every_row_is_in_its_format_and_decade_group() -> None:
 
 
 def test_a_nearest_year_row_is_grouped_by_its_gap_to_the_sitting() -> None:
-    far_row = replace(
+    far_leave_row = replace(
         _LEAVE_ROW, start_date=date(2020, 1, 1), end_date=date(2020, 1, 2)
     )
-    farthest_row = replace(
+    farthest_leave_row = replace(
         _LEAVE_ROW, start_date=date(2019, 6, 1), end_date=date(2019, 6, 2)
     )
-    near_row = replace(
+    near_leave_row = replace(
         _LEAVE_ROW, start_date=date(2020, 2, 20), end_date=date(2020, 2, 21)
     )
 
     assert "year_gap|0" in get_leave_printing_groups(_LEAVE_ROW)
-    assert "year_gap|31-90" in get_leave_printing_groups(far_row)
-    assert "year_gap|over-90" in get_leave_printing_groups(farthest_row)
-    assert "year_gap|1-30" in get_leave_printing_groups(near_row)
+    assert "year_gap|31-90" in get_leave_printing_groups(far_leave_row)
+    assert "year_gap|over-90" in get_leave_printing_groups(farthest_leave_row)
+    assert "year_gap|1-30" in get_leave_printing_groups(near_leave_row)
 
 
 def test_a_heading_year_row_is_grouped_apart_from_a_nearest_year_row() -> None:
-    heading_row = replace(
+    heading_leave_row = replace(
         _LEAVE_ROW,
         year_source=LeaveYearSource.PRINTED_COLUMN_HEADING,
         start_date=date(2001, 2, 23),
@@ -163,42 +163,42 @@ def test_a_heading_year_row_is_grouped_apart_from_a_nearest_year_row() -> None:
         sitting_date=date(2003, 1, 1),
     )
 
-    groups = get_leave_printing_groups(heading_row)
+    groups = get_leave_printing_groups(heading_leave_row)
 
     assert "heading_year_gap|over-90" in groups
     assert not [group for group in groups if group.startswith("year_gap")]
 
 
 def test_a_nearest_year_outside_the_printed_heading_is_its_own_group() -> None:
-    outside_row = replace(
+    outside_leave_row = replace(
         _LEAVE_ROW,
         start_date=date(2019, 12, 30),
         end_date=date(2020, 1, 2),
         printed_heading_from="2020",
         printed_heading_to="2020",
     )
-    inside_row = replace(
+    inside_leave_row = replace(
         _LEAVE_ROW, printed_heading_from="2020", printed_heading_to="2020"
     )
-    end_outside_row = replace(
+    end_outside_leave_row = replace(
         _LEAVE_ROW, printed_heading_from="2020", printed_heading_to="2021"
     )
 
-    assert "year_outside_heading" in get_leave_printing_groups(outside_row)
-    assert "year_outside_heading" not in get_leave_printing_groups(inside_row)
-    assert "year_outside_heading" in get_leave_printing_groups(end_outside_row)
+    assert "year_outside_heading" in get_leave_printing_groups(outside_leave_row)
+    assert "year_outside_heading" not in get_leave_printing_groups(inside_leave_row)
+    assert "year_outside_heading" in get_leave_printing_groups(end_outside_leave_row)
     assert "year_outside_heading" not in get_leave_printing_groups(_LEAVE_ROW)
 
 
 def test_carried_linked_and_office_rows_get_their_groups() -> None:
-    check_row = replace(
+    leave_check_row = replace(
         _LEAVE_ROW,
         name_source=LeaveNameSource.CARRIED_FROM_ROW_ABOVE,
         speaker_link_source=LeaveSpeakerLinkSource.ROSTER_NAME,
         office_source=LeaveOfficeSource.ATTENDANCE_LIST,
     )
 
-    groups = get_leave_printing_groups(check_row)
+    groups = get_leave_printing_groups(leave_check_row)
 
     assert "carried|STRUCTURED_LIST|2020" in groups
     assert "link|ROSTER_NAME|2020" in groups
@@ -211,7 +211,7 @@ def test_carried_linked_and_office_rows_get_their_groups() -> None:
 
 
 def test_a_seat_row_is_grouped_by_the_decade_of_its_first_sitting() -> None:
-    assert get_seat_holding_group(_SEAT_ROW) == "seat|2010"
+    assert get_seat_holding_group(_SEAT_HOLDING_ROW) == "seat|2010"
 
 
 def test_the_plant_count_is_a_tenth_of_the_sample_and_at_least_one() -> None:
@@ -221,25 +221,31 @@ def test_the_plant_count_is_a_tenth_of_the_sample_and_at_least_one() -> None:
 
 
 def test_a_line_shared_in_one_sitting_marks_its_prose_rows_only() -> None:
-    prose_row = replace(
+    prose_leave_row = replace(
         _LEAVE_ROW, id=1, entry_format=LeaveEntryFormat.PROSE_RANGE, printed_line="L"
     )
-    second_prose_row = replace(prose_row, id=2, ordinal=2)
-    table_row = replace(
-        prose_row, id=3, ordinal=3, entry_format=LeaveEntryFormat.TABLE_ROW
+    second_prose_leave_row = replace(prose_leave_row, id=2, ordinal=2)
+    table_leave_row = replace(
+        prose_leave_row, id=3, ordinal=3, entry_format=LeaveEntryFormat.TABLE_ROW
     )
-    no_line_row = replace(prose_row, id=4, ordinal=4, printed_line=None)
-    other_sitting_row = replace(prose_row, id=5, sitting_id=2)
+    no_line_leave_row = replace(prose_leave_row, id=4, ordinal=4, printed_line=None)
+    other_sitting_leave_row = replace(prose_leave_row, id=5, sitting_id=2)
 
     shared_ids = get_shared_line_row_ids(
-        [prose_row, second_prose_row, table_row, no_line_row, other_sitting_row]
+        [
+            prose_leave_row,
+            second_prose_leave_row,
+            table_leave_row,
+            no_line_leave_row,
+            other_sitting_leave_row,
+        ]
     )
 
     assert shared_ids == {1, 2}
 
 
 def test_a_shared_line_row_goes_in_its_own_group_and_its_plant_moves_the_year() -> None:
-    prose_rows = [
+    prose_leave_rows = [
         replace(
             _LEAVE_ROW,
             id=row_id,
@@ -251,7 +257,7 @@ def test_a_shared_line_row_goes_in_its_own_group_and_its_plant_moves_the_year() 
         for row_id in range(1, _LARGE_GROUP_SIZE + 1)
     ]
 
-    group_to_items = get_group_to_items(prose_rows, [])
+    group_to_items = get_group_to_items(prose_leave_rows, [])
     group_draw = _draw_group(
         _SEED, "shared_line|2020", group_to_items["shared_line|2020"]
     )
@@ -465,8 +471,8 @@ def test_no_plant_sits_on_a_sampled_row_and_no_row_is_planted_twice() -> None:
 
 
 def _build_mixed_format_group_to_items() -> dict[str, list[CheckItem]]:
-    structured_rows = _build_leave_rows(3)
-    older_rows = [
+    structured_leave_rows = _build_leave_rows(3)
+    older_leave_rows = [
         replace(
             leave_row,
             id=leave_row.id + 100,
@@ -478,7 +484,9 @@ def _build_mixed_format_group_to_items() -> dict[str, list[CheckItem]]:
         )
         for leave_row in _build_leave_rows(3)
     ]
-    return get_group_to_items(structured_rows + older_rows, [_SEAT_ROW])
+    return get_group_to_items(
+        structured_leave_rows + older_leave_rows, [_SEAT_HOLDING_ROW]
+    )
 
 
 def test_older_formats_only_draws_the_groups_with_an_older_format_row() -> None:
@@ -692,7 +700,7 @@ def test_a_link_plant_takes_another_rows_member() -> None:
 
 
 def test_an_order_break_list_goes_in_whole_with_no_plants() -> None:
-    rows = [
+    leave_rows = [
         replace(
             _LEAVE_ROW,
             id=row_id,
@@ -706,8 +714,8 @@ def test_an_order_break_list_goes_in_whole_with_no_plants() -> None:
         ]
     ] + [replace(_LEAVE_ROW, id=3, ordinal=1, sitting_id=2)]
 
-    assert get_order_break_sitting_ids(rows) == {1}
-    group_to_items = get_group_to_items(rows, [])
+    assert get_order_break_sitting_ids(leave_rows) == {1}
+    group_to_items = get_group_to_items(leave_rows, [])
     group_draw = _draw_group(
         _SEED, "year_order_break", group_to_items["year_order_break"]
     )
@@ -732,7 +740,7 @@ def test_two_draws_with_one_seed_are_equal() -> None:
 def test_adding_a_group_leaves_another_groups_sample_equal() -> None:
     leave_rows = _build_leave_rows(_LARGE_GROUP_SIZE)
     before = get_group_to_items(leave_rows, [])
-    after = get_group_to_items(leave_rows, [_SEAT_ROW])
+    after = get_group_to_items(leave_rows, [_SEAT_HOLDING_ROW])
 
     assert "seat|2010" in after
     assert "seat|2010" not in before
@@ -750,7 +758,7 @@ def test_adding_a_group_leaves_another_groups_sample_equal() -> None:
 
 def test_the_packets_hold_no_row_id_group_or_plant_flag() -> None:
     group_to_items = get_group_to_items(
-        _build_leave_rows(_LARGE_GROUP_SIZE), [_SEAT_ROW]
+        _build_leave_rows(_LARGE_GROUP_SIZE), [_SEAT_HOLDING_ROW]
     )
     group_draws = draw_groups(
         _SEED, group_to_items, is_older_formats_only=False, group_names=()
@@ -780,7 +788,9 @@ def test_a_database_with_another_label_is_refused(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
-        packets_script, "settings", SimpleNamespace(database_url=_WRONG_DATABASE_URL)
+        build_leave_seat_check_packets_script,
+        "settings",
+        SimpleNamespace(database_url=_WRONG_DATABASE_URL),
     )
 
     with pytest.raises(
@@ -800,7 +810,9 @@ def test_an_existing_output_directory_is_refused(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
-        packets_script, "settings", SimpleNamespace(database_url=_ALLOWED_DATABASE_URL)
+        build_leave_seat_check_packets_script,
+        "settings",
+        SimpleNamespace(database_url=_ALLOWED_DATABASE_URL),
     )
 
     with pytest.raises(HansardHandCheckError, match="already exists"):
@@ -866,24 +878,24 @@ def test_the_check_rows_join_the_period_and_the_member(
 
     assert [
         (
-            check_row.ordinal,
-            check_row.speaker_name,
-            check_row.start_date,
-            check_row.end_date,
+            leave_check_row.ordinal,
+            leave_check_row.speaker_name,
+            leave_check_row.start_date,
+            leave_check_row.end_date,
         )
-        for check_row in leave_check_rows
+        for leave_check_row in leave_check_rows
     ] == [
         (1, "Lee Hsien Loong", date(2020, 3, 5), date(2020, 3, 7)),
         (2, None, date(2020, 3, 5), date(2020, 3, 7)),
     ]
-    assert [check_row.speaker_name for check_row in seat_check_rows] == [
+    assert [seat_check_row.speaker_name for seat_check_row in seat_check_rows] == [
         "Lee Hsien Loong"
     ]
 
 
 def _get_leave_text(
-    check_row: LeavePeriodPrintingCheckRow,
-    sitting_rows: list[LeavePeriodPrintingCheckRow],
+    leave_check_row: LeavePeriodPrintingCheckRow,
+    sitting_leave_rows: list[LeavePeriodPrintingCheckRow],
     speaker_id_to_entry_line: dict[int, str],
     *,
     leave_date_misprints: Optional[list[LeaveDateMisprint]] = None,
@@ -891,8 +903,8 @@ def _get_leave_text(
     leave_line_readings: Optional[list[LeaveLineReading]] = None,
 ) -> str:
     return get_leave_source_text(
-        check_row,
-        sitting_rows,
+        leave_check_row,
+        sitting_leave_rows,
         speaker_id_to_entry_line,
         leave_date_misprints or [],
         leave_heading_years or [],
@@ -901,11 +913,11 @@ def _get_leave_text(
 
 
 def test_a_plain_row_shows_the_sitting_the_printed_row_and_both_headings() -> None:
-    check_row = replace(
+    leave_check_row = replace(
         _LEAVE_ROW, printed_heading_from="2019", printed_heading_to=None
     )
 
-    assert _get_leave_text(check_row, [check_row], {}).split("\n") == [
+    assert _get_leave_text(leave_check_row, [leave_check_row], {}).split("\n") == [
         "sitting: 2020-03-06",
         "printed: Mr Lee Hsien Loong | 5 Mar | 7 Mar",
         "heading from: 2019",
@@ -914,11 +926,11 @@ def test_a_plain_row_shows_the_sitting_the_printed_row_and_both_headings() -> No
 
 
 def test_a_printed_line_and_an_end_text_replace_the_printed_row() -> None:
-    check_row = replace(
+    leave_check_row = replace(
         _LEAVE_ROW, printed_line="Mr Lee on leave", end_text="Till further notice"
     )
 
-    lines = _get_leave_text(check_row, [check_row], {}).split("\n")
+    lines = _get_leave_text(leave_check_row, [leave_check_row], {}).split("\n")
 
     assert lines[1:3] == [
         "printed line: Mr Lee on leave",
@@ -927,21 +939,27 @@ def test_a_printed_line_and_an_end_text_replace_the_printed_row() -> None:
 
 
 def test_a_carried_row_shows_the_rows_from_the_nearest_named_row_down_to_it() -> None:
-    sitting_rows = [
+    sitting_leave_rows = [
         replace(_LEAVE_ROW, id=1, ordinal=1, printed_name="Mr A"),
         replace(_LEAVE_ROW, id=2, ordinal=2, printed_name="Mr B"),
         replace(_LEAVE_ROW, id=3, ordinal=3, printed_name=None),
         replace(_LEAVE_ROW, id=4, ordinal=4, printed_name=None),
         replace(_LEAVE_ROW, id=5, ordinal=5, printed_name="Mr C"),
     ]
-    check_row = replace(
-        sitting_rows[3], name_source=LeaveNameSource.CARRIED_FROM_ROW_ABOVE
+    leave_check_row = replace(
+        sitting_leave_rows[3], name_source=LeaveNameSource.CARRIED_FROM_ROW_ABOVE
     )
 
-    context_rows = get_carried_context_check_rows(check_row, sitting_rows)
-    lines = _get_leave_text(check_row, sitting_rows, {}).split("\n")
+    context_leave_rows = get_carried_context_check_rows(
+        leave_check_row, sitting_leave_rows
+    )
+    lines = _get_leave_text(leave_check_row, sitting_leave_rows, {}).split("\n")
 
-    assert [context_row.ordinal for context_row in context_rows] == [2, 3, 4]
+    assert [context_leave_row.ordinal for context_leave_row in context_leave_rows] == [
+        2,
+        3,
+        4,
+    ]
     assert lines[-3:] == [
         "2. Mr B | 5 Mar | 7 Mar",
         "3. (blank) | 5 Mar | 7 Mar",
@@ -950,25 +968,27 @@ def test_a_carried_row_shows_the_rows_from_the_nearest_named_row_down_to_it() ->
 
 
 def test_a_linked_row_shows_the_members_whole_attendance_entry() -> None:
-    check_row = replace(
+    leave_check_row = replace(
         _LEAVE_ROW,
         speaker_id=7,
         speaker_link_source=LeaveSpeakerLinkSource.ROSTER_NAME,
     )
 
-    lines = _get_leave_text(check_row, [check_row], {7: "Mr Lee (Ang Mo Kio)."})
+    lines = _get_leave_text(
+        leave_check_row, [leave_check_row], {7: "Mr Lee (Ang Mo Kio)."}
+    )
 
     assert lines.endswith("attendance entry: Mr Lee (Ang Mo Kio).")
 
 
 def test_a_linked_row_with_no_entry_says_so() -> None:
-    check_row = replace(
+    leave_check_row = replace(
         _LEAVE_ROW,
         speaker_id=7,
         speaker_link_source=LeaveSpeakerLinkSource.ROSTER_NAME,
     )
 
-    lines = _get_leave_text(check_row, [check_row], {8: "Mr Tan"})
+    lines = _get_leave_text(leave_check_row, [leave_check_row], {8: "Mr Tan"})
 
     assert lines.endswith("no attendance entry for this member at this sitting")
 
@@ -978,7 +998,7 @@ def test_an_unlinked_row_shows_no_attendance_line() -> None:
 
 
 def test_a_seat_row_shows_its_labels_with_counts_and_the_neighbours() -> None:
-    seat_rows = [
+    attendance_seat_rows = [
         AttendanceSeatRow(1, "Bishan GRC", "1-9-2015"),
         AttendanceSeatRow(1, "Ang Mo Kio GRC", "11-1-2016"),
         AttendanceSeatRow(1, "Ang Mo Kio", "12-1-2016"),
@@ -987,7 +1007,9 @@ def test_a_seat_row_shows_its_labels_with_counts_and_the_neighbours() -> None:
         AttendanceSeatRow(1, "Nominated Member", "1-6-2021"),
     ]
 
-    assert get_seat_source_text(_SEAT_ROW, seat_rows).split("\n") == [
+    assert get_seat_source_text(_SEAT_HOLDING_ROW, attendance_seat_rows).split(
+        "\n"
+    ) == [
         "labels of this member naming this division:",
         "Ang Mo Kio | 1 sittings | first 2016-01-12 | last 2016-01-12",
         "Ang Mo Kio GRC | 2 sittings | first 2016-01-11 | last 2020-03-06",
@@ -997,9 +1019,9 @@ def test_a_seat_row_shows_its_labels_with_counts_and_the_neighbours() -> None:
 
 
 def test_a_seat_row_with_no_neighbours_says_none() -> None:
-    seat_rows = [AttendanceSeatRow(1, "Ang Mo Kio GRC", "11-1-2016")]
+    attendance_seat_rows = [AttendanceSeatRow(1, "Ang Mo Kio GRC", "11-1-2016")]
 
-    lines = get_seat_source_text(_SEAT_ROW, seat_rows).split("\n")
+    lines = get_seat_source_text(_SEAT_HOLDING_ROW, attendance_seat_rows).split("\n")
 
     assert lines[-2:] == [
         "label before the first: (none)",
@@ -1025,7 +1047,7 @@ def _get_office_packet_rule(group: str) -> str:
 
 
 def test_a_row_under_a_hand_kept_heading_year_shows_it() -> None:
-    check_row = replace(_LEAVE_ROW, printed_heading_from="(2006)")
+    leave_check_row = replace(_LEAVE_ROW, printed_heading_from="(2006)")
     heading_year = LeaveHeadingYear(
         sitting_date=date(2020, 3, 6),
         printed_heading="(2006)",
@@ -1036,8 +1058,8 @@ def test_a_row_under_a_hand_kept_heading_year_shows_it() -> None:
     other_heading = heading_year.model_copy(update={"printed_heading": "(2007)"})
 
     lines = _get_leave_text(
-        check_row,
-        [check_row],
+        leave_check_row,
+        [leave_check_row],
         {},
         leave_heading_years=[heading_year, other_sitting, other_heading],
     ).split("\n")
@@ -1046,7 +1068,7 @@ def test_a_row_under_a_hand_kept_heading_year_shows_it() -> None:
 
 
 def test_a_hand_kept_line_shows_each_of_its_readings() -> None:
-    check_row = replace(_LEAVE_ROW, printed_line="Mr A 5th and 6th Mar; Mr B")
+    leave_check_row = replace(_LEAVE_ROW, printed_line="Mr A 5th and 6th Mar; Mr B")
     line_reading = LeaveLineReading(
         sitting_date=date(2020, 3, 6),
         printed_line="Mr A 5th and 6th Mar; Mr B",
@@ -1056,7 +1078,10 @@ def test_a_hand_kept_line_shows_each_of_its_readings() -> None:
     other_line = line_reading.model_copy(update={"printed_line": "another line"})
 
     lines = _get_leave_text(
-        check_row, [check_row], {}, leave_line_readings=[line_reading, other_line]
+        leave_check_row,
+        [leave_check_row],
+        {},
+        leave_line_readings=[line_reading, other_line],
     ).split("\n")
 
     assert lines[-2:] == [
@@ -1066,14 +1091,16 @@ def test_a_hand_kept_line_shows_each_of_its_readings() -> None:
 
 
 def test_a_listed_misprint_shows_only_where_the_whole_token_is_printed() -> None:
-    check_row = replace(_LEAVE_ROW, printed_line="Mr A - form 5th to 7th March")
+    leave_check_row = replace(_LEAVE_ROW, printed_line="Mr A - form 5th to 7th March")
     misprints = [
         LeaveDateMisprint(printed="form", reading="from", reason="r"),
         LeaveDateMisprint(printed="tcr", reading="to", reason="r"),
         LeaveDateMisprint(printed="Information", reading="x", reason="r"),
     ]
 
-    text = _get_leave_text(check_row, [check_row], {}, leave_date_misprints=misprints)
+    text = _get_leave_text(
+        leave_check_row, [leave_check_row], {}, leave_date_misprints=misprints
+    )
 
     assert text.endswith("listed misprints read: form as from")
     assert "tcr" not in text

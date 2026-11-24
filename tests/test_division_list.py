@@ -629,14 +629,16 @@ def test_the_printed_counts_of_each_stored_fixture_equal_the_names_read() -> Non
             DivisionVoteChoice.NO: 5,
         },
     }
-    for name, vote_choice_to_count in expected_counts.items():
-        html, expected = _read_fixture(name)
+    for fixture_name, vote_choice_to_count in expected_counts.items():
+        html, expected = _read_fixture(fixture_name)
 
         parsed_list = _get_fixture_list(html, expected)
 
         assert {
             vote_choice: sum(
-                1 for name_ in parsed_list.names if name_.vote_choice == vote_choice
+                1
+                for parsed_name in parsed_list.names
+                if parsed_name.vote_choice == vote_choice
             )
             for vote_choice in vote_choice_to_count
         } == vote_choice_to_count

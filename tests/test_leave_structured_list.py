@@ -23,18 +23,18 @@ def _build_permission_list(*entries: dict) -> str:
 
 
 def _build_entry(
-    mp_name: Optional[str],
+    member_name: Optional[str],
     printed_from: Optional[str],
     printed_to: Optional[str],
     is_end_date_flagged: bool = False,
-    end_dt_text: Optional[str] = None,
+    end_date_text: Optional[str] = None,
 ) -> dict:
     return {
-        "mpName": mp_name,
+        "mpName": member_name,
         "from": printed_from,
         "to": printed_to,
         "endDtFlag": is_end_date_flagged,
-        "endDtText": end_dt_text,
+        "endDtText": end_date_text,
     }
 
 

@@ -82,7 +82,7 @@ def _seed_attendance(session: Session) -> _SeededAttendance:
     return _SeededAttendance(aljunied_member, nominated_member)
 
 
-def _get_stored_rows(session: Session) -> list[tuple]:
+def _get_stored_seat_holdings(session: Session) -> list[tuple]:
     session.expire_all()
     return sorted(
         (
@@ -97,7 +97,7 @@ def _get_stored_rows(session: Session) -> list[tuple]:
     )
 
 
-def _get_aljunied_rows(seeded_attendance: _SeededAttendance) -> list[tuple]:
+def _get_aljunied_seat_holdings(seeded_attendance: _SeededAttendance) -> list[tuple]:
     return [
         (
             seeded_attendance.aljunied_member.id,
@@ -130,7 +130,7 @@ def test_dry_run_logs_the_plan_and_writes_nothing(
     assert _PLAN_LOG in log_recorder.messages
     assert "2020s: 1 seat holdings" in log_recorder.messages
     assert log_recorder.messages[-1] == "Dry run: nothing written"
-    assert _get_stored_rows(scratch_session) == []
+    assert _get_stored_seat_holdings(scratch_session) == []
 
 
 def test_commit_writes_the_rows_of_the_divisions_only(
@@ -141,7 +141,9 @@ def test_commit_writes_the_rows_of_the_divisions_only(
     apply_seat_holdings(is_commit=True)
 
     assert log_recorder.messages[-1] == "Committed"
-    assert _get_stored_rows(scratch_session) == _get_aljunied_rows(seeded_attendance)
+    assert _get_stored_seat_holdings(scratch_session) == _get_aljunied_seat_holdings(
+        seeded_attendance
+    )
 
 
 def test_commit_on_a_rerun_leaves_the_same_rows_and_writes_nothing(
@@ -156,7 +158,9 @@ def test_commit_on_a_rerun_leaves_the_same_rows_and_writes_nothing(
         "Plan: 0 seat holdings to add, 0 to update, 0 to delete"
         in log_recorder.messages
     )
-    assert _get_stored_rows(scratch_session) == _get_aljunied_rows(seeded_attendance)
+    assert _get_stored_seat_holdings(scratch_session) == _get_aljunied_seat_holdings(
+        seeded_attendance
+    )
 
 
 def test_commit_updates_a_row_whose_bounds_differ_from_the_attendance_rows(
@@ -170,7 +174,9 @@ def test_commit_updates_a_row_whose_bounds_differ_from_the_attendance_rows(
 
     apply_seat_holdings(is_commit=True)
 
-    assert _get_stored_rows(scratch_session) == _get_aljunied_rows(seeded_attendance)
+    assert _get_stored_seat_holdings(scratch_session) == _get_aljunied_seat_holdings(
+        seeded_attendance
+    )
 
 
 def test_commit_deletes_a_pair_whose_attendance_rows_are_gone(
@@ -186,7 +192,7 @@ def test_commit_deletes_a_pair_whose_attendance_rows_are_gone(
     assert "Plan: 0 seat holdings to add, 0 to update, 1 to delete" in (
         log_recorder.messages
     )
-    assert _get_stored_rows(scratch_session) == []
+    assert _get_stored_seat_holdings(scratch_session) == []
 
 
 def test_populate_inserts_and_widens_and_issues_no_delete(
@@ -223,7 +229,7 @@ def test_populate_inserts_and_widens_and_issues_no_delete(
     finally:
         event.remove(scratch_engine, "before_cursor_execute", record_statement)
 
-    assert _get_stored_rows(scratch_session) == [
+    assert _get_stored_seat_holdings(scratch_session) == [
         (
             seeded_attendance.aljunied_member.id,
             "aljunied",
@@ -276,7 +282,7 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     with pytest.raises(HansardWriteTargetError, match="local port 5432"):
         apply_seat_holdings(is_commit=True)
 
-    assert _get_stored_rows(scratch_session) == []
+    assert _get_stored_seat_holdings(scratch_session) == []
 
 
 def _get_statements_of_apply_seat_holdings(
@@ -310,7 +316,9 @@ def test_commit_locks_the_table_before_it_reads_the_attendance_rows(
     statements = _get_statements_of_apply_seat_holdings(scratch_engine, is_commit=True)
 
     first_read_index = next(
-        i for i, statement in enumerate(statements) if "FROM attendance" in statement
+        statement_index
+        for statement_index, statement in enumerate(statements)
+        if "FROM attendance" in statement
     )
     assert [
         statement

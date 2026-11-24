@@ -31,7 +31,7 @@ from tests.bill_seed import (
     seed_stored_bill,
 )
 from tests.division_seed import add_division_report
-from tests.refresh_fixtures import FakeParliament, seed_stored
+from tests.refresh_fixtures import FakeParliament, seed_stored_sitting
 from tests.refresh_role_grants import (
     RoleGrants,
     get_grant_violations,
@@ -326,7 +326,7 @@ def recorded_refresh_statements(
     scratch_session: Session,
     fake_parliament: FakeParliament,
 ) -> Iterator[list[str]]:
-    seed_stored(scratch_session)
+    seed_stored_sitting(scratch_session)
     _seed_stored_offices(scratch_session)
     _seed_earlier_seat_holding(scratch_session)
     _seed_citation(scratch_session)

@@ -70,12 +70,12 @@ class _LogRecorder:
         self.messages.append(message)
 
 
-def _build_live_page(rows: list[dict]) -> str:
-    rows_text = json.dumps(
-        {"initialMPs": {"meta": {"filter_count": len(rows)}, "data": rows}},
+def _build_live_page(live_rows: list[dict]) -> str:
+    live_rows_text = json.dumps(
+        {"initialMPs": {"meta": {"filter_count": len(live_rows)}, "data": live_rows}},
         separators=(",", ":"),
     )
-    return f"<html><body><script>self.__next_f.push([1,{json.dumps(rows_text)}])</script></body></html>"
+    return f"<html><body><script>self.__next_f.push([1,{json.dumps(live_rows_text)}])</script></body></html>"
 
 
 def _build_live_row(sitting_date: date, file_id: str, filename: str) -> dict:
@@ -137,8 +137,8 @@ def _seed_reports(session: Session) -> None:
 
 def _get_minutes(session: Session, sitting_date: date) -> Optional[Minutes]:
     session.expire_all()
-    stored_rows = CRUDMinutes(session).get_by_sitting_dates([sitting_date])
-    return stored_rows[0] if stored_rows else None
+    stored_minutes = CRUDMinutes(session).get_by_sitting_dates([sitting_date])
+    return stored_minutes[0] if stored_minutes else None
 
 
 def _get_all_minutes(session: Session) -> list[Minutes]:

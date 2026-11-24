@@ -299,7 +299,12 @@ def test_build_person_name_spellings_numbers_each_person_in_file_order() -> None
     )
 
     assert [
-        (row.person_id, row.ordinal, row.spelling) for row in person_name_spellings
+        (
+            person_name_spelling.person_id,
+            person_name_spelling.ordinal,
+            person_name_spelling.spelling,
+        )
+        for person_name_spelling in person_name_spellings
     ] == [(1, 1, "Koo Young"), (2, 1, "Lai Tha"), (1, 2, "Koo Yong")]
 
 
@@ -356,13 +361,23 @@ def test_populate_persons_stores_spellings_and_a_second_run_changes_nothing(
 
     populate_persons(scratch_session)
     first_run = [
-        (row.id, row.ordinal, row.spelling, row.kind)
-        for row in CRUDPersonNameSpelling(scratch_session).get_all()
+        (
+            person_name_spelling.id,
+            person_name_spelling.ordinal,
+            person_name_spelling.spelling,
+            person_name_spelling.kind,
+        )
+        for person_name_spelling in CRUDPersonNameSpelling(scratch_session).get_all()
     ]
     populate_persons(scratch_session)
     second_run = [
-        (row.id, row.ordinal, row.spelling, row.kind)
-        for row in CRUDPersonNameSpelling(scratch_session).get_all()
+        (
+            person_name_spelling.id,
+            person_name_spelling.ordinal,
+            person_name_spelling.spelling,
+            person_name_spelling.kind,
+        )
+        for person_name_spelling in CRUDPersonNameSpelling(scratch_session).get_all()
     ]
 
     assert second_run == first_run
@@ -400,9 +415,10 @@ def test_populate_persons_replaces_spellings_when_the_file_changes(
 
     populate_persons(scratch_session)
 
-    assert [row.note for row in CRUDPersonNameSpelling(scratch_session).get_all()] == [
-        "[another source](https://example.org/other)"
-    ]
+    assert [
+        person_name_spelling.note
+        for person_name_spelling in CRUDPersonNameSpelling(scratch_session).get_all()
+    ] == ["[another source](https://example.org/other)"]
 
 
 def test_populate_persons_renames_a_reused_person_and_leaves_an_unchanged_one(

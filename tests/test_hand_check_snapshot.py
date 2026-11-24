@@ -12,7 +12,7 @@ from schemas.hand_check_snapshot import (
 )
 
 
-def _build_row() -> HandCheckSnapshotRow:
+def _build_snapshot_row() -> HandCheckSnapshotRow:
     return HandCheckSnapshotRow(
         speech_id=1_090_144,
         report_id=35_800,
@@ -35,8 +35,8 @@ def _build_row() -> HandCheckSnapshotRow:
     )
 
 
-def _build_last_row() -> HandCheckSnapshotRow:
-    return _build_row().model_copy(
+def _build_last_snapshot_row() -> HandCheckSnapshotRow:
+    return _build_snapshot_row().model_copy(
         update={
             "html_file_name": None,
             "speaker": None,
@@ -65,14 +65,16 @@ def _build_frame_summary(read_at: datetime) -> HandCheckFrameSummary:
 def test_the_snapshot_file_reads_back_to_an_equal_snapshot() -> None:
     snapshot = HandCheckSnapshot(
         frame=_build_frame_summary(datetime(2026, 11, 2, 9, 30, tzinfo=timezone.utc)),
-        rows=[_build_row(), _build_last_row()],
+        rows=[_build_snapshot_row(), _build_last_snapshot_row()],
     )
 
     assert HandCheckSnapshot.model_validate_json(snapshot.model_dump_json()) == snapshot
 
 
 def test_the_plant_file_reads_back_to_equal_rows() -> None:
-    snapshot_rows = HandCheckSnapshotRows([_build_row(), _build_last_row()])
+    snapshot_rows = HandCheckSnapshotRows(
+        [_build_snapshot_row(), _build_last_snapshot_row()]
+    )
 
     assert (
         HandCheckSnapshotRows.model_validate_json(snapshot_rows.model_dump_json())
@@ -92,7 +94,7 @@ def test_the_plant_file_reads_back_to_equal_rows() -> None:
     ],
 )
 def test_a_snapshot_row_refuses_a_missing_optional_field(field: str) -> None:
-    snapshot_row_fields = _build_row().model_dump()
+    snapshot_row_fields = _build_snapshot_row().model_dump()
     del snapshot_row_fields[field]
 
     with pytest.raises(ValidationError, match=field):

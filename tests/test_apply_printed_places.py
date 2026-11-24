@@ -114,7 +114,7 @@ def test_dry_run_writes_the_plan_file_and_no_rows(
         "report-c",
     ]
     assert log_recorder.messages[-1] == "Dry run: nothing written"
-    assert [row[2:] for row in _get_report_rows(scratch_session)] == [
+    assert [report_row[2:] for report_row in _get_report_rows(scratch_session)] == [
         (None, None),
         (None, None),
         (None, None),
@@ -156,7 +156,7 @@ def test_commit_refuses_a_changed_plan(
     ):
         apply_printed_places([], plan_path, is_commit=True)
 
-    assert [row[2:] for row in _get_report_rows(scratch_session)] == [
+    assert [report_row[2:] for report_row in _get_report_rows(scratch_session)] == [
         (None, None),
         (None, None),
         (None, None),
@@ -193,7 +193,7 @@ def test_commit_refuses_two_reports_sharing_a_place_and_keeps_the_rows(
     with pytest.raises(HansardWriteCheckError, match="share the place 1"):
         apply_printed_places([], plan_path, is_commit=True)
 
-    assert [row[2:] for row in _get_report_rows(scratch_session)] == [
+    assert [report_row[2:] for report_row in _get_report_rows(scratch_session)] == [
         (None, None),
         (None, None),
         (None, None),
@@ -233,7 +233,7 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     with pytest.raises(HansardWriteTargetError, match="local port 5432"):
         apply_printed_places([], tmp_path / "plan.json", is_commit=True)
 
-    assert [row[2:] for row in _get_report_rows(scratch_session)] == [
+    assert [report_row[2:] for report_row in _get_report_rows(scratch_session)] == [
         (None, None),
         (None, None),
         (None, None),

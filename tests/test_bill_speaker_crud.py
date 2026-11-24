@@ -61,16 +61,16 @@ def test_bill_key_rows_come_back_in_bill_order_and_delete_by_bill_ids_returns_th
     first_bill_id = seeded_bill_ids.first_bill_id
     second_bill_id = seeded_bill_ids.second_bill_id
 
-    rows = CRUDBillKey(scratch_session).get_rows()
+    bill_key_rows = CRUDBillKey(scratch_session).get_rows()
 
     assert [
         (bill_key_row.bill_key, bill_key_row.act_count, bill_key_row.bill_id)
-        for bill_key_row in rows
+        for bill_key_row in bill_key_rows
     ] == [
         (_FIRST_SPRS_REPORT_ID, 1, first_bill_id),
         (_SECOND_SPRS_REPORT_ID, 2, second_bill_id),
     ]
-    assert all(isinstance(bill_key_row, BillKeyRow) for bill_key_row in rows)
+    assert all(isinstance(bill_key_row, BillKeyRow) for bill_key_row in bill_key_rows)
     assert CRUDBillKey(scratch_session).delete_by_bill_ids([first_bill_id]) == 1
     scratch_session.commit()
     assert [
@@ -126,13 +126,13 @@ def test_member_rows_by_sprs_report_ids_return_only_those_reports(
 ) -> None:
     _seed_three_member_rows(scratch_session)
 
-    first_report_rows = CRUDBillReportSpeaker(
+    first_bill_report_speaker_rows = CRUDBillReportSpeaker(
         scratch_session
     ).get_rows_by_sprs_report_ids([_FIRST_SPRS_REPORT_ID])
 
     assert [
         bill_report_speaker_row.first_ordinal
-        for bill_report_speaker_row in first_report_rows
+        for bill_report_speaker_row in first_bill_report_speaker_rows
     ] == [2, 5]
     assert len(CRUDBillReportSpeaker(scratch_session).get_rows()) == _THREE_ROWS
 
@@ -187,13 +187,13 @@ def test_stage_line_rows_by_sprs_report_ids_return_only_those_reports(
 ) -> None:
     _seed_three_stage_lines(scratch_session)
 
-    first_report_rows = CRUDBillStageLine(scratch_session).get_rows_by_sprs_report_ids(
-        [_FIRST_SPRS_REPORT_ID]
-    )
+    first_bill_stage_line_rows = CRUDBillStageLine(
+        scratch_session
+    ).get_rows_by_sprs_report_ids([_FIRST_SPRS_REPORT_ID])
 
     assert [
         (bill_stage_line_row.ordinal, bill_stage_line_row.stage)
-        for bill_stage_line_row in first_report_rows
+        for bill_stage_line_row in first_bill_stage_line_rows
     ] == [
         (1, BillStage.FIRST_READING),
         (1, BillStage.THIRD_READING),

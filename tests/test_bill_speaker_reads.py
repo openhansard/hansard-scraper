@@ -55,9 +55,11 @@ def test_bill_report_rows_carry_the_sprs_id_date_type_and_role(
 ) -> None:
     seeded = _seed_bill_with_budget_report(scratch_session)
 
-    rows = CRUDBillReport(scratch_session).get_sitting_date_report_type_rows()
+    bill_report_rows = CRUDBillReport(
+        scratch_session
+    ).get_sitting_date_report_type_rows()
 
-    assert rows == [
+    assert bill_report_rows == [
         BillReportSittingDateReportTypeRow(
             seeded.bill_id,
             seeded.first_report_id,
@@ -90,11 +92,13 @@ def test_bill_report_rows_by_report_ids_return_only_those_reports(
 ) -> None:
     seeded = _seed_bill_with_budget_report(scratch_session)
 
-    rows = CRUDBillReport(
+    bill_report_rows = CRUDBillReport(
         scratch_session
     ).get_sitting_date_report_type_rows_by_report_ids([seeded.second_report_id])
 
-    assert [report_row.sprs_report_id for report_row in rows] == ["read-second"]
+    assert [bill_report_row.sprs_report_id for bill_report_row in bill_report_rows] == [
+        "read-second"
+    ]
     assert (
         CRUDBillReport(scratch_session).get_sitting_date_report_type_rows_by_report_ids(
             []
@@ -119,11 +123,11 @@ def test_placement_rows_include_a_report_that_no_bill_holds(
     )
     seed_bill(scratch_session, "Food Bill", {joined_report_id: BillReportRole.READING})
 
-    rows = CRUDReport(scratch_session).get_placement_rows_by_ids(
+    placement_rows = CRUDReport(scratch_session).get_placement_rows_by_ids(
         [joined_report_id, loose_report_id]
     )
 
-    assert rows == [
+    assert placement_rows == [
         ReportPlacementRow(
             loose_report_id, "place-loose", _FIRST_DATE, "Water Bill", "bill-intro"
         ),
@@ -159,13 +163,15 @@ def test_ordinal_label_rows_keep_only_spoken_rows_with_a_speaker_id(
         "Sir.",
     )
 
-    rows = CRUDSpeech(
+    ordinal_label_rows = CRUDSpeech(
         scratch_session
     ).get_ordinal_label_rows_by_report_ids_and_kind_and_speaker_id_not_null(
         [report_id], SpeechKind.SPEECH
     )
 
-    assert rows == [SpeechOrdinalLabelRow(report_id, speaker_id, 2, "Ms A")]
+    assert ordinal_label_rows == [
+        SpeechOrdinalLabelRow(report_id, speaker_id, 2, "Ms A")
+    ]
 
 
 def test_ordinal_transcript_rows_apply_the_kinds_the_pattern_and_the_exclusions(
@@ -201,7 +207,7 @@ def test_ordinal_transcript_rows_apply_the_kinds_the_pattern_and_the_exclusions(
         "That the Bill be now read a Third time.",
     )
 
-    rows = CRUDSpeech(
+    ordinal_transcript_rows = CRUDSpeech(
         scratch_session
     ).get_ordinal_transcript_rows_by_report_ids_and_kinds_and_transcript_regex_and_transcript_not_regexes(
         [report_id],
@@ -210,7 +216,7 @@ def test_ordinal_transcript_rows_apply_the_kinds_the_pattern_and_the_exclusions(
         ("be now",),
     )
 
-    assert rows == [
+    assert ordinal_transcript_rows == [
         SpeechOrdinalTranscriptRow(report_id, 1, _THIRD_READING_LINE),
         SpeechOrdinalTranscriptRow(report_id, 2, _THIRD_READING_LINE),
     ]

@@ -235,7 +235,10 @@ def test_stale_report_links_message_names_the_count_and_the_rewrite() -> None:
 
 
 def test_labels_message_caps_the_label_list() -> None:
-    label_to_row_count = {f"Mr Member {i:02d}": 1 for i in range(_LABEL_COUNT_OVER_CAP)}
+    label_to_row_count = {
+        f"Mr Member {member_number:02d}": 1
+        for member_number in range(_LABEL_COUNT_OVER_CAP)
+    }
 
     message = build_unlinked_labels_message(label_to_row_count)
 
@@ -260,7 +263,7 @@ def test_unread_division_openings_message_lists_the_ids_up_to_the_limit() -> Non
     assert "report ids 101, 102)" in short_message
     assert long_message.startswith(f"{_REPORT_ID_COUNT_OVER_CAP} new reports hold")
     assert (
-        f"report ids {', '.join(str(i) for i in range(1, _REPORT_ID_CAP + 1))} and 5 more"
+        f"report ids {', '.join(str(report_id) for report_id in range(1, _REPORT_ID_CAP + 1))} and 5 more"
         in long_message
     )
     assert "21," not in long_message

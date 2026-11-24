@@ -155,7 +155,7 @@ def test_dry_run_logs_the_plan_writes_the_plan_file_and_changes_no_row(
     scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
 ) -> None:
     _seed(scratch_session)
-    rows_before = _get_attendance_rows(scratch_session)
+    attendance_rows_before = _get_attendance_rows(scratch_session)
     plan_path = tmp_path / "plan.json"
 
     clean_attendance(is_commit=False, plan_path=plan_path)
@@ -168,7 +168,7 @@ def test_dry_run_logs_the_plan_writes_the_plan_file_and_changes_no_row(
         (update["id"], update["speaker_name"], update["speaker_id"])
         for update in plan["updates"]
     ] == [(_ALIAS_ID, "Wong Lin Ken", 1)]
-    assert _get_attendance_rows(scratch_session) == rows_before
+    assert _get_attendance_rows(scratch_session) == attendance_rows_before
 
 
 def test_commit_on_unchanged_state_writes_exactly_the_plan(
@@ -191,7 +191,7 @@ def test_commit_refuses_and_writes_nothing_when_the_cleanup_removes_the_only_row
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _seed(scratch_session)
-    rows_before = _get_attendance_rows(scratch_session)
+    attendance_rows_before = _get_attendance_rows(scratch_session)
     monkeypatch.setattr(
         clean_attendance_script,
         "get_attendance_cleanup",
@@ -203,7 +203,7 @@ def test_commit_refuses_and_writes_nothing_when_the_cleanup_removes_the_only_row
     ):
         clean_attendance(is_commit=True, plan_path=None)
 
-    assert _get_attendance_rows(scratch_session) == rows_before
+    assert _get_attendance_rows(scratch_session) == attendance_rows_before
 
 
 def test_commit_refuses_the_protected_port_before_any_row_is_written(
@@ -212,7 +212,7 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _seed(scratch_session)
-    rows_before = _get_attendance_rows(scratch_session)
+    attendance_rows_before = _get_attendance_rows(scratch_session)
     monkeypatch.setattr(
         clean_attendance_script,
         "settings",
@@ -222,4 +222,4 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     with pytest.raises(HansardWriteTargetError, match="local port 5432"):
         clean_attendance(is_commit=True, plan_path=None)
 
-    assert _get_attendance_rows(scratch_session) == rows_before
+    assert _get_attendance_rows(scratch_session) == attendance_rows_before

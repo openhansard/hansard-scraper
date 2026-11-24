@@ -76,8 +76,8 @@ def test_columns_match_fixture(fixture_path: Path) -> None:
         "expected_start_columns"
     ]
     column_notes = {
-        str(i): [speech_column.column_note, speech_column.column_suggested]
-        for i, speech_column in enumerate(speech_columns)
+        str(speech_index): [speech_column.column_note, speech_column.column_suggested]
+        for speech_index, speech_column in enumerate(speech_columns)
         if speech_column.column_note is not None
     }
     assert column_notes == fixture.get("expected_column_notes", {})

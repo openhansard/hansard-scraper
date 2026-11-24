@@ -345,7 +345,9 @@ def test_commit_locks_both_tables_before_it_reads_the_sittings(
     statements = _get_statements_of_apply_leave_periods(scratch_engine, is_commit=True)
 
     first_read_index = next(
-        i for i, statement in enumerate(statements) if "FROM sitting" in statement
+        index
+        for index, statement in enumerate(statements)
+        if "FROM sitting" in statement
     )
     assert [
         statement

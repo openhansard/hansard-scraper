@@ -3,21 +3,26 @@ from scripts.fresh_vs_stored import compare_rows, get_row_differences, tokenize
 
 
 def test_equal_rows_with_gapless_ordinals_are_same() -> None:
-    rows = [
+    compared_rows = [
         ComparedSpeechRow(speaker="A", transcript="one", kind=None),
         ComparedSpeechRow(speaker="B", transcript="two", kind=None),
     ]
 
-    assert compare_rows(rows, [1, 2], rows) == FreshVsStoredStatus.SAME
+    assert (
+        compare_rows(compared_rows, [1, 2], compared_rows) == FreshVsStoredStatus.SAME
+    )
 
 
 def test_equal_rows_with_gapped_ordinals_are_ordinal_only() -> None:
-    rows = [
+    compared_rows = [
         ComparedSpeechRow(speaker="A", transcript="one", kind=None),
         ComparedSpeechRow(speaker="B", transcript="two", kind=None),
     ]
 
-    assert compare_rows(rows, [1, 3], rows) == FreshVsStoredStatus.ORDINAL_ONLY
+    assert (
+        compare_rows(compared_rows, [1, 3], compared_rows)
+        == FreshVsStoredStatus.ORDINAL_ONLY
+    )
 
 
 def test_a_changed_transcript_is_content_and_counts_the_words_lost() -> None:

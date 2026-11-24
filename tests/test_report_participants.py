@@ -46,7 +46,7 @@ class _LabelledReport:
     states: list[ReportQuestionState]
 
 
-def _parse_rows(rows_text: str) -> list[SpeechAskerRow]:
+def _parse_speech_asker_rows(rows_text: str) -> list[SpeechAskerRow]:
     speech_asker_rows: list[SpeechAskerRow] = []
     for line in rows_text.strip().splitlines():
         ordinal, kind, speaker_id, speaker, transcript = line.split(
@@ -88,7 +88,7 @@ def _label_report(
     speaker_id_to_office: Optional[dict[int, Office]] = None,
     inline_label_to_speaker_id: Optional[dict[str, int]] = None,
 ) -> _LabelledReport:
-    speech_asker_rows = _parse_rows(rows_text)
+    speech_asker_rows = _parse_speech_asker_rows(rows_text)
     asker_candidates = _resolve_asker_candidates(
         get_asker_candidates(speech_asker_rows), printed_name_to_speaker_id or {}
     )
@@ -1715,7 +1715,9 @@ def test_title_of_an_annex_or_appendix_with_a_question_row_and_no_asker_is_not_a
 ) -> None:
     not_a_question_state = get_not_a_question_state(
         title,
-        _parse_rows("1 | DOCUMENT_TEXT |  |  | To ask the Minister about it."),
+        _parse_speech_asker_rows(
+            "1 | DOCUMENT_TEXT |  |  | To ask the Minister about it."
+        ),
         [],
         frozenset({1}),
     )
@@ -1730,7 +1732,9 @@ def test_title_with_a_word_that_only_contains_table_or_list_is_a_question() -> N
     assert (
         get_not_a_question_state(
             "Enforcement Actions Against Table Littering at Public Dining Spaces Since Implementation",
-            _parse_rows("1 | DOCUMENT_TEXT |  |  | To ask the Minister about it."),
+            _parse_speech_asker_rows(
+                "1 | DOCUMENT_TEXT |  |  | To ask the Minister about it."
+            ),
             [],
             frozenset({1}),
         )
@@ -1771,7 +1775,7 @@ def test_report_42200_stood_over_list_has_the_title_state_and_no_participants() 
 
 def test_report_42200_stood_over_list_title_is_not_asked_aloud_with_no_asker() -> None:
     question_states = get_question_states(
-        _REPORT_42200_TITLE, _parse_rows(_REPORT_42200_ROWS), []
+        _REPORT_42200_TITLE, _parse_speech_asker_rows(_REPORT_42200_ROWS), []
     )
 
     assert _summarise_states(
@@ -2435,7 +2439,7 @@ def test_question_the_record_says_was_not_asked_aloud_gets_the_state(
 ) -> None:
     printed_line = next(
         speech_asker_row
-        for speech_asker_row in _parse_rows(rows_text)
+        for speech_asker_row in _parse_speech_asker_rows(rows_text)
         if speech_asker_row.ordinal == line_ordinal
     )
 
@@ -2565,7 +2569,7 @@ def test_addendum_or_later_supplied_answer_is_a_correction_not_a_non_question(
         if printed_ordinal is None
         else next(
             speech_asker_row.transcript
-            for speech_asker_row in _parse_rows(rows_text)
+            for speech_asker_row in _parse_speech_asker_rows(rows_text)
             if speech_asker_row.ordinal == printed_ordinal
         )
     )

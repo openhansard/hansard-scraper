@@ -330,7 +330,9 @@ def test_commit_on_a_rerun_writes_nothing(
     log_recorder: _LogRecorder,
 ) -> None:
     apply_hand_kept_act_links(is_commit=True)
-    rows_after_first_run = CRUDActHistoryEntry(scratch_session).get_rows()
+    act_history_entry_rows_after_first_run = CRUDActHistoryEntry(
+        scratch_session
+    ).get_rows()
     log_recorder.messages.clear()
 
     apply_hand_kept_act_links(is_commit=True)
@@ -340,7 +342,10 @@ def test_commit_on_a_rerun_writes_nothing(
         "0 stored entries carry SIMILAR_TITLE_READING_DATES"
     ) in log_recorder.messages
     scratch_session.expire_all()
-    assert CRUDActHistoryEntry(scratch_session).get_rows() == rows_after_first_run
+    assert (
+        CRUDActHistoryEntry(scratch_session).get_rows()
+        == act_history_entry_rows_after_first_run
+    )
 
 
 def test_commit_refuses_a_similar_entry_the_list_does_not_name_and_keeps_the_rows(

@@ -171,7 +171,7 @@ def test_the_third_reading_date_is_tried_before_the_second() -> None:
 
 
 def test_a_no_2_sequel_read_on_other_dates_does_not_link_to_the_first_bill() -> None:
-    title_key_to_linkable_bills = _build_linkable_bills(
+    bill_lookups = _build_linkable_bills(
         [
             ReportSittingDateTitleRow(
                 1, datetime(2026, 3, 10), "Land Transport and Related Matters Bill"
@@ -186,7 +186,7 @@ def test_a_no_2_sequel_read_on_other_dates_does_not_link_to_the_first_bill() -> 
             date(2026, 9, 1),
             None,
             None,
-            title_key_to_linkable_bills,
+            bill_lookups,
         )
         is None
     )
