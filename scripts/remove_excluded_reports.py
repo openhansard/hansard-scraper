@@ -181,22 +181,20 @@ def _get_removals(
 
 def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
     report_ids = [removal.id for removal in removals]
-    report_sprs_ids = [removal.report_id for removal in removals]
+    sprs_report_ids = [removal.report_id for removal in removals]
     planned_link_ids = {
         report_link_row.id
         for report_link_row in CRUDReportLink(session).get_rows_by_source_report_ids(
-            report_sprs_ids
+            sprs_report_ids
         )
-        + CRUDReportLink(session).get_rows_by_target_report_ids(report_sprs_ids)
+        + CRUDReportLink(session).get_rows_by_target_report_ids(sprs_report_ids)
     }
     deleted_link_count = CRUDReportLink(session).delete_by_source_report_ids(
-        report_sprs_ids
-    ) + CRUDReportLink(session).delete_by_target_report_ids(report_sprs_ids)
+        sprs_report_ids
+    ) + CRUDReportLink(session).delete_by_target_report_ids(sprs_report_ids)
     division_ids = [
         division.id
-        for division in CRUDDivision(session).get_by_sprs_report_ids(
-            [removal.report_id for removal in removals]
-        )
+        for division in CRUDDivision(session).get_by_sprs_report_ids(sprs_report_ids)
         if division.id is not None
     ]
     deleted_party_count = CRUDDivisionPartyCount(session).delete_by_division_ids(
@@ -216,9 +214,8 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
         session
     ).delete_by_report_ids(report_ids)
     deleted_put_to_count = CRUDReportPutTo(session).delete_by_sprs_report_ids(
-        [removal.report_id for removal in removals]
+        sprs_report_ids
     )
-    sprs_report_ids = [removal.report_id for removal in removals]
     deleted_bill_report_speaker_count = CRUDBillReportSpeaker(
         session
     ).delete_by_sprs_report_ids(sprs_report_ids)
@@ -226,7 +223,7 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
         session
     ).delete_by_sprs_report_ids(sprs_report_ids)
     deleted_pointer_count = CRUDAttachedFilePointer(session).delete_by_sprs_report_ids(
-        [removal.report_id for removal in removals]
+        sprs_report_ids
     )
     deleted_speech_count = CRUDSpeech(session).delete_by_report_ids(report_ids)
     deleted_report_count = CRUDReport(session).delete_by_ids(report_ids)
