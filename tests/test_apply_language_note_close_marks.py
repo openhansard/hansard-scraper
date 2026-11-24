@@ -9,6 +9,7 @@ import scripts.apply_language_note_close_marks as apply_language_note_close_mark
 from crud.speech import CRUDSpeech
 from database.report import Report
 from database.speech import Speech
+from enums import ReportType, ReportVersion
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from scripts.apply_language_note_close_marks import apply_language_note_close_marks
 from services.speech import build_report_speeches
@@ -40,11 +41,11 @@ def _seed_report(session: Session) -> Report:
         original_title="Sample Question",
         title="Sample Question",
         reportId="report-a",
-        reportType="oral-answer",
+        reportType=ReportType.ORAL_ANSWER,
         content=_REPORT_HTML,
-        markdown_content=get_cleaned_report_markdown(_REPORT_HTML, "sprs3"),
+        markdown_content=get_cleaned_report_markdown(_REPORT_HTML, ReportVersion.SPRS3),
         htmlFileName=None,
-        reportVersion="sprs3",
+        reportVersion=ReportVersion.SPRS3,
     )
     session.add(report)
     session.flush()

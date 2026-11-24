@@ -11,7 +11,7 @@ from database.bill_key import BillKey
 from database.report import Report
 from database.speaker import Speaker
 from database.speech import Speech
-from enums import BillReportRole, ReportType, SpeechKind
+from enums import BillReportRole, ReportType, ReportVersion, SpeechKind
 from utils.title_key import get_title_key
 
 _PARLIAMENT_NUMBER = 12
@@ -38,7 +38,7 @@ def seed_bill_report(
         content=None,
         markdown_content=None,
         htmlFileName=None,
-        reportVersion="sprs3",
+        reportVersion=ReportVersion.SPRS3,
     )
     session.add(report)
     session.flush()

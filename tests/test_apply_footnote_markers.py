@@ -10,6 +10,7 @@ import scripts.apply_footnote_markers as apply_footnote_markers_script
 from crud.speech import CRUDSpeech
 from database.report import Report
 from database.speech import Speech
+from enums import ReportType, ReportVersion
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from scripts.apply_footnote_markers import apply_footnote_markers
 from services.speech import build_report_speeches
@@ -46,13 +47,13 @@ def _seed_report(session: Session, speech_count: Optional[int] = None) -> Report
         original_title="Sample Question",
         title="Sample Question",
         reportId="report-a",
-        reportType="oral-answer",
+        reportType=ReportType.ORAL_ANSWER,
         content=_REPORT_HTML,
-        markdown_content=get_cleaned_report_markdown(_REPORT_HTML, "sprs3").replace(
-            _PARSED_PHRASE, _STORED_PHRASE
-        ),
+        markdown_content=get_cleaned_report_markdown(
+            _REPORT_HTML, ReportVersion.SPRS3
+        ).replace(_PARSED_PHRASE, _STORED_PHRASE),
         htmlFileName=None,
-        reportVersion="sprs3",
+        reportVersion=ReportVersion.SPRS3,
     )
     session.add(report)
     session.flush()

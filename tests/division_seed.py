@@ -5,10 +5,10 @@ from sqlmodel import Session
 
 from database.report import Report
 from database.speech import Speech
-from enums import SpeechKind
+from enums import ReportType, ReportVersion, SpeechKind
 
 _DEFAULT_PARLIAMENT_NUMBER = 14
-_REPORT_TYPE = "bill"
+_REPORT_TYPE = ReportType.BILL
 
 
 def add_division_report(
@@ -27,7 +27,7 @@ def add_division_report(
         report_id=report_id,
         report_type=_REPORT_TYPE,
         content="Report text.",
-        report_version="sprs3",
+        report_version=ReportVersion.SPRS3,
     )
     session.add(report)
     session.flush()

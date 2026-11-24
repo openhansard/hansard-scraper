@@ -253,7 +253,10 @@ def test_a_repeated_verdict_raises(inputs: _Inputs, log_recorder: _LogRecorder) 
     repeat_directory = inputs.opus_directory / "batch-02"
     repeat_directory.mkdir()
     (repeat_directory / "verdicts.jsonl").write_text(
-        json.dumps({"packet_id": "real-1", "verdict": "RIGHT", "note": "again"}) + "\n",
+        json.dumps(
+            {"packet_id": "real-1", "verdict": ReportLinkVerdict.RIGHT, "note": "again"}
+        )
+        + "\n",
         encoding="utf-8",
     )
 

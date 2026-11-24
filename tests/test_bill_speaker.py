@@ -4,7 +4,7 @@ import pytest
 
 from crud.bill_report import BillReportSittingDateReportTypeRow
 from crud.speech import SpeechOrdinalLabelRow, SpeechOrdinalTranscriptRow
-from enums import BillReportRole, BillStage
+from enums import BillReportRole, BillStage, ReportType
 from exceptions import HansardBillKeyError
 from services.bill_speaker import (
     build_bill_report_speakers,
@@ -18,7 +18,7 @@ def _build_bill_report_row(
     report_id: int, sprs_report_id: str, sitting_date: datetime, role: BillReportRole
 ) -> BillReportSittingDateReportTypeRow:
     return BillReportSittingDateReportTypeRow(
-        1, report_id, sprs_report_id, sitting_date, "bill", role
+        1, report_id, sprs_report_id, sitting_date, ReportType.BILL, role
     )
 
 

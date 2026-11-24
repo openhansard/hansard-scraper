@@ -1,6 +1,7 @@
 import database.speech  # noqa: F401 registers Speech so the Report relationship resolves
 from database.hansard_sitting_date_response import HansardSittingDateResponse
 from database.hansard_website_response import HansardWebsiteResponse
+from enums import ReportType, ReportVersion
 from services.report import build_report
 from services.sitting import build_sitting
 
@@ -27,10 +28,10 @@ def test_report_without_a_search_sitting_number_takes_the_header_one() -> None:
         sno="1",
         title="PENAL CODE (AMENDMENT) BILL",
         reportId="00075611-WA.00072393-ZZ_1##",
-        reportType="bill",
+        reportType=ReportType.BILL,
         htmlFileName="012_20071022_S0003_T0002",
         content=f"<html><body>{_HEADER_TABLE}<p>Text</p></body></html>",
-        reportVersion="sprs2",
+        reportVersion=ReportVersion.SPRS2,
     )
 
     assert (
@@ -47,10 +48,10 @@ def test_report_keeps_the_search_sitting_number() -> None:
         sno="1",
         title="PENAL CODE (AMENDMENT) BILL",
         reportId="00075611-WA.00072393-ZZ_1##",
-        reportType="bill",
+        reportType=ReportType.BILL,
         htmlFileName="012_20071022_S0003_T0002",
         content=f"<html><body>{_HEADER_TABLE}<p>Text</p></body></html>",
-        reportVersion="sprs2",
+        reportVersion=ReportVersion.SPRS2,
     )
 
     assert (

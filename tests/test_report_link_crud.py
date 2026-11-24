@@ -9,7 +9,7 @@ from crud.speech import CRUDSpeech
 from database.report import Report
 from database.report_link import ReportLink
 from database.speech import Speech
-from enums import ReportLinkRule, ReportLinkType
+from enums import ReportLinkRule, ReportLinkType, ReportType, ReportVersion
 
 _SITTING_DATE = datetime(2007, 10, 22)
 _REFER_PATTERN = "%please refer to%"
@@ -29,9 +29,9 @@ def _add_report(
         original_title=f"Original {report_id}",
         title=f"Title {report_id}",
         report_id=report_id,
-        report_type="bill",
+        report_type=ReportType.BILL,
         content="Text.",
-        report_version="sprs2",
+        report_version=ReportVersion.SPRS2,
         html_file_name=html_file_name,
     )
     session.add(report)
@@ -96,8 +96,8 @@ def test_link_report_rows_hold_the_eight_columns(scratch_session: Session) -> No
     assert [report_row.id for report_row in report_rows] == [report.id, other_report.id]
     report_row = report_rows[0]
     assert report_row.report_id == "linked-report"
-    assert report_row.report_type == "bill"
-    assert report_row.report_version == "sprs2"
+    assert report_row.report_type == ReportType.BILL
+    assert report_row.report_version == ReportVersion.SPRS2
     assert report_row.sitting_date == _SITTING_DATE
     assert report_row.original_title == "Original linked-report"
     assert report_row.title == "Title linked-report"

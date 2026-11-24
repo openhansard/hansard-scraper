@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 import scripts.compare_hand_check_text as compare_hand_check_text_script
-from enums import HandCheckMatchStatus, SpeechKind
+from enums import HandCheckMatchStatus, ReportType, ReportVersion, SpeechKind
 from schemas.hand_check_packet import HandCheckPacket, HandCheckPackets
 from schemas.hand_check_snapshot import HandCheckSnapshotRow
 from utils.hand_check_text import WordDifference
@@ -24,8 +24,8 @@ def _build_packet(
             report_id=2,
             hansard_report_id="r1",
             html_file_name=None,
-            report_version="sprs3",
-            report_type="oral-answer",
+            report_version=ReportVersion.SPRS3,
+            report_type=ReportType.ORAL_ANSWER,
             parliament_number=15,
             sitting_date=datetime(2025, 9, 1),
             report_title="Title",

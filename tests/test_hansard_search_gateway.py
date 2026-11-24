@@ -4,6 +4,7 @@ from typing import Optional
 import pytest
 import requests
 
+from enums import ReportType, ReportVersion
 from exceptions import HansardGatewayError, HansardSearchRangeError
 from gateway import hansard_search
 from gateway.hansard_search import (
@@ -55,8 +56,8 @@ def no_op_pacer(monkeypatch: pytest.MonkeyPatch) -> None:
 def _build_search_result(max_result: Optional[str]) -> HansardSearchResult:
     return HansardSearchResult(
         volume_no="95",
-        report_type="oral-answer",
-        report_version="sprs3",
+        report_type=ReportType.ORAL_ANSWER,
+        report_version=ReportVersion.SPRS3,
         title="Example title",
         column_start="1",
         parl_no="14",

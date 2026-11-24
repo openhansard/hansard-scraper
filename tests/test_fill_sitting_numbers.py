@@ -12,6 +12,7 @@ import scripts.fill_sitting_numbers as fill_sitting_numbers_script
 from crud.sitting import CRUDSitting
 from database.report import Report
 from database.sitting import Sitting
+from enums import ReportType, ReportVersion
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 
 _HEADER_SESSION_NUMBER = 2
@@ -55,9 +56,9 @@ def _add_report(session: Session, report_id: str, markdown_content: str) -> Repo
         original_title="Bill",
         title="Bill",
         report_id=report_id,
-        report_type="bill",
+        report_type=ReportType.BILL,
         markdown_content=markdown_content,
-        report_version="sprs2",
+        report_version=ReportVersion.SPRS2,
     )
     session.add(report)
     session.commit()

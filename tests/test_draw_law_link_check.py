@@ -26,6 +26,7 @@ from enums import (
     BillReportRole,
     BillStage,
     LawLinkCheckRule,
+    ReportType,
     SpeechKind,
 )
 from exceptions import HansardLawLinkCheckError
@@ -59,7 +60,7 @@ from utils.title_key import get_title_key
 _SEED = 7
 _OTHER_SEED = 8
 _GROUP = "1960s bill"
-_REPORT_TYPE = "bill"
+_REPORT_TYPE = ReportType.BILL
 _SITTING_DATE = datetime(1964, 11, 19)
 _GROUP_SAMPLE_SIZE = 50
 _OVER_SAMPLE_SIZE = 120

@@ -46,10 +46,16 @@ def test_get_placement_rows_by_report_types_returns_the_five_columns_in_date_the
 
     assert placement_rows == [
         ReportPlacementRow(
-            early_introduction_id, "early-intro", _EARLY_DATE, _TITLE, "bill-intro"
+            early_introduction_id,
+            "early-intro",
+            _EARLY_DATE,
+            _TITLE,
+            ReportType.BILL_INTRODUCTION,
         ),
-        ReportPlacementRow(early_bill_id, "early-bill", _EARLY_DATE, _TITLE, "bill"),
-        ReportPlacementRow(late_id, "late-bill", _LATE_DATE, _TITLE, "bill"),
+        ReportPlacementRow(
+            early_bill_id, "early-bill", _EARLY_DATE, _TITLE, ReportType.BILL
+        ),
+        ReportPlacementRow(late_id, "late-bill", _LATE_DATE, _TITLE, ReportType.BILL),
     ]
 
 
@@ -95,4 +101,4 @@ def test_get_placement_rows_by_report_types_not_in_and_title_regex_returns_other
         upper_case_motion_id,
     ]
     assert placement_rows[0].report_id == "bill-motion"
-    assert placement_rows[0].report_type == "motion"
+    assert placement_rows[0].report_type == ReportType.MOTION

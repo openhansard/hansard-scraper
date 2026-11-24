@@ -108,7 +108,7 @@ def _run(case: _Case) -> None:
     )
 
 
-def _get_flagged_packet_ids(case: _Case) -> list[str]:
+def _read_flagged_packet_ids(case: _Case) -> list[str]:
     return [
         flag.packet_id
         for flag in _FLAGS_ADAPTER.validate_json(case.output_path.read_bytes())
@@ -122,7 +122,7 @@ def test_a_row_both_readers_call_right_is_not_flagged(tmp_path: Path) -> None:
 
     _run(case)
 
-    assert _get_flagged_packet_ids(case) == []
+    assert _read_flagged_packet_ids(case) == []
 
 
 @pytest.mark.parametrize(
@@ -162,7 +162,7 @@ def test_a_year_order_break_row_is_flagged_with_two_right_verdicts(
 
     _run(case)
 
-    assert _get_flagged_packet_ids(case) == ["p1"]
+    assert _read_flagged_packet_ids(case) == ["p1"]
 
 
 def test_a_plant_is_scored_and_left_out_of_the_flags(tmp_path: Path) -> None:
@@ -175,7 +175,7 @@ def test_a_plant_is_scored_and_left_out_of_the_flags(tmp_path: Path) -> None:
 
     _run(case)
 
-    assert _get_flagged_packet_ids(case) == []
+    assert _read_flagged_packet_ids(case) == []
     assert case.summary_path.read_text(encoding="utf-8").splitlines() == [
         "group\tsample\tplants\tsonnet_plants_caught\topus_plants_caught\tflagged",
         f"{_FORMAT_GROUP}\t1\t1\t1\t0\t0",
@@ -202,7 +202,7 @@ def test_a_second_verdict_line_for_a_packet_refuses(tmp_path: Path) -> None:
     )
     with (case.opus_directory / "verdicts.jsonl").open("a", encoding="utf-8") as file:
         file.write(
-            json.dumps({"packet_id": "p1", "verdict": "WRONG", "note": "n"}) + "\n"
+            json.dumps({"packet_id": "p1", "verdict": _WRONG, "note": "n"}) + "\n"
         )
 
     with pytest.raises(HansardHandCheckError, match="lack exactly one Opus"):

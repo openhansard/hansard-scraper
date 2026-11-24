@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 import scripts.apply_printed_places as apply_printed_places_script
 from database.report import Report
 from database.sitting import Sitting
-from enums import PrintedPlaceRule
+from enums import PrintedPlaceRule, ReportType, ReportVersion
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from schemas.printed_place_plan import PrintedPlacePlan
 from scripts.apply_printed_places import apply_printed_places
@@ -48,7 +48,7 @@ def _seed_report(
     speech_number: int,
     original_title: str = "Sample Question",
     content: Optional[str] = None,
-    report_type: str = "oral-answer",
+    report_type: str = ReportType.ORAL_ANSWER,
 ) -> None:
     session.add(
         Report(
@@ -63,7 +63,7 @@ def _seed_report(
             reportType=report_type,
             content=content,
             htmlFileName=None,
-            reportVersion="sprs3",
+            reportVersion=ReportVersion.SPRS3,
         )
     )
     session.commit()
@@ -73,7 +73,7 @@ def _seed_three_reports(session: Session) -> None:
     _seed_sitting(session)
     _seed_report(session, "report-a", 2, content=_SECOND_SECTION_TEXT)
     _seed_report(session, "report-b", 1, "First Title", "<p>Other text</p>")
-    _seed_report(session, "report-c", 3, report_type="atbp")
+    _seed_report(session, "report-c", 3, report_type=ReportType.ATBP)
 
 
 def _get_report_rows(session: Session) -> list[tuple]:
@@ -178,7 +178,7 @@ def test_commit_refuses_two_reports_sharing_a_place_and_keeps_the_rows(
         return {
             placeable_report.report_id: (
                 PrintedPlace(0, PrintedPlaceRule.ASSENT_FIRST)
-                if placeable_report.report_type == "atbp"
+                if placeable_report.report_type == ReportType.ATBP
                 else PrintedPlace(1, PrintedPlaceRule.SECTION_TEXT)
             )
             for placeable_report in placeable_reports
@@ -204,8 +204,8 @@ def test_two_assent_reports_of_one_sitting_pass_the_guard(
     scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
 ) -> None:
     _seed_sitting(scratch_session)
-    _seed_report(scratch_session, "assent-a", 1, report_type="atbp")
-    _seed_report(scratch_session, "assent-b", 2, report_type="atbp")
+    _seed_report(scratch_session, "assent-a", 1, report_type=ReportType.ATBP)
+    _seed_report(scratch_session, "assent-b", 2, report_type=ReportType.ATBP)
     plan_path = tmp_path / "plan.json"
 
     apply_printed_places([], plan_path, is_commit=False)

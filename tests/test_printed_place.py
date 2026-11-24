@@ -2,7 +2,7 @@ import json
 from typing import Optional
 
 from crud.sitting import SittingCopyRow
-from enums import PrintedPlaceRule
+from enums import PrintedPlaceRule, ReportType
 from services.printed_place import (
     PlaceableReport,
     PrintedPlace,
@@ -42,7 +42,7 @@ def _build_report(
     speech_number: int,
     original_title: str,
     content: Optional[str],
-    report_type: str = "oral-answer",
+    report_type: str = ReportType.ORAL_ANSWER,
     subtitle: Optional[str] = None,
 ) -> PlaceableReport:
     return PlaceableReport(
@@ -108,7 +108,9 @@ def test_a_title_two_sections_share_with_no_deciding_subtitle_is_not_placed() ->
 
 
 def test_an_assent_report_with_no_text_takes_place_zero() -> None:
-    report = _build_report("assent", 1, "Assent to Bills", None, report_type="atbp")
+    report = _build_report(
+        "assent", 1, "Assent to Bills", None, report_type=ReportType.ATBP
+    )
 
     assert get_newer_printed_places(_THREE_SECTIONS, [report]) == {
         "assent": PrintedPlace(0, PrintedPlaceRule.ASSENT_FIRST)
@@ -116,9 +118,11 @@ def test_an_assent_report_with_no_text_takes_place_zero() -> None:
 
 
 def test_an_assent_report_with_empty_or_whitespace_text_takes_place_zero() -> None:
-    empty_report = _build_report("empty", 1, "Assent to Bills", "", report_type="atbp")
+    empty_report = _build_report(
+        "empty", 1, "Assent to Bills", "", report_type=ReportType.ATBP
+    )
     blank_report = _build_report(
-        "blank", 2, "Assent to Bills", " \n\t ", report_type="atbp"
+        "blank", 2, "Assent to Bills", " \n\t ", report_type=ReportType.ATBP
     )
 
     assert get_newer_printed_places(_THREE_SECTIONS, [empty_report, blank_report]) == {
@@ -237,7 +241,9 @@ def test_a_report_with_no_text_is_not_placed() -> None:
 
 
 def test_an_older_assent_with_no_text_takes_place_zero() -> None:
-    report = _build_report("assent", 1, "Assent to Bills", None, report_type="atbp")
+    report = _build_report(
+        "assent", 1, "Assent to Bills", None, report_type=ReportType.ATBP
+    )
 
     assert get_older_printed_places(_OLDER_DAY, [report]) == {
         "assent": PrintedPlace(0, PrintedPlaceRule.ASSENT_FIRST)
@@ -259,7 +265,9 @@ def test_a_report_shorter_than_a_run_is_placed_by_its_whole_text() -> None:
 
 def test_a_sitting_with_no_copy_places_nothing() -> None:
     reports = [
-        _build_report("assent", 1, "Assent to Bills", None, report_type="atbp"),
+        _build_report(
+            "assent", 1, "Assent to Bills", None, report_type=ReportType.ATBP
+        ),
         _build_report("answer", 2, "Title", f"<p>{_PARAGRAPH_TWO}</p>"),
     ]
     not_placed = PrintedPlace(None, PrintedPlaceRule.NOT_PLACED)

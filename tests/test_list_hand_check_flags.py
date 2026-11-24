@@ -18,6 +18,8 @@ from enums import (
     HandCheckMatchStatus,
     HandCheckPlantKind,
     HandCheckSpeakerVerdict,
+    ReportType,
+    ReportVersion,
     SpeechKind,
 )
 from exceptions import HansardHandCheckError
@@ -71,8 +73,8 @@ def _build_packet(
             report_id=report_id,
             hansard_report_id="r1",
             html_file_name=None,
-            report_version="sprs3",
-            report_type="oral-answer",
+            report_version=ReportVersion.SPRS3,
+            report_type=ReportType.ORAL_ANSWER,
             parliament_number=15,
             sitting_date=datetime(2025, 9, 1),
             report_title="Title",

@@ -65,7 +65,7 @@ def test_bill_report_rows_carry_the_sprs_id_date_type_and_role(
             seeded.first_report_id,
             "read-first",
             _FIRST_DATE,
-            "bill-intro",
+            ReportType.BILL_INTRODUCTION,
             BillReportRole.READING,
         ),
         BillReportSittingDateReportTypeRow(
@@ -73,7 +73,7 @@ def test_bill_report_rows_carry_the_sprs_id_date_type_and_role(
             seeded.budget_report_id,
             "read-budget",
             _SECOND_DATE,
-            "budget",
+            ReportType.BUDGET,
             BillReportRole.BUDGET_DEBATE,
         ),
         BillReportSittingDateReportTypeRow(
@@ -81,7 +81,7 @@ def test_bill_report_rows_carry_the_sprs_id_date_type_and_role(
             seeded.second_report_id,
             "read-second",
             _SECOND_DATE,
-            "bill",
+            ReportType.BILL,
             BillReportRole.READING,
         ),
     ]
@@ -129,10 +129,14 @@ def test_placement_rows_include_a_report_that_no_bill_holds(
 
     assert placement_rows == [
         ReportPlacementRow(
-            loose_report_id, "place-loose", _FIRST_DATE, "Water Bill", "bill-intro"
+            loose_report_id,
+            "place-loose",
+            _FIRST_DATE,
+            "Water Bill",
+            ReportType.BILL_INTRODUCTION,
         ),
         ReportPlacementRow(
-            joined_report_id, "place-joined", _SECOND_DATE, "Food Bill", "bill"
+            joined_report_id, "place-joined", _SECOND_DATE, "Food Bill", ReportType.BILL
         ),
     ]
 

@@ -6,7 +6,7 @@ import pytest
 import services.bill as bill_service
 from crud.bill import BillRow
 from crud.report import ReportPlacementRow, ReportSittingDateTitleRow
-from enums import BillLeftOutReason
+from enums import BillLeftOutReason, ReportType
 from services.bill import BillPlacement, group_bills, place_bill_reports
 from utils.title_key import get_title_key
 
@@ -21,7 +21,9 @@ _DAYS_TO_START = 367
 def _build_report_row(
     report_id: int, sprs_report_id: str, sitting_date: datetime, title: str
 ) -> ReportPlacementRow:
-    return ReportPlacementRow(report_id, sprs_report_id, sitting_date, title, "bill")
+    return ReportPlacementRow(
+        report_id, sprs_report_id, sitting_date, title, ReportType.BILL
+    )
 
 
 def _build_stored_bill_row(

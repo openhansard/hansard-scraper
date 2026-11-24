@@ -7,6 +7,8 @@ from enums import (
     HandCheckFormOfAddress,
     HandCheckLiveCheckStatus,
     HandCheckMatchStatus,
+    ReportType,
+    ReportVersion,
     SpeechKind,
 )
 from schemas.hand_check_office_holder import HandCheckOfficeHolder
@@ -26,8 +28,8 @@ def _build_snapshot_row() -> HandCheckSnapshotRow:
         report_id=2,
         hansard_report_id="00069257-ZZ.00055026-ZZ_1#id003_19720322_S0007_T00171-speaker#",
         html_file_name=None,
-        report_version="sprs3",
-        report_type="speaker",
+        report_version=ReportVersion.SPRS3,
+        report_type=ReportType.SPEAKER,
         parliament_number=3,
         sitting_date=datetime(1972, 3, 22),
         report_title="A title",

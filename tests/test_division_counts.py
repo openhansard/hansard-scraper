@@ -22,7 +22,7 @@ _SPOKEN_TOTAL_ORDINAL = 226
 
 
 def _build_speech_parse_row(
-    ordinal: int, kind: Optional[str], speaker: Optional[str], transcript: str
+    ordinal: int, kind: Optional[SpeechKind], speaker: Optional[str], transcript: str
 ) -> SpeechParseRow:
     return SpeechParseRow(
         id=ordinal,
@@ -30,14 +30,14 @@ def _build_speech_parse_row(
         ordinal=ordinal,
         speaker=speaker,
         transcript=transcript,
-        kind=None if kind is None else SpeechKind(kind),
+        kind=kind,
         speaker_id=None,
         language_note=None,
     )
 
 
 def _build_speech_parse_rows(
-    kinds_and_transcripts: list[tuple[Optional[str], str]],
+    kinds_and_transcripts: list[tuple[Optional[SpeechKind], str]],
 ) -> list[SpeechParseRow]:
     return [
         _build_speech_parse_row(ordinal, kind, None, transcript)
@@ -53,7 +53,13 @@ def _build_speech_parse_rows(
 def test_golden_fixture(fixture_path: Path) -> None:
     fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     speech_parse_rows = [
-        _build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]
+        _build_speech_parse_row(
+            ordinal,
+            None if kind is None else SpeechKind(kind),
+            speaker,
+            transcript,
+        )
+        for ordinal, kind, speaker, transcript in fixture["rows"]
     ]
 
     report_divisions = get_report_divisions(speech_parse_rows)
@@ -85,54 +91,54 @@ def test_golden_fixture(fixture_path: Path) -> None:
     ("kind", "transcript", "expected_counts"),
     [
         (
-            "PROCEDURAL",
+            SpeechKind.PROCEDURAL,
             "The House divided: Ayes, 36; Absent, 15.",
             (36, None, None, 15, None),
         ),
         (
-            "PROCEDURAL",
+            SpeechKind.PROCEDURAL,
             "The House divided: Ayes, 36 Absent, 15.",
             (36, None, None, 15, None),
         ),
         (
-            "PROCEDURAL",
+            SpeechKind.PROCEDURAL,
             "Division taken: Ayes 80, No Nil, Abstention Nil",
             (80, 0, 0, None, None),
         ),
         (
-            "PROCEDURAL",
+            SpeechKind.PROCEDURAL,
             "Question put: Ayes, 1 ; Noes, 36; Abstentions, 1.",
             (1, 36, 1, None, None),
         ),
         (
-            "SPEECH",
+            SpeechKind.SPEECH,
             "There are seven Ayes, Nine Noes and nil Abstentions.",
             (7, 9, 0, None, None),
         ),
         (
-            "SPEECH",
+            SpeechKind.SPEECH,
             "The result of the Division is: 27 Ayes; 1 No; 3 Absent.",
             (27, 1, None, 3, None),
         ),
         (
-            "SPEECH",
+            SpeechKind.SPEECH,
             "36 Ayes, 15 Absent. I declare the motion carried.",
             (36, None, None, 15, None),
         ),
         (
-            "SPEECH",
+            SpeechKind.SPEECH,
             "There are 77 Ayes and no Noes.",
             (77, 0, None, None, None),
         ),
         (
-            "SPEECH",
+            SpeechKind.SPEECH,
             "The result of the voting is 23 Ayes, 23 Noes, 3 Absent, and 2 Paired.",
             (23, 23, None, 3, 2),
         ),
     ],
 )
 def test_counts_of_a_single_row(
-    kind: str, transcript: str, expected_counts: tuple[Optional[int], ...]
+    kind: SpeechKind, transcript: str, expected_counts: tuple[Optional[int], ...]
 ) -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows([(kind, transcript)])
@@ -153,15 +159,20 @@ def test_counts_of_a_single_row(
 @pytest.mark.parametrize(
     ("kind", "transcript"),
     [
-        ("SPEECH", "There are now 31 votes to be accounted for."),
-        ("SPEECH", "There are amendments which will be made as a matter of course."),
-        ("SPEECH", 'To the contrary say "No". I think the "Ayes" have it'),
-        ("PROCEDURAL", "Question put, and agreed to."),
-        ("PROCEDURAL", "Division Bells rung."),
-        ("SPEECH", "Ayes, 12; Noes, 3."),
+        (SpeechKind.SPEECH, "There are now 31 votes to be accounted for."),
+        (
+            SpeechKind.SPEECH,
+            "There are amendments which will be made as a matter of course.",
+        ),
+        (SpeechKind.SPEECH, 'To the contrary say "No". I think the "Ayes" have it'),
+        (SpeechKind.PROCEDURAL, "Question put, and agreed to."),
+        (SpeechKind.PROCEDURAL, "Division Bells rung."),
+        (SpeechKind.SPEECH, "Ayes, 12; Noes, 3."),
     ],
 )
-def test_row_that_is_not_a_division_makes_none(kind: str, transcript: str) -> None:
+def test_row_that_is_not_a_division_makes_none(
+    kind: SpeechKind, transcript: str
+) -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows([(kind, transcript)])
     )
@@ -172,7 +183,7 @@ def test_row_that_is_not_a_division_makes_none(kind: str, transcript: str) -> No
 
 def test_row_starting_with_a_count_of_noes_is_not_a_division() -> None:
     report_divisions = get_report_divisions(
-        _build_speech_parse_rows([("SPEECH", "3 Noes and 36 Ayes.")])
+        _build_speech_parse_rows([(SpeechKind.SPEECH, "3 Noes and 36 Ayes.")])
     )
 
     assert report_divisions.divisions == []
@@ -187,7 +198,7 @@ def test_row_starting_with_a_count_of_noes_is_not_a_division() -> None:
 )
 def test_opening_that_reads_no_division_span_is_unread(transcript: str) -> None:
     report_divisions = get_report_divisions(
-        _build_speech_parse_rows([("PROCEDURAL", transcript)])
+        _build_speech_parse_rows([(SpeechKind.PROCEDURAL, transcript)])
     )
 
     assert report_divisions.divisions == []
@@ -203,11 +214,17 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
         )
     )
     speech_parse_rows = [
-        _build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]
+        _build_speech_parse_row(
+            ordinal,
+            None if kind is None else SpeechKind(kind),
+            speaker,
+            transcript,
+        )
+        for ordinal, kind, speaker, transcript in fixture["rows"]
     ]
     second_opening = _build_speech_parse_row(
         _SECOND_OPENING_ORDINAL,
-        "PROCEDURAL",
+        SpeechKind.PROCEDURAL,
         None,
         "The House divided and the Clerk proceeded to call out the names of hon. Members -",
     )
@@ -231,7 +248,7 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
 def test_repeated_label_is_unread() -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
-            [("PROCEDURAL", "The House divided: Ayes, 3; Ayes, 4; Noes, 1")]
+            [(SpeechKind.PROCEDURAL, "The House divided: Ayes, 3; Ayes, 4; Noes, 1")]
         )
     )
 
@@ -252,7 +269,7 @@ def test_misprinted_abstentions_label_is_read_with_the_counts_after_it(
     transcript: str,
 ) -> None:
     report_divisions = get_report_divisions(
-        _build_speech_parse_rows([("PROCEDURAL", transcript)])
+        _build_speech_parse_rows([(SpeechKind.PROCEDURAL, transcript)])
     )
 
     (division,) = report_divisions.divisions
@@ -269,7 +286,12 @@ def test_misprinted_abstentions_label_is_read_with_the_counts_after_it(
 def test_count_after_an_unknown_label_makes_the_line_unread() -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
-            [("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3; Abstainers, 4.")]
+            [
+                (
+                    SpeechKind.PROCEDURAL,
+                    "The House divided: Ayes, 10; Noes, 3; Abstainers, 4.",
+                )
+            ]
         )
     )
 
@@ -282,7 +304,7 @@ def test_count_after_an_unknown_label_makes_the_line_unread() -> None:
 def test_opening_in_unclassified_row_is_unread() -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
-            [("UNCLASSIFIED", "The House divided: Ayes, 3; Noes, 4")]
+            [(SpeechKind.UNCLASSIFIED, "The House divided: Ayes, 3; Noes, 4")]
         )
     )
 
@@ -294,10 +316,10 @@ def test_opening_in_unclassified_row_is_unread() -> None:
 
 def _build_window_speech_parse_rows(filler_row_count: int) -> list[SpeechParseRow]:
     return _build_speech_parse_rows(
-        [("PROCEDURAL", _LINE_FIRST)]
-        + [("UNCLASSIFIED", _LIST_NAME_TEXT)] * _LIST_ROW_COUNT
-        + [("SPEECH", _FILLER_TEXT)] * filler_row_count
-        + [("SPEECH", _TOTAL_FIRST)]
+        [(SpeechKind.PROCEDURAL, _LINE_FIRST)]
+        + [(SpeechKind.UNCLASSIFIED, _LIST_NAME_TEXT)] * _LIST_ROW_COUNT
+        + [(SpeechKind.SPEECH, _FILLER_TEXT)] * filler_row_count
+        + [(SpeechKind.SPEECH, _TOTAL_FIRST)]
     )
 
 
@@ -317,10 +339,10 @@ def test_another_division_line_between_blocks_the_merge() -> None:
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
             [
-                ("PROCEDURAL", _LINE_FIRST),
-                ("SPEECH", _FILLER_TEXT),
-                ("PROCEDURAL", "The House divided: Ayes, 20; Noes, 4."),
-                ("SPEECH", "There are 20 Ayes and 4 Noes."),
+                (SpeechKind.PROCEDURAL, _LINE_FIRST),
+                (SpeechKind.SPEECH, _FILLER_TEXT),
+                (SpeechKind.PROCEDURAL, "The House divided: Ayes, 20; Noes, 4."),
+                (SpeechKind.SPEECH, "There are 20 Ayes and 4 Noes."),
             ]
         )
     )
@@ -338,7 +360,7 @@ def test_merged_total_ordinal_is_the_totals_row_or_none() -> None:
     merged = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT))
     apart = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT + 1))
     alone = get_report_divisions(
-        _build_speech_parse_rows([("PROCEDURAL", _LINE_FIRST)])
+        _build_speech_parse_rows([(SpeechKind.PROCEDURAL, _LINE_FIRST)])
     )
 
     total_ordinal = 1 + _LIST_ROW_COUNT + _FILLER_ROW_COUNT + 1
@@ -354,8 +376,8 @@ def test_counts_that_differ_stand_on_the_printed_line_and_flag_the_total() -> No
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
             [
-                ("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3"),
-                ("SPEECH", "There are 11 Ayes and 3 Noes."),
+                (SpeechKind.PROCEDURAL, "The House divided: Ayes, 10; Noes, 3"),
+                (SpeechKind.SPEECH, "There are 11 Ayes and 3 Noes."),
             ]
         )
     )
@@ -375,8 +397,8 @@ def test_a_total_with_differing_counts_still_sets_the_merged_total_ordinal() -> 
     report_divisions = get_report_divisions(
         _build_speech_parse_rows(
             [
-                ("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3"),
-                ("SPEECH", "There are 11 Ayes and 3 Noes."),
+                (SpeechKind.PROCEDURAL, "The House divided: Ayes, 10; Noes, 3"),
+                (SpeechKind.SPEECH, "There are 11 Ayes and 3 Noes."),
             ]
         )
     )

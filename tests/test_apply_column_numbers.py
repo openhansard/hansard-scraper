@@ -10,6 +10,7 @@ import scripts.apply_column_numbers as apply_column_numbers_script
 from crud.speech import CRUDSpeech
 from database.report import Report
 from database.speech import Speech
+from enums import ReportType, ReportVersion
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from scripts.apply_column_numbers import apply_column_numbers
 from services.speech import build_report_speeches
@@ -40,11 +41,11 @@ def _seed_report(session: Session, report_id: str) -> Report:
         original_title="Sample Question",
         title="Sample Question",
         reportId=report_id,
-        reportType="oral-answer",
+        reportType=ReportType.ORAL_ANSWER,
         content=_REPORT_HTML,
-        markdown_content=get_cleaned_report_markdown(_REPORT_HTML, "sprs3"),
+        markdown_content=get_cleaned_report_markdown(_REPORT_HTML, ReportVersion.SPRS3),
         htmlFileName=None,
-        reportVersion="sprs3",
+        reportVersion=ReportVersion.SPRS3,
     )
     session.add(report)
     session.flush()

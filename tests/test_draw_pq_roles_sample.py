@@ -6,6 +6,7 @@ import pytest
 
 import scripts.draw_pq_roles_sample as draw_pq_roles_sample_script
 from crud.report import ReportFrameRow
+from enums import ReportType, ReportVersion
 from exceptions import HansardHandCheckError
 from schemas.parliamentary_question_roles_round_one_row import (
     ParliamentaryQuestionRolesRoundOneKind,
@@ -33,8 +34,8 @@ def _build_report_frame_row(
         id=report_frame_id,
         report_id=report_id,
         parliament_number=parliament_number,
-        report_version="sprs3",
-        report_type="oral-answer",
+        report_version=ReportVersion.SPRS3,
+        report_type=ReportType.ORAL_ANSWER,
         sitting_date=datetime(2020, 1, 1),
         sprs_report_id=sprs_report_id,
         first_ordinal=first_ordinal,

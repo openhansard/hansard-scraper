@@ -67,29 +67,29 @@ _PLANTED_VERDICT_NOTE = "checked against the line"
 
 
 def _build_office_check_rows() -> list[OfficeCheckRow]:
-    large_rows = [
+    large_check_rows = [
         OfficeCheckRow(
             row_id,
             f"attendance_office:{row_id}",
             _LARGE_GROUP,
             f"line {row_id}",
             _PLANT_VALUES[row_id % len(_PLANT_VALUES)],
-            "AFTER_NAME_COMMA",
+            AttendanceOfficeSource.AFTER_NAME_COMMA,
         )
         for row_id in range(1, _LARGE_GROUP_ROW_COUNT + 1)
     ]
-    small_rows = [
+    small_check_rows = [
         OfficeCheckRow(
             _LARGE_GROUP_ROW_COUNT + row_id,
             f"attendance_office:{_LARGE_GROUP_ROW_COUNT + row_id}",
             _SMALL_GROUP,
             f"small line {row_id}",
             _PLANT_VALUES[row_id % len(_PLANT_VALUES)],
-            "CHAIR_FORM",
+            AttendanceOfficeSource.CHAIR_FORM,
         )
         for row_id in range(1, _SMALL_GROUP_ROW_COUNT + 1)
     ]
-    return large_rows + small_rows
+    return large_check_rows + small_check_rows
 
 
 def _draw(seed: int) -> OfficeCheckDraw:
@@ -378,7 +378,7 @@ def _build_packets() -> list[OfficeCheckPacket]:
             group="2000 oral-answer",
             source_text=f"asked the Minister {index}",
             data_says=f"Minister {index}",
-            made_by="ASKED_THE",
+            made_by=ReportPutToSource.ASKED_THE,
             row_key=f"report_put_to:{index}",
         )
         for index in range(_PACKET_COUNT)
@@ -507,7 +507,14 @@ def test_two_verdicts_for_one_packet_refuse(tmp_path: Path) -> None:
     _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
     with (inputs.opus_directory / "verdicts.jsonl").open("a") as verdicts_file:
         verdicts_file.write(
-            json.dumps({"packet_id": "p0", "verdict": "WRONG", "note": "again"}) + "\n"
+            json.dumps(
+                {
+                    "packet_id": "p0",
+                    "verdict": OfficeCheckVerdictKind.WRONG,
+                    "note": "again",
+                }
+            )
+            + "\n"
         )
 
     with pytest.raises(HansardOfficeCheckError, match="more than one verdict"):

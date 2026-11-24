@@ -42,6 +42,8 @@ from enums import (
     ReportLinkRule,
     ReportLinkType,
     ReportPutToSource,
+    ReportType,
+    ReportVersion,
 )
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from schemas.excluded_report_id import ExcludedReportId
@@ -71,9 +73,9 @@ def _add_report(session: Session, report_id: str, content: str) -> Report:
         original_title="Bill",
         title="Bill",
         report_id=report_id,
-        report_type="bill",
+        report_type=ReportType.BILL,
         content=content,
-        report_version="sprs2",
+        report_version=ReportVersion.SPRS2,
     )
     session.add(report)
     session.commit()

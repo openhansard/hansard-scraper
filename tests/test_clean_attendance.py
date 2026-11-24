@@ -163,7 +163,9 @@ def test_dry_run_logs_the_plan_writes_the_plan_file_and_changes_no_row(
     assert _PLAN_LOG in log_recorder.messages
     assert log_recorder.messages[-1] == "Dry run: nothing written"
     plan = json.loads(plan_path.read_text())
-    assert plan["removal_id_to_reason"] == {str(_FRAGMENT_ID): "NOT_A_NAME"}
+    assert plan["removal_id_to_reason"] == {
+        str(_FRAGMENT_ID): AttendanceCleanupReason.NOT_A_NAME
+    }
     assert [
         (update["id"], update["speaker_name"], update["speaker_id"])
         for update in plan["updates"]
