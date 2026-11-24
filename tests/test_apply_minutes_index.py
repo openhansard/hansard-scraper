@@ -305,15 +305,17 @@ def test_set_listed_refuses_a_row_whose_status_changed(
     assert minutes.id is not None
 
     with pytest.raises(HansardWriteCheckError, match="is no longer NOT_YET_LISTED"):
-        CRUDMinutes(scratch_session).set_listed_by_id_and_status(
+        CRUDMinutes(scratch_session).update_by_id_and_status(
             minutes.id,
             MinutesStatus.NOT_YET_LISTED,
+            MinutesStatus.LISTED,
             MinutesIndexSource.LIVE_PAGE,
             None,
             None,
             None,
             "https://example.test/a.pdf",
             MinutesFileFormat.PDF,
+            None,
         )
 
 

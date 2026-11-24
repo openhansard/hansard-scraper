@@ -684,6 +684,14 @@ def _detach_paired_divisions(
             ayes=minutes_division_row.ayes,
             noes=minutes_division_row.noes,
             abstentions=minutes_division_row.abstentions,
+            sprs_report_id=None,
+            report_division_number=None,
+            speech_ordinal=None,
+            count_source=DivisionCountSource.MINUTES,
+            absent=None,
+            paired=None,
+            list_status=DivisionListStatus.NOT_PRINTED,
+            printed_list=None,
         )
         for minutes_division_row in CRUDMinutesDivision(
             session
@@ -695,7 +703,7 @@ def _detach_paired_divisions(
             f"{len(division_ids)} paired divisions to detach, {len(division_detachments)} paired minutes rows read"
         )
     _delete_party_counts(session, division_ids)
-    detached_count = CRUDDivision(session).detach_report_many(division_detachments)
+    detached_count = CRUDDivision(session).update_detachment_many(division_detachments)
     if detached_count != len(division_ids):
         raise HansardWriteCheckError(
             f"Detached {detached_count} divisions, planned {len(division_ids)}"

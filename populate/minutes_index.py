@@ -223,15 +223,17 @@ def _set_row_listed(
         raise HansardWriteCheckError(
             f"The planned move of {planned_row.sitting_date} has no file format"
         )
-    CRUDMinutes(session).set_listed_by_id_and_status(
+    CRUDMinutes(session).update_by_id_and_status(
         minutes_id,
         planned_row.expected_status,
+        MinutesStatus.LISTED,
         planned_row.index_source,
         index_capture_id,
         planned_row.printed_label,
         planned_row.printed_parliament,
         planned_row.file_url,
         planned_row.file_format,
+        None,
     )
 
 

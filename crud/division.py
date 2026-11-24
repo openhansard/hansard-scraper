@@ -121,25 +121,27 @@ class CRUDDivision:
             ],
         )
 
-    def detach_report_many(self, division_detachments: list[DivisionDetachment]) -> int:
+    def update_detachment_many(
+        self, division_detachments: list[DivisionDetachment]
+    ) -> int:
         detached_count = 0
         for division_detachment in division_detachments:
             statement = (
                 update(Division)
                 .where(col(Division.id) == division_detachment.division_id)
                 .values(
-                    sprs_report_id=None,
-                    report_division_number=None,
-                    speech_ordinal=None,
-                    count_source=DivisionCountSource.MINUTES,
+                    sprs_report_id=division_detachment.sprs_report_id,
+                    report_division_number=division_detachment.report_division_number,
+                    speech_ordinal=division_detachment.speech_ordinal,
+                    count_source=division_detachment.count_source,
                     printed_counts=division_detachment.printed_counts,
                     ayes=division_detachment.ayes,
                     noes=division_detachment.noes,
                     abstentions=division_detachment.abstentions,
-                    absent=None,
-                    paired=None,
-                    list_status=DivisionListStatus.NOT_PRINTED,
-                    printed_list=None,
+                    absent=division_detachment.absent,
+                    paired=division_detachment.paired,
+                    list_status=division_detachment.list_status,
+                    printed_list=division_detachment.printed_list,
                 )
             )
             detached_count += self.session.execute(statement).rowcount

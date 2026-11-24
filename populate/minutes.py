@@ -287,15 +287,17 @@ def _store_listing(session: Session, minutes_plan: MinutesPlan) -> None:
         ]
     )
     for listing_move in minutes_plan.listing_moves:
-        CRUDMinutes(session).set_listed_by_id_and_status(
+        CRUDMinutes(session).update_by_id_and_status(
             listing_move.minutes_id,
             MinutesStatus.NOT_YET_LISTED,
+            MinutesStatus.LISTED,
             MinutesIndexSource.LIVE_PAGE,
             index_capture_id,
             listing_move.index_row.printed_label,
             listing_move.index_row.printed_parliament,
             listing_move.index_row.file_url,
             listing_move.index_row.file_format,
+            None,
         )
     session.commit()
 

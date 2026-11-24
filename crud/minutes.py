@@ -61,30 +61,32 @@ class CRUDMinutes:
         )
         return self.session.exec(statement).one()
 
-    def set_listed_by_id_and_status(
+    def update_by_id_and_status(
         self,
         minutes_id: int,
         expected_status: MinutesStatus,
+        status: MinutesStatus,
         index_source: MinutesIndexSource,
         index_capture_id: Optional[int],
         printed_label: Optional[str],
         printed_parliament: Optional[str],
         file_url: str,
         file_format: MinutesFileFormat,
+        status_note: Optional[str],
     ) -> None:
         statement = (
             update(Minutes)
             .where(col(Minutes.id) == minutes_id)
             .where(col(Minutes.status) == expected_status)
             .values(
-                status=MinutesStatus.LISTED,
+                status=status,
                 index_source=index_source,
                 index_capture_id=index_capture_id,
                 printed_label=printed_label,
                 printed_parliament=printed_parliament,
                 file_url=file_url,
                 file_format=file_format,
-                status_note=None,
+                status_note=status_note,
             )
         )
         update_result = self.session.execute(statement)

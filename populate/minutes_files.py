@@ -433,11 +433,12 @@ def write_minutes_files_plan(
             planned_file.index_source == MinutesIndexSource.ARCHIVE_FILE_LISTING
             and not planned_file.is_new_row
         ):
-            CRUDMinutes(session).set_listed_by_id_and_status(
+            CRUDMinutes(session).update_by_id_and_status(
                 minutes_id,
                 _get_planned_value(
                     planned_file.expected_status, "expected status", planned_file
                 ),
+                MinutesStatus.LISTED,
                 MinutesIndexSource.ARCHIVE_FILE_LISTING,
                 None,
                 None,
@@ -446,5 +447,6 @@ def write_minutes_files_plan(
                 _get_planned_value(
                     planned_file.file_format, "file format", planned_file
                 ),
+                None,
             )
         _write_file(session, minutes_id, planned_file, files_directory)
