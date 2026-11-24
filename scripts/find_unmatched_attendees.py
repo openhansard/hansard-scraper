@@ -3,6 +3,7 @@ import json
 import re
 from collections import Counter
 from enum import StrEnum
+from typing import Optional
 
 from sqlmodel import Session
 
@@ -116,18 +117,9 @@ def find_unmatched(is_verbose: bool = False) -> dict[UnmatchedCategory, Counter[
     return category_to_name_to_count
 
 
-def find_unmatched_attendees() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--json",
-        metavar="FILE",
-        help="Write candidate JSON template to FILE (ready to merge into colonial_la_members.json)",
-    )
-    parser.add_argument("--verbose", action="store_true")
-    arguments = parser.parse_args()
-
+def find_unmatched_attendees(json_path: Optional[str], is_verbose: bool) -> None:
     logger.info("Scanning sittings…")
-    category_to_name_to_count = find_unmatched(is_verbose=arguments.verbose)
+    category_to_name_to_count = find_unmatched(is_verbose=is_verbose)
 
     candidate_name_to_count = category_to_name_to_count[UnmatchedCategory.CANDIDATE]
     total_unmatched = sum(
@@ -155,7 +147,7 @@ def find_unmatched_attendees() -> None:
         for name, count in candidate_name_to_count.most_common():
             logger.info(f"  {count:>{_COUNT_COLUMN_WIDTH}}  {name}")
 
-    if arguments.json:
+    if json_path:
         template = [
             {
                 "name": name,
@@ -166,7 +158,7 @@ def find_unmatched_attendees() -> None:
             }
             for name, _ in candidate_name_to_count.most_common()
         ]
-        path = arguments.json
+        path = json_path
         with open(path, "w") as file:
             json.dump(template, file, indent=2, ensure_ascii=False)
         logger.info(f"\nWrote {len(template)}-entry template to {path}")
@@ -176,4 +168,12 @@ def find_unmatched_attendees() -> None:
 
 
 if __name__ == "__main__":
-    find_unmatched_attendees()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--json",
+        metavar="FILE",
+        help="Write candidate JSON template to FILE (ready to merge into colonial_la_members.json)",
+    )
+    parser.add_argument("--verbose", action="store_true")
+    arguments = parser.parse_args()
+    find_unmatched_attendees(arguments.json, arguments.verbose)

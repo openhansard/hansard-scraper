@@ -333,11 +333,7 @@ def _check_unlinkable(session: Session) -> list[SpeakerStringCount]:
     return faults
 
 
-def check_link_plausibility() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--json", metavar="FILE", help="Write the review list to FILE")
-    arguments = parser.parse_args()
-
+def check_link_plausibility(json_path: Optional[str]) -> None:
     with Session(engine) as session:
         speakers = CRUDSpeaker(session).get_all()
         sitting_id_to_sitting_date: dict[int, date] = {}
@@ -375,16 +371,19 @@ def check_link_plausibility() -> None:
         )
         faults = _check_unlinkable(session)
 
-    if arguments.json:
+    if json_path:
         review_list = {
             "b1_flagged_pairs": [asdict(pair) for pair in flagged_pairs],
             "b2_faults": [asdict(fault) for fault in faults],
             "b3_short_sittings": [asdict(sitting) for sitting in short_sittings],
         }
-        with open(arguments.json, "w", encoding="utf-8") as file:
+        with open(json_path, "w", encoding="utf-8") as file:
             json.dump(review_list, file, indent=2, ensure_ascii=False, default=str)
-        logger.info(f"Wrote the review list to {arguments.json}")
+        logger.info(f"Wrote the review list to {json_path}")
 
 
 if __name__ == "__main__":
-    check_link_plausibility()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", metavar="FILE", help="Write the review list to FILE")
+    arguments = parser.parse_args()
+    check_link_plausibility(arguments.json)
