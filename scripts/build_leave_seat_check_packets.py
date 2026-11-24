@@ -23,6 +23,8 @@ from crud.seat_holding import CRUDSeatHolding, SeatHoldingCheckRow
 from crud.sitting import CRUDSitting, SittingAttendanceTextRow
 from crud.speaker import CRUDSpeaker
 from database.init import build_repeatable_read_engine
+from database.leave_period_printing import LeavePeriodPrinting
+from database.seat_holding import SeatHolding
 from enums import (
     LeaveEntryFormat,
     LeaveNameSource,
@@ -59,8 +61,6 @@ _FEBRUARY = 2
 _SECOND_LAST_INDEX_OFFSET = 2
 _SWAPPED_CHARACTER_COUNT = 2
 _LAST_DAY_OF_FEBRUARY = 28
-_LEAVE_TABLE_NAME = "leave_period_printing"
-_SEAT_TABLE_NAME = "seat_holding"
 _GROUP_SEPARATOR = "|"
 _NONE_TEXT = "(none)"
 _TRUE_TEXT = "True"
@@ -496,7 +496,7 @@ def get_seat_source_text(
 
 def _build_leave_item(check_row: LeavePeriodPrintingCheckRow) -> CheckItem:
     return CheckItem(
-        table_name=_LEAVE_TABLE_NAME,
+        table_name=LeavePeriodPrinting.__tablename__,
         row_id=check_row.id,
         name=check_row.printed_name or check_row.carried_name,
         member=check_row.speaker_name,
@@ -516,7 +516,7 @@ def _build_leave_item(check_row: LeavePeriodPrintingCheckRow) -> CheckItem:
 
 def _build_seat_item(check_row: SeatHoldingCheckRow) -> CheckItem:
     return CheckItem(
-        table_name=_SEAT_TABLE_NAME,
+        table_name=SeatHolding.__tablename__,
         row_id=check_row.id,
         name=None,
         member=check_row.speaker_name,
@@ -530,7 +530,7 @@ def _build_seat_item(check_row: SeatHoldingCheckRow) -> CheckItem:
 
 
 def _get_data_says(item: CheckItem) -> str:
-    if item.table_name == _SEAT_TABLE_NAME:
+    if item.table_name == SeatHolding.__tablename__:
         return (
             f"member: {_get_shown_text(item.member)}; first sitting: {_get_shown_text(item.start_date)};"
             f" last sitting: {_get_shown_text(item.end_date)}; {item.other_says}"
@@ -1112,7 +1112,7 @@ def _get_leave_item_key_to_source_text(
     drawn_leave_check_rows = [
         check_row
         for check_row in leave_check_rows
-        if (_LEAVE_TABLE_NAME, check_row.id) in drawn_item_keys
+        if (LeavePeriodPrinting.__tablename__, check_row.id) in drawn_item_keys
     ]
     sitting_id_to_check_rows: dict[int, list[LeavePeriodPrintingCheckRow]] = (
         defaultdict(list)
@@ -1135,7 +1135,7 @@ def _get_leave_item_key_to_source_text(
     leave_heading_years = get_leave_heading_years()
     leave_line_readings = get_leave_line_readings()
     return {
-        (_LEAVE_TABLE_NAME, check_row.id): get_leave_source_text(
+        (LeavePeriodPrinting.__tablename__, check_row.id): get_leave_source_text(
             check_row,
             sitting_id_to_check_rows[check_row.sitting_id],
             sitting_id_to_speaker_id_to_entry_line.get(check_row.sitting_id, {}),
@@ -1155,7 +1155,7 @@ def _get_seat_item_key_to_source_text(
     drawn_seat_check_rows = [
         check_row
         for check_row in seat_check_rows
-        if (_SEAT_TABLE_NAME, check_row.id) in drawn_item_keys
+        if (SeatHolding.__tablename__, check_row.id) in drawn_item_keys
     ]
     speaker_id_to_seat_rows: dict[int, list[AttendanceSeatRow]] = defaultdict(list)
     for attendance_seat_row in CRUDAttendance(
@@ -1167,7 +1167,7 @@ def _get_seat_item_key_to_source_text(
             attendance_seat_row
         )
     return {
-        (_SEAT_TABLE_NAME, check_row.id): get_seat_source_text(
+        (SeatHolding.__tablename__, check_row.id): get_seat_source_text(
             check_row, speaker_id_to_seat_rows[check_row.speaker_id]
         )
         for check_row in drawn_seat_check_rows
