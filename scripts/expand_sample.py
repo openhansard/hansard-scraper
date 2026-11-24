@@ -178,9 +178,11 @@ def expand_sample() -> None:
 
     passing_pilot: list[int] = []
     for speech_id in new_pilot:
-        if speech_id not in speech_id_to_speech_parliament_row:
+        eligible_speech_parliament_row = speech_id_to_speech_parliament_row.get(
+            speech_id
+        )
+        if eligible_speech_parliament_row is None:
             continue
-        eligible_speech_parliament_row = speech_id_to_speech_parliament_row[speech_id]
         name = _clean_speaker_label(eligible_speech_parliament_row.speaker)
         if name is not None and _is_resolved(
             name,

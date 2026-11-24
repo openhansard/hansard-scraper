@@ -163,22 +163,19 @@ def _get_removals(
     }
     removals = []
     for excluded_report_id in excluded_report_ids:
-        if excluded_report_id.kept_report_id not in report_id_to_report:
+        try:
+            kept_report = report_id_to_report[excluded_report_id.kept_report_id]
+        except KeyError as error:
             raise HansardWriteCheckError(
                 f"{excluded_report_id.report_id}: the kept report {excluded_report_id.kept_report_id} is not stored"
-            )
-        if excluded_report_id.report_id not in report_id_to_report:
+            ) from error
+        report = report_id_to_report.get(excluded_report_id.report_id)
+        if report is None:
             logger.info(
                 f"{excluded_report_id.report_id}: not stored, nothing to remove"
             )
             continue
-        removals.append(
-            _get_validated_removal(
-                session,
-                report_id_to_report[excluded_report_id.report_id],
-                report_id_to_report[excluded_report_id.kept_report_id],
-            )
-        )
+        removals.append(_get_validated_removal(session, report, kept_report))
     return removals
 
 
