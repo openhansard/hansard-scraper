@@ -67,6 +67,7 @@ class CRUDReportPicture:
     def update_many(self, report_picture_updates: list[ReportPictureUpdate]) -> None:
         if not report_picture_updates:
             return
+
         self.session.execute(
             update(ReportPicture),
             [
