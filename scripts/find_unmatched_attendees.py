@@ -158,10 +158,9 @@ def find_unmatched_attendees(json_path: Optional[str], is_verbose: bool) -> None
             }
             for name, _ in candidate_name_to_count.most_common()
         ]
-        path = json_path
-        with open(path, "w") as file:
+        with open(json_path, "w") as file:
             json.dump(template, file, indent=2, ensure_ascii=False)
-        logger.info(f"\nWrote {len(template)}-entry template to {path}")
+        logger.info(f"\nWrote {len(template)}-entry template to {json_path}")
         logger.info(
             "Edit party/parliament_number/comments, then append to data/colonial_la_members.json"
         )

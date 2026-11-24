@@ -89,7 +89,7 @@ _MISSPELT_DIVISION_PLANT_INDEXES = frozenset({1, 3})
 _OFFICE_PRINTED_ON_ENTRY_GROUP_PREFIX = _GROUP_SEPARATOR.join(
     [_OFFICE_FAMILY, str(LeaveOfficeSource.PRINTED_ON_ENTRY)]
 )
-_SOURCE_TEXT_LINE_SEPARATOR = "\n"
+_LINE_SEPARATOR = "\n"
 _PACKETS_FILE_NAME = "packets.jsonl"
 _KEY_FILE_NAME = "key.json"
 _KEY_HASH_FILE_NAME = "key.sha256"
@@ -431,7 +431,7 @@ def get_leave_source_text(
             lines.append(_NO_ATTENDANCE_ENTRY_TEXT)
         else:
             lines.append(f"attendance entry: {entry_line}")
-    return _SOURCE_TEXT_LINE_SEPARATOR.join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def _get_seat_neighbour_text(
@@ -491,7 +491,7 @@ def get_seat_source_text(
         "label after the last: "
         + _get_seat_neighbour_text(member_seat_rows, min(dates_after, default=None))
     )
-    return _SOURCE_TEXT_LINE_SEPARATOR.join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def _build_leave_item(check_row: LeavePeriodPrintingCheckRow) -> CheckItem:
@@ -1030,9 +1030,7 @@ def _write_draw_files(
         "x", encoding="utf-8"
     ) as packets_file:
         for packet_entry in packet_entries:
-            packets_file.write(
-                packet_entry.packet.model_dump_json() + _SOURCE_TEXT_LINE_SEPARATOR
-            )
+            packets_file.write(packet_entry.packet.model_dump_json() + _LINE_SEPARATOR)
     key_bytes = _KEY_ADAPTER.dump_json(
         [packet_entry.key_entry for packet_entry in packet_entries], indent=2
     )
@@ -1042,7 +1040,7 @@ def _write_draw_files(
     with (output_directory / _KEY_HASH_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as key_hash_file:
-        key_hash_file.write(f"{digest}{_SOURCE_TEXT_LINE_SEPARATOR}")
+        key_hash_file.write(f"{digest}{_LINE_SEPARATOR}")
     with (output_directory / _DRAW_TSV_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as draw_tsv_file:
@@ -1231,9 +1229,8 @@ def build_leave_seat_check_packets(
     digest = _write_draw_files(
         output_directory,
         get_packet_entries(seed, group_draws, item_key_to_source_text),
-        _SOURCE_TEXT_LINE_SEPARATOR.join(_get_draw_tsv_lines(group_draws))
-        + _SOURCE_TEXT_LINE_SEPARATOR,
-        _SOURCE_TEXT_LINE_SEPARATOR.join(summary_lines),
+        _LINE_SEPARATOR.join(_get_draw_tsv_lines(group_draws)) + _LINE_SEPARATOR,
+        _LINE_SEPARATOR.join(summary_lines),
     )
     for line in summary_lines:
         logger.info(line)
