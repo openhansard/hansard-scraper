@@ -13,7 +13,7 @@ class ParliamentaryQuestionRolesRoundOneKind(StrEnum):
 class ParliamentaryQuestionRolesRoundOneRow(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    kind: ParliamentaryQuestionRolesRoundOneKind
+    kind: str
     report_id: int
     role: Optional[str] = None
     speaker_id: Optional[int] = None
