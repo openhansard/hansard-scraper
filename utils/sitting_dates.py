@@ -15,7 +15,7 @@ class MonthWindow:
 
 
 def get_decade_label(sitting_date: date) -> str:
-    return f"{sitting_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE}s"
+    return f"{get_decade(sitting_date)}s"
 
 
 def get_month_windows(first_date: date, last_date: date) -> list[MonthWindow]:
@@ -50,5 +50,5 @@ def is_new_sitting_date_format(sitting_date: str) -> bool:
     return parse_sitting_date(sitting_date) >= settings.sitting_date_format_change
 
 
-def get_decade(sitting_date: datetime) -> int:
+def get_decade(sitting_date: date) -> int:
     return sitting_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
