@@ -109,7 +109,7 @@ def test_a_group_smaller_than_the_sample_is_sampled_whole() -> None:
     draw = _draw(_SEED)
 
     assert draw.group_to_sample_count[_SMALL_GROUP] == _SMALL_GROUP_ROW_COUNT
-    assert draw.group_to_sample_count[_LARGE_GROUP] == draw_script._SAMPLE_PER_GROUP
+    assert draw.group_to_sample_count[_LARGE_GROUP] == draw_script.SAMPLE_PER_GROUP
 
 
 def test_plants_come_from_outside_the_sample_with_another_rows_value() -> None:
@@ -128,7 +128,7 @@ def test_plants_come_from_outside_the_sample_with_another_rows_value() -> None:
         if packet.packet_id not in draw.planted_packet_ids
     ]
 
-    assert len(planted_packets) == draw_script._PLANTS_PER_ROUND
+    assert len(planted_packets) == draw_script.PLANTS_PER_ROUND
     assert {packet.row_key for packet in planted_packets}.isdisjoint(
         {packet.row_key for packet in sampled_packets}
     )
@@ -284,8 +284,8 @@ def test_the_script_writes_packets_a_key_and_a_hash_and_hides_the_row_keys(
     monkeypatch.setattr(
         draw_script, "build_read_only_engine", lambda database_url: scratch_engine
     )
-    monkeypatch.setattr(draw_script, "_SAMPLE_PER_GROUP", 1)
-    monkeypatch.setattr(draw_script, "_PLANTS_PER_ROUND", 1)
+    monkeypatch.setattr(draw_script, "SAMPLE_PER_GROUP", 1)
+    monkeypatch.setattr(draw_script, "PLANTS_PER_ROUND", 1)
     output_directory = tmp_path / "draw"
 
     draw_office_check_sample(rule, _ROUND_NUMBER, _SEED, output_directory)

@@ -30,8 +30,8 @@ from settings import settings
 from utils.database_label import get_database_label
 from utils.sitting_dates import get_decade, parse_sitting_date
 
-_SAMPLE_PER_GROUP = 50
-_PLANTS_PER_ROUND = 15
+SAMPLE_PER_GROUP = 50
+PLANTS_PER_ROUND = 15
 _DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _RECORDS_FILE_NAME = "records.json"
 _READER_PACKETS_FILE_NAME = "reader-packets.md"
@@ -202,7 +202,7 @@ def draw_office_check(
     for group in sorted(group_to_check_rows):
         group_sample = generator.sample(
             group_to_check_rows[group],
-            min(_SAMPLE_PER_GROUP, len(group_to_check_rows[group])),
+            min(SAMPLE_PER_GROUP, len(group_to_check_rows[group])),
         )
         sampled_check_rows.extend(group_sample)
         group_to_sample_count[group] = len(group_sample)
@@ -216,7 +216,7 @@ def draw_office_check(
         and any(value != office_check_row.data_says for value in rule_rows.plant_values)
     ]
     planted_check_rows = generator.sample(
-        plantable_check_rows, min(_PLANTS_PER_ROUND, len(plantable_check_rows))
+        plantable_check_rows, min(PLANTS_PER_ROUND, len(plantable_check_rows))
     )
     packets = [
         _build_packet(generator, rule, sampled_check_row, sampled_check_row.data_says)

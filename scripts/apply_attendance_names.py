@@ -66,7 +66,7 @@ def _get_pair_count_sort_key(
     return (-count, str(pair))
 
 
-def _get_planned_changes(session: Session) -> list[AttendanceNameChange]:
+def get_planned_changes(session: Session) -> list[AttendanceNameChange]:
     speakers = CRUDSpeaker(session).get_all()
     lookups = build_speaker_lookups(speakers)
     constituency_lookups = build_constituency_lookups(get_constituency_names())
@@ -143,7 +143,7 @@ def apply_attendance_names(is_commit: bool, plan_path: Optional[Path]) -> None:
     if is_commit:
         validate_can_write(settings.database_url)
     with Session(engine) as session:
-        name_changes = _get_planned_changes(session)
+        name_changes = get_planned_changes(session)
         pair_to_count = Counter(
             (name_change.speaker_name_before, name_change.speaker_name_after)
             for name_change in name_changes

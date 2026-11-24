@@ -138,12 +138,12 @@ def test_commit_refuses_after_a_planned_row_changes(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _seed_misspaced_attendance(scratch_session)
-    stale_changes = apply_attendance_names_script._get_planned_changes(scratch_session)
+    stale_changes = apply_attendance_names_script.get_planned_changes(scratch_session)
     scratch_session.get_one(Attendance, 1).speaker_name = "changed after the plan"
     scratch_session.commit()
     monkeypatch.setattr(
         apply_attendance_names_script,
-        "_get_planned_changes",
+        "get_planned_changes",
         lambda session: stale_changes,
     )
 
