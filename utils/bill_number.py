@@ -8,7 +8,7 @@ _TWENTY_FIRST_CENTURY_START = 2000
 _TWO_DIGIT_YEAR_LENGTH = 2
 
 
-def get_full_year(short_year: int) -> int:
+def _get_full_year(short_year: int) -> int:
     if short_year >= _TWO_DIGIT_YEAR_PIVOT:
         return _TWENTIETH_CENTURY_START + short_year
     return _TWENTY_FIRST_CENTURY_START + short_year
@@ -20,5 +20,5 @@ def normalize_bill_number(printed_bill_number: str) -> Optional[str]:
         return None
     number, year = match.group(1), match.group(2)
     if len(year) == _TWO_DIGIT_YEAR_LENGTH:
-        return f"{int(number)}/{get_full_year(int(year))}"
+        return f"{int(number)}/{_get_full_year(int(year))}"
     return f"{int(number)}/{year}"
