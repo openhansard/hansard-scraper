@@ -74,13 +74,13 @@ def _get_turn_start_kind(
         return None
     question_number = match.group("question_number")
     # NOTE: a number is a question number only where the turn prints it before the label, as register line 87 says; a list number lost elsewhere still flags (triage ruling T3, 2 Nov 2026).
-    if question_number and not _is_printed_before_label(
+    if question_number is not None and not _is_printed_before_label(
         question_number, label, row_context
     ):
         return None
-    if match.group("language_note"):
+    if match.group("language_note") is not None:
         return HandCheckDifferenceKind.LANGUAGE_NOTE
-    if question_number:
+    if question_number is not None:
         return HandCheckDifferenceKind.QUESTION_NUMBER
     return HandCheckDifferenceKind.LABEL
 
