@@ -6,46 +6,46 @@ import sqlmodel.sql.sqltypes
 from sqlalchemy import create_engine
 from sqlmodel import SQLModel
 
-import database.act  # noqa: F401
-import database.acts_supplement  # noqa: F401
-import database.attached_file  # noqa: F401
-import database.attached_file_pointer  # noqa: F401
-import database.attendance  # noqa: F401
-import database.attendance_office  # noqa: F401
-import database.bill  # noqa: F401
-import database.bill_key  # noqa: F401
-import database.bill_report_speaker  # noqa: F401
-import database.bill_stage_line  # noqa: F401
-import database.bills_supplement  # noqa: F401
-import database.division  # noqa: F401
-import database.division_party_count  # noqa: F401
-import database.division_vote  # noqa: F401
-import database.egazette_supplement  # noqa: F401
-import database.hansard_sitting_date_response  # noqa: F401
-import database.hansard_website_response  # noqa: F401
-import database.leave_period  # noqa: F401
-import database.ministry  # noqa: F401
-import database.ministry_see_also  # noqa: F401
-import database.minutes  # noqa: F401
-import database.minutes_division  # noqa: F401
-import database.office_printed_range  # noqa: F401
-import database.office_title_ministry  # noqa: F401
-import database.party_affiliation  # noqa: F401
-import database.person  # noqa: F401
-import database.person_name_spelling  # noqa: F401
-import database.refresh_run  # noqa: F401
-import database.repealed_acts  # noqa: F401
-import database.report  # noqa: F401
-import database.report_asker  # noqa: F401
-import database.report_link  # noqa: F401
-import database.report_participant  # noqa: F401
-import database.report_picture  # noqa: F401
-import database.report_put_to  # noqa: F401
-import database.report_question_state  # noqa: F401
-import database.seat_holding  # noqa: F401
-import database.sitting  # noqa: F401
-import database.speaker  # noqa: F401
-import database.speech  # noqa: F401
+import database.act  # noqa: F401 registers the table on the metadata
+import database.acts_supplement  # noqa: F401 registers the table on the metadata
+import database.attached_file  # noqa: F401 registers the table on the metadata
+import database.attached_file_pointer  # noqa: F401 registers the table on the metadata
+import database.attendance  # noqa: F401 registers the table on the metadata
+import database.attendance_office  # noqa: F401 registers the table on the metadata
+import database.bill  # noqa: F401 registers the table on the metadata
+import database.bill_key  # noqa: F401 registers the table on the metadata
+import database.bill_report_speaker  # noqa: F401 registers the table on the metadata
+import database.bill_stage_line  # noqa: F401 registers the table on the metadata
+import database.bills_supplement  # noqa: F401 registers the table on the metadata
+import database.division  # noqa: F401 registers the table on the metadata
+import database.division_party_count  # noqa: F401 registers the table on the metadata
+import database.division_vote  # noqa: F401 registers the table on the metadata
+import database.egazette_supplement  # noqa: F401 registers the table on the metadata
+import database.hansard_sitting_date_response  # noqa: F401 registers the table on the metadata
+import database.hansard_website_response  # noqa: F401 registers the table on the metadata
+import database.leave_period  # noqa: F401 registers the table on the metadata
+import database.ministry  # noqa: F401 registers the table on the metadata
+import database.ministry_see_also  # noqa: F401 registers the table on the metadata
+import database.minutes  # noqa: F401 registers the table on the metadata
+import database.minutes_division  # noqa: F401 registers the table on the metadata
+import database.office_printed_range  # noqa: F401 registers the table on the metadata
+import database.office_title_ministry  # noqa: F401 registers the table on the metadata
+import database.party_affiliation  # noqa: F401 registers the table on the metadata
+import database.person  # noqa: F401 registers the table on the metadata
+import database.person_name_spelling  # noqa: F401 registers the table on the metadata
+import database.refresh_run  # noqa: F401 registers the table on the metadata
+import database.repealed_acts  # noqa: F401 registers the table on the metadata
+import database.report  # noqa: F401 registers the table on the metadata
+import database.report_asker  # noqa: F401 registers the table on the metadata
+import database.report_link  # noqa: F401 registers the table on the metadata
+import database.report_participant  # noqa: F401 registers the table on the metadata
+import database.report_picture  # noqa: F401 registers the table on the metadata
+import database.report_put_to  # noqa: F401 registers the table on the metadata
+import database.report_question_state  # noqa: F401 registers the table on the metadata
+import database.seat_holding  # noqa: F401 registers the table on the metadata
+import database.sitting  # noqa: F401 registers the table on the metadata
+import database.speaker  # noqa: F401 registers the table on the metadata
+import database.speech  # noqa: F401 registers the table on the metadata
 from alembic import context
 from alembic.runtime.migration import MigrationContext
 from settings import settings
