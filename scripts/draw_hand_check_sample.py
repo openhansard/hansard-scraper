@@ -164,19 +164,21 @@ def get_drawn_rows(
     return drawn_rows
 
 
-def get_speech_id_to_next_row(
-    neighbour_rows: list[SpeechParseRow],
+def get_speech_id_to_next_speech_parse_row(
+    neighbour_speech_parse_rows: list[SpeechParseRow],
 ) -> dict[int, SpeechParseRow]:
     return {
-        current_row.id: next_row
-        for current_row, next_row in pairwise(neighbour_rows)
-        if current_row.report_id == next_row.report_id
+        current_speech_parse_row.id: next_speech_parse_row
+        for current_speech_parse_row, next_speech_parse_row in pairwise(
+            neighbour_speech_parse_rows
+        )
+        if current_speech_parse_row.report_id == next_speech_parse_row.report_id
     }
 
 
 def build_snapshot_row(
     speech_snapshot_row: SpeechSnapshotRow,
-    next_row: Optional[SpeechParseRow],
+    next_speech_parse_row: Optional[SpeechParseRow],
     speaker_id_to_speaker: dict[int, Speaker],
     person_id_to_canonical_name: dict[Optional[int], str],
 ) -> HandCheckSnapshotRow:
@@ -202,8 +204,12 @@ def build_snapshot_row(
         person_name=person_id_to_canonical_name.get(speaker.person_id),
         kind=speech_snapshot_row.kind,
         transcript=speech_snapshot_row.transcript,
-        next_speaker=None if next_row is None else next_row.speaker,
-        next_transcript=None if next_row is None else next_row.transcript,
+        next_speaker=None
+        if next_speech_parse_row is None
+        else next_speech_parse_row.speaker,
+        next_transcript=None
+        if next_speech_parse_row is None
+        else next_speech_parse_row.transcript,
     )
 
 
@@ -289,7 +295,7 @@ def draw_hand_check_sample(
             speech_snapshot_row.report_id
             for speech_snapshot_row in speech_snapshot_rows
         }
-        neighbour_rows = CRUDSpeech(session).get_parse_rows_by_report_ids(
+        neighbour_speech_parse_rows = CRUDSpeech(session).get_parse_rows_by_report_ids(
             list(report_ids)
         )
         speaker_id_to_speaker = {
@@ -305,11 +311,13 @@ def draw_hand_check_sample(
         speech_snapshot_row.id: speech_snapshot_row
         for speech_snapshot_row in speech_snapshot_rows
     }
-    speech_id_to_next_row = get_speech_id_to_next_row(neighbour_rows)
+    speech_id_to_next_speech_parse_row = get_speech_id_to_next_speech_parse_row(
+        neighbour_speech_parse_rows
+    )
     snapshot_rows = [
         build_snapshot_row(
             speech_id_to_speech_snapshot_row[drawn_row.speech_id],
-            speech_id_to_next_row.get(drawn_row.speech_id),
+            speech_id_to_next_speech_parse_row.get(drawn_row.speech_id),
             speaker_id_to_speaker,
             person_id_to_canonical_name,
         )

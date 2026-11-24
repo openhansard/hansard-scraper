@@ -41,21 +41,21 @@ _REPORT_BATCH = 200
 
 
 def _get_stored_digest(
-    markdown_content: Optional[str], speech_rows: list[SpeechParseRow]
+    markdown_content: Optional[str], speech_parse_rows: list[SpeechParseRow]
 ) -> str:
     stored_state = [
         markdown_content,
         [
             [
-                speech_row.id,
-                speech_row.ordinal,
-                speech_row.speaker,
-                speech_row.transcript,
-                speech_row.kind,
-                speech_row.speaker_id,
-                speech_row.language_note,
+                speech_parse_row.id,
+                speech_parse_row.ordinal,
+                speech_parse_row.speaker,
+                speech_parse_row.transcript,
+                speech_parse_row.kind,
+                speech_parse_row.speaker_id,
+                speech_parse_row.language_note,
             ]
-            for speech_row in speech_rows
+            for speech_parse_row in speech_parse_rows
         ],
     ]
     return hashlib.sha256(json.dumps(stored_state).encode("utf-8")).hexdigest()
@@ -64,14 +64,15 @@ def _get_stored_digest(
 def _get_report_plan(
     report: Report,
     markdown: str,
-    speech_rows: list[SpeechParseRow],
+    speech_parse_rows: list[SpeechParseRow],
     parsed_speeches: list[ParsedSpeech],
 ) -> ReportFreshParsePlan:
     updates = []
     deletes = []
     inserts = []
     stored_pairs = [
-        (speech_row.speaker, speech_row.transcript) for speech_row in speech_rows
+        (speech_parse_row.speaker, speech_parse_row.transcript)
+        for speech_parse_row in speech_parse_rows
     ]
     parsed_pairs = [
         (parsed_speech.speaker, parsed_speech.transcript)
@@ -88,14 +89,16 @@ def _get_report_plan(
     ).get_opcodes():
         paired_count = min(stored_end - stored_start, parsed_end - parsed_start)
         for offset in range(paired_count):
-            speech_row = speech_rows[stored_start + offset]
+            speech_parse_row = speech_parse_rows[stored_start + offset]
             parsed_speech = parsed_speeches[parsed_start + offset]
             ordinal = parsed_start + offset + 1
-            is_speaker_changed = speech_row.speaker != parsed_speech.speaker
-            is_transcript_changed = speech_row.transcript != parsed_speech.transcript
-            is_ordinal_changed = speech_row.ordinal != ordinal
+            is_speaker_changed = speech_parse_row.speaker != parsed_speech.speaker
+            is_transcript_changed = (
+                speech_parse_row.transcript != parsed_speech.transcript
+            )
+            is_ordinal_changed = speech_parse_row.ordinal != ordinal
             is_language_note_changed = (
-                speech_row.language_note != parsed_speech.language_note
+                speech_parse_row.language_note != parsed_speech.language_note
             )
             if (
                 not is_speaker_changed
@@ -106,13 +109,13 @@ def _get_report_plan(
                 continue
             updates.append(
                 SpeechRowUpdate(
-                    id=speech_row.id,
+                    id=speech_parse_row.id,
                     ordinal=ordinal,
                     speaker=parsed_speech.speaker,
                     transcript=parsed_speech.transcript,
                     kind=parsed_speech.kind
                     if is_speaker_changed or is_transcript_changed
-                    else speech_row.kind,
+                    else speech_parse_row.kind,
                     language_note=parsed_speech.language_note,
                     is_speaker_changed=is_speaker_changed,
                     is_transcript_changed=is_transcript_changed,
@@ -121,8 +124,10 @@ def _get_report_plan(
                 )
             )
         deletes.extend(
-            speech_row.id
-            for speech_row in speech_rows[stored_start + paired_count : stored_end]
+            speech_parse_row.id
+            for speech_parse_row in speech_parse_rows[
+                stored_start + paired_count : stored_end
+            ]
         )
         inserts.extend(
             SpeechRowInsert(
@@ -136,8 +141,8 @@ def _get_report_plan(
         )
     return ReportFreshParsePlan(
         report_id=report.id,
-        stored_digest=_get_stored_digest(report.markdown_content, speech_rows),
-        stored_row_count=len(speech_rows),
+        stored_digest=_get_stored_digest(report.markdown_content, speech_parse_rows),
+        stored_row_count=len(speech_parse_rows),
         parsed_row_count=len(parsed_speeches),
         markdown_content=None if markdown == report.markdown_content else markdown,
         updates=tuple(updates),
@@ -156,9 +161,9 @@ def _is_report_plan_empty(report_plan: ReportFreshParsePlan) -> bool:
 
 
 def _is_kind_changed(
-    speech_rows: list[SpeechParseRow], parsed_speeches: list[ParsedSpeech]
+    speech_parse_rows: list[SpeechParseRow], parsed_speeches: list[ParsedSpeech]
 ) -> bool:
-    return [speech_row.kind for speech_row in speech_rows] != [
+    return [speech_parse_row.kind for speech_parse_row in speech_parse_rows] != [
         parsed_speech.kind for parsed_speech in parsed_speeches
     ]
 
@@ -176,13 +181,15 @@ def _get_plan(
     unparsed_report_ids_with_rows = []
     for start in range(0, len(report_ids), _REPORT_BATCH):
         batch_report_ids = report_ids[start : start + _REPORT_BATCH]
-        report_id_to_speech_rows = defaultdict(list)
-        for speech_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+        report_id_to_speech_parse_rows = defaultdict(list)
+        for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
             batch_report_ids
         ):
-            report_id_to_speech_rows[speech_row.report_id].append(speech_row)
+            report_id_to_speech_parse_rows[speech_parse_row.report_id].append(
+                speech_parse_row
+            )
         for report in CRUDReport(session).get_by_ids(batch_report_ids):
-            speech_rows = report_id_to_speech_rows[report.id]
+            speech_parse_rows = report_id_to_speech_parse_rows[report.id]
             markdown = get_cleaned_report_markdown(
                 report.content, report.report_version
             )
@@ -190,14 +197,14 @@ def _get_plan(
                 report, markdown, report_id_to_unlabelled_range.get(report.id)
             )
             if parsed_speeches is None:
-                if speech_rows:
+                if speech_parse_rows:
                     unparsed_report_ids_with_rows.append(report.id)
                 continue
             report_plan = _get_report_plan(
-                report, markdown, speech_rows, parsed_speeches
+                report, markdown, speech_parse_rows, parsed_speeches
             )
             if _is_report_plan_empty(report_plan) and not _is_kind_changed(
-                speech_rows, parsed_speeches
+                speech_parse_rows, parsed_speeches
             ):
                 continue
             if report.id in held_report_ids:
@@ -239,10 +246,11 @@ def _log_plan(plan: FreshParsePlan) -> None:
 
 
 def _get_speech_updates(
-    report_plan: ReportFreshParsePlan, speech_rows: list[SpeechParseRow]
+    report_plan: ReportFreshParsePlan, speech_parse_rows: list[SpeechParseRow]
 ) -> list[SpeechUpdate]:
     id_to_speaker_id = {
-        speech_row.id: speech_row.speaker_id for speech_row in speech_rows
+        speech_parse_row.id: speech_parse_row.speaker_id
+        for speech_parse_row in speech_parse_rows
     }
     return [
         SpeechUpdate(
@@ -262,9 +270,13 @@ def _get_speech_updates(
 
 def _write_report_plans(session: Session, plan: FreshParsePlan) -> None:
     report_ids = [report_plan.report_id for report_plan in plan.report_plans]
-    report_id_to_speech_rows = defaultdict(list)
-    for speech_row in CRUDSpeech(session).get_parse_rows_by_report_ids(report_ids):
-        report_id_to_speech_rows[speech_row.report_id].append(speech_row)
+    report_id_to_speech_parse_rows = defaultdict(list)
+    for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+        report_ids
+    ):
+        report_id_to_speech_parse_rows[speech_parse_row.report_id].append(
+            speech_parse_row
+        )
     report_id_to_report = {
         report.id: report for report in CRUDReport(session).get_by_ids(report_ids)
     }
@@ -272,7 +284,7 @@ def _write_report_plans(session: Session, plan: FreshParsePlan) -> None:
         speech_update
         for report_plan in plan.report_plans
         for speech_update in _get_speech_updates(
-            report_plan, report_id_to_speech_rows[report_plan.report_id]
+            report_plan, report_id_to_speech_parse_rows[report_plan.report_id]
         )
     ]
     speech_ids_to_delete = [

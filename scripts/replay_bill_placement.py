@@ -63,16 +63,16 @@ class _StoredBills:
     bill_id_to_report_ids: dict[int, frozenset[int]]
 
 
-def _get_candidate_rows(session: Session) -> list[ReportPlacementRow]:
-    bill_type_rows = CRUDReport(session).get_placement_rows_by_report_types(
+def _get_candidate_report_rows(session: Session) -> list[ReportPlacementRow]:
+    bill_type_report_rows = CRUDReport(session).get_placement_rows_by_report_types(
         _BILL_REPORT_TYPES
     )
-    other_type_rows = CRUDReport(
+    other_type_report_rows = CRUDReport(
         session
     ).get_placement_rows_by_report_types_not_in_and_title_regex(
         _BILL_REPORT_TYPES, BILL_TITLE_END_PATTERN
     )
-    other_report_ids = [report_row.id for report_row in other_type_rows]
+    other_report_ids = [report_row.id for report_row in other_type_report_rows]
     first_reading_report_ids = get_matching_report_ids(
         session, other_report_ids, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
     )
@@ -83,10 +83,10 @@ def _get_candidate_rows(session: Session) -> list[ReportPlacementRow]:
         session, other_report_ids, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
     )
     return sorted(
-        bill_type_rows
+        bill_type_report_rows
         + [
             report_row
-            for report_row in other_type_rows
+            for report_row in other_type_report_rows
             if is_other_type_bill_reading(
                 report_row.title,
                 report_row.id in first_reading_report_ids,
@@ -101,29 +101,42 @@ def _get_candidate_rows(session: Session) -> list[ReportPlacementRow]:
 def _build_bill_rows_before_replay(
     session: Session,
     stored_bill_rows: list[BillRow],
-    bill_id_to_reading_rows: dict[int, list[BillReportSittingDateReportTypeRow]],
+    bill_id_to_reading_bill_report_rows: dict[
+        int, list[BillReportSittingDateReportTypeRow]
+    ],
     replayed_report_ids: frozenset[int],
 ) -> list[BillRow]:
     bill_rows_before_replay: list[BillRow] = []
     for stored_bill_row in stored_bill_rows:
-        kept_rows = [
-            reading_row
-            for reading_row in bill_id_to_reading_rows.get(stored_bill_row.id, [])
-            if reading_row.report_id not in replayed_report_ids
+        kept_bill_report_rows = [
+            reading_bill_report_row
+            for reading_bill_report_row in bill_id_to_reading_bill_report_rows.get(
+                stored_bill_row.id, []
+            )
+            if reading_bill_report_row.report_id not in replayed_report_ids
         ]
-        if not kept_rows:
+        if not kept_bill_report_rows:
             continue
         third_reading_report_ids = get_matching_report_ids(
             session,
-            [kept_row.report_id for kept_row in kept_rows],
+            [
+                kept_bill_report_row.report_id
+                for kept_bill_report_row in kept_bill_report_rows
+            ],
             THIRD_READING_PATTERN,
             NOT_THIRD_READING_PATTERNS,
         )
         bill_rows_before_replay.append(
             replace(
                 stored_bill_row,
-                first_sitting_date=min(kept_row.sitting_date for kept_row in kept_rows),
-                last_sitting_date=max(kept_row.sitting_date for kept_row in kept_rows),
+                first_sitting_date=min(
+                    kept_bill_report_row.sitting_date
+                    for kept_bill_report_row in kept_bill_report_rows
+                ),
+                last_sitting_date=max(
+                    kept_bill_report_row.sitting_date
+                    for kept_bill_report_row in kept_bill_report_rows
+                ),
                 is_passed=bool(third_reading_report_ids),
             )
         )
@@ -227,8 +240,8 @@ def _get_differences(
 
 
 def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillReplay:
-    replayed_rows = _get_candidate_rows(session)[-_REPLAYED_REPORT_COUNT:]
-    replayed_report_ids = [report_row.id for report_row in replayed_rows]
+    replayed_report_rows = _get_candidate_report_rows(session)[-_REPLAYED_REPORT_COUNT:]
+    replayed_report_ids = [report_row.id for report_row in replayed_report_rows]
     replayed_report_id_set = frozenset(replayed_report_ids)
     first_reading_report_ids = get_matching_report_ids(
         session, replayed_report_ids, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
@@ -237,35 +250,42 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
         session, replayed_report_ids, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
     )
     stored_bill_rows = CRUDBill(session).get_rows_by_title_keys(
-        sorted({get_title_key(report_row.title) for report_row in replayed_rows})
+        sorted({get_title_key(report_row.title) for report_row in replayed_report_rows})
     )
-    bill_id_to_reading_rows: defaultdict[
+    bill_id_to_reading_bill_report_rows: defaultdict[
         int, list[BillReportSittingDateReportTypeRow]
     ] = defaultdict(list)
     report_id_to_bill_id: dict[int, int] = {}
     for bill_report_row in CRUDBillReport(session).get_sitting_date_report_type_rows():
         if bill_report_row.role != BillReportRole.READING:
             continue
-        bill_id_to_reading_rows[bill_report_row.bill_id].append(bill_report_row)
+        bill_id_to_reading_bill_report_rows[bill_report_row.bill_id].append(
+            bill_report_row
+        )
         report_id_to_bill_id[bill_report_row.report_id] = bill_report_row.bill_id
     stored_bills = _StoredBills(
         report_id_to_bill_id,
         {
-            bill_id: frozenset(reading_row.report_id for reading_row in reading_rows)
-            for bill_id, reading_rows in bill_id_to_reading_rows.items()
+            bill_id: frozenset(
+                reading_bill_report_row.report_id
+                for reading_bill_report_row in reading_bill_report_rows
+            )
+            for bill_id, reading_bill_report_rows in bill_id_to_reading_bill_report_rows.items()
         },
     )
     bill_rows_before_replay = _build_bill_rows_before_replay(
         session,
         stored_bill_rows,
-        bill_id_to_reading_rows,
+        bill_id_to_reading_bill_report_rows,
         replayed_report_id_set,
     )
     bill_id_to_kept_report_ids = {
         bill_row.id: frozenset(
-            reading_row.report_id
-            for reading_row in bill_id_to_reading_rows[bill_row.id]
-            if reading_row.report_id not in replayed_report_id_set
+            reading_bill_report_row.report_id
+            for reading_bill_report_row in bill_id_to_reading_bill_report_rows[
+                bill_row.id
+            ]
+            if reading_bill_report_row.report_id not in replayed_report_id_set
         )
         for bill_row in bill_rows_before_replay
     }
@@ -277,7 +297,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
     }
     bill_placement = _place_replayed_reports(
         is_flip_start_new_bill,
-        replayed_rows,
+        replayed_report_rows,
         first_reading_report_ids,
         third_reading_report_ids,
         bill_rows_before_replay,
@@ -289,7 +309,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
         stored_bills,
     )
     return BillReplay(
-        len(replayed_rows),
+        len(replayed_report_rows),
         sum(
             len(placed_bill.report_rows) for placed_bill in bill_placement.placed_bills
         ),

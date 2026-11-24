@@ -41,7 +41,7 @@ def _get_presiding_officer_name(sitting_date: str) -> Optional[str]:
     return names[0] if len(names) == 1 else None
 
 
-def _get_name_row(
+def _build_attendance_speaker_row(
     attendance_id: int, speaker_name: str, sitting: SittingDateRow
 ) -> AttendanceSpeakerRow:
     return AttendanceSpeakerRow(
@@ -58,8 +58,8 @@ def _get_plan(
     sitting_id_to_sitting = {
         sitting.id: sitting for sitting in CRUDSitting(session).get_date_rows()
     }
-    name_rows = [
-        _get_name_row(
+    attendance_speaker_rows = [
+        _build_attendance_speaker_row(
             correction.id,
             correction.speaker_name_after,
             sitting_id_to_sitting[correction.sitting_id],
@@ -69,8 +69,8 @@ def _get_plan(
     for role in cleanup.speaker_roles:
         presiding_officer_name = _get_presiding_officer_name(role.sitting_date)
         if presiding_officer_name is not None:
-            name_rows.append(
-                _get_name_row(
+            attendance_speaker_rows.append(
+                _build_attendance_speaker_row(
                     role.id,
                     presiding_officer_name,
                     sitting_id_to_sitting[role.sitting_id],
@@ -83,7 +83,7 @@ def _get_plan(
     for attendance in CRUDAttendance(session).get_by_sitting_ids(role_sitting_ids):
         sitting_id_to_attendances[attendance.sitting_id].append(attendance)
     resolved_speaker_ids = resolve_attendance_rows(
-        name_rows,
+        attendance_speaker_rows,
         build_speaker_lookups(speakers),
         {
             (speaker.name, speaker.parliament_number): speaker.id

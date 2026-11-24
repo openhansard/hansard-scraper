@@ -1294,17 +1294,17 @@ def build_hand_check_packets(
     plants_path: Optional[Path],
     output_directory: Path,
 ) -> None:
-    sample_rows = HandCheckSnapshot.model_validate_json(
+    sample_snapshot_rows = HandCheckSnapshot.model_validate_json(
         snapshot_path.read_text(encoding="utf-8")
     ).rows
-    plant_rows = (
+    plant_snapshot_rows = (
         []
         if plants_path is None
         else HandCheckSnapshotRows.model_validate_json(
             plants_path.read_text(encoding="utf-8")
         ).root
     )
-    snapshot_rows = [*sample_rows, *plant_rows]
+    snapshot_rows = [*sample_snapshot_rows, *plant_snapshot_rows]
     hansard_report_id_to_snapshot_rows: dict[str, list[HandCheckSnapshotRow]] = {}
     for snapshot_row in snapshot_rows:
         hansard_report_id_to_snapshot_rows.setdefault(
@@ -1341,7 +1341,7 @@ def build_hand_check_packets(
             hansard_report_id_to_stored_text[hansard_report_id],
         )
         for hansard_report_id in get_live_check_hansard_report_ids(
-            [snapshot_row.hansard_report_id for snapshot_row in sample_rows]
+            [snapshot_row.hansard_report_id for snapshot_row in sample_snapshot_rows]
         )
     }
     validate_can_build_after_live_check(hansard_report_id_to_live_check)

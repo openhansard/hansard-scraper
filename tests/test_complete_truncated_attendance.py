@@ -10,7 +10,7 @@ from schemas.attendance_completion_plan import (
     SittingAttendanceCompletion,
 )
 from scripts.complete_truncated_attendance import (
-    get_rows_to_insert,
+    get_attendances_to_insert,
     validate_can_plan_speaker_ids,
 )
 
@@ -50,7 +50,7 @@ def test_rows_to_insert_are_the_built_rows_no_stored_row_matches() -> None:
         _get_row("D", is_present=False),
     ]
 
-    rows_to_insert = get_rows_to_insert(_SITTING_ID, stored_rows, built_rows)
+    rows_to_insert = get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
 
     assert [row_to_insert.speaker_name for row_to_insert in rows_to_insert] == [
         "B",
@@ -62,7 +62,7 @@ def test_a_repeated_built_row_is_matched_once_per_stored_row() -> None:
     stored_rows = [_get_row("A")]
     built_rows = [_get_row("A"), _get_row("A")]
 
-    rows_to_insert = get_rows_to_insert(_SITTING_ID, stored_rows, built_rows)
+    rows_to_insert = get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
 
     assert [row_to_insert.speaker_name for row_to_insert in rows_to_insert] == ["A"]
 
@@ -72,7 +72,7 @@ def test_a_stored_row_stage_7_does_not_build_refuses_the_sitting() -> None:
     built_rows = [_get_row("A"), _get_row("B"), _get_row("C")]
 
     with pytest.raises(HansardWriteCheckError, match="1 stored rows are not built"):
-        get_rows_to_insert(_SITTING_ID, stored_rows, built_rows)
+        get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
 
 
 def test_a_stored_row_with_another_presence_or_location_is_not_matched() -> None:
@@ -80,7 +80,7 @@ def test_a_stored_row_with_another_presence_or_location_is_not_matched() -> None
     built_rows = [_get_row("A"), _get_row("B")]
 
     with pytest.raises(HansardWriteCheckError):
-        get_rows_to_insert(_SITTING_ID, stored_rows, built_rows)
+        get_attendances_to_insert(_SITTING_ID, stored_rows, built_rows)
 
 
 def test_a_planned_speaker_already_in_the_sitting_is_refused() -> None:

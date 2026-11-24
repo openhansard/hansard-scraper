@@ -116,7 +116,7 @@ def get_row_differences(
     )
 
 
-def _get_fresh_rows(
+def _build_fresh_compared_rows(
     report: Report, markdown: str, unlabelled_range: Optional[UnlabelledSpeechRange]
 ) -> Optional[list[ComparedSpeechRow]]:
     start_of_speech_line = get_start_of_speech_line(
@@ -150,7 +150,7 @@ def _get_fresh_parse(
     markdown = get_cleaned_report_markdown(report.content, report.report_version)
     return _FreshParse(
         markdown=markdown,
-        compared_rows=_get_fresh_rows(report, markdown, unlabelled_range),
+        compared_rows=_build_fresh_compared_rows(report, markdown, unlabelled_range),
     )
 
 
@@ -169,17 +169,17 @@ def _get_status(
 
 def _compare_report(
     report: Report,
-    speech_rows: list[SpeechParseRow],
+    speech_parse_rows: list[SpeechParseRow],
     held_reason: Optional[str],
     unlabelled_range: Optional[UnlabelledSpeechRange],
 ) -> FreshVsStoredReport:
     stored_rows = [
         ComparedSpeechRow(
-            speaker=speech_row.speaker,
-            transcript=speech_row.transcript,
-            kind=speech_row.kind,
+            speaker=speech_parse_row.speaker,
+            transcript=speech_parse_row.transcript,
+            kind=speech_parse_row.kind,
         )
-        for speech_row in speech_rows
+        for speech_parse_row in speech_parse_rows
     ]
     try:
         fresh_parse = _get_fresh_parse(report, unlabelled_range)
@@ -203,7 +203,7 @@ def _compare_report(
         report,
         fresh_parse,
         stored_rows,
-        [speech_row.ordinal for speech_row in speech_rows],
+        [speech_parse_row.ordinal for speech_parse_row in speech_parse_rows],
     )
     return FreshVsStoredReport(
         id=report.id,
@@ -233,13 +233,17 @@ def _compare_report_batch(
     report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
 ) -> list[FreshVsStoredReport]:
     with Session(_READ_ONLY_ENGINE) as session:
-        report_id_to_speech_rows = defaultdict(list)
-        for speech_row in CRUDSpeech(session).get_parse_rows_by_report_ids(report_ids):
-            report_id_to_speech_rows[speech_row.report_id].append(speech_row)
+        report_id_to_speech_parse_rows = defaultdict(list)
+        for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+            report_ids
+        ):
+            report_id_to_speech_parse_rows[speech_parse_row.report_id].append(
+                speech_parse_row
+            )
         return [
             _compare_report(
                 report,
-                report_id_to_speech_rows[report.id],
+                report_id_to_speech_parse_rows[report.id],
                 held_report_id_to_reason.get(report.id),
                 report_id_to_unlabelled_range.get(report.id),
             )

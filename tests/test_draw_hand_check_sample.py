@@ -262,8 +262,10 @@ def test_the_next_row_never_crosses_a_report_boundary() -> None:
     first_report_last = _build_parse_row(2, report_id=10, ordinal=2)
     second_report_first = _build_parse_row(3, report_id=11, ordinal=1)
 
-    speech_id_to_next_row = draw_hand_check_sample_script.get_speech_id_to_next_row(
-        [first_report_first, first_report_last, second_report_first]
+    speech_id_to_next_row = (
+        draw_hand_check_sample_script.get_speech_id_to_next_speech_parse_row(
+            [first_report_first, first_report_last, second_report_first]
+        )
     )
 
     assert speech_id_to_next_row == {1: first_report_last}

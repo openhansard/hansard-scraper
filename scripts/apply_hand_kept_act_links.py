@@ -106,9 +106,9 @@ def _validate_can_commit_relabels(
         raise HansardWriteCheckError(
             f"Relabelled {relabelled_count} entries, planned {len(hand_kept_relabels)}"
         )
-    stored_rows = CRUDActHistoryEntry(session).get_rows()
+    stored_entry_rows = CRUDActHistoryEntry(session).get_rows()
     entry_id_to_bill_link_source = {
-        entry_row.id: entry_row.bill_link_source for entry_row in stored_rows
+        entry_row.id: entry_row.bill_link_source for entry_row in stored_entry_rows
     }
     for hand_kept_relabel in hand_kept_relabels:
         if (
@@ -118,7 +118,7 @@ def _validate_can_commit_relabels(
             raise HansardWriteCheckError(
                 f"Entry {hand_kept_relabel.sso_code} {hand_kept_relabel.ordinal} does not read HAND_KEPT after the write"
             )
-    remaining_similar_count = _get_similar_entry_count(stored_rows)
+    remaining_similar_count = _get_similar_entry_count(stored_entry_rows)
     if remaining_similar_count != 0:
         raise HansardWriteCheckError(
             f"{remaining_similar_count} entries still carry SIMILAR_TITLE_READING_DATES after the write"

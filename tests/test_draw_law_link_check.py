@@ -212,7 +212,7 @@ def _build_act_entries(
 
 
 def _build_large_inputs() -> LawLinkCheckInputs:
-    act_history_entry_id_to_row: dict[int, ActHistoryEntryRow] = {}
+    act_history_entry_id_to_entry_row: dict[int, ActHistoryEntryRow] = {}
     for rule_index, bill_link_source in enumerate(
         (
             BillLinkSource.FIRST_READING_DATE,
@@ -221,7 +221,7 @@ def _build_large_inputs() -> LawLinkCheckInputs:
             BillLinkSource.HAND_KEPT,
         )
     ):
-        act_history_entry_id_to_row.update(
+        act_history_entry_id_to_entry_row.update(
             _build_act_entries(
                 bill_link_source,
                 range(
@@ -237,12 +237,12 @@ def _build_large_inputs() -> LawLinkCheckInputs:
         BillStage.THIRD_READING,
     )
     return _build_report_inputs(
-        act_history_entry_id_to_row=act_history_entry_id_to_row,
-        bill_report_speaker_id_to_row={
+        act_history_entry_id_to_entry_row=act_history_entry_id_to_entry_row,
+        bill_report_speaker_id_to_speaker_row={
             member_id: _build_member_row(member_id, "r1", member_id % 2 + 1)
             for member_id in range(1, _RULE_ROW_COUNT + 1)
         },
-        bill_stage_line_id_to_row={
+        bill_stage_line_id_to_stage_line_row={
             stage_line_id: _build_stage_row(
                 stage_line_id, stages[(stage_line_id - 1) // _RULE_ROW_COUNT]
             )
@@ -263,7 +263,7 @@ def _build_large_texts() -> LawLinkCheckTexts:
             )
             for report_id in _PLACEMENT_REPORT_IDS
         },
-        report_id_and_ordinal_to_speech_row={
+        report_id_and_ordinal_to_speech_parse_row={
             (1, ordinal): SpeechParseRow(
                 ordinal,
                 1,
@@ -388,7 +388,7 @@ def test_an_act_group_is_the_decade_of_the_first_sitting_date_and_the_key_report
     None
 ):
     inputs = _build_report_inputs(
-        act_history_entry_id_to_row={
+        act_history_entry_id_to_entry_row={
             1: _build_entry_row(1, BillLinkSource.HAND_KEPT, 1)
         }
     )
@@ -400,7 +400,7 @@ def test_an_act_group_is_the_decade_of_the_first_sitting_date_and_the_key_report
 
 def test_an_entry_labelled_second_reading_date_is_not_a_candidate() -> None:
     inputs = _build_report_inputs(
-        act_history_entry_id_to_row={
+        act_history_entry_id_to_entry_row={
             1: _build_entry_row(1, BillLinkSource.SECOND_READING_DATE, 1)
         }
     )
@@ -410,7 +410,7 @@ def test_an_entry_labelled_second_reading_date_is_not_a_candidate() -> None:
 
 def test_a_similar_title_label_refuses_the_draw() -> None:
     inputs = _build_report_inputs(
-        act_history_entry_id_to_row={
+        act_history_entry_id_to_entry_row={
             1: _build_entry_row(1, BillLinkSource.SIMILAR_TITLE_READING_DATES, 1)
         }
     )
@@ -421,7 +421,7 @@ def test_a_similar_title_label_refuses_the_draw() -> None:
 
 def test_an_act_link_to_a_bill_with_no_key_row_is_refused() -> None:
     inputs = _build_report_inputs(
-        act_history_entry_id_to_row={
+        act_history_entry_id_to_entry_row={
             1: _build_entry_row(1, BillLinkSource.HAND_KEPT, 1)
         },
         bill_id_to_bill_key={},
@@ -433,7 +433,7 @@ def test_an_act_link_to_a_bill_with_no_key_row_is_refused() -> None:
 
 def test_a_member_row_in_a_report_no_bill_holds_is_refused() -> None:
     inputs = _build_inputs(
-        bill_report_speaker_id_to_row={1: _build_member_row(1, "unheld", 1)}
+        bill_report_speaker_id_to_speaker_row={1: _build_member_row(1, "unheld", 1)}
     )
 
     with pytest.raises(HansardLawLinkCheckError, match="no bill holds the report"):
@@ -442,7 +442,7 @@ def test_a_member_row_in_a_report_no_bill_holds_is_refused() -> None:
 
 def test_each_stage_has_its_own_rule() -> None:
     inputs = _build_report_inputs(
-        bill_stage_line_id_to_row={
+        bill_stage_line_id_to_stage_line_row={
             1: _build_stage_row(1, BillStage.FIRST_READING),
             2: _build_stage_row(2, BillStage.SECOND_READING_ORDER),
             3: _build_stage_row(3, BillStage.SECOND_READING_AGREED),
@@ -464,7 +464,7 @@ def test_a_stage_plant_claims_a_line_of_another_stage_from_outside_the_sample() 
         _STAGE_ROW_COUNT + 1, _STAGE_ROW_COUNT + _OTHER_STAGE_ROW_COUNT + 1
     )
     inputs = _build_report_inputs(
-        bill_stage_line_id_to_row={
+        bill_stage_line_id_to_stage_line_row={
             **{
                 row_id: _build_stage_row(row_id, BillStage.FIRST_READING)
                 for row_id in first_reading_ids
@@ -495,7 +495,9 @@ def test_a_stage_plant_claims_a_line_of_another_stage_from_outside_the_sample() 
     for planted_choice in planted_choices:
         assert planted_choice.candidate not in drawn_candidates
         assert (
-            inputs.bill_stage_line_id_to_row[planted_choice.claimed_row_id].stage
+            inputs.bill_stage_line_id_to_stage_line_row[
+                planted_choice.claimed_row_id
+            ].stage
             != BillStage.FIRST_READING
         )
 
@@ -506,7 +508,7 @@ def test_a_member_plant_claims_another_member_of_the_same_report() -> None:
         for member_id in range(1, _MEMBER_ROW_COUNT + 1)
     }
     member_rows[_LONE_MEMBER_ROW_ID] = _build_member_row(_LONE_MEMBER_ROW_ID, "r2", 1)
-    inputs = _build_report_inputs(bill_report_speaker_id_to_row=member_rows)
+    inputs = _build_report_inputs(bill_report_speaker_id_to_speaker_row=member_rows)
     candidates = get_candidates(inputs)
 
     planted_choices = get_rule_planted_choices(
@@ -526,7 +528,7 @@ def test_an_act_plant_claims_a_bill_of_another_title() -> None:
     entry_rows = _build_act_entries(
         BillLinkSource.FIRST_READING_DATE, range(1, _ACT_ROW_COUNT + 1)
     )
-    inputs = _build_report_inputs(act_history_entry_id_to_row=entry_rows)
+    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_rows)
     candidates = get_candidates(inputs)
 
     planted_choices = get_rule_planted_choices(
@@ -564,7 +566,7 @@ def test_a_rule_whose_rows_are_all_drawn_takes_act_plants_from_first_reading_ent
             ),
         ),
     }
-    inputs = _build_report_inputs(act_history_entry_id_to_row=entry_rows)
+    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_rows)
     candidates = get_candidates(inputs)
     drawn_candidates = [
         candidate
@@ -588,7 +590,7 @@ def test_a_rule_whose_rows_are_all_drawn_takes_act_plants_from_first_reading_ent
 
 def test_a_rule_with_no_row_outside_the_sample_raises() -> None:
     inputs = _build_report_inputs(
-        bill_stage_line_id_to_row={
+        bill_stage_line_id_to_stage_line_row={
             1: _build_stage_row(1, BillStage.FIRST_READING),
             2: _build_stage_row(2, BillStage.FIRST_READING),
             3: _build_stage_row(3, BillStage.THIRD_READING),

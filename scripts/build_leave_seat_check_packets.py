@@ -289,22 +289,24 @@ def get_shared_line_row_ids(
 def get_order_break_sitting_ids(
     check_rows: list[LeavePeriodPrintingCheckRow],
 ) -> set[int]:
-    sitting_id_to_rows: dict[int, list[LeavePeriodPrintingCheckRow]] = {}
+    sitting_id_to_check_rows: dict[int, list[LeavePeriodPrintingCheckRow]] = {}
     for check_row in check_rows:
         if check_row.entry_format != LeaveEntryFormat.STRUCTURED_LIST:
             continue
-        sitting_id_to_rows.setdefault(check_row.sitting_id, []).append(check_row)
+        sitting_id_to_check_rows.setdefault(check_row.sitting_id, []).append(check_row)
     order_break_sitting_ids = set()
-    for sitting_id, sitting_rows in sitting_id_to_rows.items():
-        ordered_rows = sorted(sitting_rows, key=lambda sitting_row: sitting_row.ordinal)
-        for row_above, check_row in pairwise(ordered_rows):
+    for sitting_id, sitting_check_rows in sitting_id_to_check_rows.items():
+        ordered_check_rows = sorted(
+            sitting_check_rows, key=lambda sitting_check_row: sitting_check_row.ordinal
+        )
+        for check_row_above, check_row in pairwise(ordered_check_rows):
             if check_row.name_source != LeaveNameSource.CARRIED_FROM_ROW_ABOVE:
                 continue
             if check_row.start_date is None:
                 continue
-            if row_above.start_date is None:
+            if check_row_above.start_date is None:
                 continue
-            if check_row.start_date < row_above.start_date:
+            if check_row.start_date < check_row_above.start_date:
                 order_break_sitting_ids.add(sitting_id)
     return order_break_sitting_ids
 
@@ -322,22 +324,22 @@ def _get_printed_row_text(check_row: LeavePeriodPrintingCheckRow) -> str:
     )
 
 
-def get_carried_context_rows(
+def get_carried_context_check_rows(
     check_row: LeavePeriodPrintingCheckRow,
-    sitting_rows: list[LeavePeriodPrintingCheckRow],
+    sitting_check_rows: list[LeavePeriodPrintingCheckRow],
 ) -> list[LeavePeriodPrintingCheckRow]:
-    ordered_rows = sorted(
+    ordered_check_rows = sorted(
         (
-            sitting_row
-            for sitting_row in sitting_rows
-            if sitting_row.ordinal <= check_row.ordinal
+            sitting_check_row
+            for sitting_check_row in sitting_check_rows
+            if sitting_check_row.ordinal <= check_row.ordinal
         ),
-        key=lambda sitting_row: sitting_row.ordinal,
+        key=lambda sitting_check_row: sitting_check_row.ordinal,
     )
-    for index in range(len(ordered_rows) - 2, -1, -1):
-        if ordered_rows[index].printed_name is not None:
-            return ordered_rows[index:]
-    return ordered_rows[-1:]
+    for index in range(len(ordered_check_rows) - 2, -1, -1):
+        if ordered_check_rows[index].printed_name is not None:
+            return ordered_check_rows[index:]
+    return ordered_check_rows[-1:]
 
 
 def _is_attendance_entry_shown(check_row: LeavePeriodPrintingCheckRow) -> bool:
@@ -382,7 +384,7 @@ def _get_hand_kept_lines(
 
 def get_leave_source_text(
     check_row: LeavePeriodPrintingCheckRow,
-    sitting_rows: list[LeavePeriodPrintingCheckRow],
+    sitting_check_rows: list[LeavePeriodPrintingCheckRow],
     speaker_id_to_entry_line: dict[int, str],
     leave_date_misprints: list[LeaveDateMisprint],
     leave_heading_years: list[LeaveHeadingYear],
@@ -408,8 +410,10 @@ def get_leave_source_text(
     )
     if check_row.name_source == LeaveNameSource.CARRIED_FROM_ROW_ABOVE:
         lines.extend(
-            f"{context_row.ordinal}. {_get_printed_row_text(context_row)}"
-            for context_row in get_carried_context_rows(check_row, sitting_rows)
+            f"{context_check_row.ordinal}. {_get_printed_row_text(context_check_row)}"
+            for context_check_row in get_carried_context_check_rows(
+                check_row, sitting_check_rows
+            )
         )
     if _is_attendance_entry_shown(check_row):
         entry_line = (
@@ -1097,21 +1101,23 @@ def _get_leave_item_key_to_source_text(
     leave_check_rows: list[LeavePeriodPrintingCheckRow],
     drawn_item_keys: set[tuple[str, int]],
 ) -> dict[tuple[str, int], str]:
-    drawn_leave_rows = [
+    drawn_leave_check_rows = [
         check_row
         for check_row in leave_check_rows
         if (_LEAVE_TABLE_NAME, check_row.id) in drawn_item_keys
     ]
-    sitting_id_to_rows: dict[int, list[LeavePeriodPrintingCheckRow]] = defaultdict(list)
+    sitting_id_to_check_rows: dict[int, list[LeavePeriodPrintingCheckRow]] = (
+        defaultdict(list)
+    )
     for check_row in leave_check_rows:
-        sitting_id_to_rows[check_row.sitting_id].append(check_row)
+        sitting_id_to_check_rows[check_row.sitting_id].append(check_row)
     sitting_id_to_speaker_id_to_entry_line = (
         _get_sitting_id_to_speaker_id_to_entry_line(
             session,
             sorted(
                 {
                     check_row.sitting_id
-                    for check_row in drawn_leave_rows
+                    for check_row in drawn_leave_check_rows
                     if _is_attendance_entry_shown(check_row)
                 }
             ),
@@ -1123,13 +1129,13 @@ def _get_leave_item_key_to_source_text(
     return {
         (_LEAVE_TABLE_NAME, check_row.id): get_leave_source_text(
             check_row,
-            sitting_id_to_rows[check_row.sitting_id],
+            sitting_id_to_check_rows[check_row.sitting_id],
             sitting_id_to_speaker_id_to_entry_line.get(check_row.sitting_id, {}),
             leave_date_misprints,
             leave_heading_years,
             leave_line_readings,
         )
-        for check_row in drawn_leave_rows
+        for check_row in drawn_leave_check_rows
     }
 
 
@@ -1138,7 +1144,7 @@ def _get_seat_item_key_to_source_text(
     seat_check_rows: list[SeatHoldingCheckRow],
     drawn_item_keys: set[tuple[str, int]],
 ) -> dict[tuple[str, int], str]:
-    drawn_seat_rows = [
+    drawn_seat_check_rows = [
         check_row
         for check_row in seat_check_rows
         if (_SEAT_TABLE_NAME, check_row.id) in drawn_item_keys
@@ -1147,7 +1153,7 @@ def _get_seat_item_key_to_source_text(
     for attendance_seat_row in CRUDAttendance(
         session
     ).get_seat_rows_by_speaker_ids_and_location_name_not_null(
-        sorted({check_row.speaker_id for check_row in drawn_seat_rows})
+        sorted({check_row.speaker_id for check_row in drawn_seat_check_rows})
     ):
         speaker_id_to_seat_rows[attendance_seat_row.speaker_id].append(
             attendance_seat_row
@@ -1156,7 +1162,7 @@ def _get_seat_item_key_to_source_text(
         (_SEAT_TABLE_NAME, check_row.id): get_seat_source_text(
             check_row, speaker_id_to_seat_rows[check_row.speaker_id]
         )
-        for check_row in drawn_seat_rows
+        for check_row in drawn_seat_check_rows
     }
 
 

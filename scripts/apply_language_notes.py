@@ -46,7 +46,7 @@ class LanguageNotePlan:
 def _add_report(
     plan: LanguageNotePlan,
     report: Report,
-    speech_rows: list[SpeechParseRow],
+    speech_parse_rows: list[SpeechParseRow],
     report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
 ) -> None:
     if report.content is None:
@@ -60,16 +60,20 @@ def _add_report(
     if parsed_speeches is None:
         plan.unparsed_report_ids.append(report.id)
         return
-    key_to_speech_row = {
-        (speech_row.ordinal, speech_row.speaker, speech_row.transcript): speech_row
-        for speech_row in speech_rows
+    key_to_speech_parse_row = {
+        (
+            speech_parse_row.ordinal,
+            speech_parse_row.speaker,
+            speech_parse_row.transcript,
+        ): speech_parse_row
+        for speech_parse_row in speech_parse_rows
     }
     language_note_changes = []
     for ordinal, parsed_speech in enumerate(parsed_speeches, start=1):
-        speech_row = key_to_speech_row.get(
+        speech_parse_row = key_to_speech_parse_row.get(
             (ordinal, parsed_speech.speaker, parsed_speech.transcript)
         )
-        if speech_row is None:
+        if speech_parse_row is None:
             if parsed_speech.language_note is not None:
                 plan.unpaired_notes.append(
                     UnpairedLanguageNote(
@@ -79,13 +83,13 @@ def _add_report(
             continue
         if parsed_speech.language_note is not None:
             plan.paired_note_count += 1
-        if speech_row.language_note != parsed_speech.language_note:
+        if speech_parse_row.language_note != parsed_speech.language_note:
             language_note_changes.append(
                 SpeechLanguageNoteChange(
-                    speech_row.id,
-                    speech_row.ordinal,
-                    speech_row.speaker,
-                    speech_row.transcript,
+                    speech_parse_row.id,
+                    speech_parse_row.ordinal,
+                    speech_parse_row.speaker,
+                    speech_parse_row.transcript,
                     parsed_speech.language_note,
                 )
             )
@@ -108,16 +112,18 @@ def _get_language_note_plan(
     plan = LanguageNotePlan(len(report_ids))
     for start in range(0, len(report_ids), _REPORT_BATCH):
         batch_report_ids = report_ids[start : start + _REPORT_BATCH]
-        report_id_to_speech_rows = defaultdict(list)
-        for speech_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+        report_id_to_speech_parse_rows = defaultdict(list)
+        for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
             batch_report_ids
         ):
-            report_id_to_speech_rows[speech_row.report_id].append(speech_row)
+            report_id_to_speech_parse_rows[speech_parse_row.report_id].append(
+                speech_parse_row
+            )
         for report in CRUDReport(session).get_by_ids(batch_report_ids):
             _add_report(
                 plan,
                 report,
-                report_id_to_speech_rows[report.id],
+                report_id_to_speech_parse_rows[report.id],
                 report_id_to_unlabelled_range,
             )
         session.expunge_all()

@@ -34,7 +34,7 @@ from scripts.build_leave_seat_check_packets import (
     GroupDraw,
     build_leave_seat_check_packets,
     draw_groups,
-    get_carried_context_rows,
+    get_carried_context_check_rows,
     get_group_to_items,
     get_leave_printing_groups,
     get_leave_source_text,
@@ -938,7 +938,7 @@ def test_a_carried_row_shows_the_rows_from_the_nearest_named_row_down_to_it() ->
         sitting_rows[3], name_source=LeaveNameSource.CARRIED_FROM_ROW_ABOVE
     )
 
-    context_rows = get_carried_context_rows(check_row, sitting_rows)
+    context_rows = get_carried_context_check_rows(check_row, sitting_rows)
     lines = _get_leave_text(check_row, sitting_rows, {}).split("\n")
 
     assert [context_row.ordinal for context_row in context_rows] == [2, 3, 4]

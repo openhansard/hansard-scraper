@@ -90,15 +90,15 @@ def _draw_sample(
     ] = defaultdict(list)
     for check_row in check_rows:
         group_key_to_check_rows[_get_group_key(check_row)].append(check_row)
-    sample_rows: list[AttachedFilePointerCheckRow] = []
+    sample_check_rows: list[AttachedFilePointerCheckRow] = []
     for group_key in sorted(group_key_to_check_rows):
-        group_rows = sorted(group_key_to_check_rows[group_key], key=_get_sort_key)
-        group_sample_size = min(_GROUP_SAMPLE_SIZE, len(group_rows))
-        sample_rows.extend(generator.sample(group_rows, group_sample_size))
+        group_check_rows = sorted(group_key_to_check_rows[group_key], key=_get_sort_key)
+        group_sample_size = min(_GROUP_SAMPLE_SIZE, len(group_check_rows))
+        sample_check_rows.extend(generator.sample(group_check_rows, group_sample_size))
         logger.info(
-            f"Group {group_key}: {len(group_rows):,} rows, {group_sample_size:,} sampled"
+            f"Group {group_key}: {len(group_check_rows):,} rows, {group_sample_size:,} sampled"
         )
-    return sample_rows
+    return sample_check_rows
 
 
 def _get_report_ids_with_many_speech_rows(
@@ -158,23 +158,27 @@ def _plant_paragraph(
     speech_rows: list[SpeechRow],
     generator: random.Random,
 ) -> _CheckedTie:
-    other_rows = [
+    other_speech_rows = [
         speech_row
         for speech_row in speech_rows
         if speech_row.ordinal != check_row.speech_ordinal
     ]
-    rows_holding_link_words = [
-        other_row
-        for other_row in other_rows
-        if not is_paragraph_tie_stale(check_row.printed_text, other_row.transcript)
+    speech_rows_holding_link_words = [
+        other_speech_row
+        for other_speech_row in other_speech_rows
+        if not is_paragraph_tie_stale(
+            check_row.printed_text, other_speech_row.transcript
+        )
     ]
-    planted_row = generator.choice(rows_holding_link_words or other_rows)
+    planted_speech_row = generator.choice(
+        speech_rows_holding_link_words or other_speech_rows
+    )
     return _CheckedTie(
         check_row=check_row,
-        speech_ordinal=planted_row.ordinal,
+        speech_ordinal=planted_speech_row.ordinal,
         attached_file_id=check_row.attached_file_id,
         plant_kind=AttachedFileCheckPlantKind.PARAGRAPH,
-        is_row_holding_link_words=bool(rows_holding_link_words),
+        is_row_holding_link_words=bool(speech_rows_holding_link_words),
     )
 
 
@@ -310,30 +314,33 @@ def _write_check_files(
 
 
 @dataclass(frozen=True)
-class _PlantRows:
-    paragraph_rows: list[AttachedFilePointerCheckRow]
-    file_rows: list[AttachedFilePointerCheckRow]
+class _PlantCheckRows:
+    paragraph_check_rows: list[AttachedFilePointerCheckRow]
+    file_check_rows: list[AttachedFilePointerCheckRow]
 
 
-def _draw_plant_rows(
-    outside_rows: list[AttachedFilePointerCheckRow],
+def _draw_plant_check_rows(
+    outside_check_rows: list[AttachedFilePointerCheckRow],
     many_report_ids: set[int],
     attached_file_id_to_attached_file: dict[int, AttachedFile],
     sitting_id_to_attached_files: dict[int, list[AttachedFile]],
     generator: random.Random,
-) -> _PlantRows:
-    paragraph_eligible_rows = [
+) -> _PlantCheckRows:
+    paragraph_eligible_check_rows = [
         check_row
-        for check_row in outside_rows
+        for check_row in outside_check_rows
         if check_row.report_id in many_report_ids
     ]
-    paragraph_rows = generator.sample(
-        paragraph_eligible_rows, min(_PLANTS_PER_KIND, len(paragraph_eligible_rows))
+    paragraph_check_rows = generator.sample(
+        paragraph_eligible_check_rows,
+        min(_PLANTS_PER_KIND, len(paragraph_eligible_check_rows)),
     )
-    paragraph_pointer_ids = {paragraph_row.id for paragraph_row in paragraph_rows}
-    file_eligible_rows = [
+    paragraph_pointer_ids = {
+        paragraph_check_row.id for paragraph_check_row in paragraph_check_rows
+    }
+    file_eligible_check_rows = [
         check_row
-        for check_row in outside_rows
+        for check_row in outside_check_rows
         if check_row.id not in paragraph_pointer_ids
         and check_row.attached_file_id is not None
         and len(
@@ -343,15 +350,15 @@ def _draw_plant_rows(
         )
         > 1
     ]
-    file_rows = generator.sample(
-        file_eligible_rows, min(_PLANTS_PER_KIND, len(file_eligible_rows))
+    file_check_rows = generator.sample(
+        file_eligible_check_rows, min(_PLANTS_PER_KIND, len(file_eligible_check_rows))
     )
-    return _PlantRows(paragraph_rows, file_rows)
+    return _PlantCheckRows(paragraph_check_rows, file_check_rows)
 
 
 def _get_checked_ties(
-    sample_rows: list[AttachedFilePointerCheckRow],
-    plant_rows: _PlantRows,
+    sample_check_rows: list[AttachedFilePointerCheckRow],
+    plant_check_rows: _PlantCheckRows,
     report_id_to_speech_rows: dict[int, list[SpeechRow]],
     attached_file_id_to_attached_file: dict[int, AttachedFile],
     sitting_id_to_attached_files: dict[int, list[AttachedFile]],
@@ -359,29 +366,29 @@ def _get_checked_ties(
 ) -> list[_CheckedTie]:
     checked_ties = [
         _CheckedTie(
-            check_row=sample_row,
-            speech_ordinal=sample_row.speech_ordinal,
-            attached_file_id=sample_row.attached_file_id,
+            check_row=sample_check_row,
+            speech_ordinal=sample_check_row.speech_ordinal,
+            attached_file_id=sample_check_row.attached_file_id,
             plant_kind=None,
             is_row_holding_link_words=None,
         )
-        for sample_row in sample_rows
+        for sample_check_row in sample_check_rows
     ]
     checked_ties.extend(
         _plant_paragraph(
-            paragraph_row,
-            report_id_to_speech_rows[paragraph_row.report_id],
+            paragraph_check_row,
+            report_id_to_speech_rows[paragraph_check_row.report_id],
             generator,
         )
-        for paragraph_row in plant_rows.paragraph_rows
+        for paragraph_check_row in plant_check_rows.paragraph_check_rows
     )
-    for file_row in plant_rows.file_rows:
-        if file_row.attached_file_id is None:
+    for file_check_row in plant_check_rows.file_check_rows:
+        if file_check_row.attached_file_id is None:
             continue
-        true_file = attached_file_id_to_attached_file[file_row.attached_file_id]
+        true_file = attached_file_id_to_attached_file[file_check_row.attached_file_id]
         checked_ties.append(
             _plant_file(
-                file_row,
+                file_check_row,
                 true_file,
                 sitting_id_to_attached_files[true_file.sitting_id],
                 generator,
@@ -401,9 +408,11 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
             ).get_check_rows_by_speech_ordinal_not_null(),
             key=_get_sort_key,
         )
-        sample_rows = _draw_sample(check_rows, generator)
-        sample_pointer_ids = {sample_row.id for sample_row in sample_rows}
-        outside_rows = [
+        sample_check_rows = _draw_sample(check_rows, generator)
+        sample_pointer_ids = {
+            sample_check_row.id for sample_check_row in sample_check_rows
+        }
+        outside_check_rows = [
             check_row
             for check_row in check_rows
             if check_row.id not in sample_pointer_ids
@@ -424,27 +433,28 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
             for attached_file in attached_files
             if attached_file.id is not None
         }
-        plant_rows = _draw_plant_rows(
-            outside_rows,
+        plant_check_rows = _draw_plant_check_rows(
+            outside_check_rows,
             _get_report_ids_with_many_speech_rows(
-                session, sorted({check_row.report_id for check_row in outside_rows})
+                session,
+                sorted({check_row.report_id for check_row in outside_check_rows}),
             ),
             attached_file_id_to_attached_file,
             sitting_id_to_attached_files,
             generator,
         )
         logger.info(
-            f"Round {round_number}, seed {seed}: {len(sample_rows):,} sampled, "
-            f"{len(plant_rows.paragraph_rows)} paragraph plants, {len(plant_rows.file_rows)} file plants"
+            f"Round {round_number}, seed {seed}: {len(sample_check_rows):,} sampled, "
+            f"{len(plant_check_rows.paragraph_check_rows)} paragraph plants, {len(plant_check_rows.file_check_rows)} file plants"
         )
 
         needed_report_ids = sorted(
             {
                 check_row.report_id
                 for check_row in [
-                    *sample_rows,
-                    *plant_rows.paragraph_rows,
-                    *plant_rows.file_rows,
+                    *sample_check_rows,
+                    *plant_check_rows.paragraph_check_rows,
+                    *plant_check_rows.file_check_rows,
                 ]
             }
         )
@@ -460,8 +470,8 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
         }
 
     checked_ties = _get_checked_ties(
-        sample_rows,
-        plant_rows,
+        sample_check_rows,
+        plant_check_rows,
         report_id_to_speech_rows,
         attached_file_id_to_attached_file,
         sitting_id_to_attached_files,

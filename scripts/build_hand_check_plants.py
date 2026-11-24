@@ -59,10 +59,10 @@ class PlantedRow:
     plant: HandCheckPlant
 
 
-def get_nearest_credited_row_above(
-    parse_rows: list[SpeechParseRow], ordinal: int
+def get_nearest_credited_speech_parse_row_above(
+    speech_parse_rows: list[SpeechParseRow], ordinal: int
 ) -> Optional[SpeechParseRow]:
-    for speech_parse_row in reversed(parse_rows):
+    for speech_parse_row in reversed(speech_parse_rows):
         if (
             speech_parse_row.ordinal < ordinal
             and speech_parse_row.speaker_id is not None
@@ -71,13 +71,15 @@ def get_nearest_credited_row_above(
     return None
 
 
-def get_next_row(
-    report_rows: list[SpeechParseRow], speech_id: int
+def get_next_speech_parse_row(
+    report_speech_parse_rows: list[SpeechParseRow], speech_id: int
 ) -> Optional[SpeechParseRow]:
     return next(
         (
-            next_row
-            for speech_parse_row, next_row in pairwise(report_rows)
+            next_speech_parse_row
+            for speech_parse_row, next_speech_parse_row in pairwise(
+                report_speech_parse_rows
+            )
             if speech_parse_row.id == speech_id
         ),
         None,
@@ -89,19 +91,19 @@ def is_role_label(label: Optional[str]) -> bool:
 
 
 def get_non_speech_speech_ids(
-    procedural_rows: list[SpeechTranscriptRow],
-    editorial_note_rows: list[SpeechTranscriptRow],
+    procedural_transcript_rows: list[SpeechTranscriptRow],
+    editorial_note_transcript_rows: list[SpeechTranscriptRow],
     excluded_speech_ids: set[int],
 ) -> list[int]:
     # NOTE: the regex runs here, not in SQL, as Postgres regex syntax could change the match the parser makes.
-    caption_rows = [
-        editorial_note_row
-        for editorial_note_row in editorial_note_rows
-        if APPENDIX_LINK_CAPTION_RE.match(editorial_note_row.transcript)
+    caption_transcript_rows = [
+        editorial_note_transcript_row
+        for editorial_note_transcript_row in editorial_note_transcript_rows
+        if APPENDIX_LINK_CAPTION_RE.match(editorial_note_transcript_row.transcript)
     ]
     return sorted(
         transcript_row.id
-        for transcript_row in procedural_rows + caption_rows
+        for transcript_row in procedural_transcript_rows + caption_transcript_rows
         if transcript_row.id not in excluded_speech_ids
     )
 
@@ -128,14 +130,14 @@ def get_other_member_id(
 
 
 def write_plant_files(
-    plant_rows: HandCheckSnapshotRows,
+    plant_snapshot_rows: HandCheckSnapshotRows,
     plant_key: HandCheckPlantKey,
     plants_path: Path,
     key_path: Path,
     hash_path: Path,
 ) -> str:
     with plants_path.open("x", encoding="utf-8") as plants_file:
-        plants_file.write(plant_rows.model_dump_json(indent=2))
+        plants_file.write(plant_snapshot_rows.model_dump_json(indent=2))
     key_bytes = plant_key.model_dump_json(indent=2).encode("utf-8")
     digest = hashlib.sha256(key_bytes).hexdigest()
     with key_path.open("xb") as key_file:
@@ -147,7 +149,7 @@ def write_plant_files(
 
 def build_snapshot_row(
     speech_snapshot_row: SpeechSnapshotRow,
-    next_row: Optional[SpeechParseRow],
+    next_speech_parse_row: Optional[SpeechParseRow],
     speaker_label: Optional[str],
     speaker_id: int,
     transcript: str,
@@ -173,15 +175,19 @@ def build_snapshot_row(
         else lookups.person_id_to_canonical_name[speaker.person_id],
         kind=speech_snapshot_row.kind,
         transcript=transcript,
-        next_speaker=None if next_row is None else next_row.speaker,
-        next_transcript=None if next_row is None else next_row.transcript,
+        next_speaker=None
+        if next_speech_parse_row is None
+        else next_speech_parse_row.speaker,
+        next_transcript=None
+        if next_speech_parse_row is None
+        else next_speech_parse_row.transcript,
     )
 
 
 def plant_wrong_member(
     source: SpeechSnapshotRow,
     speaker_id: int,
-    next_row: Optional[SpeechParseRow],
+    next_speech_parse_row: Optional[SpeechParseRow],
     fraction: float,
     lookups: CreditLookups,
 ) -> Optional[PlantedRow]:
@@ -197,7 +203,7 @@ def plant_wrong_member(
     return PlantedRow(
         snapshot_row=build_snapshot_row(
             source,
-            next_row,
+            next_speech_parse_row,
             source.speaker,
             other_member_id,
             source.transcript,
@@ -214,23 +220,25 @@ def plant_wrong_member(
 
 def plant_credited_non_speech_line(
     source: SpeechSnapshotRow,
-    report_rows: list[SpeechParseRow],
-    next_row: Optional[SpeechParseRow],
+    report_speech_parse_rows: list[SpeechParseRow],
+    next_speech_parse_row: Optional[SpeechParseRow],
     lookups: CreditLookups,
 ) -> Optional[PlantedRow]:
-    credited_row = get_nearest_credited_row_above(report_rows, source.ordinal)
-    if credited_row is None:
+    credited_speech_parse_row = get_nearest_credited_speech_parse_row_above(
+        report_speech_parse_rows, source.ordinal
+    )
+    if credited_speech_parse_row is None:
         return None
-    if credited_row.speaker_id is None:
+    if credited_speech_parse_row.speaker_id is None:
         return None
-    if is_role_label(credited_row.speaker):
+    if is_role_label(credited_speech_parse_row.speaker):
         return None
     return PlantedRow(
         snapshot_row=build_snapshot_row(
             source,
-            next_row,
-            credited_row.speaker,
-            credited_row.speaker_id,
+            next_speech_parse_row,
+            credited_speech_parse_row.speaker,
+            credited_speech_parse_row.speaker_id,
             source.transcript,
             lookups,
         ),
@@ -238,7 +246,9 @@ def plant_credited_non_speech_line(
             speech_id=source.id,
             kind=HandCheckPlantKind.CREDITED_NON_SPEECH_LINE,
             original="",
-            planted=lookups.speaker_id_to_speaker[credited_row.speaker_id].name,
+            planted=lookups.speaker_id_to_speaker[
+                credited_speech_parse_row.speaker_id
+            ].name,
         ),
     )
 
@@ -251,14 +261,22 @@ def _get_planted_row(
     lookups: CreditLookups,
 ) -> Optional[PlantedRow]:
     [source] = CRUDSpeech(session).get_snapshot_rows_by_ids([speech_id])
-    report_rows = CRUDSpeech(session).get_parse_rows_by_report_ids([source.report_id])
-    next_row = get_next_row(report_rows, source.id)
+    report_speech_parse_rows = CRUDSpeech(session).get_parse_rows_by_report_ids(
+        [source.report_id]
+    )
+    next_speech_parse_row = get_next_speech_parse_row(
+        report_speech_parse_rows, source.id
+    )
     if kind == HandCheckPlantKind.CREDITED_NON_SPEECH_LINE:
-        return plant_credited_non_speech_line(source, report_rows, next_row, lookups)
+        return plant_credited_non_speech_line(
+            source, report_speech_parse_rows, next_speech_parse_row, lookups
+        )
     speaker_id = source.speaker_id
     if speaker_id is None or is_role_label(source.speaker):
         return None
-    return plant_wrong_member(source, speaker_id, next_row, generator.random(), lookups)
+    return plant_wrong_member(
+        source, speaker_id, next_speech_parse_row, generator.random(), lookups
+    )
 
 
 def _pop_planted_row(
@@ -294,8 +312,8 @@ def build_hand_check_plants(
     }
     if previous_plants_path is not None:
         excluded_speech_ids |= {
-            previous_plant_row.speech_id
-            for previous_plant_row in HandCheckSnapshotRows.model_validate_json(
+            previous_plant_snapshot_row.speech_id
+            for previous_plant_snapshot_row in HandCheckSnapshotRows.model_validate_json(
                 previous_plants_path.read_text(encoding="utf-8")
             ).root
         }

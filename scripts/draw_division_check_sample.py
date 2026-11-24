@@ -154,24 +154,26 @@ def _get_report_type_rows(
     }
 
 
-def _get_report_parse_rows(
+def _get_report_speech_parse_rows(
     session: Session, report_ids: list[int]
 ) -> Iterator[dict[int, list[SpeechParseRow]]]:
     for start in range(0, len(report_ids), _REPORT_BATCH):
-        report_id_to_parse_rows: defaultdict[int, list[SpeechParseRow]] = defaultdict(
-            list
+        report_id_to_speech_parse_rows: defaultdict[int, list[SpeechParseRow]] = (
+            defaultdict(list)
         )
-        for parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+        for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
             report_ids[start : start + _REPORT_BATCH]
         ):
-            report_id_to_parse_rows[parse_row.report_id].append(parse_row)
-        yield report_id_to_parse_rows
+            report_id_to_speech_parse_rows[speech_parse_row.report_id].append(
+                speech_parse_row
+            )
+        yield report_id_to_speech_parse_rows
 
 
-def _get_transcript(parse_rows: list[SpeechParseRow], ordinal: int) -> str:
-    for parse_row in parse_rows:
-        if parse_row.ordinal == ordinal:
-            return parse_row.transcript
+def _get_transcript(speech_parse_rows: list[SpeechParseRow], ordinal: int) -> str:
+    for speech_parse_row in speech_parse_rows:
+        if speech_parse_row.ordinal == ordinal:
+            return speech_parse_row.transcript
     raise HansardDivisionCheckError(f"No speech row has the ordinal {ordinal}")
 
 
@@ -182,7 +184,9 @@ def _get_count_source_candidates(
     sprs_report_id_to_type_row = _get_report_type_rows(session, divisions)
     report_ids = sorted(type_row.id for type_row in sprs_report_id_to_type_row.values())
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_parse_rows in _get_report_parse_rows(session, report_ids):
+    for report_id_to_speech_parse_rows in _get_report_speech_parse_rows(
+        session, report_ids
+    ):
         for division in divisions:
             if division.sprs_report_id is None:
                 raise HansardDivisionCheckError(
@@ -193,15 +197,15 @@ def _get_count_source_candidates(
                     f"Division {division.id} holds no speech row"
                 )
             type_row = sprs_report_id_to_type_row[division.sprs_report_id]
-            report_parse_rows = report_id_to_parse_rows.get(type_row.id)
-            if report_parse_rows is None:
+            report_speech_parse_rows = report_id_to_speech_parse_rows.get(type_row.id)
+            if report_speech_parse_rows is None:
                 continue
             candidates.append(
                 DivisionCheckCandidate(
                     rule=rule,
                     group=_get_group(division.sitting_date, type_row.report_type),
                     source_text=_get_transcript(
-                        report_parse_rows, division.speech_ordinal
+                        report_speech_parse_rows, division.speech_ordinal
                     ),
                     data_claim=_format_counts(division),
                     database_key=f"division:{division.id}",
@@ -223,12 +227,12 @@ def _get_merge_candidates(session: Session) -> list[DivisionCheckCandidate]:
         type_row.id: type_row for type_row in sprs_report_id_to_type_row.values()
     }
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_parse_rows in _get_report_parse_rows(
+    for report_id_to_speech_parse_rows in _get_report_speech_parse_rows(
         session, sorted(report_id_to_type_row)
     ):
-        for report_id, parse_rows in report_id_to_parse_rows.items():
+        for report_id, speech_parse_rows in report_id_to_speech_parse_rows.items():
             type_row = report_id_to_type_row[report_id]
-            for parsed_division in get_report_divisions(parse_rows).divisions:
+            for parsed_division in get_report_divisions(speech_parse_rows).divisions:
                 if parsed_division.merged_total_ordinal is None:
                     continue
                 division = sprs_report_id_and_number_to_division.get(
@@ -246,9 +250,12 @@ def _get_merge_candidates(session: Session) -> list[DivisionCheckCandidate]:
                         group=_get_group(division.sitting_date, type_row.report_type),
                         source_text=_LINE_SEPARATOR.join(
                             [
-                                _get_transcript(parse_rows, division.speech_ordinal),
                                 _get_transcript(
-                                    parse_rows, parsed_division.merged_total_ordinal
+                                    speech_parse_rows, division.speech_ordinal
+                                ),
+                                _get_transcript(
+                                    speech_parse_rows,
+                                    parsed_division.merged_total_ordinal,
                                 ),
                             ]
                         ),

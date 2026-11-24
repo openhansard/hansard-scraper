@@ -76,9 +76,9 @@ class LawLinkCheckInputs:
     bill_id_to_bill_key: dict[int, BillKeyRow]
     bill_id_to_bill_report_rows: dict[int, list[BillReportSittingDateReportTypeRow]]
     sprs_report_id_to_bill_report_row: dict[str, BillReportSittingDateReportTypeRow]
-    act_history_entry_id_to_row: dict[int, ActHistoryEntryRow]
-    bill_report_speaker_id_to_row: dict[int, BillReportSpeakerRow]
-    bill_stage_line_id_to_row: dict[int, BillStageLineRow]
+    act_history_entry_id_to_entry_row: dict[int, ActHistoryEntryRow]
+    bill_report_speaker_id_to_speaker_row: dict[int, BillReportSpeakerRow]
+    bill_stage_line_id_to_stage_line_row: dict[int, BillStageLineRow]
     speaker_id_to_name: dict[int, str]
 
 
@@ -108,7 +108,7 @@ class PacketRequest:
 @dataclass(frozen=True)
 class LawLinkCheckTexts:
     report_id_to_placement_row: dict[int, ReportPlacementRow]
-    report_id_and_ordinal_to_speech_row: dict[tuple[int, int], SpeechParseRow]
+    report_id_and_ordinal_to_speech_parse_row: dict[tuple[int, int], SpeechParseRow]
 
 
 @dataclass(frozen=True)
@@ -148,15 +148,15 @@ def read_law_link_check_inputs(session: Session) -> LawLinkCheckInputs:
             bill_report_row.sprs_report_id: bill_report_row
             for bill_report_row in bill_report_rows
         },
-        act_history_entry_id_to_row={
+        act_history_entry_id_to_entry_row={
             entry_row.id: entry_row
             for entry_row in CRUDActHistoryEntry(session).get_rows()
         },
-        bill_report_speaker_id_to_row={
-            member_row.id: member_row
-            for member_row in CRUDBillReportSpeaker(session).get_rows()
+        bill_report_speaker_id_to_speaker_row={
+            speaker_row.id: speaker_row
+            for speaker_row in CRUDBillReportSpeaker(session).get_rows()
         },
-        bill_stage_line_id_to_row={
+        bill_stage_line_id_to_stage_line_row={
             stage_line_row.id: stage_line_row
             for stage_line_row in CRUDBillStageLine(session).get_rows()
         },
@@ -223,8 +223,8 @@ def _get_stage_rule(stage: BillStage) -> LawLinkCheckRule:
 
 def get_candidates(inputs: LawLinkCheckInputs) -> list[LawLinkCheckCandidate]:
     candidates = []
-    for entry_id in sorted(inputs.act_history_entry_id_to_row):
-        entry_row = inputs.act_history_entry_id_to_row[entry_id]
+    for entry_id in sorted(inputs.act_history_entry_id_to_entry_row):
+        entry_row = inputs.act_history_entry_id_to_entry_row[entry_id]
         if entry_row.bill_link_source == BillLinkSource.SIMILAR_TITLE_READING_DATES:
             raise HansardLawLinkCheckError(
                 f"Act entry {entry_id} still carries SIMILAR_TITLE_READING_DATES; run apply_hand_kept_act_links --commit before the draw"
@@ -239,15 +239,15 @@ def get_candidates(inputs: LawLinkCheckInputs) -> list[LawLinkCheckCandidate]:
                 rule, _get_act_group(entry_id, entry_row.bill_id, inputs), entry_id
             )
         )
-    for member_row in inputs.bill_report_speaker_id_to_row.values():
+    for speaker_row in inputs.bill_report_speaker_id_to_speaker_row.values():
         candidates.append(
             LawLinkCheckCandidate(
                 LawLinkCheckRule.MEMBER,
-                _get_report_group(member_row.sprs_report_id, inputs),
-                member_row.id,
+                _get_report_group(speaker_row.sprs_report_id, inputs),
+                speaker_row.id,
             )
         )
-    for stage_line_row in inputs.bill_stage_line_id_to_row.values():
+    for stage_line_row in inputs.bill_stage_line_id_to_stage_line_row.values():
         candidates.append(
             LawLinkCheckCandidate(
                 _get_stage_rule(stage_line_row.stage),
@@ -314,7 +314,7 @@ def get_plant_pool(
 
 
 def _get_linked_bill(entry_id: int, inputs: LawLinkCheckInputs) -> BillRow:
-    bill_id = inputs.act_history_entry_id_to_row[entry_id].bill_id
+    bill_id = inputs.act_history_entry_id_to_entry_row[entry_id].bill_id
     if bill_id is None:
         raise HansardLawLinkCheckError(f"Act entry {entry_id} links to no bill")
     return inputs.bill_id_to_bill[bill_id]
@@ -327,25 +327,25 @@ def get_claimable_row_ids(
         title_key = _get_linked_bill(row_id, inputs).title_key
         return [
             entry_id
-            for entry_id in sorted(inputs.act_history_entry_id_to_row)
-            if inputs.act_history_entry_id_to_row[entry_id].bill_id is not None
+            for entry_id in sorted(inputs.act_history_entry_id_to_entry_row)
+            if inputs.act_history_entry_id_to_entry_row[entry_id].bill_id is not None
             and _get_linked_bill(entry_id, inputs).title_key != title_key
         ]
     if rule == LawLinkCheckRule.MEMBER:
-        member_row = inputs.bill_report_speaker_id_to_row[row_id]
+        speaker_row = inputs.bill_report_speaker_id_to_speaker_row[row_id]
         return [
             other_id
-            for other_id in sorted(inputs.bill_report_speaker_id_to_row)
-            if inputs.bill_report_speaker_id_to_row[other_id].sprs_report_id
-            == member_row.sprs_report_id
-            and inputs.bill_report_speaker_id_to_row[other_id].speaker_id
-            != member_row.speaker_id
+            for other_id in sorted(inputs.bill_report_speaker_id_to_speaker_row)
+            if inputs.bill_report_speaker_id_to_speaker_row[other_id].sprs_report_id
+            == speaker_row.sprs_report_id
+            and inputs.bill_report_speaker_id_to_speaker_row[other_id].speaker_id
+            != speaker_row.speaker_id
         ]
-    stage = inputs.bill_stage_line_id_to_row[row_id].stage
+    stage = inputs.bill_stage_line_id_to_stage_line_row[row_id].stage
     return [
         other_id
-        for other_id in sorted(inputs.bill_stage_line_id_to_row)
-        if inputs.bill_stage_line_id_to_row[other_id].stage != stage
+        for other_id in sorted(inputs.bill_stage_line_id_to_stage_line_row)
+        if inputs.bill_stage_line_id_to_stage_line_row[other_id].stage != stage
     ]
 
 
@@ -427,12 +427,14 @@ def get_request_report_ids(
     if request.rule == LawLinkCheckRule.MEMBER:
         return [
             inputs.sprs_report_id_to_bill_report_row[
-                inputs.bill_report_speaker_id_to_row[request.row_id].sprs_report_id
+                inputs.bill_report_speaker_id_to_speaker_row[
+                    request.row_id
+                ].sprs_report_id
             ].report_id
         ]
     return [
         inputs.sprs_report_id_to_bill_report_row[
-            inputs.bill_stage_line_id_to_row[request.row_id].sprs_report_id
+            inputs.bill_stage_line_id_to_stage_line_row[request.row_id].sprs_report_id
         ].report_id
     ]
 
@@ -462,9 +464,9 @@ def read_law_link_check_texts(
                 report_ids
             )
         },
-        report_id_and_ordinal_to_speech_row={
-            (speech_row.report_id, speech_row.ordinal): speech_row
-            for speech_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
+        report_id_and_ordinal_to_speech_parse_row={
+            (speech_parse_row.report_id, speech_parse_row.ordinal): speech_parse_row
+            for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
                 member_report_ids
             )
         },
@@ -483,7 +485,7 @@ def _get_report_line(report_id: int, texts: LawLinkCheckTexts) -> str:
 def build_act_packet_text(
     request: PacketRequest, inputs: LawLinkCheckInputs, texts: LawLinkCheckTexts
 ) -> PacketText:
-    entry_row = inputs.act_history_entry_id_to_row[request.row_id]
+    entry_row = inputs.act_history_entry_id_to_entry_row[request.row_id]
     bill_row = _get_linked_bill(request.row_id, inputs)
     claimed_bill_row = _get_linked_bill(request.claimed_row_id, inputs)
     return PacketText(
@@ -514,34 +516,36 @@ def build_act_packet_text(
 def build_member_packet_text(
     request: PacketRequest, inputs: LawLinkCheckInputs, texts: LawLinkCheckTexts
 ) -> PacketText:
-    member_row = inputs.bill_report_speaker_id_to_row[request.row_id]
-    claimed_member_row = inputs.bill_report_speaker_id_to_row[request.claimed_row_id]
+    speaker_row = inputs.bill_report_speaker_id_to_speaker_row[request.row_id]
+    claimed_speaker_row = inputs.bill_report_speaker_id_to_speaker_row[
+        request.claimed_row_id
+    ]
     report_id = inputs.sprs_report_id_to_bill_report_row[
-        member_row.sprs_report_id
+        speaker_row.sprs_report_id
     ].report_id
     try:
-        speech_row = texts.report_id_and_ordinal_to_speech_row[
-            (report_id, member_row.first_ordinal)
+        speech_parse_row = texts.report_id_and_ordinal_to_speech_parse_row[
+            (report_id, speaker_row.first_ordinal)
         ]
     except KeyError as error:
         raise HansardLawLinkCheckError(
-            f"Member row {member_row.id} names ordinal {member_row.first_ordinal}, which its report does not hold"
+            f"Member row {speaker_row.id} names ordinal {speaker_row.first_ordinal}, which its report does not hold"
         ) from error
-    claimed_name = inputs.speaker_id_to_name[claimed_member_row.speaker_id]
+    claimed_name = inputs.speaker_id_to_name[claimed_speaker_row.speaker_id]
     return PacketText(
         source_text="\n".join(
             [
                 f"Report: {_get_report_line(report_id, texts)}",
-                f"{speech_row.speaker}: {speech_row.transcript}",
+                f"{speech_parse_row.speaker}: {speech_parse_row.transcript}",
             ]
         ),
         data_says="\n".join(
             [
                 f"Member: {claimed_name}",
-                f"Speech rows credited in this report: {member_row.speech_count}, the first printed as {member_row.printed_speaker}.",
+                f"Speech rows credited in this report: {speaker_row.speech_count}, the first printed as {speaker_row.printed_speaker}.",
             ]
         ),
-        stored_value=inputs.speaker_id_to_name[member_row.speaker_id],
+        stored_value=inputs.speaker_id_to_name[speaker_row.speaker_id],
         claimed_value=claimed_name,
     )
 
@@ -549,8 +553,10 @@ def build_member_packet_text(
 def build_stage_packet_text(
     request: PacketRequest, inputs: LawLinkCheckInputs, texts: LawLinkCheckTexts
 ) -> PacketText:
-    stage_line_row = inputs.bill_stage_line_id_to_row[request.row_id]
-    claimed_stage_line_row = inputs.bill_stage_line_id_to_row[request.claimed_row_id]
+    stage_line_row = inputs.bill_stage_line_id_to_stage_line_row[request.row_id]
+    claimed_stage_line_row = inputs.bill_stage_line_id_to_stage_line_row[
+        request.claimed_row_id
+    ]
     report_id = inputs.sprs_report_id_to_bill_report_row[
         stage_line_row.sprs_report_id
     ].report_id
