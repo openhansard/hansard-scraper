@@ -3,13 +3,14 @@ import argparse
 from sqlmodel import Session
 
 from crud.hansard_sitting_date_response import CRUDHansardSittingDateResponse
-from database.hansard_sitting_date_response import HansardSittingDateResponse
 from database.init import engine
 from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
 from utils.write_target import validate_can_write
+
+_RAW_TABLE_NAME = "hansardsittingdateresponse"
 
 
 def copy_sitting_lists_to_raw(is_commit: bool) -> None:
@@ -44,9 +45,7 @@ def copy_sitting_lists_to_raw(is_commit: bool) -> None:
             )
         session.commit()
         logger.info(f"Committed: {written_count} raw rows filled")
-        vacuum_analyze_written_tables(
-            session, [HansardSittingDateResponse.__tablename__]
-        )
+        vacuum_analyze_written_tables(session, [_RAW_TABLE_NAME])
 
 
 if __name__ == "__main__":
