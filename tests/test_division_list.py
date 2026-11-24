@@ -6,6 +6,7 @@ import pytest
 
 from enums import DivisionListStatus, DivisionVoteChoice
 from services.division_list import (
+    DivisionCounts,
     ParsedDivisionList,
     get_division_list,
 )
@@ -31,7 +32,7 @@ def _get_list(
     absent: Optional[int] = None,
     paired: Optional[int] = None,
     division_index: int = 0,
-    other_division_counts: Optional[list[tuple[Optional[int], Optional[int]]]] = None,
+    other_division_counts: Optional[list[DivisionCounts]] = None,
 ) -> ParsedDivisionList:
     return get_division_list(
         html,
@@ -49,7 +50,7 @@ def _get_fixture_list(html: str, expected: dict) -> ParsedDivisionList:
     return get_division_list(
         html,
         expected["division_index"],
-        [(None, None)] * (expected["division_count"] - 1),
+        [DivisionCounts(None, None)] * (expected["division_count"] - 1),
         expected["ayes"],
         expected["noes"],
         expected["abstentions"],
@@ -195,7 +196,7 @@ def test_two_openings_that_print_the_same_counts_fall_back_to_the_order_rule() -
     )
 
     parsed_list = _get_list(
-        html, 2, 1, division_index=1, other_division_counts=[(2, 1)]
+        html, 2, 1, division_index=1, other_division_counts=[DivisionCounts(2, 1)]
     )
 
     assert parsed_list.list_status == DivisionListStatus.COUNTS_DISAGREE
@@ -227,7 +228,7 @@ def test_a_division_does_not_take_an_opening_that_an_earlier_division_needs() ->
     )
 
     parsed_list = _get_list(
-        html, 2, 1, division_index=1, other_division_counts=[(2, 1)]
+        html, 2, 1, division_index=1, other_division_counts=[DivisionCounts(2, 1)]
     )
 
     assert parsed_list.list_status == DivisionListStatus.STORED
@@ -264,7 +265,7 @@ def test_a_division_with_the_same_counts_as_a_later_one_keeps_its_own_opening() 
     )
 
     parsed_list = _get_list(
-        html, 2, 1, division_index=0, other_division_counts=[(2, 1)]
+        html, 2, 1, division_index=0, other_division_counts=[DivisionCounts(2, 1)]
     )
 
     assert parsed_list.list_status == DivisionListStatus.STORED
@@ -286,7 +287,11 @@ def test_three_openings_for_two_divisions_with_the_same_counts_read_no_list() ->
 
     for division_index in (0, 1):
         parsed_list = _get_list(
-            html, 2, 1, division_index=division_index, other_division_counts=[(2, 1)]
+            html,
+            2,
+            1,
+            division_index=division_index,
+            other_division_counts=[DivisionCounts(2, 1)],
         )
 
         assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
@@ -311,7 +316,11 @@ def test_a_division_between_two_with_the_same_counts_does_not_take_a_later_openi
     )
 
     parsed_list = _get_list(
-        html, 2, 1, division_index=0, other_division_counts=[(2, 2), (2, 1)]
+        html,
+        2,
+        1,
+        division_index=0,
+        other_division_counts=[DivisionCounts(2, 2), DivisionCounts(2, 1)],
     )
 
     assert parsed_list.list_status == DivisionListStatus.STORED
@@ -820,7 +829,7 @@ def test_a_different_number_of_openings_is_layout_unreadable() -> None:
         expected["abstentions"],
         expected["absent"],
         expected["paired"],
-        other_division_counts=[(expected["ayes"], expected["noes"])],
+        other_division_counts=[DivisionCounts(expected["ayes"], expected["noes"])],
     )
 
     assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE

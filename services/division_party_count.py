@@ -21,6 +21,13 @@ class PartyCount:
     uncertain_member_count: int
 
 
+def _get_choice_and_party_sort_key(
+    choice_and_party: tuple[DivisionVoteChoice, Optional[str]],
+) -> tuple[int, bool, str]:
+    vote_choice, party = choice_and_party
+    return (list(DivisionVoteChoice).index(vote_choice), party is None, party or "")
+
+
 def _count_party_votes(
     list_source: DivisionVoteListSource, votes: list[DivisionVoteInput]
 ) -> list[PartyCount]:
@@ -35,7 +42,6 @@ def _count_party_votes(
         ):
             continue
         choice_and_party_to_votes[(vote.vote_choice, vote.party)].append(vote)
-    vote_choices = list(DivisionVoteChoice)
     return [
         PartyCount(
             list_source=list_source,
@@ -48,12 +54,7 @@ def _count_party_votes(
             ),
         )
         for vote_choice, party in sorted(
-            choice_and_party_to_votes,
-            key=lambda choice_and_party: (
-                vote_choices.index(choice_and_party[0]),
-                choice_and_party[1] is None,
-                choice_and_party[1] or "",
-            ),
+            choice_and_party_to_votes, key=_get_choice_and_party_sort_key
         )
     ]
 

@@ -782,7 +782,11 @@ def _resolve_presiding_officer(
     if speaker_label.startswith(_DEPUTY_SPEAKER_LABELS):
         named_match = _PARENTHESIS_RE.search(speaker_label)
         terms = (
-            [term for term in DEPUTY_SPEAKER_TERMS if term[2] in DEPUTY_SPEAKER_WOMEN]
+            [
+                (start_date, end_date, holder)
+                for start_date, end_date, holder in DEPUTY_SPEAKER_TERMS
+                if holder in DEPUTY_SPEAKER_WOMEN
+            ]
             if speaker_label.startswith(_WOMAN_TITLE_PREFIX)
             else DEPUTY_SPEAKER_TERMS
         )

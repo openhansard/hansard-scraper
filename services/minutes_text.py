@@ -134,11 +134,13 @@ def _read_exact(content: bytes, start: int, length: int) -> bytes:
 
 
 def _read_uint16(content: bytes, offset: int) -> int:
-    return struct.unpack_from(_UINT16_FORMAT, content, offset)[0]
+    (value,) = struct.unpack_from(_UINT16_FORMAT, content, offset)
+    return value
 
 
 def _read_uint32(content: bytes, offset: int) -> int:
-    return struct.unpack_from(_UINT32_FORMAT, content, offset)[0]
+    (value,) = struct.unpack_from(_UINT32_FORMAT, content, offset)
+    return value
 
 
 def _read_sector(content: bytes, sector_size: int, sector: int) -> bytes:
@@ -321,9 +323,9 @@ def _read_word_text(content: bytes) -> str:
     clx_start = _read_uint32(word_document, _FIB_CLX_OFFSET)
     clx_length = _read_uint32(word_document, _FIB_CLX_LENGTH_OFFSET)
     piece_table = _get_piece_table(_read_exact(table, clx_start, clx_length))
-    character_count = struct.unpack_from(
+    (character_count,) = struct.unpack_from(
         _INT32_FORMAT, word_document, _FIB_CHARACTER_COUNT_OFFSET
-    )[0]
+    )
     text = _decode_pieces(word_document, piece_table)[:character_count]
     # NOTE: only the paragraph mark becomes a newline; tabs carry the column layout of the lists
     return text.replace(_WORD_PARAGRAPH_MARK, "\n")

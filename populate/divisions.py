@@ -28,7 +28,11 @@ from schemas.division_plan import DivisionPlan, PlannedDivision, PlannedUnreadRo
 from schemas.minutes_division_plan import PlannedDivisionVote
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
 from services.division import ParsedDivision, ReportDivisions, get_report_divisions
-from services.division_list import ParsedDivisionList, get_division_list
+from services.division_list import (
+    DivisionCounts,
+    ParsedDivisionList,
+    get_division_list,
+)
 from services.party_affiliation import get_party_on_date
 from services.speaker_link import VoteSpeakerMatch, resolve_vote_speaker
 from utils.division_detachment import DivisionDetachment
@@ -184,7 +188,7 @@ def _read_report_divisions(
             content,
             division_index,
             [
-                (other_division.ayes, other_division.noes)
+                DivisionCounts(other_division.ayes, other_division.noes)
                 for other_index, other_division in enumerate(printed_line_divisions)
                 if other_index != division_index
             ],

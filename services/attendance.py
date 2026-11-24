@@ -381,7 +381,7 @@ def get_entry_office_parts(entry_line: str) -> Optional[EntryOfficeParts]:
         )
     first_open = _get_constituency_open_index(text)
     if first_open == -1:
-        office = text.partition(_ENTRY_OFFICE_SEPARATOR)[2]
+        _, _, office = text.partition(_ENTRY_OFFICE_SEPARATOR)
         office = office.strip(_ENTRY_OFFICE_STRIP_CHARACTERS)
         if not office:
             return None
@@ -401,7 +401,7 @@ def get_entry_office_parts(entry_line: str) -> Optional[EntryOfficeParts]:
     if close_index is None:
         return None
     # NOTE: a heading glued to the last entry is not part of its office.
-    office = text[close_index + 1 :].partition(BOLD_MARKER)[0]
+    office, _, _ = text[close_index + 1 :].partition(BOLD_MARKER)
     office = office.strip(_ENTRY_OFFICE_STRIP_CHARACTERS)
     # NOTE: a line that repeats its constituency bracket prints no office.
     if office == text[first_open : close_index + 1]:
@@ -426,9 +426,8 @@ def parse_speaker_line(line: str) -> ParsedAttendee:
     if match is None:
         return ParsedAttendee(_SPEAKER_ENTRY_MARKER, None)
     inner = match.group(1).strip()
-    name_before_constituency = (
-        line[: match.start()].partition(_SPEAKER_ENTRY_MARKER)[2].strip()
-    )
+    _, _, name_after_marker = line[: match.start()].partition(_SPEAKER_ENTRY_MARKER)
+    name_before_constituency = name_after_marker.strip()
     if name_before_constituency:
         return ParsedAttendee(_strip_name_decorations(name_before_constituency), inner)
     inner_stripped = strip_title(inner)

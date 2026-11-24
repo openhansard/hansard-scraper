@@ -578,8 +578,9 @@ def _get_modal_offsets(
                 ] += 1
         cell_section_keys.append(section_keys)
     section_to_modal_offset = {
-        section_key: offset_counts.most_common(1)[0][0]
+        section_key: modal_offset
         for section_key, offset_counts in section_to_offset_counts.items()
+        for modal_offset, _ in offset_counts.most_common(n=1)
     }
     return [
         [
@@ -797,11 +798,17 @@ def _is_opening_printing_counts(
     return int(ayes_match.group(1)) == ayes and int(noes_match.group(1)) == noes
 
 
+@dataclass(frozen=True)
+class DivisionCounts:
+    ayes: Optional[int]
+    noes: Optional[int]
+
+
 def _get_division_opening(
     items: list[_Item],
     openings: list[_Opening],
     division_index: int,
-    other_division_counts: list[tuple[Optional[int], Optional[int]]],
+    other_division_counts: list[DivisionCounts],
     ayes: Optional[int],
     noes: Optional[int],
 ) -> Optional[_Opening]:
@@ -811,7 +818,7 @@ def _get_division_opening(
     if (
         ayes is not None
         and noes is not None
-        and (ayes, noes) not in other_division_counts
+        and DivisionCounts(ayes, noes) not in other_division_counts
     ):
         counted_indexes = [
             index
@@ -829,7 +836,7 @@ def _get_division_opening(
 def get_division_list(
     report_content: Optional[str],
     division_index: int,
-    other_division_counts: list[tuple[Optional[int], Optional[int]]],
+    other_division_counts: list[DivisionCounts],
     ayes: Optional[int],
     noes: Optional[int],
     abstentions: Optional[int],

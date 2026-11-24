@@ -145,7 +145,9 @@ _ITALIC_TABLE_ROW_RE = re.compile(
 )
 _GLUED_DAY_AND_MONTH_RE = re.compile(r"(?<=\d)(?=[A-Za-z])")
 _FIRST_TABLE_RANGE = ("from", "to")
-_SECOND_TABLE_RANGE = ("second_from", "second_to")
+_SECOND_TABLE_FROM_GROUP = "second_from"
+_SECOND_TABLE_TO_GROUP = "second_to"
+_SECOND_TABLE_RANGE = (_SECOND_TABLE_FROM_GROUP, _SECOND_TABLE_TO_GROUP)
 _TABLE_HEADING_YEAR_RE = re.compile(
     r"\(?(\d{4})(?:/(\d{4}(?!\d)|\d{2}(?=\d{4}|\D|$)))?\)?"
 )
@@ -1220,7 +1222,7 @@ def _parse_table_entries(
         row_name = _take_table_row_name(table_section, row_match.group("name"))
         offered_years = _get_offered_years(heading, sitting_date, leave_heading_years)
         table_ranges: list[tuple[str, str]] = [_FIRST_TABLE_RANGE]
-        if row_match.groupdict().get(_SECOND_TABLE_RANGE[0]) is not None:
+        if row_match.groupdict().get(_SECOND_TABLE_FROM_GROUP) is not None:
             table_ranges.append(_SECOND_TABLE_RANGE)
         return [
             _build_table_entry(

@@ -233,13 +233,19 @@ def _get_mid_row_speaker(
     )
 
 
+@dataclass(frozen=True)
+class _InlineSpeaker:
+    label: str
+    speaker_id: int
+
+
 def read_inline_speakers(
     speech_asker_rows: list[SpeechAskerRow],
     get_speaker_id: Callable[[str], Optional[int]],
 ) -> list[SpeechAskerRow]:
     inline_speaker_rows: list[SpeechAskerRow] = []
     printed_speaker: Optional[str] = None
-    inline_speaker: Optional[tuple[str, int]] = None
+    inline_speaker: Optional[_InlineSpeaker] = None
     for speech_asker_row in speech_asker_rows:
         if speech_asker_row.speaker is None or speech_asker_row.kind not in (
             None,
@@ -260,7 +266,7 @@ def read_inline_speakers(
             and speaker_id != speech_asker_row.speaker_id
         ):
             printed_speaker = speech_asker_row.speaker
-            inline_speaker = (label, speaker_id)
+            inline_speaker = _InlineSpeaker(label, speaker_id)
         elif speech_asker_row.speaker != printed_speaker:
             inline_speaker = None
         if inline_speaker is None:
@@ -269,8 +275,8 @@ def read_inline_speakers(
             inline_speaker_rows.append(
                 replace(
                     speech_asker_row,
-                    speaker=inline_speaker[0],
-                    speaker_id=inline_speaker[1],
+                    speaker=inline_speaker.label,
+                    speaker_id=inline_speaker.speaker_id,
                 )
             )
         mid_row_speaker = (
@@ -839,11 +845,17 @@ def _has_answering_run(
     return False
 
 
+@dataclass(frozen=True)
+class _AnswererSplit:
+    kept_participants: list[ParticipantCandidate]
+    dropped_person_keys: frozenset[Union[int, str]]
+
+
 def _split_non_answering_holders(
     answerer_participants: list[ParticipantCandidate],
     eligible_rows: list[_ParticipantRow],
     ordinal_to_label: dict[int, str],
-) -> tuple[list[ParticipantCandidate], frozenset[Union[int, str]]]:
+) -> _AnswererSplit:
     kept_participants = answerer_participants[:1]
     dropped_person_keys: set[Union[int, str]] = set()
     for answerer_participant in answerer_participants[1:]:
@@ -859,7 +871,7 @@ def _split_non_answering_holders(
             kept_participants.append(answerer_participant)
         else:
             dropped_person_keys.add(person_key)
-    return kept_participants, frozenset(dropped_person_keys)
+    return _AnswererSplit(kept_participants, frozenset(dropped_person_keys))
 
 
 def _get_supplementary_person_keys(
@@ -1164,7 +1176,7 @@ def get_participants(
         and participant_row.person_key not in asker_person_keys
         and not _COLLECTIVE_LABEL_PATTERN.search(participant_row.label)
     ]
-    answerer_participants, dropped_person_keys = _split_non_answering_holders(
+    answerer_split = _split_non_answering_holders(
         _build_answerer_participants(
             eligible_rows,
             _get_person_key_to_labels(participant_rows),
@@ -1178,6 +1190,8 @@ def get_participants(
             for participant_row in participant_rows
         },
     )
+    answerer_participants = answerer_split.kept_participants
+    dropped_person_keys = answerer_split.dropped_person_keys
     answerer_person_keys = frozenset(
         _get_person_key(participant.speaker_id, participant.printed_name)
         for participant in answerer_participants

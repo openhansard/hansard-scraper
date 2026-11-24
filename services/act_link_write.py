@@ -163,8 +163,12 @@ def build_act_link_write(
         )
     budget_report_ids_to_delete = [
         stored_budget_report_id
-        for budget_pair, stored_budget_report_id in stored_budget_pair_to_id.items()
-        if budget_pair not in planned_budget_pairs and budget_pair[0] in kept_bill_ids
+        for (
+            stored_bill_id,
+            stored_report_id,
+        ), stored_budget_report_id in stored_budget_pair_to_id.items()
+        if (stored_bill_id, stored_report_id) not in planned_budget_pairs
+        and stored_bill_id in kept_bill_ids
     ]
 
     sso_code_to_stored_act = {
