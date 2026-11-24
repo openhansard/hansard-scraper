@@ -10,9 +10,9 @@ from exceptions import HansardWriteCheckError
 from logs import logger
 from services.seat_holding import build_seat_holding_records
 from utils.seat_holding_update import SeatHoldingUpdate
+from utils.sitting_dates import get_decade
 
 _SPEAKER_BATCH = 500
-_YEARS_IN_DECADE = 10
 _LOCATION_NAME_SEPARATOR_PATTERN = r"[[:space:]-]+"
 _LOCATION_NAME_SUFFIX_PATTERN = r"[[:space:]](GRC|SMC)$"
 
@@ -53,9 +53,7 @@ def get_seat_holding_plan(session: Session, speaker_ids: list[int]) -> SeatHoldi
             key = (seat_holding_record.division_key, seat_holding_record.speaker_id)
             planned_keys.add(key)
             plan.decade_to_count[
-                seat_holding_record.first_sitting_date.year
-                // _YEARS_IN_DECADE
-                * _YEARS_IN_DECADE
+                get_decade(seat_holding_record.first_sitting_date)
             ] += 1
             stored_bounds = division_key_and_speaker_id_to_stored.get(key)
             if stored_bounds is None:

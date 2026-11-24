@@ -39,10 +39,10 @@ from services.bill_speaker import (
     get_credited_only_report_speaker_count,
 )
 from utils.bill_join_update import BillJoinUpdate
+from utils.sitting_dates import get_decade_label
 from utils.title_key import get_title_key
 
 _REPORT_BATCH = 200
-_YEARS_PER_DECADE = 10
 _STAGE_LINE_KINDS = (SpeechKind.PROCEDURAL, SpeechKind.UNCLASSIFIED)
 _BILL_REPORT_TYPES = (ReportType.BILL, ReportType.BILL_INTRODUCTION)
 
@@ -229,8 +229,7 @@ def get_report_bill_speaker_plan(
 
 
 def _get_group(bill_report_row: BillReportSittingDateReportTypeRow) -> str:
-    decade = bill_report_row.sitting_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
-    return f"{decade}s {bill_report_row.report_type}"
+    return f"{get_decade_label(bill_report_row.sitting_date)} {bill_report_row.report_type}"
 
 
 def get_bill_speaker_counts(
