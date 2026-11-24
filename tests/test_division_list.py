@@ -601,7 +601,7 @@ def test_5_april_2002_reads_one_name_per_paragraph() -> None:
 
 
 def test_the_printed_counts_of_each_stored_fixture_equal_the_names_read() -> None:
-    expected_counts = {
+    fixture_name_to_vote_choice_to_count = {
         "hansard_list_1994_11_03": {
             DivisionVoteChoice.AYE: 61,
             DivisionVoteChoice.NO: 6,
@@ -629,7 +629,10 @@ def test_the_printed_counts_of_each_stored_fixture_equal_the_names_read() -> Non
             DivisionVoteChoice.NO: 5,
         },
     }
-    for fixture_name, vote_choice_to_count in expected_counts.items():
+    for (
+        fixture_name,
+        vote_choice_to_count,
+    ) in fixture_name_to_vote_choice_to_count.items():
         html, expected = _read_fixture(fixture_name)
 
         parsed_list = _get_fixture_list(html, expected)

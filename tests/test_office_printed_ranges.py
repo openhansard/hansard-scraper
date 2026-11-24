@@ -341,8 +341,8 @@ def _build_entry_line(name: str, office: Optional[str]) -> str:
 
 def _seed_three_sittings(
     session: Session,
-    entry_lines_by_day: dict[int, list[str]],
-    listed_names_by_day: dict[int, list[str]],
+    day_to_entry_lines: dict[int, list[str]],
+    day_to_listed_names: dict[int, list[str]],
 ) -> list[int]:
     chee = Speaker(
         name="Chee Hong Tat",
@@ -364,7 +364,7 @@ def _seed_three_sittings(
             attendance_list=json.dumps(
                 [
                     {"mpName": entry_line, "attendance": True}
-                    for entry_line in entry_lines_by_day[day]
+                    for entry_line in day_to_entry_lines[day]
                 ]
             ),
         )
@@ -383,7 +383,7 @@ def _seed_three_sittings(
                     is_present=True,
                     speaker_id=name_to_speaker_id[name],
                 )
-                for name in listed_names_by_day[day]
+                for name in day_to_listed_names[day]
             ]
         )
     session.flush()

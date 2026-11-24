@@ -8,7 +8,7 @@ from services.character_audit import (
 
 
 @pytest.mark.parametrize(
-    ("text", "is_derived", "signature_counts"),
+    ("text", "is_derived", "signature_to_count"),
     [
         ("breaking their heads.�?", True, {"replacement character": 1}),
         ("Presidentâ€™s Address", True, {"mojibake": 1}),
@@ -19,10 +19,10 @@ from services.character_audit import (
     ],
 )
 def test_signatures_are_counted(
-    text: str, is_derived: bool, signature_counts: dict[str, int]
+    text: str, is_derived: bool, signature_to_count: dict[str, int]
 ) -> None:
     get_counts = get_derived_text_counts if is_derived else get_character_fault_counts
-    assert get_counts(text) == signature_counts
+    assert get_counts(text) == signature_to_count
 
 
 def test_a_quote_left_open_is_unbalanced() -> None:

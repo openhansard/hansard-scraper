@@ -67,11 +67,11 @@ def test_unlabelled_speech_rows_in_the_range_take_the_credited_speaker() -> None
         "[_Please refer to Vernacular Speech_.] We have", _CLOSING_LOCATOR
     )
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, _build_chair_resumption(), _CREDITED_SPEAKER_ID
     )
 
-    assert speaker_ids == {3: _CREDITED_SPEAKER_ID, 5: _CREDITED_SPEAKER_ID}
+    assert speech_id_to_speaker_id == {3: _CREDITED_SPEAKER_ID, 5: _CREDITED_SPEAKER_ID}
 
 
 def test_a_chamber_event_inside_the_range_stays_uncredited() -> None:
@@ -79,11 +79,11 @@ def test_a_chamber_event_inside_the_range_stays_uncredited() -> None:
         "[_Please refer to Vernacular Speech_.] We have", _CLOSING_LOCATOR
     )
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, _build_chair_resumption(), _CREDITED_SPEAKER_ID
     )
 
-    assert _CHAMBER_EVENT_ROW_ID not in speaker_ids
+    assert _CHAMBER_EVENT_ROW_ID not in speech_id_to_speaker_id
 
 
 def test_a_row_after_the_last_locator_stays_uncredited() -> None:
@@ -91,11 +91,11 @@ def test_a_row_after_the_last_locator_stays_uncredited() -> None:
         "[_Please refer to Vernacular Speech_.] We have", _CLOSING_LOCATOR
     )
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, _build_chair_resumption(), _CREDITED_SPEAKER_ID
     )
 
-    assert _ROW_AFTER_RANGE_ID not in speaker_ids
+    assert _ROW_AFTER_RANGE_ID not in speech_id_to_speaker_id
 
 
 def test_a_row_with_a_label_inside_the_range_keeps_its_speaker() -> None:
@@ -110,11 +110,11 @@ def test_a_row_with_a_label_inside_the_range_keeps_its_speaker() -> None:
         ),
     )
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, speech_rows, _CREDITED_SPEAKER_ID
     )
 
-    assert _LABELLED_ROW_ID not in speaker_ids
+    assert _LABELLED_ROW_ID not in speech_id_to_speaker_id
 
 
 def test_a_stray_underscore_before_the_locator_still_matches() -> None:
@@ -129,11 +129,11 @@ def test_a_stray_underscore_before_the_locator_still_matches() -> None:
         "I hope that the message",
     )
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, speech_rows, _CREDITED_SPEAKER_ID
     )
 
-    assert speaker_ids == {1: _CREDITED_SPEAKER_ID, 2: _CREDITED_SPEAKER_ID}
+    assert speech_id_to_speaker_id == {1: _CREDITED_SPEAKER_ID, 2: _CREDITED_SPEAKER_ID}
 
 
 def test_a_labelled_row_with_the_locator_text_does_not_start_the_range() -> None:
@@ -146,22 +146,22 @@ def test_a_labelled_row_with_the_locator_text_does_not_start_the_range() -> None
     ]
     speech_range = _build_range(_OPENING_LOCATOR, _CLOSING_LOCATOR)
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, speech_rows, _CREDITED_SPEAKER_ID
     )
 
-    assert speaker_ids == {2: _CREDITED_SPEAKER_ID, 3: _CREDITED_SPEAKER_ID}
+    assert speech_id_to_speaker_id == {2: _CREDITED_SPEAKER_ID, 3: _CREDITED_SPEAKER_ID}
 
 
 def test_a_range_of_one_row_credits_that_row() -> None:
     speech_rows = [_build_speech_kind_row(1, "As we look forward to scale new heights")]
     speech_range = _build_range("As we look forward", "As we look forward")
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, speech_rows, _CREDITED_SPEAKER_ID
     )
 
-    assert speaker_ids == {1: _CREDITED_SPEAKER_ID}
+    assert speech_id_to_speaker_id == {1: _CREDITED_SPEAKER_ID}
 
 
 def test_a_credited_row_is_not_planned_again_but_still_marks_the_range() -> None:
@@ -173,11 +173,11 @@ def test_a_credited_row_is_not_planned_again_but_still_marks_the_range() -> None
     ]
     speech_range = _build_range(_OPENING_LOCATOR, _CLOSING_LOCATOR)
 
-    speaker_ids = get_unlabelled_range_speaker_ids(
+    speech_id_to_speaker_id = get_unlabelled_range_speaker_ids(
         speech_range, speech_rows, _CREDITED_SPEAKER_ID
     )
 
-    assert speaker_ids == {2: _CREDITED_SPEAKER_ID}
+    assert speech_id_to_speaker_id == {2: _CREDITED_SPEAKER_ID}
 
 
 @pytest.mark.parametrize(

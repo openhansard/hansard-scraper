@@ -51,8 +51,8 @@ def _write_verdicts(
 def _build_case(
     tmp_path: Path,
     packets: list[tuple[str, str, bool]],
-    sonnet: dict[str, LeaveSeatCheckVerdict],
-    opus: dict[str, LeaveSeatCheckVerdict],
+    packet_id_to_sonnet_verdict: dict[str, LeaveSeatCheckVerdict],
+    packet_id_to_opus_verdict: dict[str, LeaveSeatCheckVerdict],
 ) -> _Case:
     case = _Case(
         packets_path=tmp_path / "packets.jsonl",
@@ -91,8 +91,8 @@ def _build_case(
     case.key_hash_path.write_text(
         hashlib.sha256(key_bytes).hexdigest() + "\n", encoding="utf-8"
     )
-    _write_verdicts(case.sonnet_directory, sonnet)
-    _write_verdicts(case.opus_directory, opus)
+    _write_verdicts(case.sonnet_directory, packet_id_to_sonnet_verdict)
+    _write_verdicts(case.opus_directory, packet_id_to_opus_verdict)
     return case
 
 

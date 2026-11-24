@@ -32,36 +32,40 @@ _SPEECH_ROWS = [
 ]
 
 
-def _get_names(markdown: str) -> dict[int, str]:
+def _get_speech_id_to_deputy_name(markdown: str) -> dict[int, str]:
     return get_sitting_deputy_speaker_names(
         build_sitting_text_from_markdown(markdown), _REPORT_TITLE, _SPEECH_ROWS
     )
 
 
 def test_bare_deputy_row_takes_the_deputy_named_by_the_last_bracket() -> None:
-    names = _get_names("\n\n".join((_BRACKET, _MEMBER_SPEECH, _CALL)))
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
+        "\n\n".join((_BRACKET, _MEMBER_SPEECH, _CALL))
+    )
 
-    assert names == {2: "Mr Lim Biow Chuan"}
+    assert speech_id_to_deputy_name == {2: "Mr Lim Biow Chuan"}
 
 
 def test_bare_deputy_row_with_no_bracket_before_it_gets_no_name() -> None:
-    names = _get_names("\n\n".join((_MEMBER_SPEECH, _CALL, _BRACKET)))
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
+        "\n\n".join((_MEMBER_SPEECH, _CALL, _BRACKET))
+    )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_speaker_chair_label_after_the_bracket_voids_it() -> None:
-    names = _get_names(
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
         "\n\n".join(
             (_BRACKET, "**Mr Speaker** : Mr Gan Thiam Poh.", _MEMBER_SPEECH, _CALL)
         )
     )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_unnamed_chair_change_after_the_bracket_voids_it() -> None:
-    names = _get_names(
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
         "\n\n".join(
             (
                 _BRACKET,
@@ -72,11 +76,11 @@ def test_unnamed_chair_change_after_the_bracket_voids_it() -> None:
         )
     )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_suspension_after_the_bracket_voids_it() -> None:
-    names = _get_names(
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
         "\n\n".join(
             (
                 _BRACKET,
@@ -87,11 +91,11 @@ def test_suspension_after_the_bracket_voids_it() -> None:
         )
     )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_deputy_speaking_as_a_member_after_the_bracket_voids_it() -> None:
-    names = _get_names(
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
         "\n\n".join(
             (
                 _BRACKET,
@@ -102,13 +106,15 @@ def test_deputy_speaking_as_a_member_after_the_bracket_voids_it() -> None:
         )
     )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_next_bracket_naming_the_same_deputy_voids_it() -> None:
-    names = _get_names("\n\n".join((_BRACKET, _MEMBER_SPEECH, _CALL, _BRACKET)))
+    speech_id_to_deputy_name = _get_speech_id_to_deputy_name(
+        "\n\n".join((_BRACKET, _MEMBER_SPEECH, _CALL, _BRACKET))
+    )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}
 
 
 def test_bracket_in_an_earlier_section_carries_into_the_report() -> None:
@@ -125,11 +131,11 @@ def test_bracket_in_an_earlier_section_carries_into_the_report() -> None:
         ]
     )
 
-    names = get_sitting_deputy_speaker_names(
+    speech_id_to_deputy_name = get_sitting_deputy_speaker_names(
         build_sitting_text_from_sections(sections), _REPORT_TITLE, _SPEECH_ROWS
     )
 
-    assert names == {2: "Mr Lim Biow Chuan"}
+    assert speech_id_to_deputy_name == {2: "Mr Lim Biow Chuan"}
 
 
 _PERERA_SPEECH = (
@@ -148,7 +154,7 @@ _REPORT_SECTION = (
 )
 
 
-def _get_two_reading_names(
+def _get_two_reading_speech_id_to_deputy_name(
     first_reading_content: str, second_reading_content: str
 ) -> dict[int, str]:
     sections = json.dumps(
@@ -169,12 +175,16 @@ def _get_two_reading_names(
 
 
 def test_report_is_aligned_in_the_same_titled_section_that_holds_its_rows() -> None:
-    names = _get_two_reading_names(_BRACKET_HTML + _GAN_AND_CALL_HTML, _REPORT_SECTION)
+    speech_id_to_deputy_name = _get_two_reading_speech_id_to_deputy_name(
+        _BRACKET_HTML + _GAN_AND_CALL_HTML, _REPORT_SECTION
+    )
 
-    assert names == {2: "Mr Charles Chong"}
+    assert speech_id_to_deputy_name == {2: "Mr Charles Chong"}
 
 
 def test_report_whose_rows_fit_two_same_titled_sections_gets_no_name() -> None:
-    names = _get_two_reading_names(_BRACKET_HTML + _REPORT_SECTION, _REPORT_SECTION)
+    speech_id_to_deputy_name = _get_two_reading_speech_id_to_deputy_name(
+        _BRACKET_HTML + _REPORT_SECTION, _REPORT_SECTION
+    )
 
-    assert names == {}
+    assert speech_id_to_deputy_name == {}

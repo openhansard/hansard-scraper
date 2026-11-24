@@ -153,15 +153,15 @@ def test_write_keeps_the_id_of_a_matched_division_when_its_number_and_ordinal_mo
         scratch_session, get_division_plan(scratch_session, [report.id])
     )
 
-    stored = {
+    printed_counts_to_division = {
         division.printed_counts: division
         for division in _get_stored_divisions(scratch_session)
     }
-    assert len(stored) == _STORED_DIVISION_COUNT
-    kept = stored[_LINE_FIRST.removesuffix(".")]
+    assert len(printed_counts_to_division) == _STORED_DIVISION_COUNT
+    kept = printed_counts_to_division[_LINE_FIRST.removesuffix(".")]
     assert kept.id == old_id
     assert (kept.report_division_number, kept.speech_ordinal) == (2, 3)
-    assert stored[_LINE_SECOND.removesuffix(".")].id != old_id
+    assert printed_counts_to_division[_LINE_SECOND.removesuffix(".")].id != old_id
 
 
 def test_a_division_read_before_a_stored_one_leaves_its_id_and_party_counts(
@@ -210,14 +210,14 @@ def test_a_division_read_before_a_stored_one_leaves_its_id_and_party_counts(
         scratch_session, get_division_plan(scratch_session, [report.id])
     )
 
-    stored = {
+    printed_counts_to_division = {
         division.printed_counts: division
         for division in _get_stored_divisions(scratch_session)
     }
-    kept = stored[_FIFTY_AYES_LINE.removesuffix(".")]
+    kept = printed_counts_to_division[_FIFTY_AYES_LINE.removesuffix(".")]
     assert kept.id == old_division.id
     assert (kept.report_division_number, kept.speech_ordinal) == (2, 4)
-    added = stored[_SINGULAR_AYE_LINE.removesuffix(".")]
+    added = printed_counts_to_division[_SINGULAR_AYE_LINE.removesuffix(".")]
     assert added.id != old_division.id
     assert (added.report_division_number, added.speech_ordinal) == (1, 2)
     stored_party_counts = list(scratch_session.exec(select(DivisionPartyCount)).all())

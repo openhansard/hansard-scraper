@@ -179,36 +179,36 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
 
     review_list = get_bill_review_list(scratch_session, [], [])
 
-    items_by_kind = {
+    kind_to_items = {
         kind: [item for item in review_list.items if item.kind == kind]
         for kind in BillReviewItemKind
     }
     (beta_item,) = [
         item
-        for item in items_by_kind[BillReviewItemKind.SUPPLEMENT_ENTRY_UNPLACED]
+        for item in kind_to_items[BillReviewItemKind.SUPPLEMENT_ENTRY_UNPLACED]
         if item.bill_number == "11/2024"
     ]
     assert beta_item.report_ids == beta_report_ids
     assert "R1b proposes the bill read on 2024-03-11" in beta_item.detail
     (delta_item,) = [
         item
-        for item in items_by_kind[BillReviewItemKind.SUPPLEMENT_ENTRY_UNPLACED]
+        for item in kind_to_items[BillReviewItemKind.SUPPLEMENT_ENTRY_UNPLACED]
         if item.bill_number == "13/2024"
     ]
     assert delta_item.report_ids == []
     assert "no numbered neighbour on one side" in delta_item.detail
-    (misprint_item,) = items_by_kind[BillReviewItemKind.MISPRINTED_PUBLICATION_DATE]
+    (misprint_item,) = kind_to_items[BillReviewItemKind.MISPRINTED_PUBLICATION_DATE]
     assert misprint_item.bill_number == "13/2024"
-    (loose_item,) = items_by_kind[
+    (loose_item,) = kind_to_items[
         BillReviewItemKind.SUPPLEMENT_LINK_BY_LOOSE_OR_SIMILAR_TITLE
     ]
     assert loose_item.bill_number == "14/2024"
     assert loose_item.report_ids == road_report_ids
-    (passed_item,) = items_by_kind[
+    (passed_item,) = kind_to_items[
         BillReviewItemKind.PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY
     ]
     assert passed_item.report_ids == epsilon_report_ids
-    assert items_by_kind[BillReviewItemKind.SUPPLEMENT_ENTRY_WITH_TWO_CANDIDATES] == []
+    assert kind_to_items[BillReviewItemKind.SUPPLEMENT_ENTRY_WITH_TWO_CANDIDATES] == []
     assert sorted(item.kind for item in review_list.items) == sorted(
         [
             BillReviewItemKind.SUPPLEMENT_ENTRY_UNPLACED,

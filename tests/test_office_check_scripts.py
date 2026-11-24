@@ -444,12 +444,12 @@ class _Inputs:
 
 def test_a_sampled_row_marked_wrong_by_one_reader_is_a_flag(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _get_all_right_verdicts()
-    sonnet_verdicts["p1"] = OfficeCheckVerdictKind.WRONG
-    opus_verdicts = _get_all_right_verdicts()
-    opus_verdicts["p2"] = OfficeCheckVerdictKind.CANNOT_TELL
-    _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
-    _write_verdicts(inputs.opus_directory, opus_verdicts)
+    packet_id_to_sonnet_verdict = _get_all_right_verdicts()
+    packet_id_to_sonnet_verdict["p1"] = OfficeCheckVerdictKind.WRONG
+    packet_id_to_opus_verdict = _get_all_right_verdicts()
+    packet_id_to_opus_verdict["p2"] = OfficeCheckVerdictKind.CANNOT_TELL
+    _write_verdicts(inputs.sonnet_directory, packet_id_to_sonnet_verdict)
+    _write_verdicts(inputs.opus_directory, packet_id_to_opus_verdict)
 
     inputs.list_flags()
 
@@ -462,9 +462,9 @@ def test_a_sampled_row_marked_wrong_by_one_reader_is_a_flag(tmp_path: Path) -> N
 
 def test_a_plant_is_scored_and_is_not_a_flag(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _get_all_right_verdicts()
-    sonnet_verdicts["p4"] = OfficeCheckVerdictKind.WRONG
-    _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
+    packet_id_to_sonnet_verdict = _get_all_right_verdicts()
+    packet_id_to_sonnet_verdict["p4"] = OfficeCheckVerdictKind.WRONG
+    _write_verdicts(inputs.sonnet_directory, packet_id_to_sonnet_verdict)
     _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
 
     inputs.list_flags()
@@ -478,10 +478,10 @@ def test_a_plant_is_scored_and_is_not_a_flag(tmp_path: Path) -> None:
 
 def test_a_missing_verdict_refuses_and_writes_nothing(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    opus_verdicts = _get_all_right_verdicts()
-    del opus_verdicts["p3"]
+    packet_id_to_opus_verdict = _get_all_right_verdicts()
+    del packet_id_to_opus_verdict["p3"]
     _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
-    _write_verdicts(inputs.opus_directory, opus_verdicts)
+    _write_verdicts(inputs.opus_directory, packet_id_to_opus_verdict)
 
     with pytest.raises(HansardOfficeCheckError, match="Opus has no verdict"):
         inputs.list_flags()
@@ -492,9 +492,9 @@ def test_a_missing_verdict_refuses_and_writes_nothing(tmp_path: Path) -> None:
 
 def test_a_verdict_for_an_unknown_packet_refuses(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _get_all_right_verdicts()
-    sonnet_verdicts["p99"] = OfficeCheckVerdictKind.RIGHT
-    _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
+    packet_id_to_sonnet_verdict = _get_all_right_verdicts()
+    packet_id_to_sonnet_verdict["p99"] = OfficeCheckVerdictKind.RIGHT
+    _write_verdicts(inputs.sonnet_directory, packet_id_to_sonnet_verdict)
     _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
 
     with pytest.raises(HansardOfficeCheckError, match="do not exist"):

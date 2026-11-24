@@ -506,12 +506,16 @@ def test_a_stage_plant_claims_a_line_of_another_stage_from_outside_the_sample() 
 
 
 def test_a_member_plant_claims_another_member_of_the_same_report() -> None:
-    member_rows = {
+    member_id_to_row = {
         member_id: _build_member_row(member_id, "r1", member_id % 2 + 1)
         for member_id in range(1, _MEMBER_ROW_COUNT + 1)
     }
-    member_rows[_LONE_MEMBER_ROW_ID] = _build_member_row(_LONE_MEMBER_ROW_ID, "r2", 1)
-    inputs = _build_report_inputs(bill_report_speaker_id_to_speaker_row=member_rows)
+    member_id_to_row[_LONE_MEMBER_ROW_ID] = _build_member_row(
+        _LONE_MEMBER_ROW_ID, "r2", 1
+    )
+    inputs = _build_report_inputs(
+        bill_report_speaker_id_to_speaker_row=member_id_to_row
+    )
     candidates = get_candidates(inputs)
 
     planted_choices = get_rule_planted_choices(
@@ -520,18 +524,18 @@ def test_a_member_plant_claims_another_member_of_the_same_report() -> None:
 
     assert len(planted_choices) == _PLANTS_PER_RULE
     for planted_choice in planted_choices:
-        source_row = member_rows[planted_choice.candidate.row_id]
-        claimed_row = member_rows[planted_choice.claimed_row_id]
+        source_row = member_id_to_row[planted_choice.candidate.row_id]
+        claimed_row = member_id_to_row[planted_choice.claimed_row_id]
         assert planted_choice.candidate.row_id != _LONE_MEMBER_ROW_ID
         assert claimed_row.sprs_report_id == source_row.sprs_report_id
         assert claimed_row.speaker_id != source_row.speaker_id
 
 
 def test_an_act_plant_claims_a_bill_of_another_title() -> None:
-    entry_rows = _build_act_entries(
+    entry_id_to_row = _build_act_entries(
         BillLinkSource.FIRST_READING_DATE, range(1, _ACT_ROW_COUNT + 1)
     )
-    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_rows)
+    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_id_to_row)
     candidates = get_candidates(inputs)
 
     planted_choices = get_rule_planted_choices(
@@ -544,8 +548,8 @@ def test_an_act_plant_claims_a_bill_of_another_title() -> None:
 
     assert len(planted_choices) == _PLANTS_PER_RULE
     for planted_choice in planted_choices:
-        source_bill_id = entry_rows[planted_choice.candidate.row_id].bill_id
-        claimed_bill_id = entry_rows[planted_choice.claimed_row_id].bill_id
+        source_bill_id = entry_id_to_row[planted_choice.candidate.row_id].bill_id
+        claimed_bill_id = entry_id_to_row[planted_choice.claimed_row_id].bill_id
         assert source_bill_id is not None
         assert claimed_bill_id is not None
         assert (
@@ -557,7 +561,7 @@ def test_an_act_plant_claims_a_bill_of_another_title() -> None:
 def test_a_rule_whose_rows_are_all_drawn_takes_act_plants_from_first_reading_entries() -> (
     None
 ):
-    entry_rows = {
+    entry_id_to_row = {
         **_build_act_entries(
             BillLinkSource.HAND_KEPT, range(1, _HAND_KEPT_ROW_COUNT + 1)
         ),
@@ -569,7 +573,7 @@ def test_a_rule_whose_rows_are_all_drawn_takes_act_plants_from_first_reading_ent
             ),
         ),
     }
-    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_rows)
+    inputs = _build_report_inputs(act_history_entry_id_to_entry_row=entry_id_to_row)
     candidates = get_candidates(inputs)
     drawn_candidates = [
         candidate

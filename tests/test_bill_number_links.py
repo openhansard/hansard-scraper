@@ -267,15 +267,15 @@ def test_the_write_sets_the_egazette_link_and_a_second_write_changes_nothing(
     )
     scratch_session.commit()
 
-    egazette_rows = {
-        egazette_row.url: egazette_row
-        for egazette_row in CRUDEgazetteSupplement(scratch_session).get_rows()
+    url_to_egazette_supplement = {
+        egazette_supplement.url: egazette_supplement
+        for egazette_supplement in CRUDEgazetteSupplement(scratch_session).get_rows()
     }
-    assert egazette_rows[_ACTS_URL].bill_id is not None
+    assert url_to_egazette_supplement[_ACTS_URL].bill_id is not None
     assert (
-        egazette_rows[_ACTS_URL].bill_link_source
+        url_to_egazette_supplement[_ACTS_URL].bill_link_source
         == BillLinkSource.BILL_NUMBER_PASSING_DATE
     )
-    assert egazette_rows[_BILLS_URL].bill_id is None
+    assert url_to_egazette_supplement[_BILLS_URL].bill_id is None
     assert CRUDEgazetteSupplement(scratch_session).get_count_by_bill_id_not_null() == 1
     assert get_first_difference(get_act_link_write(scratch_session, plan)) is None

@@ -111,12 +111,12 @@ def test_commit_stores_the_plan_and_a_second_commit_writes_nothing(
 
     assert _get_stored_counts(scratch_session) == (2, 3)
     entry_rows = CRUDActsSupplementEntry(scratch_session).get_rows()
-    capture_url_by_id = {
+    capture_id_to_capture_url = {
         capture_row.id: capture_row.capture_url
         for capture_row in CRUDActsSupplementCapture(scratch_session).get_rows()
     }
     assert [
-        (entry_row.act_number, capture_url_by_id[entry_row.capture_id])
+        (entry_row.act_number, capture_id_to_capture_url[entry_row.capture_id])
         for entry_row in entry_rows
     ] == [
         ("1/2015", _FIRST_CAPTURE_URL),

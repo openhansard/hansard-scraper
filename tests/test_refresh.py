@@ -249,7 +249,7 @@ def _get_now(
     ).astimezone(timezone.utc)
 
 
-def _get_row_counts(scratch_engine: Engine) -> dict[str, int]:
+def _get_table_name_to_row_count(scratch_engine: Engine) -> dict[str, int]:
     with Session(scratch_engine) as session:
         return {
             table.__name__: session.exec(select(func.count()).select_from(table)).one()
@@ -301,9 +301,11 @@ def _get_new_contents(fake_parliament: FakeParliament) -> list[str]:
 
 
 def _assert_nothing_written(
-    scratch_engine: Engine, row_counts_before: dict[str, int]
+    scratch_engine: Engine, table_name_to_row_count_before: dict[str, int]
 ) -> None:
-    assert _get_row_counts(scratch_engine) == row_counts_before
+    assert (
+        _get_table_name_to_row_count(scratch_engine) == table_name_to_row_count_before
+    )
 
 
 def _assert_success_pinged(alerts: _AlertRecorder) -> None:
@@ -317,14 +319,16 @@ def _assert_failure_pinged(alerts: _AlertRecorder) -> None:
 
 
 def _assert_halted(
-    scratch_engine: Engine, alerts: _AlertRecorder, row_counts_before: dict[str, int]
+    scratch_engine: Engine,
+    alerts: _AlertRecorder,
+    table_name_to_row_count_before: dict[str, int],
 ) -> RefreshRun:
     refresh_run = _get_only_refresh_run(scratch_engine)
     assert refresh_run.status == RefreshRunStatus.HALTED
     assert refresh_run.halt_reason is not None
     assert refresh_run.failure_reason is None
     assert all(getattr(refresh_run, column) == 0 for column in _ADDED_COUNT_COLUMNS)
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh halted.")
     _assert_failure_pinged(alerts)
@@ -334,7 +338,7 @@ def _assert_halted(
 def _assert_failed(
     scratch_engine: Engine,
     alerts: _AlertRecorder,
-    row_counts_before: dict[str, int],
+    table_name_to_row_count_before: dict[str, int],
     error_name: str,
 ) -> RefreshRun:
     refresh_run = _get_only_refresh_run(scratch_engine)
@@ -342,7 +346,7 @@ def _assert_failed(
     assert refresh_run.failure_reason is not None
     assert refresh_run.failure_reason.startswith(error_name)
     assert refresh_run.finished_at is not None
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh failed.")
     assert error_name in alerts.messages[0]
@@ -351,28 +355,34 @@ def _assert_failed(
 
 
 def _assert_rows_added(
-    scratch_engine: Engine, row_counts_before: dict[str, int], refresh_run: RefreshRun
+    scratch_engine: Engine,
+    table_name_to_row_count_before: dict[str, int],
+    refresh_run: RefreshRun,
 ) -> None:
-    row_counts_after = _get_row_counts(scratch_engine)
+    table_name_to_row_count_after = _get_table_name_to_row_count(scratch_engine)
     assert (
-        row_counts_after["HansardWebsiteResponse"]
-        - row_counts_before["HansardWebsiteResponse"]
+        table_name_to_row_count_after["HansardWebsiteResponse"]
+        - table_name_to_row_count_before["HansardWebsiteResponse"]
         == refresh_run.website_responses_added
     )
     assert (
-        row_counts_after["Report"] - row_counts_before["Report"]
+        table_name_to_row_count_after["Report"]
+        - table_name_to_row_count_before["Report"]
         == refresh_run.reports_added
     )
     assert (
-        row_counts_after["Speech"] - row_counts_before["Speech"]
+        table_name_to_row_count_after["Speech"]
+        - table_name_to_row_count_before["Speech"]
         == refresh_run.speeches_added
     )
     assert (
-        row_counts_after["Sitting"] - row_counts_before["Sitting"]
+        table_name_to_row_count_after["Sitting"]
+        - table_name_to_row_count_before["Sitting"]
         == refresh_run.sittings_added
     )
     assert (
-        row_counts_after["Attendance"] - row_counts_before["Attendance"]
+        table_name_to_row_count_after["Attendance"]
+        - table_name_to_row_count_before["Attendance"]
         == refresh_run.attendances_added
     )
 
@@ -401,19 +411,25 @@ def test_clean_run_adds_rows_and_links_them(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    row_counts_after = _get_row_counts(scratch_engine)
+    table_name_to_row_count_after = _get_table_name_to_row_count(scratch_engine)
     for table in _DATA_TABLES:
         if table in _GROWING_TABLES:
-            assert row_counts_after[table.__name__] > row_counts_before[table.__name__]
+            assert (
+                table_name_to_row_count_after[table.__name__]
+                > table_name_to_row_count_before[table.__name__]
+            )
             continue
-        assert row_counts_after[table.__name__] == row_counts_before[table.__name__]
+        assert (
+            table_name_to_row_count_after[table.__name__]
+            == table_name_to_row_count_before[table.__name__]
+        )
     refresh_run = _get_only_refresh_run(scratch_engine)
     assert refresh_run.status == RefreshRunStatus.SUCCEEDED
     assert refresh_run.speeches_linked > 0
@@ -736,7 +752,7 @@ def test_halt_after_attached_files_are_written_leaves_no_file_or_pointer(
         if any(speaker_row["name"] in content for content in new_contents)
     )
     seed_stored_sitting(scratch_session, speaker_names_to_drop)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _add_pointer_to_first_new_report(fake_parliament)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
     attached_file_counts_at_write: list[list[int]] = []
@@ -762,7 +778,7 @@ def test_halt_after_attached_files_are_written_leaves_no_file_or_pointer(
     )
 
     assert status == RefreshRunStatus.HALTED
-    _assert_halted(scratch_engine, alerts, row_counts_before)
+    _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert attached_file_counts_at_write[-1] == [_FIXTURE_FILE_COUNT + 1, 1]
     assert _get_attached_file_counts(scratch_engine) == [0, 0]
 
@@ -788,7 +804,7 @@ def test_run_that_adds_nothing_sends_no_message(
 ) -> None:
     seed_stored_sitting(scratch_session)
     refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     alerts.messages.clear()
     alerts.pings.clear()
     alerts.failure_pings.clear()
@@ -803,7 +819,7 @@ def test_run_that_adds_nothing_sends_no_message(
     assert all(getattr(second_run, column) == 0 for column in _ADDED_COUNT_COLUMNS)
     assert second_run.figures is not None
     assert second_run.reports_changed == 0
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert alerts.messages == []
     _assert_success_pinged(alerts)
 
@@ -878,7 +894,7 @@ def test_skipped_vacuum_fails_the_run_and_keeps_its_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(CRUDSpeech, "vacuum_analyze", _skip_vacuum_analyze)
 
     with pytest.raises(HansardRefreshRunError):
@@ -893,7 +909,7 @@ def test_skipped_vacuum_fails_the_run_and_keeps_its_rows(
         "After the data commit: HansardRefreshRunError: VACUUM (ANALYZE) did not run on speech"
     )
     assert refresh_run.speeches_added > 0
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     failure_messages = [
         message
         for message in alerts.messages
@@ -915,7 +931,7 @@ def test_vacuum_database_error_fails_the_run_and_keeps_its_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     def vacuum_analyze_missing_table(crud_report: CRUDReport) -> None:
         crud_report.session.connection(
@@ -936,7 +952,7 @@ def test_vacuum_database_error_fails_the_run_and_keeps_its_rows(
         "After the data commit: ProgrammingError"
     )
     assert _MISSING_TABLE_VACUUM in refresh_run.failure_reason
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     failure_messages = [
         message
         for message in alerts.messages
@@ -1032,7 +1048,7 @@ def test_report_link_failure_fails_the_run_and_keeps_its_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     def populate_report_links_that_fails(session: Session) -> int:
         raise SQLAlchemyError("report link failure")
@@ -1052,7 +1068,7 @@ def test_report_link_failure_fails_the_run_and_keeps_its_rows(
     assert refresh_run.failure_reason.startswith(
         "After the data commit: SQLAlchemyError"
     )
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     failure_messages = [
         message
         for message in alerts.messages
@@ -1071,7 +1087,7 @@ def test_new_parliament_number_halts(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1079,7 +1095,7 @@ def test_new_parliament_number_halts(
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert str(_NEW_PARLIAMENT_NUMBER) in refresh_run.halt_reason
     new_topic_ids = _get_new_topic_ids(fake_parliament)
@@ -1099,7 +1115,7 @@ def test_new_parliament_number_in_sitting_body_halts(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     fake_parliament.new_sitting["metadata"]["parlimentNO"] = _NEW_PARLIAMENT_NUMBER
 
     status = refresh_runs.populate_refresh_runs(
@@ -1107,7 +1123,7 @@ def test_new_parliament_number_in_sitting_body_halts(
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert str(_NEW_PARLIAMENT_NUMBER) in refresh_run.halt_reason
     assert fake_parliament.topic_calls != []
@@ -1128,7 +1144,7 @@ def test_allowed_parliament_number_runs(
     )
     scratch_session.commit()
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), _NEW_PARLIAMENT_NUMBER
@@ -1136,7 +1152,7 @@ def test_allowed_parliament_number_runs(
 
     assert status == RefreshRunStatus.SUCCEEDED
     refresh_run = _get_only_refresh_run(scratch_engine)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     assert refresh_run.status == RefreshRunStatus.SUCCEEDED
     assert refresh_run.reports_added == len(fake_parliament.new_search_results)
     assert (
@@ -1152,7 +1168,7 @@ def test_other_parliament_number_halts_when_one_is_allowed(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _set_new_parliament_number(fake_parliament, _OTHER_PARLIAMENT_NUMBER)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1160,7 +1176,7 @@ def test_other_parliament_number_halts_when_one_is_allowed(
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert str(_OTHER_PARLIAMENT_NUMBER) in refresh_run.halt_reason
 
@@ -1172,7 +1188,7 @@ def test_field_mapping_failure_halts(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     report_id = _get_first_new_report_id(fake_parliament)
     content = fake_parliament.report_id_to_topic[report_id]["resultHTML"]["content"]
     fake_parliament.report_id_to_topic[report_id] = {"htmlContent": content}
@@ -1182,7 +1198,7 @@ def test_field_mapping_failure_halts(
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert "field mapping check" in refresh_run.halt_reason
 
@@ -1195,7 +1211,7 @@ def test_sitting_field_mapping_failure_halts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     assert fake_parliament.new_sitting["metadata"]["sessionNO"] not in (None, "")
     build_new_hansard_sitting_date_response = (
         hansard_sitting_date_response_service.build_new_hansard_sitting_date_response
@@ -1221,7 +1237,7 @@ def test_sitting_field_mapping_failure_halts(
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert "sessionNO" in refresh_run.halt_reason
 
@@ -1229,12 +1245,12 @@ def test_sitting_field_mapping_failure_halts(
 def _assert_attached_file_list_halt(
     scratch_engine: Engine,
     alerts: _AlertRecorder,
-    row_counts_before: dict[str, int],
+    table_name_to_row_count_before: dict[str, int],
     sitting_date_key: str,
     status: RefreshRunStatus,
 ) -> None:
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert sitting_date_key in refresh_run.halt_reason
     assert "annexureList" in refresh_run.halt_reason
@@ -1249,7 +1265,7 @@ def test_attached_file_list_missing_file_path_halts(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
     del fake_parliament.new_sitting["annexureList"][0]["filePath"]
 
@@ -1260,7 +1276,7 @@ def test_attached_file_list_missing_file_path_halts(
     _assert_attached_file_list_halt(
         scratch_engine,
         alerts,
-        row_counts_before,
+        table_name_to_row_count_before,
         get_sitting_date_key(fake_parliament.new_sitting_date),
         status,
     )
@@ -1273,7 +1289,7 @@ def test_attached_file_list_path_without_solr_files_halts(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _add_annexure_to_sitting(fake_parliament.new_sitting)
     fake_parliament.new_sitting["annexureList"][0]["filePath"] = "d:/apps/Annex.pdf"
 
@@ -1284,7 +1300,7 @@ def test_attached_file_list_path_without_solr_files_halts(
     _assert_attached_file_list_halt(
         scratch_engine,
         alerts,
-        row_counts_before,
+        table_name_to_row_count_before,
         get_sitting_date_key(fake_parliament.new_sitting_date),
         status,
     )
@@ -1303,14 +1319,14 @@ def test_unlinked_share_over_limit_halts(
         if any(speaker_row["name"] in content for content in new_contents)
     )
     seed_stored_sitting(scratch_session, speaker_names_to_drop)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
     )
 
     assert status == RefreshRunStatus.HALTED
-    refresh_run = _assert_halted(scratch_engine, alerts, row_counts_before)
+    refresh_run = _assert_halted(scratch_engine, alerts, table_name_to_row_count_before)
     assert refresh_run.halt_reason is not None
     assert "% of new speech rows" in refresh_run.halt_reason
     assert any(
@@ -1329,7 +1345,7 @@ def test_missing_member_is_stored_unlinked(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     report_id, match = next(
         (search_result["reportId"], match)
         for search_result in fake_parliament.new_search_results
@@ -1353,7 +1369,7 @@ def test_missing_member_is_stored_unlinked(
 
     assert status == RefreshRunStatus.SUCCEEDED
     refresh_run = _get_only_refresh_run(scratch_engine)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     assert refresh_run.status == RefreshRunStatus.SUCCEEDED
     with Session(scratch_engine) as session:
         unregistered_speeches = session.exec(
@@ -1376,7 +1392,7 @@ def test_changed_report_in_window_alerts_and_keeps_text(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     stored_report_id = fake_parliament.stored_search_results[0]["reportId"]
     with Session(scratch_engine) as session:
         stored_content = session.exec(
@@ -1399,7 +1415,7 @@ def test_changed_report_in_window_alerts_and_keeps_text(
 
     assert status == RefreshRunStatus.SUCCEEDED
     refresh_run = _get_only_refresh_run(scratch_engine)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     assert refresh_run.reports_changed == 1
     assert refresh_run.reports_rechecked == len(fake_parliament.stored_search_results)
     assert any(
@@ -1434,7 +1450,7 @@ def test_report_without_text_is_held(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     held_report_id = _get_first_new_report_id(fake_parliament)
     fake_parliament.report_id_to_topic[held_report_id] = {
         "resultHTML": {"content": None}
@@ -1446,7 +1462,7 @@ def test_report_without_text_is_held(
 
     assert status == RefreshRunStatus.SUCCEEDED
     refresh_run = _get_only_refresh_run(scratch_engine)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     assert refresh_run.reports_held_without_text == 1
     assert refresh_run.reports_added == len(fake_parliament.new_search_results) - 1
     with Session(scratch_engine) as session:
@@ -1544,7 +1560,7 @@ def test_gateway_failure_fails_the_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     async def raise_gateway_error(
         topic_id: str, client: httpx.AsyncClient
@@ -1561,7 +1577,7 @@ def test_gateway_failure_fails_the_run(
         )
 
     refresh_run = _assert_failed(
-        scratch_engine, alerts, row_counts_before, "HansardGatewayError"
+        scratch_engine, alerts, table_name_to_row_count_before, "HansardGatewayError"
     )
     assert refresh_run.failure_reason is not None
     assert "Topic request failed" in refresh_run.failure_reason
@@ -1602,7 +1618,7 @@ def test_a_division_failure_rolls_back_the_month(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     def raise_division_error(session: Session, report_ids: list[int]) -> list[int]:
         raise HansardRefreshRunError("division stage failed")
@@ -1615,7 +1631,7 @@ def test_a_division_failure_rolls_back_the_month(
         )
 
     refresh_run = _assert_failed(
-        scratch_engine, alerts, row_counts_before, "HansardRefreshRunError"
+        scratch_engine, alerts, table_name_to_row_count_before, "HansardRefreshRunError"
     )
     assert refresh_run.failure_reason is not None
     assert "division stage failed" in refresh_run.failure_reason
@@ -1673,7 +1689,7 @@ def test_database_error_mid_write_fails_the_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(CRUDSpeech, "add_many", _raise_database_error)
 
     with pytest.raises(SQLAlchemyError):
@@ -1681,7 +1697,9 @@ def test_database_error_mid_write_fails_the_run(
             scratch_session, _get_now(fake_parliament), None
         )
 
-    _assert_failed(scratch_engine, alerts, row_counts_before, "SQLAlchemyError")
+    _assert_failed(
+        scratch_engine, alerts, table_name_to_row_count_before, "SQLAlchemyError"
+    )
     assert _DATABASE_HOST not in alerts.messages[0]
 
 
@@ -1693,7 +1711,7 @@ def test_failure_at_start_still_alerts_and_pings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(CRUDRefreshRun, "create", _raise_database_error)
 
     with pytest.raises(SQLAlchemyError):
@@ -1702,7 +1720,7 @@ def test_failure_at_start_still_alerts_and_pings(
         )
 
     assert _get_refresh_runs(scratch_engine) == []
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh failed.")
     assert "SQLAlchemyError" in alerts.messages[0]
@@ -1717,7 +1735,7 @@ def test_finish_guard_error_in_halt_still_alerts_and_pings(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
 
     is_run_marked_failed = False
@@ -1745,7 +1763,7 @@ def test_finish_guard_error_in_halt_still_alerts_and_pings(
     refresh_run = _get_only_refresh_run(scratch_engine)
     assert refresh_run.status == RefreshRunStatus.FAILED
     assert refresh_run.halt_reason is None
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh halted.")
     _assert_failure_pinged(alerts)
@@ -1759,7 +1777,7 @@ def test_finish_database_error_in_halt_still_alerts_and_pings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _set_new_parliament_number(fake_parliament, _NEW_PARLIAMENT_NUMBER)
     monkeypatch.setattr(CRUDRefreshRun, "get_by_id_for_update", _raise_database_error)
 
@@ -1770,7 +1788,7 @@ def test_finish_database_error_in_halt_still_alerts_and_pings(
     assert status == RefreshRunStatus.HALTED
     refresh_run = _get_only_refresh_run(scratch_engine)
     assert refresh_run.status == RefreshRunStatus.RUNNING
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh halted.")
     assert _DATABASE_HOST not in alerts.messages[0]
@@ -1785,7 +1803,7 @@ def test_unset_alert_settings_send_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(settings, "telegram_bot_token", None)
     monkeypatch.setattr(settings, "telegram_chat_id", None)
     monkeypatch.setattr(settings, "healthchecks_ping_url", None)
@@ -1797,7 +1815,9 @@ def test_unset_alert_settings_send_nothing(
     assert status == RefreshRunStatus.SUCCEEDED
     assert _get_only_refresh_run(scratch_engine).status == RefreshRunStatus.SUCCEEDED
     _assert_rows_added(
-        scratch_engine, row_counts_before, _get_only_refresh_run(scratch_engine)
+        scratch_engine,
+        table_name_to_row_count_before,
+        _get_only_refresh_run(scratch_engine),
     )
     assert alerts.messages == []
     assert alerts.pings == []
@@ -1826,7 +1846,7 @@ def test_fresh_running_row_blocks_a_second_run(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     now = _get_now(fake_parliament)
     running_run_id = _seed_running_run(scratch_session, now - _FRESH_RUN_AGE)
 
@@ -1839,7 +1859,7 @@ def test_fresh_running_row_blocks_a_second_run(
     assert new_run.status == RefreshRunStatus.FAILED
     assert new_run.failure_reason is not None
     assert "Another run is in progress" in new_run.failure_reason
-    _assert_nothing_written(scratch_engine, row_counts_before)
+    _assert_nothing_written(scratch_engine, table_name_to_row_count_before)
     assert len(alerts.messages) == 1
     assert alerts.messages[0].startswith("Hansard refresh failed.")
     _assert_failure_pinged(alerts)
@@ -1854,7 +1874,7 @@ def test_stale_running_row_is_marked_failed(
     seed_stored_sitting(scratch_session)
     now = _get_now(fake_parliament)
     stale_run_id = _seed_running_run(scratch_session, now - _STALE_RUN_AGE)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
     status = refresh_runs.populate_refresh_runs(scratch_session, now, None)
 
@@ -1865,7 +1885,9 @@ def test_stale_running_row_is_marked_failed(
     assert stale_run.failure_reason == "Run ended without finishing"
     assert _get_refresh_runs(scratch_engine)[-1].status == RefreshRunStatus.SUCCEEDED
     _assert_rows_added(
-        scratch_engine, row_counts_before, _get_refresh_runs(scratch_engine)[-1]
+        scratch_engine,
+        table_name_to_row_count_before,
+        _get_refresh_runs(scratch_engine)[-1],
     )
     assert (
         len([message for message in alerts.messages if _SUMMARY_RE.match(message)]) == 1
@@ -1916,7 +1938,7 @@ def test_halt_in_a_later_month_keeps_the_earlier_months(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _add_october_hit(fake_parliament, _OTHER_PARLIAMENT_NUMBER)
 
     status = refresh_runs.populate_refresh_runs(
@@ -1927,7 +1949,7 @@ def test_halt_in_a_later_month_keeps_the_earlier_months(
     refresh_run = _get_only_refresh_run(scratch_engine)
     assert refresh_run.status == RefreshRunStatus.HALTED
     assert refresh_run.reports_added == _get_september_report_count(fake_parliament)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     assert refresh_run.speeches_added > 0
     assert (
         len(
@@ -2008,7 +2030,7 @@ def test_unlinked_share_halt_in_a_later_month_records_only_committed_counts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _add_october_hit(fake_parliament, _PREVIOUS_PARLIAMENT_NUMBER)
 
     def get_unpublished_october_sitting(
@@ -2033,7 +2055,7 @@ def test_unlinked_share_halt_in_a_later_month_records_only_committed_counts(
     assert "% of new speech rows" in refresh_run.halt_reason
     assert _UNREGISTERED_LABEL in refresh_run.halt_reason
     assert refresh_run.reports_added == _get_september_report_count(fake_parliament)
-    _assert_rows_added(scratch_engine, row_counts_before, refresh_run)
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
     with Session(scratch_engine) as session:
         assert (
             session.exec(
@@ -2043,7 +2065,7 @@ def test_unlinked_share_halt_in_a_later_month_records_only_committed_counts(
         )
 
 
-def _get_office_table_row_counts(scratch_engine: Engine) -> dict[str, int]:
+def _get_table_name_to_office_row_count(scratch_engine: Engine) -> dict[str, int]:
     with Session(scratch_engine) as session:
         return {
             table.__name__: session.exec(select(func.count()).select_from(table)).one()
@@ -2096,11 +2118,11 @@ def test_clean_run_stores_the_office_rows_of_the_new_sitting_and_reports(
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    office_table_row_counts = _get_office_table_row_counts(scratch_engine)
-    assert office_table_row_counts["AttendanceOffice"] > 0
-    assert office_table_row_counts["OfficePrintedRange"] > 0
-    assert office_table_row_counts["ReportPutTo"] > 0
-    assert office_table_row_counts["OfficeTitleMinistry"] > 0
+    table_name_to_office_row_count = _get_table_name_to_office_row_count(scratch_engine)
+    assert table_name_to_office_row_count["AttendanceOffice"] > 0
+    assert table_name_to_office_row_count["OfficePrintedRange"] > 0
+    assert table_name_to_office_row_count["ReportPutTo"] > 0
+    assert table_name_to_office_row_count["OfficeTitleMinistry"] > 0
     new_question_report_ids = {
         search_result["reportId"]
         for search_result in fake_parliament.new_search_results
@@ -2120,7 +2142,7 @@ def test_database_error_in_the_range_step_leaves_no_office_rows_of_the_month(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(
         refresh_runs, "populate_office_printed_ranges", _raise_database_error
     )
@@ -2130,8 +2152,10 @@ def test_database_error_in_the_range_step_leaves_no_office_rows_of_the_month(
             scratch_session, _get_now(fake_parliament), None
         )
 
-    _assert_failed(scratch_engine, alerts, row_counts_before, "SQLAlchemyError")
-    assert set(_get_office_table_row_counts(scratch_engine).values()) == {0}
+    _assert_failed(
+        scratch_engine, alerts, table_name_to_row_count_before, "SQLAlchemyError"
+    )
+    assert set(_get_table_name_to_office_row_count(scratch_engine).values()) == {0}
 
 
 def test_late_sitting_writes_no_range_and_sends_one_alert(
@@ -2145,18 +2169,21 @@ def test_late_sitting_writes_no_range_and_sends_one_alert(
     _seed_late_office_row(
         scratch_session, fake_parliament.new_sitting_date + timedelta(days=1)
     )
-    attendance_office_count_before = _get_office_table_row_counts(scratch_engine)[
-        "AttendanceOffice"
-    ]
+    attendance_office_count_before = _get_table_name_to_office_row_count(
+        scratch_engine
+    )["AttendanceOffice"]
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    office_table_row_counts = _get_office_table_row_counts(scratch_engine)
-    assert office_table_row_counts["OfficePrintedRange"] == 0
-    assert office_table_row_counts["AttendanceOffice"] > attendance_office_count_before
+    table_name_to_office_row_count = _get_table_name_to_office_row_count(scratch_engine)
+    assert table_name_to_office_row_count["OfficePrintedRange"] == 0
+    assert (
+        table_name_to_office_row_count["AttendanceOffice"]
+        > attendance_office_count_before
+    )
     late_sitting_messages = [
         message
         for message in alerts.messages
@@ -2491,7 +2518,7 @@ def test_a_failing_seat_step_rolls_the_month_back_and_leaves_no_printing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    row_counts_before = _get_row_counts(scratch_engine)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     _set_new_sitting_permission_list(fake_parliament)
     monkeypatch.setattr(refresh_runs, "populate_seat_holdings", _raise_database_error)
 
@@ -2500,7 +2527,9 @@ def test_a_failing_seat_step_rolls_the_month_back_and_leaves_no_printing(
             scratch_session, _get_now(fake_parliament), None
         )
 
-    _assert_failed(scratch_engine, alerts, row_counts_before, "SQLAlchemyError")
+    _assert_failed(
+        scratch_engine, alerts, table_name_to_row_count_before, "SQLAlchemyError"
+    )
     with Session(scratch_engine) as session:
         assert session.exec(select(LeavePeriodPrinting)).all() == []
         assert session.exec(select(LeavePeriod)).all() == []

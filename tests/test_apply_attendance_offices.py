@@ -161,7 +161,7 @@ def _get_planned_range_rows(seeded_sittings: _SeededSittings) -> list[tuple]:
     ]
 
 
-def _get_attendance_office_ids(session: Session) -> dict[str, int]:
+def _get_office_printed_to_id(session: Session) -> dict[str, int]:
     session.expire_all()
     return {
         attendance_office.office_printed: attendance_office.id
@@ -232,17 +232,20 @@ def test_commit_with_sitting_ids_leaves_other_sittings_rows(
     seeded_sittings = _seed_sittings(scratch_session)
     assert seeded_sittings.older_sitting.id is not None
     apply_attendance_offices([], is_commit=True)
-    office_ids_before = _get_attendance_office_ids(scratch_session)
+    office_printed_to_id_before = _get_office_printed_to_id(scratch_session)
 
     apply_attendance_offices([seeded_sittings.older_sitting.id], is_commit=True)
 
-    office_ids_after = _get_attendance_office_ids(scratch_session)
+    office_printed_to_id_after = _get_office_printed_to_id(scratch_session)
     assert (
-        office_ids_after[_SENIOR_MINISTER_OF_STATE]
-        == office_ids_before[_SENIOR_MINISTER_OF_STATE]
+        office_printed_to_id_after[_SENIOR_MINISTER_OF_STATE]
+        == office_printed_to_id_before[_SENIOR_MINISTER_OF_STATE]
     )
-    assert office_ids_after[_PRIME_MINISTER] != office_ids_before[_PRIME_MINISTER]
-    assert len(office_ids_after) == _STORED_ATTENDANCE_OFFICE_COUNT
+    assert (
+        office_printed_to_id_after[_PRIME_MINISTER]
+        != office_printed_to_id_before[_PRIME_MINISTER]
+    )
+    assert len(office_printed_to_id_after) == _STORED_ATTENDANCE_OFFICE_COUNT
     assert _get_stored_range_rows(scratch_session) == _get_planned_range_rows(
         seeded_sittings
     )
