@@ -16,7 +16,9 @@ from utils.column_numbers import (
 )
 from utils.markdown_parser import get_cleaned_report_markdown
 
-_FIXTURE_PATHS = sorted((Path(__file__).parent / "fixtures" / "columns").glob("*.json"))
+_FIXTURE_PATHS = tuple(
+    sorted((Path(__file__).parent / "fixtures" / "columns").glob("*.json"))
+)
 
 
 def _get_speech_columns(

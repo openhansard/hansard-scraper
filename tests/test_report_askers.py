@@ -492,7 +492,7 @@ def test_stood_line_takes_no_reader_from_beyond_the_next_stood_line() -> None:
     ]
 
 
-_ABSENT_FILER_READ_OUT_TRANSCRIPTS = [
+_ABSENT_FILER_READ_OUT_TRANSCRIPTS = (
     "Mr Speaker, Sir, since the Member for Potong Pasir is not here, I ask Question No. 4.",
     "Sir, I have been asked by the Member for Mountbatten to raise Question No. 2.",
     "Sir, I have been requested by the Member for Mount-batten to ask Question No. 3.",
@@ -502,8 +502,8 @@ _ABSENT_FILER_READ_OUT_TRANSCRIPTS = [
     "Mr Speaker, Sir, as Mr Chia Thye Poh is not here, I am asking this question on his behalf.",
     "Mr Speaker, Sir, in the absence of Madam Chan Choy Sion, may I ask Question No. 20?",
     "As Mr Poh Ber Liak is absent, I would like to put the question to the Minister for Labour.",
-]
-_NOT_ABSENT_FILER_READ_OUT_TRANSCRIPTS = [
+)
+_NOT_ABSENT_FILER_READ_OUT_TRANSCRIPTS = (
     "Mr Speaker, Sir, I have been asked by my Minister to reply.",
     "Sir, I have been asked by the Prime Minister to reply to this question.",
     "I have been asked by the Minister to answer.",
@@ -511,7 +511,7 @@ _NOT_ABSENT_FILER_READ_OUT_TRANSCRIPTS = [
     "Mr Speaker, Sir, I have been asked by my colleague, the Minister for Labour, to reply",
     "In the absence of AMD, doctors may also recommend the treatment.",
     "In the absence of a donee or deputy, the doctor-in-charge decides.",
-]
+)
 
 
 def _get_reader_printed_name(transcript: str) -> Optional[str]:
