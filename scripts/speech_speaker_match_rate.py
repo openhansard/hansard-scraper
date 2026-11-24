@@ -33,7 +33,7 @@ def speech_speaker_match_rate() -> None:
 
     with Session(engine) as session:
         speakers = CRUDSpeaker(session).get_all()
-        all_rows: list[SpeechReportTypeRow] = CRUDSpeech(
+        all_speech_rows: list[SpeechReportTypeRow] = CRUDSpeech(
             session
         ).get_report_type_rows_by_speaker_not_null()
 
@@ -45,7 +45,7 @@ def speech_speaker_match_rate() -> None:
     lookups = build_speaker_lookups(speakers)
 
     report_type_to_speech_rows: dict[str, list[SpeechReportTypeRow]] = defaultdict(list)
-    for speech_row in all_rows:
+    for speech_row in all_speech_rows:
         report_type_to_speech_rows[speech_row.report_type].append(speech_row)
 
     sample: list[SpeechReportTypeRow] = []
@@ -85,10 +85,9 @@ def speech_speaker_match_rate() -> None:
     logger.info(f"{'Report type':<30} {'Matched':>8} {'Total':>7} {'Rate':>7}")
     logger.info("-" * _SEPARATOR_WIDTH)
     for report_type, stats in sorted(report_type_to_stats.items()):
-        matched_count, total_count = stats.matched, stats.total
-        rate = matched_count / total_count * _PERCENT if total_count else 0
+        rate = stats.matched / stats.total * _PERCENT if stats.total else 0
         logger.info(
-            f"{report_type:<30} {matched_count:>8} {total_count:>7} {rate:>6.1f}%"
+            f"{report_type:<30} {stats.matched:>8} {stats.total:>7} {rate:>6.1f}%"
         )
 
     all_unmatched = [

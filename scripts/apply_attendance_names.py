@@ -59,6 +59,13 @@ def _validate_can_keep_speaker_ids(
             )
 
 
+def _get_pair_count_sort_key(
+    item: tuple[tuple[Optional[str], Optional[str]], int],
+) -> tuple[int, str]:
+    pair, count = item
+    return (-count, str(pair))
+
+
 def _get_planned_changes(session: Session) -> list[AttendanceNameChange]:
     speakers = CRUDSpeaker(session).get_all()
     lookups = build_speaker_lookups(speakers)
@@ -88,7 +95,7 @@ def _get_planned_changes(session: Session) -> list[AttendanceNameChange]:
     return name_changes
 
 
-def _get_planned_row(
+def _build_planned_attendance(
     name_change: AttendanceNameChange, speaker_name: Optional[str]
 ) -> Attendance:
     return Attendance(
@@ -102,18 +109,26 @@ def _get_planned_row(
 
 
 def _validate_can_commit_attendances(
-    session: Session, planned_rows: list[Attendance]
+    session: Session, planned_attendances: list[Attendance]
 ) -> None:
-    id_to_planned_row = {planned_row.id: planned_row for planned_row in planned_rows}
-    attendances = CRUDAttendance(session).get_by_ids_for_update(list(id_to_planned_row))
-    if len(attendances) != len(planned_rows):
+    id_to_planned_attendance = {
+        planned_attendance.id: planned_attendance
+        for planned_attendance in planned_attendances
+    }
+    attendances = CRUDAttendance(session).get_by_ids_for_update(
+        list(id_to_planned_attendance)
+    )
+    if len(attendances) != len(planned_attendances):
         raise HansardWriteCheckError(
-            f"{len(attendances)} of {len(planned_rows)} planned attendance rows are stored"
+            f"{len(attendances)} of {len(planned_attendances)} planned attendance rows are stored"
         )
     for attendance in attendances:
-        if attendance.model_dump() != id_to_planned_row[attendance.id].model_dump():
+        if (
+            attendance.model_dump()
+            != id_to_planned_attendance[attendance.id].model_dump()
+        ):
             raise HansardWriteCheckError(
-                f"Attendance row {attendance.id} holds {attendance.model_dump()}, planned {id_to_planned_row[attendance.id].model_dump()}"
+                f"Attendance row {attendance.id} holds {attendance.model_dump()}, planned {id_to_planned_attendance[attendance.id].model_dump()}"
             )
 
 
@@ -134,7 +149,7 @@ def apply_attendance_names(is_commit: bool, plan_path: Optional[Path]) -> None:
             for name_change in name_changes
         )
         for (speaker_name_before, speaker_name_after), count in sorted(
-            pair_to_count.items(), key=lambda item: (-item[1], str(item[0]))
+            pair_to_count.items(), key=_get_pair_count_sort_key
         ):
             logger.info(
                 f"{count} rows: {speaker_name_before!r} -> {speaker_name_after!r}"
@@ -159,7 +174,7 @@ def apply_attendance_names(is_commit: bool, plan_path: Optional[Path]) -> None:
         _validate_can_commit_attendances(
             session,
             [
-                _get_planned_row(name_change, name_change.speaker_name_before)
+                _build_planned_attendance(name_change, name_change.speaker_name_before)
                 for name_change in name_changes
             ],
         )
@@ -177,7 +192,7 @@ def apply_attendance_names(is_commit: bool, plan_path: Optional[Path]) -> None:
         _validate_can_commit_attendances(
             session,
             [
-                _get_planned_row(name_change, name_change.speaker_name_after)
+                _build_planned_attendance(name_change, name_change.speaker_name_after)
                 for name_change in name_changes
             ],
         )

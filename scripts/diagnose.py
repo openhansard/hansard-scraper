@@ -45,6 +45,11 @@ def _get_speech_start(report: Report) -> Optional[int]:
     )
 
 
+def _get_has_markdown_count(item: tuple[str, ReportTypeSpeechStats]) -> int:
+    report_type, speech_statistics = item
+    return speech_statistics.has_markdown
+
+
 def get_report_type_speech_stats(session: Session) -> dict[str, ReportTypeSpeechStats]:
     hansard_website_responses = CRUDHansardWebsiteResponse(session).get_all()
     report_type_to_counts = defaultdict(ReportTypeSpeechStats)
@@ -94,7 +99,7 @@ def diagnose() -> None:
         no_speech_types = set()
         for report_type, speech_statistics in sorted(
             report_type_to_counts.items(),
-            key=lambda entry: entry[1].has_markdown,
+            key=_get_has_markdown_count,
             reverse=True,
         ):
             has_markdown = speech_statistics.has_markdown

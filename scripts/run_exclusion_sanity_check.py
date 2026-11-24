@@ -37,6 +37,8 @@ _PERSONAL_TITLE_RE = re.compile(
 )
 _FIRST_BOLD_TAG_RE = re.compile(r"<(?:strong|b)\b", re.IGNORECASE)
 _BEFORE_FIRST_LINE = -1
+_SPACE = " "
+_SPEAKER_SEPARATOR = "; "
 
 _HTML_BOLD_RE = re.compile(
     r"<(?:strong|b)\b[^>]*>(.*?)</(?:strong|b)>", re.IGNORECASE | re.DOTALL
@@ -44,9 +46,16 @@ _HTML_BOLD_RE = re.compile(
 _MARKDOWN_BOLD_RE = re.compile(r"\*\*[^* ][^*]*\*\*")
 
 
+def _get_negative_report_count(
+    item: tuple[str, list[tuple[Report, int, list[str]]]],
+) -> int:
+    report_type, reports = item
+    return -len(reports)
+
+
 def _get_html_bold_texts(html: str) -> list[str]:
     return [
-        _WHITESPACE_RE.sub(" ", text).strip()
+        _WHITESPACE_RE.sub(_SPACE, text).strip()
         for text in _HTML_BOLD_RE.findall(html)
         if text.strip()
     ]
@@ -68,7 +77,7 @@ def _show_document(report: Report, start_line: int, speakers: list[str]) -> list
     )
     logger.info(f"  title: {title_display!r}")
     logger.info(
-        f"  MPs Speaking ({len(speakers)}): {'; '.join(speakers[:_SPEAKERS_SHOWN])}"
+        f"  MPs Speaking ({len(speakers)}): {_SPEAKER_SEPARATOR.join(speakers[:_SPEAKERS_SHOWN])}"
     )
 
     html_bold_texts = _get_html_bold_texts(report.content or "")
@@ -94,7 +103,7 @@ def _show_document(report: Report, start_line: int, speakers: list[str]) -> list
         snippet_start = max(0, first_bold.start() - _SNIPPET_LEADING_CONTEXT)
         snippet_end = min(len(html), first_bold.start() + _SNIPPET_TRAILING_CONTEXT)
         snippet = html[snippet_start:snippet_end]
-        snippet_clean = _WHITESPACE_RE.sub(" ", snippet)
+        snippet_clean = _WHITESPACE_RE.sub(_SPACE, snippet)
         logger.info("  HTML snippet around first bold tag:")
         logger.info(f"    {snippet_clean[:_SNIPPET_DISPLAY_LENGTH]!r}")
 
@@ -181,7 +190,7 @@ def run_exclusion_sanity_check() -> None:
     logger.info(_SEPARATOR)
 
     for report_type, reports_of_type in sorted(
-        multi_speaker.items(), key=lambda item: -len(item[1])
+        multi_speaker.items(), key=_get_negative_report_count
     ):
         sample = random.sample(
             reports_of_type, min(_SAMPLE_SIZE_PER_REPORT_TYPE, len(reports_of_type))

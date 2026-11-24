@@ -175,14 +175,20 @@ def _get_spread_or_none(
     return get_weight_spread(group_to_frame_count, group_to_allocation)
 
 
-def get_sample_size(group_to_frame_count: dict[str, int]) -> tuple[int, Optional[str]]:
+@dataclass(frozen=True)
+class SampleSize:
+    sample_size: int
+    raise_reason: Optional[str]
+
+
+def get_sample_size(group_to_frame_count: dict[str, int]) -> SampleSize:
     frame_count = sum(group_to_frame_count.values())
     if frame_count <= _BASE_SAMPLE_SIZE:
-        return frame_count, None
+        return SampleSize(sample_size=frame_count, raise_reason=None)
     base_allocation = get_allocation(group_to_frame_count, _BASE_SAMPLE_SIZE)
     base_spread = _get_spread_or_none(group_to_frame_count, base_allocation)
     if base_spread is not None and base_spread <= _MAX_WEIGHT_SPREAD:
-        return _BASE_SAMPLE_SIZE, None
+        return SampleSize(sample_size=_BASE_SAMPLE_SIZE, raise_reason=None)
     # NOTE: at the frame count every group's allocation is its own count, so the weights are equal and the search always ends
     for sample_size in range(_BASE_SAMPLE_SIZE + 1, frame_count + 1):
         group_to_allocation = get_allocation(group_to_frame_count, sample_size)
@@ -193,15 +199,25 @@ def get_sample_size(group_to_frame_count: dict[str, int]) -> tuple[int, Optional
                 if base_spread is None
                 else f"the weights spread by {float(base_spread):.4f} at 200"
             )
-            return sample_size, f"raised from 200 to {sample_size}: {reason}"
+            return SampleSize(
+                sample_size=sample_size,
+                raise_reason=f"raised from 200 to {sample_size}: {reason}",
+            )
     raise HansardHandCheckError(
         f"Refusing to draw: no sample size up to {frame_count} meets the weight limit"
     )
 
 
+@dataclass(frozen=True)
+class DistinctReportPicks:
+    positions: list[int]
+    move_count: int
+    repeat_count: int
+
+
 def get_distinct_report_picks(
     group_rows: list[ReportFrameRow], positions: list[int]
-) -> tuple[list[int], int, int]:
+) -> DistinctReportPicks:
     drawn_report_ids: set[int] = set()
     picked_positions: set[int] = set()
     move_count = 0
@@ -234,16 +250,20 @@ def get_distinct_report_picks(
                 repeat_count += 1
         picked_positions.add(chosen_position)
         drawn_report_ids.add(group_rows[chosen_position].report_id)
-    return sorted(picked_positions), move_count, repeat_count
+    return DistinctReportPicks(
+        positions=sorted(picked_positions),
+        move_count=move_count,
+        repeat_count=repeat_count,
+    )
 
 
 def draw_frame(frame: Frame) -> FrameDraw:
     group_to_frame_count = {
         group: len(rows) for group, rows in frame.group_to_rows.items()
     }
-    sample_size, raise_reason = get_sample_size(group_to_frame_count)
-    group_to_allocation = get_allocation(group_to_frame_count, sample_size)
-    if sample_size == len(frame.rows):
+    sample = get_sample_size(group_to_frame_count)
+    group_to_allocation = get_allocation(group_to_frame_count, sample.sample_size)
+    if sample.sample_size == len(frame.rows):
         group_offset = 0
         picks = []
         for group, group_rows in frame.group_to_rows.items():
@@ -254,8 +274,8 @@ def draw_frame(frame: Frame) -> FrameDraw:
             group_offset += len(group_rows)
         return FrameDraw(
             frame=frame,
-            sample_size=sample_size,
-            raise_reason=raise_reason,
+            sample_size=sample.sample_size,
+            raise_reason=sample.raise_reason,
             is_whole=True,
             group_to_allocation=group_to_allocation,
             group_to_start={},
@@ -265,7 +285,9 @@ def draw_frame(frame: Frame) -> FrameDraw:
             repeat_count=0,
         )
     weight_spread = get_weight_spread(group_to_frame_count, group_to_allocation)
-    validate_can_write_draw(group_to_allocation, sample_size, weight_spread, False)
+    validate_can_write_draw(
+        group_to_allocation, sample.sample_size, weight_spread, False
+    )
     group_to_start = get_group_to_start(
         group_to_frame_count, group_to_allocation, frame.seed
     )
@@ -274,7 +296,7 @@ def draw_frame(frame: Frame) -> FrameDraw:
     repeat_count = 0
     group_offset = 0
     for group, group_rows in frame.group_to_rows.items():
-        positions, group_move_count, group_repeat_count = get_distinct_report_picks(
+        distinct_picks = get_distinct_report_picks(
             group_rows,
             get_group_positions(
                 len(group_rows), group_to_allocation[group], group_to_start[group]
@@ -284,15 +306,15 @@ def draw_frame(frame: Frame) -> FrameDraw:
             Pick(
                 group=group, position=group_offset + position, row=group_rows[position]
             )
-            for position in positions
+            for position in distinct_picks.positions
         )
-        move_count += group_move_count
-        repeat_count += group_repeat_count
+        move_count += distinct_picks.move_count
+        repeat_count += distinct_picks.repeat_count
         group_offset += len(group_rows)
     return FrameDraw(
         frame=frame,
-        sample_size=sample_size,
-        raise_reason=raise_reason,
+        sample_size=sample.sample_size,
+        raise_reason=sample.raise_reason,
         is_whole=False,
         group_to_allocation=group_to_allocation,
         group_to_start=group_to_start,

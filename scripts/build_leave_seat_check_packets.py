@@ -560,7 +560,8 @@ def get_group_to_items(
 
 
 def _get_family(group: str) -> str:
-    return group.partition(_GROUP_SEPARATOR)[0]
+    family, _, _ = group.partition(_GROUP_SEPARATOR)
+    return family
 
 
 def _get_rule_text(group: str) -> str:

@@ -102,10 +102,10 @@ def _get_difference_class(
     if stored is not None and stored.location_name == _ACTING_LOCATION:
         return _ACTING_LOCATION_CLASS
     if any(
-        row is not None
-        and row.speaker_name is not None
-        and _OCR_NAME_RE.search(row.speaker_name)
-        for row in (stored, fresh)
+        row_view is not None
+        and row_view.speaker_name is not None
+        and _OCR_NAME_RE.search(row_view.speaker_name)
+        for row_view in (stored, fresh)
     ):
         return _OCR_LBRAHIM_CLASS
     if stored is not None and stored.speaker_id is None:
@@ -117,7 +117,7 @@ def _get_difference_class(
     return "differs_" + "_".join(differing_fields)
 
 
-def _pair_rows(
+def _pair_row_views(
     unmatched_stored: list[RowView],
     unmatched_fresh: list[RowView],
     is_paired: Callable[[RowView, RowView], bool],
@@ -141,52 +141,61 @@ def _pair_rows(
     return RowPairing(pairs, remaining_stored, remaining_fresh)
 
 
-def _get_watched_class(row: RowView) -> Optional[str]:
-    if row.location_name == _ACTING_LOCATION:
+def _get_watched_class(row_view: RowView) -> Optional[str]:
+    if row_view.location_name == _ACTING_LOCATION:
         return _ACTING_LOCATION_CLASS
-    if row.speaker_name is not None and _OCR_NAME_RE.search(row.speaker_name):
+    if row_view.speaker_name is not None and _OCR_NAME_RE.search(row_view.speaker_name):
         return _OCR_LBRAHIM_CLASS
-    if row.speaker_id is None:
+    if row_view.speaker_id is None:
         return _STORED_WITHOUT_SPEAKER_ID_CLASS
     return None
 
 
 def get_row_differences(
-    stored_rows: list[RowView], fresh_rows: list[RowView]
+    stored_row_views: list[RowView], fresh_row_views: list[RowView]
 ) -> list[RowDifference]:
-    fresh_key_to_count = Counter(fresh.get_key() for fresh in fresh_rows)
+    fresh_key_to_count = Counter(fresh.get_key() for fresh in fresh_row_views)
     unmatched_stored = []
-    watched_equal_rows = []
-    for stored in stored_rows:
+    watched_equal_row_views = []
+    for stored in stored_row_views:
         if fresh_key_to_count[stored.get_key()] > 0:
             fresh_key_to_count[stored.get_key()] -= 1
             watched_class = _get_watched_class(stored)
             if watched_class is not None:
-                watched_equal_rows.append(
+                watched_equal_row_views.append(
                     RowDifference(
-                        stored, RowView(None, *stored.get_key()), (), watched_class
+                        stored,
+                        RowView(
+                            id=None,
+                            speaker_name=stored.speaker_name,
+                            is_present=stored.is_present,
+                            location_name=stored.location_name,
+                            speaker_id=stored.speaker_id,
+                        ),
+                        (),
+                        watched_class,
                     )
                 )
         else:
             unmatched_stored.append(stored)
     unmatched_fresh = []
-    for fresh in fresh_rows:
+    for fresh in fresh_row_views:
         if fresh_key_to_count[fresh.get_key()] > 0:
             fresh_key_to_count[fresh.get_key()] -= 1
             unmatched_fresh.append(fresh)
 
-    name_pairing = _pair_rows(
+    name_pairing = _pair_row_views(
         unmatched_stored,
         unmatched_fresh,
         lambda stored, fresh: stored.speaker_name == fresh.speaker_name,
     )
-    id_pairing = _pair_rows(
+    id_pairing = _pair_row_views(
         name_pairing.remaining_stored,
         name_pairing.remaining_fresh,
         lambda stored, fresh: stored.speaker_id is not None
         and stored.speaker_id == fresh.speaker_id,
     )
-    differences = watched_equal_rows
+    differences = watched_equal_row_views
     for pair in [*name_pairing.pairs, *id_pairing.pairs]:
         differing_fields = _get_differing_fields(pair.stored, pair.fresh)
         differences.append(
@@ -227,14 +236,14 @@ def _iter_source_entries(sitting: Sitting) -> Iterator[SourceEntry]:
 
 def _get_source_lines(
     sitting: Sitting,
-    row: Optional[RowView],
+    row_view: Optional[RowView],
     other: Optional[RowView],
     lookups: SpeakerLookups,
 ) -> list[str]:
     names = {
         name
         for name in (
-            row.speaker_name if row else None,
+            row_view.speaker_name if row_view else None,
             other.speaker_name if other else None,
         )
         if name
@@ -260,7 +269,7 @@ def _get_source_lines(
     return exact_lines or token_lines
 
 
-def _get_row_view(attendance: Attendance) -> RowView:
+def _build_row_view(attendance: Attendance) -> RowView:
     return RowView(
         attendance.id,
         attendance.speaker_name,
@@ -270,19 +279,21 @@ def _get_row_view(attendance: Attendance) -> RowView:
     )
 
 
-def _get_fresh_views(
+def _build_fresh_row_views(
     sitting: Sitting,
     lookups: SpeakerLookups,
     constituency_lookups: ConstituencyLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> list[RowView]:
-    built_rows = build_sitting_attendances(sitting, lookups, constituency_lookups)
+    built_attendances = build_sitting_attendances(
+        sitting, lookups, constituency_lookups
+    )
     resolved_speaker_ids = resolve_attendance_rows(
         [
             AttendanceSpeakerRow(
                 index, built.speaker_name, sitting.parlement_no, sitting.volume_no
             )
-            for index, built in enumerate(built_rows)
+            for index, built in enumerate(built_attendances)
         ],
         lookups,
         name_parliament_number_to_speaker_id,
@@ -295,7 +306,7 @@ def _get_fresh_views(
             built.location_name,
             resolved_speaker_ids.id_to_speaker_id.get(index),
         )
-        for index, built in enumerate(built_rows)
+        for index, built in enumerate(built_attendances)
     ]
 
 
@@ -339,7 +350,7 @@ def attendance_fresh_vs_stored(
         sitting_id_to_stored: dict[int, list[RowView]] = defaultdict(list)
         for attendance in CRUDAttendance(session).get_all():
             sitting_id_to_stored[attendance.sitting_id].append(
-                _get_row_view(attendance)
+                _build_row_view(attendance)
             )
         sittings = sorted(
             CRUDSitting(session).get_all(), key=lambda sitting: sitting.id
@@ -349,15 +360,15 @@ def attendance_fresh_vs_stored(
         with output_path.open("w") as output_file:
             for sitting in sittings:
                 sitting_id = sitting.id
-                fresh_rows = _get_fresh_views(
+                fresh_row_views = _build_fresh_row_views(
                     sitting,
                     lookups,
                     constituency_lookups,
                     name_parliament_number_to_speaker_id,
                 )
-                fresh_row_count += len(fresh_rows)
+                fresh_row_count += len(fresh_row_views)
                 for difference in get_row_differences(
-                    sitting_id_to_stored[sitting_id], fresh_rows
+                    sitting_id_to_stored[sitting_id], fresh_row_views
                 ):
                     record = {
                         "class": difference.difference_class,
@@ -378,7 +389,7 @@ def attendance_fresh_vs_stored(
                     output_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                     class_to_records[difference.difference_class].append(record)
     logger.info(
-        f"{sum(len(rows) for rows in sitting_id_to_stored.values())} stored rows, {fresh_row_count} fresh rows, {sum(1 for rows in sitting_id_to_stored.values() for row in rows if row.location_name == _ACTING_LOCATION)} stored Acting, {sum(1 for rows in sitting_id_to_stored.values() for row in rows if row.speaker_id is None)} stored without speaker_id"
+        f"{sum(len(row_views) for row_views in sitting_id_to_stored.values())} stored rows, {fresh_row_count} fresh rows, {sum(1 for row_views in sitting_id_to_stored.values() for row_view in row_views if row_view.location_name == _ACTING_LOCATION)} stored Acting, {sum(1 for row_views in sitting_id_to_stored.values() for row_view in row_views if row_view.speaker_id is None)} stored without speaker_id"
     )
     logger.info(
         f"{len(sittings)} sittings, {sum(len(records) for records in class_to_records.values())} differing rows"

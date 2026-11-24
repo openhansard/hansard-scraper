@@ -84,19 +84,20 @@ def test_the_order_check_refuses_a_repeated_row() -> None:
 def test_a_frame_of_200_or_fewer_is_taken_whole_with_no_raise() -> None:
     assert draw_pq_roles_sample_script.get_sample_size(
         {_FIRST_GROUP: 150, "g": 50}
-    ) == (
-        200,
-        None,
-    )
-    assert draw_pq_roles_sample_script.get_sample_size({_FIRST_GROUP: 39}) == (39, None)
+    ) == draw_pq_roles_sample_script.SampleSize(sample_size=200, raise_reason=None)
+    assert draw_pq_roles_sample_script.get_sample_size(
+        {_FIRST_GROUP: 39}
+    ) == draw_pq_roles_sample_script.SampleSize(sample_size=39, raise_reason=None)
 
 
 def test_a_large_frame_with_an_even_spread_keeps_200() -> None:
-    sample_size, reason = draw_pq_roles_sample_script.get_sample_size(
+    sample = draw_pq_roles_sample_script.get_sample_size(
         {_FIRST_GROUP: 10_000, _SECOND_GROUP: 10_000}
     )
 
-    assert (sample_size, reason) == (200, None)
+    assert sample == draw_pq_roles_sample_script.SampleSize(
+        sample_size=200, raise_reason=None
+    )
 
 
 def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not() -> (
@@ -110,15 +111,16 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
         "Parliament 15": 13,
     }
 
-    sample_size, reason = draw_pq_roles_sample_script.get_sample_size(
-        group_to_frame_count
-    )
+    sample = draw_pq_roles_sample_script.get_sample_size(group_to_frame_count)
+    sample_size = sample.sample_size
 
     group_to_allocation = draw_pq_roles_sample_script.get_allocation(
         group_to_frame_count, sample_size
     )
     assert _BASE_SIZE < sample_size <= _ABSENT_FILER_FRAME_COUNT
-    assert reason is not None and f"to {sample_size}" in reason
+    assert (
+        sample.raise_reason is not None and f"to {sample_size}" in sample.raise_reason
+    )
     assert draw_pq_roles_sample_script.get_weight_spread(
         group_to_frame_count, group_to_allocation
     ) <= Fraction(3, 100)
@@ -143,34 +145,31 @@ def test_one_row_per_report_steps_forward_past_a_report_already_drawn() -> None:
         _build_row(4, 12),
     ]
 
-    positions, move_count, repeat_count = (
-        draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1])
-    )
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1])
 
-    assert positions == [0, 2]
-    assert (move_count, repeat_count) == (1, 0)
+    assert picks.positions == [0, 2]
+    assert picks.move_count == 1
+    assert picks.repeat_count == 0
 
 
 def test_one_row_per_report_wraps_round_the_end_of_the_group() -> None:
     group_rows = [_build_row(1, 10), _build_row(2, 11), _build_row(3, 11)]
 
-    positions, move_count, repeat_count = (
-        draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [1, 2])
-    )
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [1, 2])
 
-    assert positions == [0, 1]
-    assert (move_count, repeat_count) == (1, 0)
+    assert picks.positions == [0, 1]
+    assert picks.move_count == 1
+    assert picks.repeat_count == 0
 
 
 def test_one_row_per_report_counts_a_repeat_when_every_report_is_drawn() -> None:
     group_rows = [_build_row(1, 10), _build_row(2, 10), _build_row(3, 11)]
 
-    positions, move_count, repeat_count = (
-        draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1, 2])
-    )
+    picks = draw_pq_roles_sample_script.get_distinct_report_picks(group_rows, [0, 1, 2])
 
-    assert positions == [0, 1, 2]
-    assert (move_count, repeat_count) == (1, 1)
+    assert picks.positions == [0, 1, 2]
+    assert picks.move_count == 1
+    assert picks.repeat_count == 1
 
 
 def test_a_small_frame_is_taken_whole_even_when_it_repeats_a_report() -> None:
