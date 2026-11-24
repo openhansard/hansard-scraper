@@ -283,7 +283,8 @@ def _get_date_pairs(leave_entries: list[LeaveEntry]) -> list[tuple[date, date]]:
     return [
         (leave_entry.leave_dates.start_date, leave_entry.leave_dates.end_date)
         for leave_entry in leave_entries
-        if leave_entry.leave_dates is not None and leave_entry.leave_dates.end_date
+        if leave_entry.leave_dates is not None
+        and leave_entry.leave_dates.end_date is not None
     ]
 
 
