@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -89,7 +90,7 @@ def _seed_repairable_and_clean_rows(
 def _get_stored_texts(
     scratch_session: Session,
     seeded: tuple[Report, Report, Sitting, Speech, Speech, Speech],
-) -> list[str | None]:
+) -> list[Optional[str]]:
     (
         broken_report,
         clean_report,

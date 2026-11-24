@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -76,7 +77,7 @@ def _seed_speakers_and_speeches(
     return speaker, other_speaker, linkable_speech, unlinkable_speech
 
 
-def _get_stored_speaker_id(scratch_session: Session, speech: Speech) -> int | None:
+def _get_stored_speaker_id(scratch_session: Session, speech: Speech) -> Optional[int]:
     scratch_session.expire_all()
     return scratch_session.get_one(Speech, speech.id).speaker_id
 

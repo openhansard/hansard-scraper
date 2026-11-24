@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -53,7 +54,7 @@ def _seed_attendance_rows(session: Session) -> None:
     session.commit()
 
 
-def _get_location_names(session: Session) -> dict[int, str | None]:
+def _get_location_names(session: Session) -> dict[int, Optional[str]]:
     session.expire_all()
     return {
         attendance.id: attendance.location_name

@@ -1,10 +1,12 @@
+from typing import Optional
+
 from database.report_asker import ReportAsker
 from enums import ReportAskerSource
 from populate.report_askers import ReportAskerCounts, add_report
 
 
 def _build_report_asker(
-    source: ReportAskerSource, reader_printed_name: str | None
+    source: ReportAskerSource, reader_printed_name: Optional[str]
 ) -> ReportAsker:
     return ReportAsker(
         ordinal=1,

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -36,13 +37,13 @@ _SEARCH_RESULT = {
 
 
 def _fetch_topic_content(
-    report_id: str, html_file_name: str | None, report_version: str
+    report_id: str, html_file_name: Optional[str], report_version: str
 ) -> str:
     return _TOPIC_CONTENT
 
 
 def _fail_fetch_topic_content(
-    report_id: str, html_file_name: str | None, report_version: str
+    report_id: str, html_file_name: Optional[str], report_version: str
 ) -> str:
     raise AssertionError("Commit must not fetch from SPRS")
 

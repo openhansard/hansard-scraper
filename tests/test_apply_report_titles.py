@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -49,7 +50,7 @@ def _seed_reports(scratch_session: Session) -> tuple[Report, Report]:
 
 def _get_stored_titles(
     scratch_session: Session, seeded: tuple[Report, Report]
-) -> list[tuple[str, str | None]]:
+) -> list[tuple[str, Optional[str]]]:
     scratch_session.expire_all()
     return [
         (report.title, report.subtitle)
