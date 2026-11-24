@@ -25,6 +25,8 @@ from services.refresh import (
 )
 from settings import settings
 
+_NONE_TEXT = "none"
+
 
 def _send_alert(text: str) -> None:
     if settings.telegram_bot_token is None:
@@ -43,13 +45,13 @@ def _send_alert(text: str) -> None:
 
 def _get_dates_text(sitting_dates: list[date]) -> str:
     if not sitting_dates:
-        return "none"
+        return _NONE_TEXT
     return ", ".join(sitting_date.isoformat() for sitting_date in sitting_dates)
 
 
 def _get_range_text(sitting_dates: list[date]) -> str:
     if not sitting_dates:
-        return "none"
+        return _NONE_TEXT
     return f"{sitting_dates[0].isoformat()} to {sitting_dates[-1].isoformat()}"
 
 

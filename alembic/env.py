@@ -55,6 +55,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = SQLModel.metadata
+_CONNECTION_ATTRIBUTE = "connection"
 
 # NOTE: autogenerate would otherwise emit a type change between VARCHAR, TEXT and AutoString, which Postgres stores alike
 _TEXT_LIKE = (sa.TEXT, sa.VARCHAR, sqlmodel.sql.sqltypes.AutoString)
@@ -96,7 +97,7 @@ def _run_migrations_on(connection: sa.Connection) -> None:
 
 def run_migrations_online() -> None:
     # NOTE: a caller that holds its own transaction passes the connection, and Alembic then neither begins nor commits
-    connection = config.attributes.get("connection")
+    connection = config.attributes.get(_CONNECTION_ATTRIBUTE)
     if connection is not None:
         _run_migrations_on(connection)
         return
