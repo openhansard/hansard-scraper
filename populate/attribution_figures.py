@@ -6,6 +6,7 @@ from sqlmodel import Session
 from crud.report import CRUDReport
 from crud.speech import CRUDSpeech
 from database.report import Report
+from enums import AttributionCategory
 from services.attribution import (
     HEADLINE_GROUP,
     HEADLINE_MAX_PARLIAMENT,
@@ -92,8 +93,12 @@ def _is_single_speaker_collapse(report: Report) -> bool:
 def get_attribution_figures(session: Session) -> list[GroupFigures]:
     report_ids = CRUDReport(session).get_ids_by_markdown_content_not_null()
     reported_parliament_numbers: set[int] = set()
-    group_to_row_count: defaultdict[str, Counter[str]] = defaultdict(Counter)
-    group_to_character_count: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    group_to_row_count: defaultdict[str, Counter[AttributionCategory]] = defaultdict(
+        Counter
+    )
+    group_to_character_count: defaultdict[str, Counter[AttributionCategory]] = (
+        defaultdict(Counter)
+    )
     group_and_type_to_figures: defaultdict[tuple[str, str], ReportTypeFigures] = (
         defaultdict(ReportTypeFigures)
     )

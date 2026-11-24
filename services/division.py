@@ -1,17 +1,22 @@
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Optional, Union
 
 from crud.speech import SpeechParseRow
 from enums import DivisionCountSource, SpeechKind, UnreadDivisionReason
 
 _MAX_ROWS_BETWEEN_LIST_AND_TOTAL = 5
-_SIDE_AYES = "ayes"
-_SIDE_NOES = "noes"
-_SIDE_ABSTENTIONS = "abstentions"
-_SIDE_ABSENT = "absent"
-_SIDE_PAIRED = "paired"
-_SIDES = (_SIDE_AYES, _SIDE_NOES, _SIDE_ABSTENTIONS, _SIDE_ABSENT, _SIDE_PAIRED)
+
+
+class _Side(StrEnum):
+    AYES = "ayes"
+    NOES = "noes"
+    ABSTENTIONS = "abstentions"
+    ABSENT = "absent"
+    PAIRED = "paired"
+
+
 _PRINTED_OPENING_PHRASES = (
     "the house divided",
     "the committee divided",
@@ -51,17 +56,17 @@ _COUNT_LABEL_REGEX = (
     r"\b(?:ayes?|noes|no|abstentions?|absentions?|absentation|absent|paired)\b"
 )
 _LABEL_TO_SIDE = {
-    "aye": _SIDE_AYES,
-    "ayes": _SIDE_AYES,
-    "noes": _SIDE_NOES,
-    "no": _SIDE_NOES,
-    "abstention": _SIDE_ABSTENTIONS,
-    "abstentions": _SIDE_ABSTENTIONS,
-    "absention": _SIDE_ABSTENTIONS,
-    "absentions": _SIDE_ABSTENTIONS,
-    "absentation": _SIDE_ABSTENTIONS,
-    "absent": _SIDE_ABSENT,
-    "paired": _SIDE_PAIRED,
+    "aye": _Side.AYES,
+    "ayes": _Side.AYES,
+    "noes": _Side.NOES,
+    "no": _Side.NOES,
+    "abstention": _Side.ABSTENTIONS,
+    "abstentions": _Side.ABSTENTIONS,
+    "absention": _Side.ABSTENTIONS,
+    "absentions": _Side.ABSTENTIONS,
+    "absentation": _Side.ABSTENTIONS,
+    "absent": _Side.ABSENT,
+    "paired": _Side.PAIRED,
 }
 _UNITS_WORD_TO_VALUE = {
     "one": 1,
@@ -165,7 +170,7 @@ class ReportDivisions:
 @dataclass(frozen=True)
 class _CountSpan:
     end: int
-    side_to_value: dict[str, int]
+    side_to_value: dict[_Side, int]
     is_repeated_label: bool
 
 
@@ -175,7 +180,7 @@ class _CountLine:
     speech_ordinal: int
     count_source: DivisionCountSource
     printed_counts: str
-    side_to_value: dict[str, int]
+    side_to_value: dict[_Side, int]
 
 
 def _get_number_value(text: str) -> int:
@@ -193,7 +198,7 @@ def _parse_pairs(text: str, start: int, is_label_first: bool) -> Optional[_Count
     second_pattern = _NUMBER_TOKEN_PATTERN if is_label_first else _LABEL_TOKEN_PATTERN
     position = start
     end: Optional[int] = None
-    side_to_value: dict[str, int] = {}
+    side_to_value: dict[_Side, int] = {}
     is_repeated_label = False
     while True:
         first = first_pattern.match(text, position)
@@ -222,8 +227,8 @@ def _parse_count_span(text: str, start: int) -> Optional[_CountSpan]:
     return _parse_pairs(text, start, is_label_first=False)
 
 
-def _is_division_span(side_to_value: dict[str, int]) -> bool:
-    return _SIDE_AYES in side_to_value and len(side_to_value) > 1
+def _is_division_span(side_to_value: dict[_Side, int]) -> bool:
+    return _Side.AYES in side_to_value and len(side_to_value) > 1
 
 
 def _build_printed_line(
@@ -282,7 +287,7 @@ def _build_spoken_total(
         is_row_start_read = read_start == 0
         if is_row_start_read and (
             _NUMBER_PATTERN.match(stripped) is None
-            or next(iter(span.side_to_value)) != _SIDE_AYES
+            or next(iter(span.side_to_value)) != _Side.AYES
         ):
             continue
         if span.is_repeated_label:
@@ -348,13 +353,13 @@ def _get_last_list_position(
 
 
 def _is_count_disagreement(
-    side_to_value: dict[str, int], other_side_to_value: dict[str, int]
+    side_to_value: dict[_Side, int], other_side_to_value: dict[_Side, int]
 ) -> bool:
     return any(
         side in side_to_value
         and side in other_side_to_value
         and side_to_value[side] != other_side_to_value[side]
-        for side in _SIDES
+        for side in _Side
     )
 
 
@@ -442,11 +447,11 @@ def get_report_divisions(speech_parse_rows: list[SpeechParseRow]) -> ReportDivis
             speech_ordinal=count_line.speech_ordinal,
             count_source=count_line.count_source,
             printed_counts=count_line.printed_counts,
-            ayes=count_line.side_to_value.get(_SIDE_AYES),
-            noes=count_line.side_to_value.get(_SIDE_NOES),
-            abstentions=count_line.side_to_value.get(_SIDE_ABSTENTIONS),
-            absent=count_line.side_to_value.get(_SIDE_ABSENT),
-            paired=count_line.side_to_value.get(_SIDE_PAIRED),
+            ayes=count_line.side_to_value.get(_Side.AYES),
+            noes=count_line.side_to_value.get(_Side.NOES),
+            abstentions=count_line.side_to_value.get(_Side.ABSTENTIONS),
+            absent=count_line.side_to_value.get(_Side.ABSENT),
+            paired=count_line.side_to_value.get(_Side.PAIRED),
             merged_total_ordinal=printed_position_to_total_ordinal.get(
                 count_line.position
             ),

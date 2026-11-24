@@ -1,6 +1,7 @@
 import re
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from enum import StrEnum
 from typing import Optional
 
 from enums import (
@@ -95,9 +96,15 @@ _DAY_ITEM_RE = re.compile(
     re.IGNORECASE,
 )
 _MIN_MIXED_ITEM_COUNT = 2
-_DAY_UNIT = "day"
-_WEEK_UNIT = "week"
-_MONTH_UNIT = "month"
+
+
+class _DurationUnit(StrEnum):
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+    YEAR = "year"
+
+
 _DAYS_IN_WEEK = 7
 _MONTHS_IN_YEAR = 12
 _DURATION_COUNT_PATTERN = rf"(?:for\s+(?:a\s+period\s+of\s+)?)?(?P<count>\d+|{_NUMBER_WORD_PATTERN})\s+(?P<unit>day|week|month|year)s?,?\s+"
@@ -709,12 +716,12 @@ def _add_calendar_months(start_date: date, month_count: int) -> date:
     return date(start_date.year + year_count, month_index + 1, start_date.day)
 
 
-def _get_duration_end_date(start_date: date, count: int, unit: str) -> date:
-    if unit == _DAY_UNIT:
+def _get_duration_end_date(start_date: date, count: int, unit: _DurationUnit) -> date:
+    if unit == _DurationUnit.DAY:
         return start_date + timedelta(days=count - 1)
-    if unit == _WEEK_UNIT:
+    if unit == _DurationUnit.WEEK:
         return start_date + timedelta(days=_DAYS_IN_WEEK * count - 1)
-    if unit == _MONTH_UNIT:
+    if unit == _DurationUnit.MONTH:
         return _add_calendar_months(start_date, count) - timedelta(days=1)
     return _add_calendar_months(start_date, _MONTHS_IN_YEAR * count) - timedelta(days=1)
 
@@ -736,7 +743,9 @@ def _build_duration_leave_dates(match: re.Match, year: int) -> Optional[LeaveDat
         )
         return LeaveDates(
             start_date,
-            _get_duration_end_date(start_date, count, match.group("unit").lower()),
+            _get_duration_end_date(
+                start_date, count, _DurationUnit(match.group("unit").lower())
+            ),
         )
     except ValueError:
         return None

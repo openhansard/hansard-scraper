@@ -21,7 +21,7 @@ from database.refresh_run import RefreshRun
 from database.report import Report
 from database.sitting import Sitting
 from database.speech import Speech
-from enums import PrintedPlaceRule, RefreshRunStatus, ReportType
+from enums import AttributionCategory, PrintedPlaceRule, RefreshRunStatus, ReportType
 from exceptions import (
     HansardAttachedFileError,
     HansardGatewayError,
@@ -68,8 +68,6 @@ from services.attendance import (
     build_speaker_lookups,
 )
 from services.attribution import (
-    LINKED_CATEGORY,
-    NAMED_UNLINKED_CATEGORY,
     build_attribution_figures_json,
     get_speech_category,
 )
@@ -809,16 +807,19 @@ def _write_window_rows(
 
 
 def _get_new_row_counts(session: Session, report_ids: list[int]) -> NewRowCounts:
-    category_to_row_count: Counter[str] = Counter()
+    category_to_row_count: Counter[AttributionCategory] = Counter()
     label_to_row_count: Counter[str] = Counter()
     for speech_row in CRUDSpeech(session).get_rows_by_report_ids(report_ids):
         category = get_speech_category(speech_row.speaker, speech_row.speaker_id)
         category_to_row_count[category] += 1
-        if category == NAMED_UNLINKED_CATEGORY and speech_row.speaker is not None:
+        if (
+            category == AttributionCategory.NAMED_UNLINKED
+            and speech_row.speaker is not None
+        ):
             label_to_row_count[speech_row.speaker] += 1
     return NewRowCounts(
-        category_to_row_count[LINKED_CATEGORY],
-        category_to_row_count[NAMED_UNLINKED_CATEGORY],
+        category_to_row_count[AttributionCategory.LINKED],
+        category_to_row_count[AttributionCategory.NAMED_UNLINKED],
         dict(label_to_row_count),
     )
 

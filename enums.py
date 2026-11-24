@@ -625,3 +625,11 @@ class MinutesIndexSource(StrEnum):
 class MinutesFileFormat(StrEnum):
     PDF = "PDF"
     WORD = "WORD"
+
+
+class AttributionCategory(StrEnum):
+    LINKED = "linked"
+    NAMED_UNLINKED = "named_unlinked"
+    ADR_EXCLUDED = "adr_excluded"
+    NO_SPEAKER = "no_speaker"
+    CREDITED = "credited"

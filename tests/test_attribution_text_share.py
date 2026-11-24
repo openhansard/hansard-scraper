@@ -4,14 +4,10 @@ from collections.abc import Iterator
 import pytest
 
 import scripts.attribution_text_share as attribution_text_share_script
+from enums import AttributionCategory
 from logs import logger
 from services.attribution import (
-    ADR_EXCLUDED_CATEGORY,
-    CREDITED_CATEGORY,
     HEADLINE_GROUP,
-    LINKED_CATEGORY,
-    NAMED_UNLINKED_CATEGORY,
-    NO_SPEAKER_CATEGORY,
     GroupFigures,
 )
 
@@ -30,8 +26,8 @@ def logged_messages() -> Iterator[list[str]]:
 
 
 def _get_group_figures(
-    category_to_row_count: Counter[str],
-    category_to_character_count: Counter[str],
+    category_to_row_count: Counter[AttributionCategory],
+    category_to_character_count: Counter[AttributionCategory],
     body_total: int,
 ) -> GroupFigures:
     return GroupFigures(
@@ -91,14 +87,18 @@ def test_non_empty_table_logs_exact_headline_lines(
     monkeypatch: pytest.MonkeyPatch, logged_messages: list[str]
 ) -> None:
     category_to_row_count = Counter(
-        {LINKED_CATEGORY: 3, NAMED_UNLINKED_CATEGORY: 1, NO_SPEAKER_CATEGORY: 4}
+        {
+            AttributionCategory.LINKED: 3,
+            AttributionCategory.NAMED_UNLINKED: 1,
+            AttributionCategory.NO_SPEAKER: 4,
+        }
     )
     category_to_character_count = Counter(
         {
-            LINKED_CATEGORY: 3,
-            NAMED_UNLINKED_CATEGORY: 2,
-            ADR_EXCLUDED_CATEGORY: 0,
-            NO_SPEAKER_CATEGORY: 4,
+            AttributionCategory.LINKED: 3,
+            AttributionCategory.NAMED_UNLINKED: 2,
+            AttributionCategory.ADR_EXCLUDED: 0,
+            AttributionCategory.NO_SPEAKER: 4,
         }
     )
     _log_figures(
@@ -131,14 +131,18 @@ def test_credited_rows_count_in_the_all_rows_rate_and_text_share_but_not_the_adr
 ) -> None:
     category_to_row_count = Counter(
         {
-            LINKED_CATEGORY: 3,
-            NAMED_UNLINKED_CATEGORY: 1,
-            CREDITED_CATEGORY: 2,
-            NO_SPEAKER_CATEGORY: 2,
+            AttributionCategory.LINKED: 3,
+            AttributionCategory.NAMED_UNLINKED: 1,
+            AttributionCategory.CREDITED: 2,
+            AttributionCategory.NO_SPEAKER: 2,
         }
     )
     category_to_character_count = Counter(
-        {LINKED_CATEGORY: 3, CREDITED_CATEGORY: 2, NAMED_UNLINKED_CATEGORY: 1}
+        {
+            AttributionCategory.LINKED: 3,
+            AttributionCategory.CREDITED: 2,
+            AttributionCategory.NAMED_UNLINKED: 1,
+        }
     )
     _log_figures(
         monkeypatch,
@@ -161,7 +165,9 @@ def test_breakdown_percent_keeps_its_width(
     body_total: int,
     expected_percent: str,
 ) -> None:
-    category_to_character_count = Counter({LINKED_CATEGORY: linked_character_count})
+    category_to_character_count = Counter(
+        {AttributionCategory.LINKED: linked_character_count}
+    )
     _log_figures(
         monkeypatch,
         _get_group_figures(Counter(), category_to_character_count, body_total),

@@ -1,6 +1,7 @@
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Optional
 
 from database.person_name_spelling import PersonNameSpelling
@@ -19,6 +20,15 @@ from utils.names import (
 Key = tuple[str, int]
 
 _TRAILING_DECORATION_RE = re.compile(r"\s+(?:BPM|BBM)$")
+_REFUSAL_SAME_PARLIAMENT = "same parliament"
+_REFUSAL_DISTINCT_DECISION = "distinct decision"
+
+
+class _PersonBasis(StrEnum):
+    REVIEW_MERGE = "review:merge"
+    AUTO_EXACT = "auto:exact"
+    AUTO_NORMALISED = "auto:normalised"
+    SINGLE = "single"
 
 
 @dataclass(frozen=True)
@@ -46,7 +56,7 @@ class _SpeakerClusters:
             speaker.id: [speaker] for speaker in speakers
         }
         self.distinct: set[frozenset[int]] = distinct
-        self.basis: dict[int, str] = {}
+        self.basis: dict[int, _PersonBasis] = {}
 
     def find(self, speaker_id: int) -> int:
         while self.parent[speaker_id] != speaker_id:
@@ -72,16 +82,16 @@ class _SpeakerClusters:
             for speaker in right
         }
         if left_slots & right_slots:
-            return "same parliament"
+            return _REFUSAL_SAME_PARLIAMENT
         if any(
             frozenset((left_speaker.id, right_speaker.id)) in self.distinct
             for left_speaker in left
             for right_speaker in right
         ):
-            return "distinct decision"
+            return _REFUSAL_DISTINCT_DECISION
         return None
 
-    def union(self, left_id: int, right_id: int, basis: str) -> Optional[str]:
+    def union(self, left_id: int, right_id: int, basis: _PersonBasis) -> Optional[str]:
         left_id, right_id = self.find(left_id), self.find(right_id)
         if left_id == right_id:
             return None
@@ -145,7 +155,9 @@ def cluster_speakers(
         first, *rest = (key_to_speaker[key].id for key in member_keys)
         for other in rest:
             if (
-                refusal_reason := clusters.union(first, other, "review:merge")
+                refusal_reason := clusters.union(
+                    first, other, _PersonBasis.REVIEW_MERGE
+                )
             ) is not None:
                 raise HansardDataFileError(
                     f"data/person_decisions.json merge decision refused ({refusal_reason}): {member_keys}"
@@ -161,8 +173,11 @@ def cluster_speakers(
         ] = decision.person_name
 
     for basis, key_function in (
-        ("auto:exact", lambda speaker: speaker.name),
-        ("auto:normalised", lambda speaker: normalize_person_name(speaker.name)),
+        (_PersonBasis.AUTO_EXACT, lambda speaker: speaker.name),
+        (
+            _PersonBasis.AUTO_NORMALISED,
+            lambda speaker: normalize_person_name(speaker.name),
+        ),
     ):
         key_to_speaker_ids: dict[str, list[int]] = {}
         for speaker in speakers:
@@ -187,7 +202,7 @@ def cluster_speakers(
             PersonCluster(
                 memberships=members,
                 canonical_name=decided[0] if decided else _get_canonical_name(members),
-                basis=clusters.basis.get(root, "single"),
+                basis=clusters.basis.get(root, _PersonBasis.SINGLE).value,
             )
         )
     return cluster_result

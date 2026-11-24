@@ -4,16 +4,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
+from enums import AttributionCategory
 from utils.markdown_parser import EMPHASIS_MARK, PROC_TEXT_CLOSE_TAG, PROC_TEXT_OPEN_TAG
 from utils.names import OPENING_PARENTHESIS
 
 HEADLINE_MAX_PARLIAMENT = 11
 HEADLINE_GROUP = f"Parliaments 0 to {HEADLINE_MAX_PARLIAMENT}"
-LINKED_CATEGORY = "linked"
-NAMED_UNLINKED_CATEGORY = "named_unlinked"
-ADR_EXCLUDED_CATEGORY = "adr_excluded"
-NO_SPEAKER_CATEGORY = "no_speaker"
-CREDITED_CATEGORY = "credited"
 
 _ALTERNATION_SEPARATOR = "|"
 _ADR_EXCLUDED_SPEAKER_RE = re.compile(r"hon\.? members?", re.IGNORECASE)
@@ -32,8 +28,10 @@ class ReportTypeFigures:
     collapse_report_count: int = 0
     collapse_character_count: int = 0
     body_total: int = 0
-    category_to_row_count: Counter[str] = field(default_factory=Counter)
-    category_to_character_count: Counter[str] = field(default_factory=Counter)
+    category_to_row_count: Counter[AttributionCategory] = field(default_factory=Counter)
+    category_to_character_count: Counter[AttributionCategory] = field(
+        default_factory=Counter
+    )
 
 
 @dataclass(frozen=True)
@@ -41,8 +39,8 @@ class GroupFigures:
     group: str
     report_count: int
     reports_with_rows_count: int
-    category_to_row_count: Counter[str]
-    category_to_character_count: Counter[str]
+    category_to_row_count: Counter[AttributionCategory]
+    category_to_character_count: Counter[AttributionCategory]
     body_total: int
     body_in_zero_row_reports: int
     report_type_to_figures: dict[str, ReportTypeFigures]
@@ -58,16 +56,18 @@ def _is_adr_excluded(speaker: str) -> bool:
     )
 
 
-def get_speech_category(speaker: Optional[str], speaker_id: Optional[int]) -> str:
+def get_speech_category(
+    speaker: Optional[str], speaker_id: Optional[int]
+) -> AttributionCategory:
     if speaker is None and speaker_id is None:
-        return NO_SPEAKER_CATEGORY
+        return AttributionCategory.NO_SPEAKER
     if speaker is None:
-        return CREDITED_CATEGORY
+        return AttributionCategory.CREDITED
     if _is_adr_excluded(speaker):
-        return ADR_EXCLUDED_CATEGORY
+        return AttributionCategory.ADR_EXCLUDED
     if speaker_id is None:
-        return NAMED_UNLINKED_CATEGORY
-    return LINKED_CATEGORY
+        return AttributionCategory.NAMED_UNLINKED
+    return AttributionCategory.LINKED
 
 
 def get_group(parliament_number: int) -> str:
@@ -83,23 +83,27 @@ def _build_group_json(group_figures: GroupFigures) -> dict[str, object]:
         "reports_with_rows_count": group_figures.reports_with_rows_count,
         "zero_row_report_count": group_figures.report_count
         - group_figures.reports_with_rows_count,
-        "linked_row_count": group_figures.category_to_row_count[LINKED_CATEGORY],
+        "linked_row_count": group_figures.category_to_row_count[
+            AttributionCategory.LINKED
+        ],
         "named_unlinked_row_count": group_figures.category_to_row_count[
-            NAMED_UNLINKED_CATEGORY
+            AttributionCategory.NAMED_UNLINKED
         ],
         "adr_excluded_row_count": group_figures.category_to_row_count[
-            ADR_EXCLUDED_CATEGORY
+            AttributionCategory.ADR_EXCLUDED
         ],
         "no_speaker_row_count": group_figures.category_to_row_count[
-            NO_SPEAKER_CATEGORY
+            AttributionCategory.NO_SPEAKER
         ],
-        "credited_row_count": group_figures.category_to_row_count[CREDITED_CATEGORY],
+        "credited_row_count": group_figures.category_to_row_count[
+            AttributionCategory.CREDITED
+        ],
         "row_count": sum(group_figures.category_to_row_count.values()),
         "linked_character_count": group_figures.category_to_character_count[
-            LINKED_CATEGORY
+            AttributionCategory.LINKED
         ],
         "credited_character_count": group_figures.category_to_character_count[
-            CREDITED_CATEGORY
+            AttributionCategory.CREDITED
         ],
         "body_character_count": group_figures.body_total,
         "body_in_zero_row_reports": group_figures.body_in_zero_row_reports,

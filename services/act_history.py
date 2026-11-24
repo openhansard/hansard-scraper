@@ -1,6 +1,7 @@
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Optional
 
 from enums import ActHistoryDefect, ActHistoryEntryKind
@@ -53,7 +54,14 @@ _NOTE = re.compile(r"\s+Note:\s")
 _DATE_LABEL_PREFIX = re.compile(r"^dates? of ")
 _PRINTED_BILL_NUMBER = re.compile(r"^\d+/\d{2,4}$")
 _BILL_NUMBER_IN_TEXT = re.compile(r"Bill No\. (\d+/\d{2,4})")
-_READING_NAMES = ("first", "second", "third")
+
+
+class _ReadingName(StrEnum):
+    FIRST = "first"
+    SECOND = "second"
+    THIRD = "third"
+
+
 _COMMENCEMENT_LABELS = frozenset({"commencement", "operation"})
 _SPACE_RUN_RE = re.compile(r"\s+")
 _SPACE = " "
@@ -216,10 +224,10 @@ def _classify_entry_kind(printed_law_number: str) -> ActHistoryEntryKind:
     return ActHistoryEntryKind.OTHER
 
 
-def _get_reading_names(label: str) -> list[str]:
+def _get_reading_names(label: str) -> list[_ReadingName]:
     if _READING_LABEL not in label:
         return []
-    return [name for name in _READING_NAMES if name in label]
+    return [name for name in _ReadingName if name in label]
 
 
 def _build_date(date_match: re.Match[str]) -> date:
@@ -262,8 +270,8 @@ def _parse_reading_name_to_date(
     ordinal: int,
     fields: list[_Field],
     defects: list[ActHistoryDefect],
-) -> dict[str, Optional[date]]:
-    reading_name_to_date: dict[str, Optional[date]] = {}
+) -> dict[_ReadingName, Optional[date]]:
+    reading_name_to_date: dict[_ReadingName, Optional[date]] = {}
     for field in fields:
         reading_names = _get_reading_names(field.label)
         if len(reading_names) == 0 or field.value == "":
@@ -328,7 +336,7 @@ def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistor
     )
     if (
         kind == ActHistoryEntryKind.ACT or kind == ActHistoryEntryKind.ORDINANCE
-    ) and len(reading_name_to_date) < len(_READING_NAMES):
+    ) and len(reading_name_to_date) < len(_ReadingName):
         defects.append(ActHistoryDefect.MISSING_READING)
     return ParsedHistoryEntry(
         ordinal=block.ordinal,
@@ -336,9 +344,9 @@ def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistor
         printed_law_number=printed_law_number,
         printed_title=kind_match.group("title"),
         printed_bill_number=_get_printed_bill_number(entry_parts.fields),
-        first_reading_date=reading_name_to_date.get("first"),
-        second_reading_date=reading_name_to_date.get("second"),
-        third_reading_date=reading_name_to_date.get("third"),
+        first_reading_date=reading_name_to_date.get(_ReadingName.FIRST),
+        second_reading_date=reading_name_to_date.get(_ReadingName.SECOND),
+        third_reading_date=reading_name_to_date.get(_ReadingName.THIRD),
         commencement_date=commencement_date,
         kind=kind,
         defects=list(dict.fromkeys(defects)),

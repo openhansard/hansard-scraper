@@ -12,14 +12,10 @@ import scripts.attribution_text_share as attribution_text_share
 from database.report import Report
 from database.speaker import Speaker
 from database.speech import Speech
-from enums import ReportType, ReportVersion
+from enums import AttributionCategory, ReportType, ReportVersion
 from populate.attribution_figures import get_attribution_figures
 from services.attribution import (
-    CREDITED_CATEGORY,
     HEADLINE_GROUP,
-    LINKED_CATEGORY,
-    NAMED_UNLINKED_CATEGORY,
-    NO_SPEAKER_CATEGORY,
     build_attribution_figures_json,
     get_speech_category,
 )
@@ -132,7 +128,7 @@ def test_parliament_15_has_its_own_group(scratch_session: Session) -> None:
     )
     assert new_parliament_figures.report_count == _NEW_PARLIAMENT_REPORT_COUNT
     assert (
-        new_parliament_figures.category_to_row_count[LINKED_CATEGORY]
+        new_parliament_figures.category_to_row_count[AttributionCategory.LINKED]
         == _NEW_PARLIAMENT_LINKED_ROW_COUNT
     )
 
@@ -183,16 +179,18 @@ def test_figures_do_not_depend_on_the_batch_size(
 
 
 def test_a_row_with_no_label_and_a_speaker_id_is_credited() -> None:
-    assert get_speech_category(None, 7) == CREDITED_CATEGORY
+    assert get_speech_category(None, 7) == AttributionCategory.CREDITED
 
 
 def test_a_row_with_no_label_and_no_speaker_id_has_no_speaker() -> None:
-    assert get_speech_category(None, None) == NO_SPEAKER_CATEGORY
+    assert get_speech_category(None, None) == AttributionCategory.NO_SPEAKER
 
 
 def test_a_labelled_row_is_linked_or_named_unlinked_by_its_speaker_id() -> None:
-    assert get_speech_category("Mr Tan Ah Kow", 7) == LINKED_CATEGORY
-    assert get_speech_category("Mr Tan Ah Kow", None) == NAMED_UNLINKED_CATEGORY
+    assert get_speech_category("Mr Tan Ah Kow", 7) == AttributionCategory.LINKED
+    assert (
+        get_speech_category("Mr Tan Ah Kow", None) == AttributionCategory.NAMED_UNLINKED
+    )
 
 
 def test_credited_rows_reach_the_figures_json(scratch_session: Session) -> None:

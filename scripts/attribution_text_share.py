@@ -6,14 +6,10 @@ from typing import Optional
 from sqlmodel import Session
 
 from database.init import engine
+from enums import AttributionCategory
 from logs import logger
 from populate.attribution_figures import get_attribution_figures
 from services.attribution import (
-    ADR_EXCLUDED_CATEGORY,
-    CREDITED_CATEGORY,
-    LINKED_CATEGORY,
-    NAMED_UNLINKED_CATEGORY,
-    NO_SPEAKER_CATEGORY,
     ReportTypeFigures,
 )
 
@@ -31,14 +27,18 @@ def _get_share(numerator: int, denominator: int) -> str:
     return f"{numerator} / {denominator} = {_get_percent(numerator, denominator)}"
 
 
-def _get_attributed_count(category_to_count: Counter[str]) -> int:
-    return category_to_count[LINKED_CATEGORY] + category_to_count[CREDITED_CATEGORY]
+def _get_attributed_count(category_to_count: Counter[AttributionCategory]) -> int:
+    return (
+        category_to_count[AttributionCategory.LINKED]
+        + category_to_count[AttributionCategory.CREDITED]
+    )
 
 
 def _log_report_type_figures(report_type: str, figures: ReportTypeFigures) -> None:
-    linked_row_count = figures.category_to_row_count[LINKED_CATEGORY]
+    linked_row_count = figures.category_to_row_count[AttributionCategory.LINKED]
     adr_denominator = (
-        linked_row_count + figures.category_to_row_count[NAMED_UNLINKED_CATEGORY]
+        linked_row_count
+        + figures.category_to_row_count[AttributionCategory.NAMED_UNLINKED]
     )
     attributed_row_count = _get_attributed_count(figures.category_to_row_count)
     attributed_character_count = _get_attributed_count(
@@ -67,13 +67,15 @@ def _log_report_type_figures(report_type: str, figures: ReportTypeFigures) -> No
 
 
 def _log_rates(
-    category_to_row_count: Counter[str],
-    category_to_character_count: Counter[str],
+    category_to_row_count: Counter[AttributionCategory],
+    category_to_character_count: Counter[AttributionCategory],
     body_total: int,
 ) -> None:
     rows_total = sum(category_to_row_count.values())
-    linked_row_count = category_to_row_count[LINKED_CATEGORY]
-    adr_denominator = linked_row_count + category_to_row_count[NAMED_UNLINKED_CATEGORY]
+    linked_row_count = category_to_row_count[AttributionCategory.LINKED]
+    adr_denominator = (
+        linked_row_count + category_to_row_count[AttributionCategory.NAMED_UNLINKED]
+    )
     attributed_row_count = _get_attributed_count(category_to_row_count)
     attributed_character_count = _get_attributed_count(category_to_character_count)
     logger.info(
@@ -107,20 +109,23 @@ def attribution_text_share(output_path: Optional[Path]) -> None:
     _log_rates(category_to_row_count, category_to_character_count, body_total)
     logger.info("Where the body text goes (chars, share of body):")
     for label, character_count in (
-        ("linked rows", category_to_character_count[LINKED_CATEGORY]),
+        ("linked rows", category_to_character_count[AttributionCategory.LINKED]),
         (
             "credited rows (no label, member credited)",
-            category_to_character_count[CREDITED_CATEGORY],
+            category_to_character_count[AttributionCategory.CREDITED],
         ),
         (
             "named but unlinked rows",
-            category_to_character_count[NAMED_UNLINKED_CATEGORY],
+            category_to_character_count[AttributionCategory.NAMED_UNLINKED],
         ),
         (
             "ADR-excluded rows (hon. Members, stage directions)",
-            category_to_character_count[ADR_EXCLUDED_CATEGORY],
+            category_to_character_count[AttributionCategory.ADR_EXCLUDED],
         ),
-        ("rows with no speaker", category_to_character_count[NO_SPEAKER_CATEGORY]),
+        (
+            "rows with no speaker",
+            category_to_character_count[AttributionCategory.NO_SPEAKER],
+        ),
         ("reports with no rows", body_in_zero_row_reports),
         (
             "dropped inside reports with rows (preamble, headings, labels)",
