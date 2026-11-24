@@ -11,7 +11,7 @@ from typing import Optional
 from sqlmodel import Session
 
 from crud.report import CRUDReport, ReportFrameRow
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import ParticipantRole, QuestionState
 from exceptions import HansardHandCheckError
 from logs import logger
@@ -54,7 +54,6 @@ _BASE_SAMPLE_SIZE = 200
 _LATER_ANSWERER_MINIMUM_RANK = 2
 _MAX_WEIGHT_SPREAD = Fraction(3, 100)
 _ALLOWED_DATABASE_LABEL = "localhost:5435/hansard_asked_by"
-_DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _OUTPUT_DIRECTORY = Path(
     "/Users/meinhardt/ghq/github.com/roycehoe/hansard/plans/pq-roles-evidence/round4/draw"
 )
@@ -457,9 +456,7 @@ def draw_pq_roles_sample() -> None:
         ParliamentaryQuestionRolesRoundOneRow.model_validate_json(line)
         for line in _ROUND_ONE_SAMPLE_PATH.read_text(encoding="utf-8").splitlines()
     ]
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_DRAW_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     frame_draws = []
     with Session(read_only_engine) as session:
         read_at = datetime.now(timezone.utc)

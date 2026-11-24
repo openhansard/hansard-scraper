@@ -15,7 +15,7 @@ from crud.office_title_ministry import CRUDOfficeTitleMinistry
 from crud.report_participant import CRUDReportParticipant
 from crud.report_put_to import CRUDReportPutTo
 from database.attendance_office import AttendanceOffice
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from database.office_title_ministry import OfficeTitleMinistry
 from database.report_put_to import ReportPutTo
 from enums import OfficeCheckRule, ReportPutToSource
@@ -32,7 +32,6 @@ from utils.sitting_dates import get_decade, parse_sitting_date
 
 SAMPLE_PER_GROUP = 50
 PLANTS_PER_ROUND = 15
-_DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _RECORDS_FILE_NAME = "records.json"
 _READER_PACKETS_FILE_NAME = "reader-packets.md"
 _PLANT_KEY_FILE_NAME = "plant-key.json"
@@ -285,9 +284,7 @@ def _get_summary_text(
 def draw_office_check_sample(
     rule: OfficeCheckRule, round_number: int, seed: int, output_directory: Path
 ) -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_DRAW_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         rule_rows = _get_rule_rows(session, rule)
     draw = draw_office_check(rule, rule_rows, seed)

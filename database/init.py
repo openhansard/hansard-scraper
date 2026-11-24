@@ -15,6 +15,7 @@ _KEEPALIVE_CONNECT_ARGS = {
     "keepalives_count": 6,
 }
 _READ_ONLY_CONNECT_OPTIONS = "-c default_transaction_read_only=on"
+_REPEATABLE_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 
 engine = create_engine(
     url=settings.database_url, pool_pre_ping=True, connect_args=_KEEPALIVE_CONNECT_ARGS
@@ -33,6 +34,12 @@ def build_read_only_engine(database_url: str) -> Engine:
             "options": _READ_ONLY_CONNECT_OPTIONS,
         },
     ).execution_options(postgresql_readonly=True)
+
+
+def build_repeatable_read_engine(database_url: str) -> Engine:
+    return build_read_only_engine(database_url).execution_options(
+        isolation_level=_REPEATABLE_READ_ISOLATION_LEVEL
+    )
 
 
 def create_db_and_tables() -> None:

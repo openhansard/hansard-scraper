@@ -42,7 +42,9 @@ def log_recorder(
 ) -> _LogRecorder:
     recorder = _LogRecorder()
     monkeypatch.setattr(
-        check_script, "build_read_only_engine", lambda database_url: scratch_engine
+        check_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
     )
     monkeypatch.setattr(check_script, "logger", recorder)
     return recorder

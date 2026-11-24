@@ -1,5 +1,6 @@
 import argparse
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 from sqlmodel import Session
@@ -17,14 +18,10 @@ from populate.repealed_acts import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.repealed_acts_plan import RepealedActsPlan
 from settings import settings
+from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
 
-_YEARS_PER_DECADE = 10
 _LIST_SEPARATOR = ", "
-
-
-def _get_decade_label(enactment_year: int) -> str:
-    return f"{enactment_year // _YEARS_PER_DECADE * _YEARS_PER_DECADE}s"
 
 
 def _log_plan(session: Session, plan: RepealedActsPlan) -> None:
@@ -37,7 +34,7 @@ def _log_plan(session: Session, plan: RepealedActsPlan) -> None:
         f"Entries: {len(plan.entries):,} distinct, {plan.duplicate_count:,} duplicates dropped"
     )
     decade_to_count = Counter(
-        _get_decade_label(planned_entry.enactment_year)
+        get_decade_label(date(planned_entry.enactment_year, month=1, day=1))
         for planned_entry in plan.entries
         if planned_entry.enactment_year is not None
     )

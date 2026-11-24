@@ -15,7 +15,7 @@ from sqlmodel import Session
 from crud.person import CRUDPerson
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechFrameRow, SpeechParseRow, SpeechSnapshotRow
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from database.speaker import Speaker
 from exceptions import HansardHandCheckError
 from logs import logger
@@ -33,7 +33,6 @@ _PILOT_SEED = 20_261_101
 _MAIN_SAMPLE_SIZE = 1_000
 _PILOT_SAMPLE_SIZE = 20
 _MAX_WEIGHT_SPREAD = Fraction(3, 100)
-_DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _SNAPSHOT_FILE_NAME = "snapshot.json"
 _DRAW_TSV_FILE_NAME = "draw.tsv"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
@@ -269,9 +268,7 @@ def draw_hand_check_sample(
     sample_size = _PILOT_SAMPLE_SIZE if is_pilot else _MAIN_SAMPLE_SIZE
     database_label = get_database_label(settings.database_url)
     logger.info(f"Drawing {sample_size} rows, read only, from {database_label}")
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_DRAW_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         read_at = datetime.now(timezone.utc)
         frame = read_frame(CRUDSpeech(session).get_frame_rows_by_speaker_id_not_null())

@@ -38,6 +38,7 @@ from tests.hand_check_source_html import (
     SPRS3_ORAL_ANSWER_HTML,
     SPRS3_QUESTION_TIME_END_HTML,
 )
+from utils.packet_batches import get_batches
 
 _TAG_LINE = "MPs Speaking: Dr Tony Tan Keng Yam (Minister for Defence); Mr Chew Heng Ching (Mr Deputy Speaker);"
 _THEREUPON_LINE = "Thereupon, Mr Deputy Speaker left the Chair of the Committee and took the Chair of the House."
@@ -77,6 +78,8 @@ _PACKET_ID_COUNT = 1_030
 _PACKET_ID_LENGTH = 12
 _HEXADECIMAL_BASE = 16
 _BATCH_SIZES = [50, 50, 25]
+_BATCH_PACKET_LIMIT = 50
+_BATCH_CHARACTER_LIMIT = 80_000
 _LONG_PACKET_LENGTH = 30_000
 _HALF_LIMIT_PACKET_LENGTH = 40_000
 _OVER_LIMIT_PACKET_LENGTH = 80_001
@@ -446,7 +449,7 @@ def test_one_hundred_and_twenty_five_short_packets_fill_batches_of_fifty_in_orde
 ):
     rendered_packets = [f"packet {number}" for number in range(125)]
 
-    batches = build_hand_check_packets_script.get_batches(rendered_packets)
+    batches = get_batches(rendered_packets, _BATCH_PACKET_LIMIT, _BATCH_CHARACTER_LIMIT)
 
     assert [len(batch) for batch in batches] == _BATCH_SIZES
     assert [
@@ -457,7 +460,9 @@ def test_one_hundred_and_twenty_five_short_packets_fill_batches_of_fifty_in_orde
 def test_a_batch_closes_before_it_passes_eighty_thousand_characters() -> None:
     first, second, third = (letter * _LONG_PACKET_LENGTH for letter in ("a", "b", "c"))
 
-    assert build_hand_check_packets_script.get_batches([first, second, third]) == [
+    assert get_batches(
+        [first, second, third], _BATCH_PACKET_LIMIT, _BATCH_CHARACTER_LIMIT
+    ) == [
         [first, second],
         [third],
     ]
@@ -467,21 +472,23 @@ def test_a_batch_may_hold_exactly_eighty_thousand_characters() -> None:
     first = "a" * _HALF_LIMIT_PACKET_LENGTH
     second = "b" * _HALF_LIMIT_PACKET_LENGTH
 
-    assert build_hand_check_packets_script.get_batches([first, second]) == [
-        [first, second]
-    ]
+    assert get_batches(
+        [first, second], _BATCH_PACKET_LIMIT, _BATCH_CHARACTER_LIMIT
+    ) == [[first, second]]
 
 
 def test_a_packet_longer_than_the_limit_gets_a_batch_of_its_own() -> None:
     long_packet = "a" * _OVER_LIMIT_PACKET_LENGTH
 
-    assert build_hand_check_packets_script.get_batches(
-        ["first", "second", long_packet, "third"]
+    assert get_batches(
+        ["first", "second", long_packet, "third"],
+        _BATCH_PACKET_LIMIT,
+        _BATCH_CHARACTER_LIMIT,
     ) == [["first", "second"], [long_packet], ["third"]]
 
 
 def test_no_packets_make_no_batches() -> None:
-    assert build_hand_check_packets_script.get_batches([]) == []
+    assert get_batches([], _BATCH_PACKET_LIMIT, _BATCH_CHARACTER_LIMIT) == []
 
 
 def test_an_exact_row_in_a_report_with_a_next_row_makes_a_full_packet() -> None:

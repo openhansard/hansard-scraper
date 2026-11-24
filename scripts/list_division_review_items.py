@@ -15,7 +15,7 @@ from crud.minutes_division import CRUDMinutesDivision
 from crud.report import CRUDReport
 from crud.sitting import CRUDSitting
 from crud.speech import CRUDSpeech, SpeechParseRow
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
 from enums import (
@@ -54,7 +54,6 @@ _LINE_SEPARATOR = "\n"
 _LIST_SEPARATOR = ", "
 _CLAUSE_SEPARATOR = "; "
 _NONE_TEXT = "none"
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _UNREAD_ROW_DATA_SAYS = "no division was made from this row"
 _UNREAD_ROW_RULE = "The division opening or spoken total test matched this row, and the row was left unread because of"
 _LIST_COUNTS_DISAGREE_RULE = "The names found do not add up to the printed counts, so the list stores no vote rows"
@@ -641,9 +640,7 @@ def get_summary_lines(review_list: DivisionReviewList) -> list[str]:
 
 
 def list_division_review_items(review_path: Path, summary_path: Path) -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         review_list = get_division_review_list(session)
     lines = get_summary_lines(review_list)

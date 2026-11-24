@@ -14,6 +14,7 @@ from populate.minutes_files import get_minutes_files_plan, write_minutes_files_p
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.minutes_files_plan import MinutesFilesPlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
 
 
@@ -30,9 +31,7 @@ def _log_plan(session: Session, plan: MinutesFilesPlan) -> None:
         f"Files: {len(plan.files):,} planned, {plan.already_stored_count:,} already stored, {len(plan.flagged):,} flagged"
     )
     status_to_count = Counter(planned_file.status.value for planned_file in plan.files)
-    logger.info(
-        f"Files by status: {', '.join(f'{status} {count:,}' for status, count in sorted(status_to_count.items())) or 'none'}"
-    )
+    logger.info(f"Files by status: {format_row_counts(status_to_count)}")
     new_count = sum(planned_file.is_new_row for planned_file in plan.files)
     moved_count = sum(
         not planned_file.is_new_row

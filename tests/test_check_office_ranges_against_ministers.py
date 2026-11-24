@@ -171,7 +171,9 @@ def _use_scratch_engine(
     ministers: list[OfficeCheckMinister],
 ) -> None:
     monkeypatch.setattr(
-        check_script, "build_read_only_engine", lambda database_url: scratch_engine
+        check_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
     )
     monkeypatch.setattr(check_script, "get_office_check_ministers", lambda: ministers)
 

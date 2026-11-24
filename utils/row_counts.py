@@ -1,10 +1,10 @@
-from collections import Counter
+from collections.abc import Mapping
 
 _LIST_SEPARATOR = ", "
 _NONE_TEXT = "none"
 
 
-def format_row_counts(key_to_row_count: Counter) -> str:
+def format_row_counts(key_to_row_count: Mapping) -> str:
     return (
         _LIST_SEPARATOR.join(
             f"{key} {row_count:,}"

@@ -34,6 +34,7 @@ from schemas.report_link_check import (
 )
 from services.report_link import PlannedReportLink, ReportLinkPlan, get_part_number
 from settings import settings
+from utils.sitting_dates import get_decade
 from utils.title_key import get_title_key
 
 _SAMPLE_PER_GROUP = 50
@@ -44,7 +45,6 @@ _CLOSING_TEXT_LENGTH = 500
 _MAX_BATCH_PACKETS = 50
 _MAX_BATCH_CHARACTERS = 80_000
 _REPORT_BATCH = 200
-_YEARS_PER_DECADE = 10
 _PACKET_ID_BITS = 64
 _MIN_SAME_TITLE_REPORTS = 2
 _CORRECTION_GROUP = "correction"
@@ -76,6 +76,7 @@ _LOOSER_RULES = (
 _LINE_SEPARATOR = "\n"
 _PARAGRAPH_SEPARATOR = "\n\n"
 _TSV_SEPARATOR = "\t"
+_SEED_SEPARATOR = ":"
 
 
 @dataclass(frozen=True)
@@ -205,8 +206,7 @@ def _get_stage_two_group(
     planned_link: PlannedReportLink, lookups: _ReportLookups
 ) -> str:
     source_report_row = lookups.report_id_to_report_row[planned_link.source_report_id]
-    sitting_year = source_report_row.sitting_date.year
-    decade = sitting_year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
+    decade = get_decade(source_report_row.sitting_date)
     return f"{decade}s {source_report_row.report_type}"
 
 
@@ -239,7 +239,7 @@ def _get_stage_two_group_to_links(
 
 
 def _get_group_seed(seed: int, group: str) -> str:
-    return f"{seed}:{group}"
+    return f"{seed}{_SEED_SEPARATOR}{group}"
 
 
 def _build_group_draw(
@@ -485,7 +485,7 @@ def _build_packet_draws(
     report_id_to_text: dict[int, str],
     seed: int,
 ) -> list[_PacketDraw]:
-    packet_id_generator = random.Random(f"{seed}:packet-ids")
+    packet_id_generator = random.Random(f"{seed}{_SEED_SEPARATOR}packet-ids")
     packet_draws: list[_PacketDraw] = []
     for drawn_link in drawn_links:
         planned_link = drawn_link.planned_link
@@ -586,7 +586,7 @@ def _claim_batch_for_packet(
 def _build_batches(
     packets: list[ReportLinkCheckPacket], seed: int, reader_name: str
 ) -> list[_Batch]:
-    generator = random.Random(f"{seed}:{reader_name}")
+    generator = random.Random(f"{seed}{_SEED_SEPARATOR}{reader_name}")
     batches: list[_Batch] = []
     for packet in generator.sample(packets, len(packets)):
         markdown = _get_packet_markdown(packet)

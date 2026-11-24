@@ -11,15 +11,13 @@ from sqlmodel import Session
 from crud.ministry import CRUDMinistry
 from crud.office_printed_range import CRUDOfficePrintedRange, OfficePrintedRangeRow
 from crud.office_title_ministry import CRUDOfficeTitleMinistry
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import OfficeCheckFlagKind
 from exceptions import HansardOfficeCheckError
 from logs import logger
 from schemas.office_check_minister import OfficeCheckMinister
 from settings import settings
 from utils.data_files import get_office_check_ministers
-
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 
 
 @dataclass(frozen=True)
@@ -104,9 +102,7 @@ def check_office_ranges_against_ministers(output_path: Path) -> None:
     if not ministers:
         logger.info("No ministers listed")
     flags: list[OfficeCheckRangeFlag] = []
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         ministry_names = {ministry.name for ministry in CRUDMinistry(session).get_all()}
         ministry_name_to_office_printed_values = (

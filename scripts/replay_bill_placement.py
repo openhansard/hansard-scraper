@@ -11,7 +11,7 @@ from crud.bill import BillRow, CRUDBill
 from crud.bill_key import CRUDBillKey
 from crud.bill_report import BillReportSittingDateReportTypeRow, CRUDBillReport
 from crud.report import CRUDReport, ReportPlacementRow
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import (
     BillLeftOutReason,
     BillReplayDifferenceKind,
@@ -38,7 +38,6 @@ from utils.title_key import get_title_key
 
 _BILL_REPORT_TYPES = (ReportType.BILL, ReportType.BILL_INTRODUCTION)
 _REPLAYED_REPORT_COUNT = 300
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 
 
 @dataclass(frozen=True)
@@ -335,9 +334,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
 
 
 def replay_bill_placement(is_flip_start_new_bill: bool) -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         bill_replay = get_bill_replay(session, is_flip_start_new_bill)
     logger.info(

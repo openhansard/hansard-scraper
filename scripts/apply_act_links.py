@@ -32,22 +32,15 @@ from utils.data_files import (
     get_hand_kept_act_links,
     get_hand_kept_bills,
 )
+from utils.row_counts import format_row_counts
+from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
-
-_YEARS_PER_DECADE = 10
 
 
 def _get_decade_label(first_reading_date: Optional[date]) -> str:
     if first_reading_date is None:
         return "no first reading date"
-    return f"{first_reading_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE}s"
-
-
-def _format_counts(counts: Counter[str]) -> str:
-    return (
-        ", ".join(f"{label} {count:,}" for label, count in sorted(counts.items()))
-        or "none"
-    )
+    return get_decade_label(first_reading_date)
 
 
 def _get_bill_number_rule_outcome(entry: PlannedActHistoryEntry) -> str:
@@ -77,16 +70,16 @@ def _log_plan(plan: ActLinkPlan) -> None:
         f"Skipped: {len(plan.skipped_reports):,} reports whose title names no bill, {skipped_title_count:,} distinct titles"
     )
     logger.info(
-        f"Bill numbers by source: {_format_counts(Counter(planned_bill.bill_number_source.value for planned_bill in plan.bills if planned_bill.bill_number_source is not None))}; {sum(planned_bill.bill_number is None for planned_bill in plan.bills):,} bills without a number"
+        f"Bill numbers by source: {format_row_counts(Counter(planned_bill.bill_number_source.value for planned_bill in plan.bills if planned_bill.bill_number_source is not None))}; {sum(planned_bill.bill_number is None for planned_bill in plan.bills):,} bills without a number"
     )
     logger.info(
-        f"Bill classes: {_format_counts(Counter(planned_bill.bill_class.value for planned_bill in plan.bills if planned_bill.bill_class is not None))}"
+        f"Bill classes: {format_row_counts(Counter(planned_bill.bill_class.value for planned_bill in plan.bills if planned_bill.bill_class is not None))}"
     )
     logger.info(
-        f"Act numbers by source: {_format_counts(Counter(planned_bill.act_number_source.value for planned_bill in plan.bills if planned_bill.act_number_source is not None))}; {sum(planned_bill.is_passed and planned_bill.act_number is None for planned_bill in plan.bills):,} passed bills without an Act number"
+        f"Act numbers by source: {format_row_counts(Counter(planned_bill.act_number_source.value for planned_bill in plan.bills if planned_bill.act_number_source is not None))}; {sum(planned_bill.is_passed and planned_bill.act_number is None for planned_bill in plan.bills):,} passed bills without an Act number"
     )
     logger.info(
-        f"Repealed Act links by source: {_format_counts(Counter(planned_bill.repealed_act_url_source.value for planned_bill in plan.bills if planned_bill.repealed_act_url_source is not None))}; {sum(planned_bill.is_passed and planned_bill.repealed_act_url is None for planned_bill in plan.bills):,} passed bills without one"
+        f"Repealed Act links by source: {format_row_counts(Counter(planned_bill.repealed_act_url_source.value for planned_bill in plan.bills if planned_bill.repealed_act_url_source is not None))}; {sum(planned_bill.is_passed and planned_bill.repealed_act_url is None for planned_bill in plan.bills):,} passed bills without one"
     )
     logger.info(
         f"Budget reports linked to a supply bill: {len(plan.budget_report_links):,} of {plan.budget_report_count:,}"
@@ -104,19 +97,19 @@ def _log_plan(plan: ActLinkPlan) -> None:
         f"Acts: {len(plan.acts):,} read, {len(plan.unfetched_sso_codes):,} not fetched, {act_without_history_count:,} with no Legislative History; {len(entries):,} entries"
     )
     logger.info(
-        f"Entries by kind: {_format_counts(Counter(entry.kind.value for entry in entries))}"
+        f"Entries by kind: {format_row_counts(Counter(entry.kind.value for entry in entries))}"
     )
     logger.info(
-        f"Entries linked by rule: {_format_counts(Counter(entry.bill_link_source.value for entry in entries if entry.bill_link_source is not None))}"
+        f"Entries linked by rule: {format_row_counts(Counter(entry.bill_link_source.value for entry in entries if entry.bill_link_source is not None))}"
     )
     logger.info(
-        f"Act and Ordinance entries not linked, by kind and decade of first reading: {_format_counts(Counter(f'{entry.kind.value} {_get_decade_label(entry.first_reading_date)}' for entry in entries if entry.bill_index is None and (entry.kind == ActHistoryEntryKind.ACT or entry.kind == ActHistoryEntryKind.ORDINANCE)))}"
+        f"Act and Ordinance entries not linked, by kind and decade of first reading: {format_row_counts(Counter(f'{entry.kind.value} {_get_decade_label(entry.first_reading_date)}' for entry in entries if entry.bill_index is None and (entry.kind == ActHistoryEntryKind.ACT or entry.kind == ActHistoryEntryKind.ORDINANCE)))}"
     )
     logger.info(
-        f"Act and Ordinance entries by bill number rule outcome: {_format_counts(Counter(_get_bill_number_rule_outcome(entry) for entry in entries if entry.kind == ActHistoryEntryKind.ACT or entry.kind == ActHistoryEntryKind.ORDINANCE))}"
+        f"Act and Ordinance entries by bill number rule outcome: {format_row_counts(Counter(_get_bill_number_rule_outcome(entry) for entry in entries if entry.kind == ActHistoryEntryKind.ACT or entry.kind == ActHistoryEntryKind.ORDINANCE))}"
     )
     logger.info(
-        f"Entries by source defect: {_format_counts(Counter(defect.value for entry in entries for defect in entry.defects))}"
+        f"Entries by source defect: {format_row_counts(Counter(defect.value for entry in entries for defect in entry.defects))}"
     )
     logger.info(f"Unparsed entries: {len(plan.unparsed_entries):,}")
     for unparsed_entry in plan.unparsed_entries:

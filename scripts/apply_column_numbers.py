@@ -16,6 +16,7 @@ from populate.column_numbers import (
 )
 from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
 
 
@@ -23,8 +24,8 @@ def _log_counts(label: str, counts: ColumnNumberCounts) -> None:
     logger.info(
         f"{label}: {counts.reports:,} reports, {counts.reports_with_markers:,} with column markers, {counts.reports_with_range:,} with a column range;"
         f" {counts.rows:,} rows, {counts.rows_with_column:,} with a start column;"
-        f" no start column: {', '.join(f'{reason} {count:,}' for reason, count in sorted(counts.missing_column_reason_to_count.items())) or 'none'};"
-        f" notes: {', '.join(f'{column_note} {count:,}' for column_note, count in sorted(counts.column_note_to_count.items())) or 'none'}"
+        f" no start column: {format_row_counts(counts.missing_column_reason_to_count)};"
+        f" notes: {format_row_counts(counts.column_note_to_count)}"
     )
 
 

@@ -15,13 +15,14 @@ from populate.report_askers import (
 )
 from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
 
 
 def _log_counts(label: str, counts: ReportAskerCounts) -> None:
     logger.info(
         f"{label}: {counts.reports:,} reports, {counts.reports_with_resolved_asker:,} with an asker;"
-        f" {sum(counts.source_to_row_count.values()):,} rows: {', '.join(f'{source} {count:,}' for source, count in sorted(counts.source_to_row_count.items())) or 'none'};"
+        f" {sum(counts.source_to_row_count.values()):,} rows: {format_row_counts(counts.source_to_row_count)};"
         f" {counts.rows_without_speaker_id:,} with no speaker_id;"
         f" stood: {counts.stood_rows_with_reader:,} with a reader, {counts.stood_rows_without_reader:,} without"
     )

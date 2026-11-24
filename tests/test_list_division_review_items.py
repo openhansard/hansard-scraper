@@ -595,7 +595,7 @@ def test_the_script_writes_both_files_through_a_read_only_engine(
 
     monkeypatch.setattr(
         list_division_review_items_script,
-        "build_read_only_engine",
+        "build_repeatable_read_engine",
         build_recording_engine,
     )
     review_path = tmp_path / "review.json"

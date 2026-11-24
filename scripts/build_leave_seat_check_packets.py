@@ -22,7 +22,7 @@ from crud.leave_period_printing import (
 from crud.seat_holding import CRUDSeatHolding, SeatHoldingCheckRow
 from crud.sitting import CRUDSitting, SittingAttendanceTextRow
 from crud.speaker import CRUDSpeaker
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import (
     LeaveEntryFormat,
     LeaveNameSource,
@@ -46,16 +46,14 @@ from utils.data_files import (
 )
 from utils.database_label import get_database_label
 from utils.leave_entry import YEAR_ORDER_BREAK_GROUP, get_leave_gap_days
-from utils.sitting_dates import parse_sitting_date
+from utils.sitting_dates import get_decade, parse_sitting_date
 
 _ALLOWED_DATABASE_LABEL = "localhost:5437/hansard_positions"
-_DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _SAMPLE_SIZE = 50
 _PLANT_SHARE = Fraction(1, 10)
 _MINIMUM_PLANTS = 1
 _YEAR_GAP_NEAR_DAYS = 30
 _YEAR_GAP_FAR_DAYS = 90
-_YEARS_IN_DECADE = 10
 _SITTING_BATCH = 20
 _FEBRUARY = 2
 _SECOND_LAST_INDEX_OFFSET = 2
@@ -99,6 +97,7 @@ _DRAW_TSV_FILE_NAME = "draw.tsv"
 _SUMMARY_FILE_NAME = "draw-summary.txt"
 _TSV_SEPARATOR = "\t"
 _CLAUSE_SEPARATOR = "; "
+_SEED_SEPARATOR = ":"
 _LOCATION_SEPARATOR = " / "
 _COLUMN_SEPARATOR = " | "
 _DRAW_TSV_HEADER = _TSV_SEPARATOR.join(("group", "table", "row_id", "is_plant"))
@@ -199,10 +198,6 @@ def _validate_can_draw_from(database_label: str) -> None:
         )
 
 
-def _get_decade(day: date) -> int:
-    return day.year // _YEARS_IN_DECADE * _YEARS_IN_DECADE
-
-
 def _get_gap_band(gap_days: int) -> str:
     if gap_days == 0:
         return _GAP_BAND_ZERO
@@ -232,7 +227,7 @@ def _is_year_outside_heading(check_row: LeavePeriodPrintingCheckRow) -> bool:
 
 
 def get_leave_printing_groups(check_row: LeavePeriodPrintingCheckRow) -> list[str]:
-    decade = _get_decade(check_row.sitting_date)
+    decade = get_decade(check_row.sitting_date)
     groups = [
         _GROUP_SEPARATOR.join(
             [_FORMAT_FAMILY, str(check_row.entry_format), str(decade)]
@@ -273,7 +268,7 @@ def get_leave_printing_groups(check_row: LeavePeriodPrintingCheckRow) -> list[st
 
 def get_seat_holding_group(check_row: SeatHoldingCheckRow) -> str:
     return _GROUP_SEPARATOR.join(
-        [_SEAT_FAMILY, str(_get_decade(check_row.first_sitting_date))]
+        [_SEAT_FAMILY, str(get_decade(check_row.first_sitting_date))]
     )
 
 
@@ -465,8 +460,8 @@ def get_seat_source_text(
             )
     lines = ["labels of this member naming this division:"]
     lines.extend(
-        f"{location_name} | {len(label_dates)} sittings"
-        f" | first {min(label_dates).isoformat()} | last {max(label_dates).isoformat()}"
+        f"{location_name}{_COLUMN_SEPARATOR}{len(label_dates)} sittings"
+        f"{_COLUMN_SEPARATOR}first {min(label_dates).isoformat()}{_COLUMN_SEPARATOR}last {max(label_dates).isoformat()}"
         for location_name, label_dates in sorted(label_to_dates.items())
     )
     division_dates = {
@@ -560,7 +555,7 @@ def get_group_to_items(
         if check_row.id in shared_line_row_ids:
             groups.append(
                 _GROUP_SEPARATOR.join(
-                    [_SHARED_LINE_FAMILY, str(_get_decade(check_row.sitting_date))]
+                    [_SHARED_LINE_FAMILY, str(get_decade(check_row.sitting_date))]
                 )
             )
         if check_row.sitting_id in order_break_sitting_ids:
@@ -745,7 +740,7 @@ def _get_item_key(item: CheckItem) -> tuple[str, int]:
 def draw_group_sample(
     seed: int, group: str, group_items: list[CheckItem]
 ) -> GroupSample:
-    generator = random.Random(f"{seed}:{group}")
+    generator = random.Random(f"{seed}{_SEED_SEPARATOR}{group}")
     sorted_items = sorted(group_items, key=lambda item: item.row_id)
     if group == YEAR_ORDER_BREAK_GROUP or len(sorted_items) <= _SAMPLE_SIZE:
         return GroupSample(group, sorted_items, sorted_items, generator)
@@ -955,7 +950,7 @@ def get_packet_entries(
         for group_draw in group_draws
         for plant in group_draw.plants
     )
-    random.Random(f"{seed}:{_PACKETS_SEED_SALT}").shuffle(drawn_items)
+    random.Random(f"{seed}{_SEED_SEPARATOR}{_PACKETS_SEED_SALT}").shuffle(drawn_items)
     packet_entries = []
     for index, (group, item, plant_note) in enumerate(drawn_items, start=1):
         packet_id = f"{_PACKET_ID_PREFIX}{index:0{_PACKET_ID_WIDTH}d}"
@@ -1195,9 +1190,7 @@ def build_leave_seat_check_packets(
             f"Refusing to write: {output_directory} already exists"
         )
     logger.info(f"Drawing the leave and seat samples, read only, from {database_label}")
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_DRAW_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         read_at = datetime.now(timezone.utc)
         leave_check_rows = CRUDLeavePeriodPrinting(session).get_check_rows()

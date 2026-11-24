@@ -19,19 +19,13 @@ from populate.report_pictures import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.report_picture_plan import ReportPicturePlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
-
-
-def _format_counts(counts: Counter[str]) -> str:
-    return (
-        ", ".join(f"{label} {count:,}" for label, count in sorted(counts.items()))
-        or "none"
-    )
 
 
 def _log_plan(plan: ReportPicturePlan) -> None:
     logger.info(
-        f"Pictures by kind: {_format_counts(Counter(planned_picture.kind.value for planned_picture in plan.pictures))}"
+        f"Pictures by kind: {format_row_counts(Counter(planned_picture.kind.value for planned_picture in plan.pictures))}"
     )
     logger.info(
         f"Plan: {len(plan.pictures):,} pictures in {len({planned_picture.report_id for planned_picture in plan.pictures}):,} reports"

@@ -53,6 +53,7 @@ from utils.hand_check_text import (
     normalize_hand_check_text,
 )
 from utils.markdown_parser import PROC_TEXT_CLOSE_TAG, PROC_TEXT_OPEN_TAG
+from utils.packet_batches import get_batches
 from utils.sitting_dates import get_sitting_date_key
 
 _HEAD_BLOCK_RE = re.compile(r"<head\b.*?</head\s*>", re.IGNORECASE | re.DOTALL)
@@ -676,7 +677,11 @@ def get_chair_lines(
                 paragraph.label, sitting_day, office_holders
             )
             if is_mark:
-                chair_lines.append(ChairLine(f"{paragraph.label}:", True, report_title))
+                chair_lines.append(
+                    ChairLine(
+                        f"{paragraph.label}{_SPEAKER_LABEL_SUFFIX}", True, report_title
+                    )
+                )
             continue
         text = normalize_hand_check_text(paragraph.full_html)
         if _MPS_SPEAKING_TAG_RE.match(text) is not None:
@@ -1137,25 +1142,6 @@ def render_packet(packet: HandCheckPacket, is_for_sonnet: bool) -> str:
     return _LINE_SEPARATOR.join(lines)
 
 
-def get_batches(rendered_packets: list[str]) -> list[list[str]]:
-    batches = []
-    batch: list[str] = []
-    batch_length = 0
-    for rendered_packet in rendered_packets:
-        if batch and (
-            len(batch) == _BATCH_PACKET_LIMIT
-            or batch_length + len(rendered_packet) > _BATCH_CHARACTER_LIMIT
-        ):
-            batches.append(batch)
-            batch = []
-            batch_length = 0
-        batch.append(rendered_packet)
-        batch_length += len(rendered_packet)
-    if batch:
-        batches.append(batch)
-    return batches
-
-
 def render_batch(rendered_packets: list[str], is_for_sonnet: bool) -> str:
     legend = (
         f"{_BATCH_LEGEND} {_WORD_DIFFERENCES_LEGEND}"
@@ -1180,7 +1166,9 @@ def write_hand_check_packets(
     for reader_directory_name in _READER_DIRECTORY_NAMES:
         is_for_sonnet = reader_directory_name == _SONNET_DIRECTORY_NAME
         batches = get_batches(
-            [render_packet(packet, is_for_sonnet) for packet in shuffled_packets]
+            [render_packet(packet, is_for_sonnet) for packet in shuffled_packets],
+            _BATCH_PACKET_LIMIT,
+            _BATCH_CHARACTER_LIMIT,
         )
         for batch_number, batch in enumerate(batches, start=1):
             batch_directory = (

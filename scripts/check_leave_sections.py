@@ -2,22 +2,19 @@ from sqlmodel import Session
 
 from crud.leave_period_printing import CRUDLeavePeriodPrinting
 from crud.sitting import CRUDSitting
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from exceptions import HansardLeaveSectionCheckError
 from logs import logger
 from services.leave_section import get_leave_section_wordings
 from settings import settings
 from utils.sitting_dates import parse_sitting_date
 
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _SITTING_BATCH = 20
 _LIST_SEPARATOR = ", "
 
 
 def check_leave_sections() -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         sitting_ids_with_printings = set(
             CRUDLeavePeriodPrinting(session).get_distinct_sitting_ids()

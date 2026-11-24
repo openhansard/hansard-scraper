@@ -22,7 +22,7 @@ from crud.report import CRUDReport, ReportTypeRow
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechParseRow
 from database.division import Division
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
 from enums import (
@@ -62,7 +62,6 @@ _PLANT_COUNT_PER_KIND = 5
 _REPORT_BATCH = 200
 _SOURCE_TEXT_LIMIT = 400
 _PACKET_ID_BITS = 64
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _MAX_BATCH_PACKETS = 100
 _MAX_BATCH_CHARACTERS = 160_000
 _BATCHES_DIRECTORY_NAME = "batches"
@@ -1184,9 +1183,7 @@ def write_check_files(
 def draw_division_check_sample(
     rule: DivisionCheckRule, seed: int, output_directory: Path
 ) -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         candidates = get_division_check_candidates(session, rule)
         drawn_candidates = draw_candidates(candidates, seed)

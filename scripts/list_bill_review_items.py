@@ -17,7 +17,7 @@ from crud.bills_supplement_entry import (
     CRUDBillsSupplementEntry,
 )
 from crud.repealed_act_entry import CRUDRepealedActEntry
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import (
     ActHistoryEntryKind,
     BillClass,
@@ -52,7 +52,12 @@ from services.bill import (
 )
 from settings import settings
 from utils.data_files import get_bill_title_corrections, get_hand_kept_bills
-from utils.title_key import get_bill_title_key, get_loose_title_key
+from utils.row_counts import format_row_counts
+from utils.title_key import (
+    THE_KEY_PREFIX,
+    get_bill_title_key,
+    get_loose_title_key,
+)
 
 _SECOND_ERA_START_YEAR = 1961
 _THIRD_ERA_START_YEAR = 2006
@@ -63,13 +68,10 @@ _LAST_ORDINAL_BEFORE_THE_LISTING = 123
 _FIRST_COMPLETE_SUPPLEMENT_YEAR = 1966
 _MIN_TITLE_SIMILARITY = 0.85
 _MAX_DAYS_FROM_READING = 1
-_THE_KEY_PREFIX = "the"
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
-_READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _BILL_NUMBER_SEPARATOR = "/"
 _CLAUSE_SEPARATOR = "; "
 _LIST_SEPARATOR = ", "
-_NONE_TEXT = "none"
 _LINE_SEPARATOR = "\n"
 
 
@@ -172,7 +174,7 @@ def _is_read_in_window(
 def _is_exact_title(review_bill: _ReviewBill, title_key: str) -> bool:
     if review_bill.bill_group.title_key == title_key:
         return True
-    return review_bill.bill_group.title_key == f"{_THE_KEY_PREFIX}{title_key}"
+    return review_bill.bill_group.title_key == f"{THE_KEY_PREFIX}{title_key}"
 
 
 def _is_loose_or_similar_title(review_bill: _ReviewBill, title_key: str) -> bool:
@@ -934,15 +936,7 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
     lines = [
         f"Review items: {len(review_list.items):,}",
         "Review items by kind: "
-        + (
-            _LIST_SEPARATOR.join(
-                f"{kind} {count:,}"
-                for kind, count in sorted(
-                    Counter(item.kind.value for item in review_list.items).items()
-                )
-            )
-            or _NONE_TEXT
-        ),
+        + format_row_counts(Counter(item.kind.value for item in review_list.items)),
     ]
     for done_tests in review_list.done_tests:
         era_label = _get_era_label(done_tests.era)
@@ -970,9 +964,7 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
 
 
 def list_bill_review_items(review_path: Path, summary_path: Path) -> None:
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_READ_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         review_list = get_bill_review_list(
             session, get_bill_title_corrections(), get_hand_kept_bills()

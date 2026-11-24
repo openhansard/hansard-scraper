@@ -1,5 +1,6 @@
 import argparse
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 from sqlmodel import Session
@@ -17,16 +18,11 @@ from populate.acts_supplements import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.acts_supplement_plan import ActsSupplementPlan
 from settings import settings
+from utils.sitting_dates import get_decade_label
 from utils.write_target import validate_can_write
 
-_YEARS_PER_DECADE = 10
 _LIST_SEPARATOR = ", "
 _NUMBER_SEPARATOR = "/"
-
-
-def _get_decade_label(act_number: str) -> str:
-    year = int(act_number.split(_NUMBER_SEPARATOR)[1])
-    return f"{year // _YEARS_PER_DECADE * _YEARS_PER_DECADE}s"
 
 
 def _log_plan(session: Session, plan: ActsSupplementPlan) -> None:
@@ -39,7 +35,14 @@ def _log_plan(session: Session, plan: ActsSupplementPlan) -> None:
         f"Entries: {len(plan.entries):,} distinct, {plan.duplicate_count:,} duplicates dropped"
     )
     decade_to_count = Counter(
-        _get_decade_label(planned_entry.act_number) for planned_entry in plan.entries
+        get_decade_label(
+            date(
+                int(planned_entry.act_number.split(_NUMBER_SEPARATOR)[1]),
+                month=1,
+                day=1,
+            )
+        )
+        for planned_entry in plan.entries
     )
     logger.info(
         f"Entries by decade of act number: {_LIST_SEPARATOR.join(f'{decade} {count:,}' for decade, count in sorted(decade_to_count.items()))}"

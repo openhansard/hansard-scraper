@@ -17,17 +17,11 @@ from populate.attached_files import (
 )
 from populate.written_tables import vacuum_analyze_written_tables
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
 
 _DOWNLOAD_LINK_PATTERN = r"download\?value="
 _NO_PARAGRAPH_LABEL = "no paragraph"
-
-
-def _format_counts(name_to_count: dict[str, int]) -> str:
-    return (
-        ", ".join(f"{name} {count:,}" for name, count in sorted(name_to_count.items()))
-        or "none"
-    )
 
 
 def _log_plan(
@@ -37,13 +31,13 @@ def _log_plan(
         len(plan.attached_file_pointers) - plan.counts.pointers_without_address
     )
     logger.info(
-        f"Files by kind: {_format_counts({kind.value: count for kind, count in plan.counts.kind_to_row_count.items()})}"
+        f"Files by kind: {format_row_counts({kind.value: count for kind, count in plan.counts.kind_to_row_count.items()})}"
     )
     logger.info(
-        f"Pointers by shape: {_format_counts({shape.value: count for shape, count in plan.counts.shape_to_row_count.items()})}"
+        f"Pointers by shape: {format_row_counts({shape.value: count for shape, count in plan.counts.shape_to_row_count.items()})}"
     )
     logger.info(
-        f"Paragraph ties by tier: {_format_counts({_NO_PARAGRAPH_LABEL if tie_rule is None else tie_rule.value: count for tie_rule, count in plan.counts.tie_rule_to_row_count.items()})}"
+        f"Paragraph ties by tier: {format_row_counts({_NO_PARAGRAPH_LABEL if tie_rule is None else tie_rule.value: count for tie_rule, count in plan.counts.tie_rule_to_row_count.items()})}"
     )
     logger.info(f"Pointers that would take a file: {file_tie_count:,}")
     logger.info(

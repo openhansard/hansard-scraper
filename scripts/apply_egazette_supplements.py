@@ -19,24 +19,13 @@ from populate.egazette_supplements import (
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.egazette_supplement_plan import EgazetteSupplementPlan
 from settings import settings
+from utils.row_counts import format_row_counts
 from utils.write_target import validate_can_write
-
-_LIST_SEPARATOR = ", "
-_NONE_TEXT = "none"
-
-
-def _format_counts(label_to_count: Counter[str]) -> str:
-    return (
-        _LIST_SEPARATOR.join(
-            f"{label} {count:,}" for label, count in sorted(label_to_count.items())
-        )
-        or _NONE_TEXT
-    )
 
 
 def _log_plan(plan: EgazetteSupplementPlan) -> None:
     logger.info(
-        f"Files by year and kind: {_format_counts(Counter(f'{supplement.year} {supplement.supplement_kind.value}' for supplement in plan.supplements))}"
+        f"Files by year and kind: {format_row_counts(Counter(f'{supplement.year} {supplement.supplement_kind.value}' for supplement in plan.supplements))}"
     )
     logger.info(
         f"Parsed: {len(plan.supplements):,}; unparsed: {len(plan.unparsed):,}; 403 records: {plan.missing_count:,}"

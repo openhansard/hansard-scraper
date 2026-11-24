@@ -37,7 +37,6 @@ from scripts.draw_law_link_check import (
     LawLinkCheckCandidate,
     LawLinkCheckInputs,
     LawLinkCheckTexts,
-    get_batches,
     get_candidates,
     get_drawn_candidates,
     get_law_link_check,
@@ -54,6 +53,7 @@ from tests.bill_seed import (
     SPEAKER_A_LABEL,
     seed_bill_speeches,
 )
+from utils.packet_batches import get_batches
 from utils.title_key import get_title_key
 
 _SEED = 7
@@ -69,6 +69,8 @@ _EXPECTED_PLANT_COUNT = 45
 _PACKET_ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 _SHORT_PACKET_COUNT = 51
 _LONG_PACKET_LENGTH = 50_000
+_BATCH_PACKET_LIMIT = 50
+_BATCH_CHARACTER_LIMIT = 80_000
 _SEEDED_MEMBER_PACKET_COUNT = 3
 _SEEDED_STAGE_PACKET_COUNT = 3
 _PLACEMENT_REPORT_IDS = (1, 2)
@@ -686,8 +688,14 @@ def test_the_plant_key_names_every_plant_and_the_packet_record_does_not(
 
 
 def test_the_batches_cut_at_fifty_packets_or_eighty_thousand_characters() -> None:
-    short_batches = get_batches(["packet"] * _SHORT_PACKET_COUNT)
-    long_batches = get_batches(["x" * _LONG_PACKET_LENGTH, "y" * _LONG_PACKET_LENGTH])
+    short_batches = get_batches(
+        ["packet"] * _SHORT_PACKET_COUNT, _BATCH_PACKET_LIMIT, _BATCH_CHARACTER_LIMIT
+    )
+    long_batches = get_batches(
+        ["x" * _LONG_PACKET_LENGTH, "y" * _LONG_PACKET_LENGTH],
+        _BATCH_PACKET_LIMIT,
+        _BATCH_CHARACTER_LIMIT,
+    )
 
     assert [len(batch) for batch in short_batches] == [_GROUP_SAMPLE_SIZE, 1]
     assert len(long_batches) == len(["x", "y"])
@@ -757,4 +765,4 @@ def test_the_draw_script_opens_no_write_session() -> None:
 
     assert "validate_can_write" not in script_text
     assert "database.init import engine" not in script_text
-    assert "build_read_only_engine" in script_text
+    assert "build_repeatable_read_engine" in script_text

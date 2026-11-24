@@ -31,6 +31,8 @@ from services.attached_file import (
     is_paragraph_tie_stale,
 )
 from settings import settings
+from utils.packet_batches import get_batches
+from utils.sitting_dates import get_decade
 
 _ROUND_TO_SEED = {1: 20_261_201, 2: 20_261_202, 3: 20_261_203}
 _GROUP_SAMPLE_SIZE = 50
@@ -38,7 +40,6 @@ _PLANTS_PER_KIND = 15
 _MAX_PACKETS_PER_BATCH = 50
 _MAX_CHARACTERS_PER_BATCH = 80_000
 _READER_NAMES = ("sonnet", "opus")
-_YEARS_PER_DECADE = 10
 _LOOKUP_BATCH_SIZE = 200
 _PACKET_ID_BITS = 48
 _PACKET_ID_LENGTH = 12
@@ -78,7 +79,7 @@ def _get_sort_key(check_row: AttachedFilePointerCheckRow) -> tuple[str, int]:
 
 
 def _get_group_key(check_row: AttachedFilePointerCheckRow) -> tuple[str, int, str]:
-    decade = check_row.sitting_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
+    decade = get_decade(check_row.sitting_date)
     if check_row.paragraph_tie_rule == ParagraphTieRule.ONLY_OCCURRENCE:
         return (check_row.paragraph_tie_rule.value, decade, "")
     return (check_row.paragraph_tie_rule.value, decade, check_row.report_type)
@@ -263,22 +264,6 @@ def _render_packet(packet: AttachedFileCheckPacket) -> str:
     )
 
 
-def _get_batches(rendered_packets: list[str]) -> list[list[str]]:
-    batches: list[list[str]] = []
-    batch_character_count = 0
-    for rendered_packet in rendered_packets:
-        if (
-            not batches
-            or len(batches[-1]) >= _MAX_PACKETS_PER_BATCH
-            or batch_character_count + len(rendered_packet) > _MAX_CHARACTERS_PER_BATCH
-        ):
-            batches.append([])
-            batch_character_count = 0
-        batches[-1].append(rendered_packet)
-        batch_character_count += len(rendered_packet)
-    return batches
-
-
 def _validate_can_build_check(output_directory: Path) -> None:
     if output_directory.exists():
         raise HansardAttachedFileError(
@@ -308,7 +293,11 @@ def _write_check_files(
         reader_directory.mkdir(parents=True)
         shuffled_packets = list(packets)
         generator.shuffle(shuffled_packets)
-        batches = _get_batches([_render_packet(packet) for packet in shuffled_packets])
+        batches = get_batches(
+            [_render_packet(packet) for packet in shuffled_packets],
+            _MAX_PACKETS_PER_BATCH,
+            _MAX_CHARACTERS_PER_BATCH,
+        )
         for batch_number, batch in enumerate(batches, start=1):
             (
                 reader_directory

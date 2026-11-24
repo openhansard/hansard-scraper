@@ -17,7 +17,7 @@ from crud.speech import (
     SpeechSnapshotRow,
     SpeechTranscriptRow,
 )
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from database.speaker import Speaker
 from enums import HandCheckPlantKind, SpeechKind
 from exceptions import HansardHandCheckError
@@ -33,7 +33,6 @@ from settings import settings
 
 _FIRST_ROUND_NUMBER = 1
 _PLANT_ROUND_TO_SEED = {1: 20_261_112, 2: 20_261_113}
-_PLANT_ISOLATION_LEVEL = "REPEATABLE READ"
 _PLANT_KIND_TO_COUNT = {
     HandCheckPlantKind.WRONG_MEMBER: 15,
     HandCheckPlantKind.CREDITED_NON_SPEECH_LINE: 15,
@@ -319,9 +318,7 @@ def build_hand_check_plants(
             ).root
         }
     generator = random.Random(_PLANT_ROUND_TO_SEED[round_number])
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_PLANT_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         lookups = CreditLookups(
             speaker_id_to_speaker={

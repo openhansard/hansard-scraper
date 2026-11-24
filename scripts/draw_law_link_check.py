@@ -20,7 +20,7 @@ from crud.bill_stage_line import BillStageLineRow, CRUDBillStageLine
 from crud.report import CRUDReport, ReportPlacementRow
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechParseRow
-from database.init import build_read_only_engine
+from database.init import build_repeatable_read_engine
 from enums import BillLinkSource, BillStage, LawLinkCheckRule
 from exceptions import HansardLawLinkCheckError
 from logs import logger
@@ -28,12 +28,12 @@ from schemas.law_link_check_packet import LawLinkCheckPacket, LawLinkCheckPacket
 from schemas.law_link_check_plant_key import LawLinkCheckPlant, LawLinkCheckPlantKey
 from settings import settings
 from utils.database_label import get_database_label
+from utils.packet_batches import get_batches
+from utils.sitting_dates import get_decade
 
 _DEFAULT_SEED = 20_261_120
 _GROUP_SAMPLE_SIZE = 50
 _PLANTS_PER_RULE = 5
-_YEARS_PER_DECADE = 10
-_DRAW_ISOLATION_LEVEL = "REPEATABLE READ"
 _PACKET_ID_LENGTH = 12
 _PACKET_ID_LIMIT = 16**_PACKET_ID_LENGTH
 _BATCH_PACKET_LIMIT = 50
@@ -172,7 +172,7 @@ def read_law_link_check_inputs(session: Session) -> LawLinkCheckInputs:
 
 
 def _get_decade_group(sitting_date: datetime, report_type: str) -> str:
-    decade = sitting_date.year // _YEARS_PER_DECADE * _YEARS_PER_DECADE
+    decade = get_decade(sitting_date)
     return f"{decade}s {report_type}"
 
 
@@ -689,25 +689,6 @@ def render_packet(packet: LawLinkCheckPacket) -> str:
     )
 
 
-def get_batches(rendered_packets: list[str]) -> list[list[str]]:
-    batches = []
-    batch: list[str] = []
-    batch_length = 0
-    for rendered_packet in rendered_packets:
-        if batch and (
-            len(batch) == _BATCH_PACKET_LIMIT
-            or batch_length + len(rendered_packet) > _BATCH_CHARACTER_LIMIT
-        ):
-            batches.append(batch)
-            batch = []
-            batch_length = 0
-        batch.append(rendered_packet)
-        batch_length += len(rendered_packet)
-    if batch:
-        batches.append(batch)
-    return batches
-
-
 def write_law_link_check_files(
     law_link_check: LawLinkCheck,
     summary_lines: list[str],
@@ -735,7 +716,11 @@ def write_law_link_check_files(
         encoding="utf-8",
     )
     for batch_number, batch in enumerate(
-        get_batches([render_packet(packet) for packet in law_link_check.packets]),
+        get_batches(
+            [render_packet(packet) for packet in law_link_check.packets],
+            _BATCH_PACKET_LIMIT,
+            _BATCH_CHARACTER_LIMIT,
+        ),
         start=1,
     ):
         (
@@ -752,9 +737,7 @@ def draw_law_link_check(
 ) -> None:
     database_label = get_database_label(settings.database_url)
     logger.info(f"Drawing the law link check, read only, from {database_label}")
-    read_only_engine = build_read_only_engine(settings.database_url).execution_options(
-        isolation_level=_DRAW_ISOLATION_LEVEL
-    )
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         read_at = datetime.now(timezone.utc)
         law_link_check = get_law_link_check(session, seed)
