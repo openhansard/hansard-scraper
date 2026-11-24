@@ -48,7 +48,7 @@ class NumberSkip:
     reason: str
 
 
-@dataclass
+@dataclass(frozen=True)
 class NumberPlan:
     session_fills: list[NumberFill] = field(default_factory=list)
     sitting_fills: list[NumberFill] = field(default_factory=list)
