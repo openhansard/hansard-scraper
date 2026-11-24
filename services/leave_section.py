@@ -225,15 +225,11 @@ def get_leave_section_wordings(markdown_content: str) -> list[LeaveSectionWordin
 
 
 def _get_one_member_granted_sentence(line: str) -> Optional[re.Match[str]]:
-    """The match of a granting sentence that names one Member, else None.
-
-    A sentence with two constituency brackets before "to be absent" names two
-    Members. Reading it as one entry would store the second Member as the first
-    one's office, so it is left unread and `check_leave_sections.py` names its sitting.
-    """
     granted_sentence = _GRANTED_SENTENCE_RE.search(line)
     if granted_sentence is None:
         return None
+    # NOTE: a sentence with two constituency brackets names two Members and stays
+    # unread, or the second Member would be stored as the first one's office.
     if len(_CONSTITUENCY_BRACKET_RE.findall(granted_sentence.group("who"))) > 1:
         return None
     return granted_sentence

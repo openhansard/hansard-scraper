@@ -812,7 +812,7 @@ def _get_division_opening(
     ayes: Optional[int],
     noes: Optional[int],
 ) -> Optional[_Opening]:
-    # A count match is taken only when no other division in the report prints
+    # NOTE: a count match is taken only when no other division in the report prints
     # the same Ayes and Noes, because then the match could be that division's
     # opening and the line cut at 160 characters hides which one is ours.
     if (

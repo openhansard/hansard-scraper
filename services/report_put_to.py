@@ -39,7 +39,7 @@ _OFFICE_HEADS = (
     "Depu ty Prime Minister",
 )
 _MISPRINTED_FOR_HEADS = ("Minister or", "Minister f or", "Minister, of")
-# Misprinted whole titles, kept as the record prints.
+# NOTE: misprinted whole titles, kept as the record prints.
 _MISPRINTED_TITLES = (
     "Minister for Trade and lndustry and Minister for Education",
     "Minister for Trade and industry and Minister for Education",
