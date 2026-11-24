@@ -102,7 +102,8 @@ def test_the_frame_read_orders_by_the_p7_key_in_byte_order() -> None:
     compiled_statement = str(
         fake_session.statement.compile(dialect=postgresql.dialect())
     )
-    assert compiled_statement.partition("ORDER BY ")[2] == _FRAME_ORDER_BY
+    _, _, order_by_clause = compiled_statement.partition("ORDER BY ")
+    assert order_by_clause == _FRAME_ORDER_BY
 
 
 def test_the_frame_groups_the_streamed_ids_without_reordering_them() -> None:

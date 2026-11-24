@@ -382,7 +382,10 @@ def test_a_report_that_loses_its_links_has_its_old_pointers_cleared(
     scratch_session.commit()
 
     assert "second#" in plan.sprs_report_ids
-    assert [pointer[0] for pointer in _get_stored_pointers(scratch_session)] == [
+    assert [
+        sprs_report_id
+        for sprs_report_id, _, _, _, _ in _get_stored_pointers(scratch_session)
+    ] == [
         "first#",
         "first#",
     ]
@@ -456,7 +459,10 @@ def test_populate_inserts_the_rows_of_new_reports_and_issues_no_delete(
         statement.startswith("INSERT INTO attached_file_pointer")
         for statement in statements
     )
-    assert [pointer[4] for pointer in _get_stored_pointers(scratch_session)] == [
+    assert [
+        is_file_attached
+        for _, _, _, _, is_file_attached in _get_stored_pointers(scratch_session)
+    ] == [
         True,
         True,
         True,

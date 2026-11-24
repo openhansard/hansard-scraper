@@ -1047,9 +1047,11 @@ def test_bare_name_row_whose_office_is_the_deputy_speaker_is_no_chair_row() -> N
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.CHAIR
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.CHAIR
     ] == []
 
 
@@ -2175,9 +2177,11 @@ def test_report_15769_office_holders_short_reply_to_the_chair_is_not_an_answer()
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] == _DESMOND_LEE_SPEAKER_ID
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id == _DESMOND_LEE_SPEAKER_ID
     ] == [
         (
             ParticipantRole.UNLABELLED,
@@ -2205,9 +2209,11 @@ def test_report_21632_office_holder_who_asks_a_supplementary_is_a_supplementary(
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] == _HENG_CHEE_HOW_SPEAKER_ID
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id == _HENG_CHEE_HOW_SPEAKER_ID
     ] == [
         (
             ParticipantRole.SUPPLEMENTARY,
@@ -2230,9 +2236,11 @@ def test_report_37237_office_holders_one_word_reply_is_an_answer() -> None:
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.ANSWERER
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.ANSWERER
     ] == [
         (
             ParticipantRole.ANSWERER,
@@ -2269,9 +2277,11 @@ def test_report_18267_office_holder_who_mentions_a_supplementary_question_is_an_
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] == _SIM_ANN_SPEAKER_ID
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id == _SIM_ANN_SPEAKER_ID
     ] == [
         (
             ParticipantRole.ANSWERER,
@@ -2360,9 +2370,11 @@ def test_report_32259_member_who_calls_the_next_question_mid_paragraph_is_unlabe
     )
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] == _VASOO_SPEAKER_ID
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id == _VASOO_SPEAKER_ID
     ] == [
         (
             ParticipantRole.UNLABELLED,
@@ -2602,9 +2614,11 @@ def test_report_11641_member_who_only_mentions_a_question_number_stays_supplemen
     )
 
     assert [
-        participant[0]
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] in (1038, _VASOO_SPEAKER_ID)
+        role
+        for role, _, _, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id in (1038, _VASOO_SPEAKER_ID)
     ] == [ParticipantRole.SUPPLEMENTARY, ParticipantRole.SUPPLEMENTARY]
 
 
@@ -2620,8 +2634,7 @@ def test_report_37970_answer_supplied_under_a_standing_order_is_no_correction() 
     labelled_report = _label_report(_REPORT_37970_TITLE, _REPORT_37970_ROWS)
 
     assert QuestionState.CORRECTION not in [
-        question_state[0]
-        for question_state in _summarise_states(labelled_report.states)
+        state for state, _, _ in _summarise_states(labelled_report.states)
     ]
 
 
@@ -2877,12 +2890,14 @@ _REPORT_39076_ROWS = """
 
 
 def _get_person_rows(
-    labelled_report: _LabelledReport, speaker_id: int
+    labelled_report: _LabelledReport, person_speaker_id: int
 ) -> list[tuple[ParticipantRole, ParticipantRoleSource, int, str, Optional[int]]]:
     return [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[4] == speaker_id
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if speaker_id == person_speaker_id
     ]
 
 
@@ -3525,9 +3540,11 @@ def test_report_30999_second_member_who_reads_out_the_same_question_is_also_a_re
     labelled_report = _label_report(_REPORT_30999_TITLE, _REPORT_30999_ROWS)
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.READER
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.READER
     ] == [
         (
             ParticipantRole.READER,
@@ -3783,10 +3800,11 @@ def test_report_9432_later_holder_who_asks_a_member_is_supplementary_not_answere
     labelled_report = _label_report(_REPORT_9432_TITLE, _REPORT_9432_ROWS)
 
     assert [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.ANSWERER
-        or participant[0] == ParticipantRole.SUPPLEMENTARY
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.ANSWERER or role == ParticipantRole.SUPPLEMENTARY
     ] == [
         (
             ParticipantRole.ANSWERER,
@@ -3858,12 +3876,14 @@ _REPORT_30117_ROWS = """
 
 
 def _get_role_rows(
-    labelled_report: _LabelledReport, role: ParticipantRole
+    labelled_report: _LabelledReport, wanted_role: ParticipantRole
 ) -> list[tuple[ParticipantRole, ParticipantRoleSource, int, str, Optional[int]]]:
     return [
-        participant
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == role
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for role, role_source, first_ordinal, printed_name, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == wanted_role
     ]
 
 
@@ -4043,7 +4063,8 @@ def test_short_line_after_the_chair_calls_the_member_or_an_answerer_asks_is_supp
             1360,
         )
     ]
-    assert _get_person_rows(labelled_report, 1350)[0][0] == ParticipantRole.UNLABELLED
+    first_role, _, _, _, _ = _get_person_rows(labelled_report, 1350)[0]
+    assert first_role == ParticipantRole.UNLABELLED
 
 
 _PROCEDURAL_REQUEST_TITLE = "NUMBER OF DETAINEES"
@@ -4188,9 +4209,11 @@ def test_footnote_numbered_to_ask_lines_inside_speaker_rows_give_each_member_the
     )
 
     assert [
-        (participant[0], participant[2], participant[3])
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.ASKER
+        (role, first_ordinal, printed_name)
+        for role, _, first_ordinal, printed_name, _ in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.ASKER
     ] == [
         (ParticipantRole.ASKER, 1, "Mr Tee Kim Leng"),
         (ParticipantRole.ASKER, 2, "Mr Lin You Eng"),
@@ -4277,9 +4300,18 @@ def test_report_14331_unlinked_chair_row_gets_its_office_from_the_label() -> Non
     labelled_report = _label_report(_REPORT_14331_TITLE, _REPORT_14331_ROWS)
 
     assert [
-        participant
-        for participant in _summarise_office_marks(labelled_report.participants)
-        if participant[0] == ParticipantRole.CHAIR
+        (
+            role,
+            speaker_id,
+            answering_for_printed,
+            office_printed,
+            office_class,
+            office_source,
+        )
+        for role, speaker_id, answering_for_printed, office_printed, office_class, office_source in _summarise_office_marks(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.CHAIR
     ] == [
         (
             ParticipantRole.CHAIR,
@@ -4296,9 +4328,18 @@ def test_report_11981_unlinked_chair_row_gets_its_office_from_the_label() -> Non
     labelled_report = _label_report(_REPORT_11981_TITLE, _REPORT_11981_ROWS)
 
     assert [
-        participant
-        for participant in _summarise_office_marks(labelled_report.participants)
-        if participant[0] == ParticipantRole.CHAIR
+        (
+            role,
+            speaker_id,
+            answering_for_printed,
+            office_printed,
+            office_class,
+            office_source,
+        )
+        for role, speaker_id, answering_for_printed, office_printed, office_class, office_source in _summarise_office_marks(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.CHAIR
     ] == [
         (
             ParticipantRole.CHAIR,
@@ -4442,9 +4483,11 @@ def test_report_26810_label_run_into_the_asked_paragraph_adds_no_second_answerer
     )
 
     assert [
-        participant[4]
-        for participant in _summarise_participants(labelled_report.participants)
-        if participant[0] == ParticipantRole.ANSWERER
+        speaker_id
+        for role, _, _, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.ANSWERER
     ] == [637]
 
 

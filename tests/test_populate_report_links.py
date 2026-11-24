@@ -128,7 +128,10 @@ def test_a_first_populate_inserts_the_plan_and_a_second_adds_nothing(
     assert first_stale_count == 0
     assert second_stale_count == 0
     assert len(stored_after_first) == _FIRST_PLANNED_COUNT
-    assert stored_after_first[0][:3] == (
+    first_link_type, first_source_report_id, first_target_report_id, _ = (
+        stored_after_first[0]
+    )
+    assert (first_link_type, first_source_report_id, first_target_report_id) == (
         ReportLinkType.REPLY,
         _SOURCE_REPORT_ID,
         _TARGET_REPORT_ID,
@@ -148,7 +151,7 @@ def test_a_stored_row_the_plan_lacks_stays_and_is_counted(
     scratch_session.commit()
 
     assert stale_count == 1
-    assert {stored_key[0] for stored_key in _get_stored_keys(scratch_session)} == {
+    assert {link_type for link_type, _, _, _ in _get_stored_keys(scratch_session)} == {
         ReportLinkType.CORRECTION,
         ReportLinkType.REPLY,
     }

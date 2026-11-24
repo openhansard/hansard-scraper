@@ -1992,7 +1992,8 @@ def test_rerun_after_a_failure_resumes_without_refetching(
     assert not any(
         topic_id in new_topic_ids for topic_id in fake_parliament.topic_calls
     )
-    assert fake_parliament.search_calls[0][0] == _RESUMED_PROBE_START_DATE
+    first_search_from_date, _ = fake_parliament.search_calls[0]
+    assert first_search_from_date == _RESUMED_PROBE_START_DATE
     assert (
         get_sitting_date_key(fake_parliament.new_sitting_date)
         not in fake_parliament.sitting_calls
@@ -2423,10 +2424,13 @@ def test_run_issues_no_delete_and_updates_only_the_three_seat_bounds(
     ]
     assert seat_updates != []
     for seat_update in seat_updates:
-        set_clause = seat_update.partition(" SET ")[2].partition(" WHERE ")[0]
+        _, _, set_and_where_clauses = seat_update.partition(" SET ")
+        set_clause, _, _ = set_and_where_clauses.partition(" WHERE ")
         assert {
-            assignment.partition("=")[0].strip()
-            for assignment in set_clause.split(", ")
+            column.strip()
+            for column, _, _ in (
+                assignment.partition("=") for assignment in set_clause.split(", ")
+            )
         } == set(_SEAT_UPDATE_COLUMNS)
     with Session(scratch_engine) as session:
         widened = session.exec(

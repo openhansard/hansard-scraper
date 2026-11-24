@@ -136,8 +136,8 @@ def test_commit_sets_only_the_language_note_and_a_second_run_plans_nothing(
     apply_language_notes([], is_commit=True)
 
     expected_speech_rows = [
-        (*speech_row[:-1], language_note)
-        for speech_row, language_note in zip(
+        (*speech_fields, language_note)
+        for (*speech_fields, _), language_note in zip(
             speech_rows_before, fixture["expected_language_notes"], strict=True
         )
     ]
@@ -165,7 +165,9 @@ def test_a_note_whose_row_differs_from_the_parse_is_counted_and_not_written(
         log_recorder.messages[-3]
         == f"Not paired: report {_get_report_id(scratch_session)} ordinal {row_count} 'In Mandarin'"
     )
-    assert [speech_row[-1] for speech_row in _get_speech_rows(scratch_session)] == [
+    assert [
+        language_note for *_, language_note in _get_speech_rows(scratch_session)
+    ] == [
         *fixture["expected_language_notes"][:-1],
         None,
     ]

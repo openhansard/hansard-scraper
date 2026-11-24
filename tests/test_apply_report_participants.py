@@ -969,9 +969,20 @@ def _seed_second_reader_report(session: Session) -> _SecondReaderReport:
 
 def _get_stored_readers(session: Session) -> list[tuple]:
     return [
-        (stored_row[2], stored_row[3], stored_row[4], stored_row[5], stored_row[9])
-        for stored_row in _get_stored_rows(session)
-        if stored_row[2] == ParticipantRole.READER
+        (role, role_source, first_ordinal, printed_name, speaker_id)
+        for (
+            _,
+            _,
+            role,
+            role_source,
+            first_ordinal,
+            printed_name,
+            _,
+            _,
+            _,
+            speaker_id,
+        ) in _get_stored_rows(session)
+        if role == ParticipantRole.READER
     ]
 
 

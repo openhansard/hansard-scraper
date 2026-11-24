@@ -163,9 +163,8 @@ def test_every_sampled_address_is_requested_once_and_the_results_are_written(
         AttachedFileAddressGroup.DATED_ANNEX,
         AttachedFileAddressFinding.ANSWERED,
     )
-    assert (
-        address_results[_PLACEHOLDER_VALUE][0] == AttachedFileAddressGroup.PLACEHOLDER
-    )
+    placeholder_group, _ = address_results[_PLACEHOLDER_VALUE]
+    assert placeholder_group == AttachedFileAddressGroup.PLACEHOLDER
     assert len(requested_values) == len(set(requested_values))
     assert _KNOWN_GOOD_VALUE in requested_values
 
@@ -288,10 +287,8 @@ def test_an_htm_answer_with_an_echoed_name_is_unproven(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    assert (
-        _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
-        == AttachedFileAddressFinding.UNPROVEN
-    )
+    _, htm_finding = _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE]
+    assert htm_finding == AttachedFileAddressFinding.UNPROVEN
 
 
 def test_a_200_with_an_empty_body_is_failed(
@@ -311,10 +308,8 @@ def test_a_200_with_an_empty_body_is_failed(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    assert (
-        _read_address_results(tmp_path / "addresses.json")[_ANNEX_VALUE][1]
-        == AttachedFileAddressFinding.FAILED
-    )
+    _, annex_finding = _read_address_results(tmp_path / "addresses.json")[_ANNEX_VALUE]
+    assert annex_finding == AttachedFileAddressFinding.FAILED
 
 
 def test_an_htm_answering_404_is_failed(
@@ -334,10 +329,8 @@ def test_an_htm_answering_404_is_failed(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    assert (
-        _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE][1]
-        == AttachedFileAddressFinding.FAILED
-    )
+    _, htm_finding = _read_address_results(tmp_path / "addresses.json")[_HTM_VALUE]
+    assert htm_finding == AttachedFileAddressFinding.FAILED
 
 
 def test_a_pdf_answering_like_the_known_bad_is_failed(
@@ -359,10 +352,8 @@ def test_a_pdf_answering_like_the_known_bad_is_failed(
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
-    assert (
-        _read_address_results(tmp_path / "addresses.json")[_PDF_VALUE][1]
-        == AttachedFileAddressFinding.FAILED
-    )
+    _, pdf_finding = _read_address_results(tmp_path / "addresses.json")[_PDF_VALUE]
+    assert pdf_finding == AttachedFileAddressFinding.FAILED
 
 
 def test_an_existing_output_file_refuses_before_any_request(

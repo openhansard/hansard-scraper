@@ -127,7 +127,9 @@ def test_commit_with_report_ids_leaves_other_reports_untouched(
     second_report = _seed_report(scratch_session, "report-b")
     _, second_report_row_before = _get_report_rows(scratch_session)
     second_report_speech_rows_before = [
-        row for row in _get_speech_rows(scratch_session) if row[0] == second_report.id
+        (report_id, *speech_fields)
+        for report_id, *speech_fields in _get_speech_rows(scratch_session)
+        if report_id == second_report.id
     ]
 
     apply_column_numbers([first_report.id], is_commit=True)
@@ -144,7 +146,9 @@ def test_commit_with_report_ids_leaves_other_reports_untouched(
         if report_id == first_report.id
     ] == [12, 13]
     assert [
-        row for row in speech_rows if row[0] == second_report.id
+        (report_id, *speech_fields)
+        for report_id, *speech_fields in speech_rows
+        if report_id == second_report.id
     ] == second_report_speech_rows_before
 
 

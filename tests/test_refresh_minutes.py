@@ -291,9 +291,9 @@ def _get_statement_problems(statements: list[str]) -> list[str]:
         if _STATEMENT_VERB_PATTERN.search(statement) is None:
             problems.append(f"No statement verb: {statement}")
             continue
-        for effect in _get_statement_effects(statement):
-            if effect not in _MINUTES_STEP_ALLOWED_STATEMENTS:
-                problems.append(f"{effect[0]} {effect[1]} is not granted: {statement}")
+        for verb, table in _get_statement_effects(statement):
+            if (verb, table) not in _MINUTES_STEP_ALLOWED_STATEMENTS:
+                problems.append(f"{verb} {table} is not granted: {statement}")
         if _get_statement_effects(statement) != [("UPDATE", "minutes")]:
             continue
         set_match = _SET_CLAUSE_PATTERN.search(statement)

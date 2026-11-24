@@ -381,7 +381,10 @@ def test_populate_persons_stores_spellings_and_a_second_run_changes_nothing(
     ]
 
     assert second_run == first_run
-    assert [row[1:3] for row in first_run] == [(1, "Koo Young"), (2, "Koo Yong")]
+    assert [(ordinal, spelling) for _, ordinal, spelling, _ in first_run] == [
+        (1, "Koo Young"),
+        (2, "Koo Yong"),
+    ]
 
 
 def test_populate_persons_replaces_spellings_when_the_file_changes(
