@@ -94,7 +94,7 @@ SYNTHETIC_NEW_FORMAT = {
 }
 
 
-def is_search_and_topic_mapped() -> bool:
+def check_search_and_topic_mapping() -> bool:
     logger.info(
         "API 1 — searchResult  →  HansardSearchResult  →  HansardWebsiteResponse"
     )
@@ -126,7 +126,7 @@ def is_search_and_topic_mapped() -> bool:
     return not orm_failures
 
 
-def is_topic_mapped(report_id: str) -> bool:
+def check_topic_mapping(report_id: str) -> bool:
     logger.info(
         "API 2 — getHansardTopic  →  htmlContent  →  HansardWebsiteResponse.content"
     )
@@ -170,7 +170,7 @@ def is_topic_mapped(report_id: str) -> bool:
     return True
 
 
-def _is_sitting_payload_mapped(
+def _check_sitting_payload(
     hansard_report_response: Union[HansardReportOldResponse, HansardReportNewResponse],
     sitting_date: str,
     source: str,
@@ -199,7 +199,7 @@ def _is_sitting_payload_mapped(
     return True
 
 
-def is_sitting_date_mapped(
+def check_sitting_date_mapping(
     sitting_date: str, label: str, synthetic: dict[str, object]
 ) -> bool:
     logger.info(f"API 3 — getHansardReport ({label})")
@@ -219,14 +219,14 @@ def is_sitting_date_mapped(
         )
 
     if hansard_report_response.error_code is None:
-        return _is_sitting_payload_mapped(
+        return _check_sitting_payload(
             hansard_report_response, sitting_date, source="live API"
         )
 
     logger.info(
         f"  WARN  API returned error: {hansard_report_response.description} — using synthetic payload instead"
     )
-    return _is_sitting_payload_mapped(
+    return _check_sitting_payload(
         response_schema.model_validate(synthetic),
         sitting_date,
         source="synthetic payload",
@@ -235,16 +235,16 @@ def is_sitting_date_mapped(
 
 def validate_api_field_mapping() -> None:
     is_all_passed = True
-    is_all_passed &= is_search_and_topic_mapped()
-    is_all_passed &= is_topic_mapped(
+    is_all_passed &= check_search_and_topic_mapping()
+    is_all_passed &= check_topic_mapping(
         get_hansard_search_results(start_index=0, end_index=0)[0].report_id
     )
-    is_all_passed &= is_sitting_date_mapped(
+    is_all_passed &= check_sitting_date_mapping(
         "11-05-2015",
         "old format, pre-2015-08-18",
         _SYNTHETIC_OLD_FORMAT,
     )
-    is_all_passed &= is_sitting_date_mapped(
+    is_all_passed &= check_sitting_date_mapping(
         "15-01-2024",
         "new format, post-2015-08-18",
         SYNTHETIC_NEW_FORMAT,
