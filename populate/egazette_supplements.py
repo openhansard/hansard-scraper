@@ -21,7 +21,7 @@ from services.egazette_supplement import (
 )
 from utils.egazette_supplement_update import EgazetteSupplementUpdate
 
-FETCH_RECORDS_FILE = "fetches.json"
+_FETCH_RECORDS_FILE = "fetches.json"
 _HTTP_OK = 200
 _HTTP_FORBIDDEN = 403
 _MAX_PAGES_READ = 4
@@ -94,7 +94,7 @@ def _build_planned_supplement(
 
 def get_egazette_supplement_plan(harvest_directory: Path) -> EgazetteSupplementPlan:
     fetch_records = EgazetteFetchRecords.model_validate_json(
-        (harvest_directory / FETCH_RECORDS_FILE).read_text(encoding="utf8")
+        (harvest_directory / _FETCH_RECORDS_FILE).read_text(encoding="utf8")
     ).root
     supplements: list[PlannedEgazetteSupplement] = []
     unparsed: list[UnparsedEgazetteSupplement] = []

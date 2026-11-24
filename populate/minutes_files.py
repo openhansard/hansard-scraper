@@ -27,7 +27,7 @@ from services.minutes_text import (
     is_minutes_head,
 )
 
-FETCH_RECORDS_FILE = "fetches.json"
+_FETCH_RECORDS_FILE = "fetches.json"
 _NO_FILE_NOTE = "No Archive capture or live address returned a PDF or Word file"
 _OLDER_THAN_LIVE_PAGE_NOTE = "No index row or file listing names this sitting; it is older than the live page's oldest row"
 _NO_ROUTE_REASON = "no route returned a file"
@@ -261,7 +261,7 @@ def _get_listing_file_plan(
 
 def _read_fetch_records(files_directory: Path) -> dict[str, list[MinutesFetchRecord]]:
     fetch_records = MinutesFetchRecords.model_validate_json(
-        (files_directory / FETCH_RECORDS_FILE).read_text(encoding="utf8")
+        (files_directory / _FETCH_RECORDS_FILE).read_text(encoding="utf8")
     ).root
     file_url_to_fetch_records: dict[str, list[MinutesFetchRecord]] = {}
     for fetch_record in fetch_records:
