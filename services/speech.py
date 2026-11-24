@@ -49,6 +49,10 @@ _ARTIFACT_MARK_CHARACTERS = "* _|"
 _IMAGE_MARKER = "!["
 _POSSESSIVE_SUFFIX = "'s"
 _TABLE_PIPE = "|"
+_ALTERNATION_SEPARATOR = "|"
+_SPACE = " "
+_LINE_SEPARATOR = "\n"
+_FULL_STOP = "."
 _BOLD_LABEL_ENDING = LABEL_COLON + BOLD_MARKER
 _TWO_LETTER_HONORIFICS = frozenset({"Mr", "Er", "Ms", "Dr"})
 _DOLLAR_SIGN = "$"
@@ -202,7 +206,7 @@ _QUESTION_DECISION_ANCHORS = (
 )
 _PROCEDURAL_LINE_RE = re.compile(
     r"^[\s*_]*(?:"
-    + "|".join(_PROCEDURAL_LINE_ANCHORS + _QUESTION_DECISION_ANCHORS)
+    + _ALTERNATION_SEPARATOR.join(_PROCEDURAL_LINE_ANCHORS + _QUESTION_DECISION_ANCHORS)
     + ")"
 )
 
@@ -210,8 +214,8 @@ _PROCEDURAL_LINE_RE = re.compile(
 _TURN_KEEPING_PROCEDURAL_LINE_RE = re.compile(
     r"^[\s*_]*(?:Question (?:again )?proposed|\*\s*The same amendment|"
     + _BROUGHT_UP_ANCHOR
-    + "|"
-    + "|".join(_QUESTION_DECISION_ANCHORS)
+    + _ALTERNATION_SEPARATOR
+    + _ALTERNATION_SEPARATOR.join(_QUESTION_DECISION_ANCHORS)
     + ")"
 )
 
@@ -516,7 +520,7 @@ _HON_MEMBERS_ACTION_PATTERN = (
 _GESTURE_PATTERN = r"(?i:(?:and )?(?:indicat(?:ing|ion)|gestur(?:ing|ed)|pointing|pointed|showing|shows|exhibiting|holds? up|holding up|waving|displaying)\b)"
 _CHAMBER_EVENT_INNER_RE = re.compile(
     "^(?:"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         (
             _AUDIENCE_EVENT_PATTERN,
             _DOCUMENT_ACTION_PATTERN,
@@ -709,7 +713,7 @@ def get_start_of_speech_line(
     title = fix_mojibake(title)
     subtitle = fix_mojibake(subtitle) if subtitle else subtitle
     original_title = fix_mojibake(original_title)
-    original_title_clean = original_title.replace("\n", " ").strip()
+    original_title_clean = original_title.replace(_LINE_SEPARATOR, _SPACE).strip()
 
     markdown_title = fix_mojibake(_extract_markdown_title(markdown_content) or "")
 
@@ -769,7 +773,7 @@ def _merge_wrapped_bold_lines(lines: list[str]) -> list[str]:
             ):
                 merged.append(
                     line.rstrip()[: -len(BOLD_MARKER)]
-                    + " "
+                    + _SPACE
                     + lines[following].lstrip()[len(BOLD_MARKER) :]
                 )
                 index = following + 1
@@ -942,7 +946,7 @@ def _is_first_reading_lead_line(stripped: str, unmarked: str) -> bool:
 def _build_speaker_lines_speeches(
     speaker: str, speaker_lines: list[str]
 ) -> list[ParsedSpeech]:
-    transcript = " ".join(speaker_lines)
+    transcript = _SPACE.join(speaker_lines)
     if _TIME_MARKER_RE.match(transcript):
         return []
     return [
@@ -1057,7 +1061,7 @@ def _get_single_speaker_speeches(
             and not is_heading_line
             and _get_non_speech_kind(unmarked) is None
         ):
-            speeches[-1].transcript += " " + unmarked
+            speeches[-1].transcript += _SPACE + unmarked
             record_continuations = (
                 0
                 if _is_record_end(speeches[-1].transcript, unmarked)
@@ -1099,7 +1103,7 @@ def _get_single_speaker_speeches(
         # NOTE: only the bill's title quote, and the time stamp and heading just before it, belong to the first reading, so they join its row; earlier lines are speech.
         if is_first_reading:
             lead_start = len(speaker_lines) - trailing_lead_line_count
-            unmarked = " ".join(speaker_lines[lead_start:] + [unmarked])
+            unmarked = _SPACE.join(speaker_lines[lead_start:] + [unmarked])
             speaker_lines = speaker_lines[:lead_start]
         trailing_lead_line_count = 0
         if speaker_lines:
@@ -1250,7 +1254,7 @@ def _strip_leading_language_note(transcript: str) -> str:
         return transcript
     transcript_after_note = transcript[match.end() :]
     # NOTE: the close mark goes only when the note left an italic open, because in "(In Malay):_Salam_" the mark opens the speech's own italic.
-    if match.group(0).count("_") % 2 != 0:
+    if match.group(0).count(EMPHASIS_MARK) % 2 != 0:
         return _LEADING_ITALIC_CLOSE_RE.sub("", transcript_after_note)
     return transcript_after_note
 
@@ -1583,7 +1587,7 @@ def _parse_speeches(
                         )
                     )
                 bold_text = bold_match.group(0).replace(ASTERISK, "")
-                name_separator = " " if bold_text != bold_text.rstrip() else ""
+                name_separator = _SPACE if bold_text != bold_text.rstrip() else ""
                 direction_lead = (
                     text_before_bold
                     if has_lead_letters and not is_lead_sentence
@@ -1667,7 +1671,7 @@ def _split_speech_at_chamber_events(speech: ParsedSpeech) -> list[ParsedSpeech]:
             and not _SENTENCE_FINAL_RE.search(paragraph_parts[-1])
         )
         if is_full_stop_returned:
-            paragraph_parts[-1] += "."
+            paragraph_parts[-1] += _FULL_STOP
             event_text = _EMPTY_EMPHASIS_TAIL_RE.sub(
                 "", text[: full_stop.start(1)] + text[full_stop.end(1) :]
             )
@@ -1693,7 +1697,7 @@ def _split_speech_at_chamber_events(speech: ParsedSpeech) -> list[ParsedSpeech]:
     return [
         ParsedSpeech(
             speaker=speech.speaker,
-            transcript=" ".join(paragraph_parts),
+            transcript=_SPACE.join(paragraph_parts),
             kind=speech.kind,
             language_note=speech.language_note,
         ),

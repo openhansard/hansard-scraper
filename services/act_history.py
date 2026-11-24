@@ -5,6 +5,7 @@ from typing import Optional
 
 from enums import ActHistoryDefect, ActHistoryEntryKind
 from exceptions import HansardActHistoryError
+from utils.names import CLOSING_PARENTHESIS, OPENING_PARENTHESIS
 
 _HISTORY_START = re.compile(r"^\s*LEGISLATIVE HISTORY\s*$")
 _HISTORY_END = re.compile(r"^\s*(Abbreviations|COMPARATIVE TABLE)\s*$")
@@ -53,6 +54,19 @@ _DATE_LABEL_PREFIX = re.compile(r"^dates? of ")
 _PRINTED_BILL_NUMBER = re.compile(r"^\d+/\d{2,4}$")
 _BILL_NUMBER_IN_TEXT = re.compile(r"Bill No\. (\d+/\d{2,4})")
 _READING_NAMES = ("first", "second", "third")
+_SPACE_RUN_RE = re.compile(r"\s+")
+_SPACE = " "
+_FORM_FEED = "\f"
+_LINE_SEPARATOR = "\n"
+_LAW_NUMBER_PREFIX = "L.N."
+_SPACED_LAW_NUMBER_PREFIX = "L. N."
+_GAZETTE_NOTIFICATION_PREFIX = "G."
+_ACT_PREFIX = "Act "
+_ORDINANCE_PREFIX = "Ordinance "
+_REVISED_EDITION_SUFFIX = "Revised Edition"
+_READING_LABEL = "reading"
+_BILL_LABEL = "bill"
+_DATE_FORMAT = "%d %B %Y"
 
 
 @dataclass(frozen=True)
@@ -99,7 +113,7 @@ def split_history_entries(sso_code: str, text: str) -> list[HistoryEntryBlock]:
     is_inside_history = False
     is_inside_entry = False
     has_field = False
-    for line in text.replace("\f", "\n").split("\n"):
+    for line in text.replace(_FORM_FEED, _LINE_SEPARATOR).split(_LINE_SEPARATOR):
         if not is_inside_history:
             is_inside_history = _HISTORY_START.match(line) is not None
             continue
@@ -157,13 +171,13 @@ def _read_entry_parts(block: HistoryEntryBlock) -> _EntryParts:
             continue
         fields[-1].value = f"{fields[-1].value} {line.strip()}"
     return _EntryParts(
-        re.sub(r"\s+", " ", head),
+        _SPACE_RUN_RE.sub(_SPACE, head),
         [
             _Field(
                 _DATE_LABEL_PREFIX.sub(
-                    "", re.sub(r"\s+", " ", field.label).strip().lower()
+                    "", _SPACE_RUN_RE.sub(_SPACE, field.label).strip().lower()
                 ),
-                _NOTE.split(re.sub(r"\s+", " ", field.value).strip())[0],
+                _NOTE.split(_SPACE_RUN_RE.sub(_SPACE, field.value).strip())[0],
             )
             for field in fields
         ],
@@ -176,9 +190,9 @@ def _remove_qualifier(head: str) -> str:
         return head
     depth = 0
     for position in range(qualifier_start.start(), len(head)):
-        if head[position] == "(":
+        if head[position] == OPENING_PARENTHESIS:
             depth += 1
-        if head[position] == ")":
+        if head[position] == CLOSING_PARENTHESIS:
             depth -= 1
         if depth == 0:
             return head[: qualifier_start.start()] + head[position + 1 :]
@@ -187,29 +201,29 @@ def _remove_qualifier(head: str) -> str:
 
 def _get_entry_kind(printed_law_number: str) -> ActHistoryEntryKind:
     if (
-        printed_law_number.startswith("L.N.")
-        or printed_law_number.startswith("L. N.")
-        or printed_law_number.startswith("G.")
+        printed_law_number.startswith(_LAW_NUMBER_PREFIX)
+        or printed_law_number.startswith(_SPACED_LAW_NUMBER_PREFIX)
+        or printed_law_number.startswith(_GAZETTE_NOTIFICATION_PREFIX)
     ):
         return ActHistoryEntryKind.SUBSIDIARY_LEGISLATION
-    if printed_law_number.endswith("Revised Edition"):
+    if printed_law_number.endswith(_REVISED_EDITION_SUFFIX):
         return ActHistoryEntryKind.REVISED_EDITION
-    if printed_law_number.startswith("Act "):
+    if printed_law_number.startswith(_ACT_PREFIX):
         return ActHistoryEntryKind.ACT
-    if printed_law_number.startswith("Ordinance "):
+    if printed_law_number.startswith(_ORDINANCE_PREFIX):
         return ActHistoryEntryKind.ORDINANCE
     return ActHistoryEntryKind.OTHER
 
 
 def _get_reading_names(label: str) -> list[str]:
-    if "reading" not in label:
+    if _READING_LABEL not in label:
         return []
     return [name for name in _READING_NAMES if name in label]
 
 
 def _build_date(date_match: re.Match[str]) -> date:
     if date_match.group("numeric_day") is None:
-        return datetime.strptime(date_match.group(0), "%d %B %Y").date()
+        return datetime.strptime(date_match.group(0), _DATE_FORMAT).date()
     day = int(date_match.group("numeric_day"))
     month = int(date_match.group("numeric_month"))
     if date_match.group("numeric_year") is not None:
@@ -268,7 +282,7 @@ def _read_reading_name_to_date(
 
 def _get_printed_bill_number(fields: list[_Field]) -> Optional[str]:
     for field in fields:
-        if field.label == "bill" and _PRINTED_BILL_NUMBER.match(field.value):
+        if field.label == _BILL_LABEL and _PRINTED_BILL_NUMBER.match(field.value):
             return field.value
         bill_number_match = _BILL_NUMBER_IN_TEXT.search(field.value)
         if bill_number_match is not None:
@@ -294,7 +308,7 @@ def _get_commencement_date(
 
 def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistoryEntry:
     entry_parts = _read_entry_parts(block)
-    head = re.sub(r"\s+", " ", _remove_qualifier(entry_parts.head)).strip()
+    head = _SPACE_RUN_RE.sub(_SPACE, _remove_qualifier(entry_parts.head)).strip()
     kind_match = _ENTRY_KIND.match(head)
     if kind_match is None:
         raise HansardActHistoryError(
@@ -319,7 +333,7 @@ def parse_history_entry(sso_code: str, block: HistoryEntryBlock) -> ParsedHistor
         defects.append(ActHistoryDefect.MISSING_READING)
     return ParsedHistoryEntry(
         ordinal=block.ordinal,
-        printed_text="\n".join(block.lines),
+        printed_text=_LINE_SEPARATOR.join(block.lines),
         printed_law_number=printed_law_number,
         printed_title=kind_match.group("title"),
         printed_bill_number=_get_printed_bill_number(entry_parts.fields),

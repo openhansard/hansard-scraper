@@ -30,6 +30,7 @@ _WHITESPACE_RUN_PATTERN = re.compile(r"\s+")
 _NIL = "nil"
 _HYPHEN = "-"
 _SPACE = " "
+_LINE_SEPARATOR = "\n"
 _AYES_PREFIX = "ay"
 _NOES_PREFIX = "no"
 _LABEL_PREFIX_LENGTH = 2
@@ -96,13 +97,13 @@ def _get_vote_choice(label: str) -> DivisionVoteChoice:
 
 
 def _collapse_whitespace(text: str) -> str:
-    return _WHITESPACE_RUN_PATTERN.sub(" ", text).strip()
+    return _WHITESPACE_RUN_PATTERN.sub(_SPACE, text).strip()
 
 
 def _get_count_value(digits: str) -> int:
     if digits.lower() == _NIL:
         return 0
-    return int(digits.replace(" ", ""))
+    return int(digits.replace(_SPACE, ""))
 
 
 def _get_next_line_index(lines: list[str], index: int) -> Optional[int]:
@@ -241,7 +242,7 @@ def _split_glued_capitals(text: str) -> str:
     parts = _GLUED_CAPITALS_PATTERN.split(text)
     if len(parts) - 1 < _MIN_GLUED_BOUNDARIES:
         return text
-    return " ".join(parts)
+    return _SPACE.join(parts)
 
 
 def _get_continued_headings(line: str) -> list[re.Match]:
@@ -331,7 +332,7 @@ def _read_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
         )
     row_indexes = _get_list_row_indexes(lines, header_index)
     end_index = row_indexes[-1] if len(row_indexes) > 0 else header_index
-    printed_list = "\n".join(
+    printed_list = _LINE_SEPARATOR.join(
         line.rstrip() for line in lines[header_index : end_index + 1]
     )
     next_index = end_index + 1
@@ -372,7 +373,7 @@ def _read_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
 def get_minutes_divisions(extracted_text: str) -> MinutesTextDivisions:
     lines = [
         line
-        for line in extracted_text.split("\n")
+        for line in extracted_text.split(_LINE_SEPARATOR)
         if _PAGE_HEADER_PATTERN.match(line) is None
     ]
     divisions: list[ParsedMinutesDivision] = []

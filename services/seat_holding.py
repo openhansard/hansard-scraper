@@ -6,6 +6,7 @@ from crud.attendance import AttendanceSeatRow
 from utils.sitting_dates import parse_sitting_date
 
 _SEPARATOR_RE = re.compile(r"[\s-]+", re.ASCII)
+_SPACE = " "
 _DIVISION_SUFFIX_RE = re.compile(r"\s(GRC|SMC)$", re.IGNORECASE | re.ASCII)
 _NON_DIVISION_LOCATION_NAMES = frozenset(
     {"Nominated Member", "Nominated", "Non-Constituency Member", "ex-officio", "Acting"}
@@ -23,7 +24,7 @@ class SeatHoldingRecord:
 
 
 def get_division_key(location_name: str) -> str:
-    collapsed = _SEPARATOR_RE.sub(" ", location_name).strip(" ")
+    collapsed = _SEPARATOR_RE.sub(_SPACE, location_name).strip(_SPACE)
     return _DIVISION_SUFFIX_RE.sub("", collapsed).lower()
 
 

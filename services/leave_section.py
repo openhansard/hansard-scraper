@@ -59,6 +59,7 @@ _RANGE_RE = re.compile(
     rf"\s*,?\s+to\s+(?P<end>(?P<end_day>{_DAY_PATTERN})(?:\s+(?P<end_month>{_MONTH_PATTERN}))?(?:,?\s*(?P<end_year>\d{{4}}))?)",
     re.IGNORECASE,
 )
+_ALTERNATION_SEPARATOR = "|"
 _NUMBER_WORD_TO_COUNT = {
     "one": 1,
     "two": 2,
@@ -75,7 +76,7 @@ _NUMBER_WORD_TO_COUNT = {
     "thirteen": 13,
     "fourteen": 14,
 }
-_NUMBER_WORD_PATTERN = "|".join(_NUMBER_WORD_TO_COUNT)
+_NUMBER_WORD_PATTERN = _ALTERNATION_SEPARATOR.join(_NUMBER_WORD_TO_COUNT)
 _DURATION_START_PATTERN = rf"(?:for\s+(?:a\s+period\s+of\s+)?)?(?:\d+|{_NUMBER_WORD_PATTERN})\s+(?:day|week|month|year)s?\b"
 _DATE_PART_START_RE = re.compile(
     rf"(?:\s*-+\s*|\s*[–—]\s*|,\s*|\s+)(?=from\b|during\b|on\s+{_DAY_PATTERN}|{_DURATION_START_PATTERN}|{_DAY_PATTERN}\s*(?:{_MONTH_PATTERN}|to\b|and\b|,))",
@@ -125,6 +126,8 @@ _SEPARATOR_DASH_RE = re.compile(
 )
 _OFFICE_TRAILING_CHARACTERS = ",-. "
 _PERIOD = "."
+_SPACE = " "
+_LINE_SEPARATOR = "\n"
 _BOLD_MARKER = "**"
 _TABLE_CELL_SEPARATOR = "|"
 _TABLE_CELL_STRIP_CHARACTERS = " |"
@@ -209,7 +212,7 @@ def _join_wrapped_lines(lines: list[str]) -> list[str]:
             is_prose_entry_open = True
             continue
         if is_prose_entry_open:
-            joined_lines[-1] += " " + line
+            joined_lines[-1] += _SPACE + line
             continue
         joined_lines.append(line)
     return joined_lines
@@ -239,7 +242,7 @@ def get_leave_sections(markdown_content: str) -> list[list[str]]:
     sections: list[list[str]] = []
     section_lines: Optional[list[str]] = None
     is_entry_seen = False
-    for markdown_line in markdown_content.split("\n"):
+    for markdown_line in markdown_content.split(_LINE_SEPARATOR):
         line = markdown_line.strip()
         if _SECTION_HEADING_RE.match(line):
             if section_lines is not None:
@@ -1095,7 +1098,7 @@ def _get_table_printed_year(
 
 def _get_table_date_parts(cell_text: str, sitting_date: date) -> _TableDateParts:
     day_text, month_text, *year_texts = _GLUED_DAY_AND_MONTH_RE.sub(
-        " ", cell_text
+        _SPACE, cell_text
     ).split()
     return _TableDateParts(
         _get_day(day_text),

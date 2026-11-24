@@ -7,13 +7,13 @@ from exceptions import HansardHandKeptEntryError
 from schemas.hand_kept_act_link import HandKeptActLink
 from utils.bill_number import normalize_bill_number
 from utils.title_key import (
+    THE_KEY_PREFIX,
     get_bill_title_key,
     get_loose_title_key,
     is_leading_the_title,
 )
 
 _MAX_DAYS_FROM_READING = 1
-_THE_KEY_PREFIX = "the"
 
 
 @dataclass(frozen=True)
@@ -157,7 +157,7 @@ def get_bill_link(
             bill_lookups,
         )
     bill_link = _get_bill_link_by_title_key(
-        f"{_THE_KEY_PREFIX}{title_key}",
+        f"{THE_KEY_PREFIX}{title_key}",
         first_reading_date,
         second_reading_date,
         third_reading_date,

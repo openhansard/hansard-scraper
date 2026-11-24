@@ -31,6 +31,16 @@ _SITTING_ON_PATTERN = re.compile(r"Sitting on\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})")
 _ARCHIVE_DATE_FORMAT = "%d %B %Y"
 _SITTING_DATE_COLUMN_INDEX = 1
 _PARLIAMENT_COLUMN_INDEX = 2
+_SPACE = " "
+_PATH_SEPARATOR = "/"
+_SHA256_FRAGMENT_PREFIX = "#sha256="
+_HTML_PARSER = "html.parser"
+_LABEL_HEADING_SELECTOR = "h5"
+_LABEL_SPAN_SELECTOR = "a span"
+_FILE_LINK_SELECTOR = "a[href]"
+_FILE_LINK_ADDRESS_ATTRIBUTE = "href"
+_COLUMN_SELECTOR = "div.vp-title > div"
+_ARCHIVE_ROW_SELECTOR = "div.indv-votes"
 
 
 @dataclass(frozen=True)
@@ -88,7 +98,13 @@ def _build_live_row(
         sitting_date=sitting_date,
         printed_label=live_minutes_row.description,
         printed_parliament=printed_parliament,
-        file_url=f"{media_url}/{live_minutes_row.report.id}/{quote(live_minutes_row.report.filename_download, safe='')}",
+        file_url=_PATH_SEPARATOR.join(
+            (
+                media_url,
+                live_minutes_row.report.id,
+                quote(live_minutes_row.report.filename_download, safe=""),
+            )
+        ),
         file_format=file_format,
         printed_text=f"{live_minutes_row.description}; date {live_minutes_row.date}; {printed_parliament}; file {live_minutes_row.report.filename_download}",
     )
@@ -103,18 +119,18 @@ def parse_live_index_page(page: str, media_url: str) -> list[MinutesIndexRow]:
 
 
 def _read_archive_label(individual_vote_element: Tag, file_url: str) -> str:
-    heading_element = individual_vote_element.select_one("h5")
+    heading_element = individual_vote_element.select_one(_LABEL_HEADING_SELECTOR)
     if heading_element is not None:
-        return heading_element.get_text(" ", strip=True)
-    span_element = individual_vote_element.select_one("a span")
+        return heading_element.get_text(_SPACE, strip=True)
+    span_element = individual_vote_element.select_one(_LABEL_SPAN_SELECTOR)
     if span_element is None:
         raise HansardMinutesIndexError(f"The archive row of {file_url} has no label")
-    return span_element.get_text(" ", strip=True)
+    return span_element.get_text(_SPACE, strip=True)
 
 
 def _read_archive_sitting_date(columns: list[Tag], printed_label: str) -> date:
     try:
-        column_text = columns[_SITTING_DATE_COLUMN_INDEX].get_text(" ", strip=True)
+        column_text = columns[_SITTING_DATE_COLUMN_INDEX].get_text(_SPACE, strip=True)
     except IndexError as error:
         raise HansardMinutesIndexError(
             f"The archive row {printed_label!r} has no sitting date column"
@@ -134,7 +150,7 @@ def _read_archive_sitting_date(columns: list[Tag], printed_label: str) -> date:
 
 def _read_archive_parliament(columns: list[Tag]) -> Optional[str]:
     try:
-        return columns[_PARLIAMENT_COLUMN_INDEX].get_text(" ", strip=True) or None
+        return columns[_PARLIAMENT_COLUMN_INDEX].get_text(_SPACE, strip=True) or None
     except IndexError:
         return None
 
@@ -150,34 +166,33 @@ def _read_archive_file_format(file_url: str) -> MinutesFileFormat:
 
 
 def _build_archive_row(individual_vote_element: Tag, index_url: str) -> MinutesIndexRow:
-    anchor = individual_vote_element.select_one("a[href]")
+    anchor = individual_vote_element.select_one(_FILE_LINK_SELECTOR)
     if anchor is None:
         raise HansardMinutesIndexError("An archive row holds no file link")
-    href = anchor.get("href")
+    href = anchor.get(_FILE_LINK_ADDRESS_ATTRIBUTE)
     if not isinstance(href, str):
         raise HansardMinutesIndexError("An archive row's file link has no address")
     file_url = urljoin(index_url, href)
     printed_label = _read_archive_label(individual_vote_element, file_url)
-    columns = individual_vote_element.select("div.vp-title > div")
+    columns = individual_vote_element.select(_COLUMN_SELECTOR)
     return MinutesIndexRow(
         sitting_date=_read_archive_sitting_date(columns, printed_label),
         printed_label=printed_label,
         printed_parliament=_read_archive_parliament(columns),
         file_url=file_url,
         file_format=_read_archive_file_format(file_url),
-        printed_text=individual_vote_element.get_text(" ", strip=True),
+        printed_text=individual_vote_element.get_text(_SPACE, strip=True),
     )
 
 
 def parse_archive_index_page(page: str, index_url: str) -> list[MinutesIndexRow]:
-    soup = BeautifulSoup(page, "html.parser")
+    soup = BeautifulSoup(page, _HTML_PARSER)
     return [
         _build_archive_row(individual_vote_element, index_url)
-        for individual_vote_element in soup.select("div.indv-votes")
+        for individual_vote_element in soup.select(_ARCHIVE_ROW_SELECTOR)
     ]
 
 
 def get_live_capture_url(original_url: str, content: str) -> str:
-    return (
-        f"{original_url}#sha256={hashlib.sha256(content.encode('utf-8')).hexdigest()}"
-    )
+    content_hash = hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
+    return f"{original_url}{_SHA256_FRAGMENT_PREFIX}{content_hash}"

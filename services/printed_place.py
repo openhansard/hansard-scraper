@@ -10,6 +10,7 @@ from enums import PrintedPlaceRule, ReportType
 from schemas.hansard_report_response import HansardReportSection
 
 _ASSENT_PLACE = 0
+_SPACE = " "
 _RUN_WORD_COUNT = 12
 _NOT_FOUND = -1
 _TABLE_PATTERN = r"<table.*?</table>"
@@ -45,7 +46,7 @@ def _is_assent_without_text(placeable_report: PlaceableReport) -> bool:
 
 
 def _get_normalized_heading(heading: Optional[str]) -> str:
-    return " ".join((heading or "").lower().split())
+    return _SPACE.join((heading or "").lower().split())
 
 
 def _get_title_place(
@@ -133,14 +134,14 @@ class SittingWords:
 
 def _get_words(html_text: str) -> list[str]:
     text_without_tables = re.sub(
-        _TABLE_PATTERN, " ", html_text, flags=re.IGNORECASE | re.DOTALL
+        _TABLE_PATTERN, _SPACE, html_text, flags=re.IGNORECASE | re.DOTALL
     )
-    plain_text = html.unescape(re.sub(_HTML_TAG_PATTERN, " ", text_without_tables))
-    return re.sub(_NON_ALPHANUMERIC_PATTERN, " ", plain_text.lower()).split()
+    plain_text = html.unescape(re.sub(_HTML_TAG_PATTERN, _SPACE, text_without_tables))
+    return re.sub(_NON_ALPHANUMERIC_PATTERN, _SPACE, plain_text.lower()).split()
 
 
 def _get_joined_words(words: list[str]) -> str:
-    return " " + " ".join(words) + " "
+    return _SPACE + _SPACE.join(words) + _SPACE
 
 
 def _build_sitting_words(html_full_content: str) -> SittingWords:

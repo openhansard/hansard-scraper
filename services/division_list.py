@@ -88,6 +88,21 @@ _MIN_SENTENCE_WORDS = 3
 _MAX_NAME_WORDS = 6
 _BLOCK_SEPARATOR = "\n\n"
 _LINE_SEPARATOR = "\n"
+_SPACE = " "
+_PERIOD = "."
+_TAB = "\t"
+_CARRIAGE_RETURN_LINE_FEED = "\r\n"
+_CARRIAGE_RETURN = "\r"
+_NO_BREAK_SPACE = "\xa0"
+_LIST_END_SUFFIXES = (",", ":")
+_OPENING_TAIL_LINE_COUNT = 2
+_HTML_PARSER = "html.parser"
+_PARAGRAPH_TAG = "p"
+_PRE_TAG = "pre"
+_TABLE_TAG = "table"
+_TABLE_ROW_TAG = "tr"
+_TABLE_CELL_TAG = "td"
+_IMAGE_TAG = "img"
 
 
 class _ItemKind(StrEnum):
@@ -161,7 +176,7 @@ class ParsedDivisionList:
 
 
 def _get_text_run(run_parts: list[str]) -> str:
-    return " ".join("".join(run_parts).split())
+    return _SPACE.join("".join(run_parts).split())
 
 
 def _flush_run(items: list[_Item], run_parts: list[str]) -> None:
@@ -177,20 +192,25 @@ def _flush_run(items: list[_Item], run_parts: list[str]) -> None:
 def _get_cell_lines(table_cell: Tag) -> list[str]:
     paragraphs = [
         paragraph
-        for paragraph in table_cell.find_all("p")
-        if paragraph.find("p") is None
+        for paragraph in table_cell.find_all(_PARAGRAPH_TAG)
+        if paragraph.find(_PARAGRAPH_TAG) is None
     ]
     texts = (
         [paragraph.get_text() for paragraph in paragraphs]
         if paragraphs
         else [table_cell.get_text()]
     )
-    lines = [" ".join(text.split()) for text in texts]
+    lines = [_SPACE.join(text.split()) for text in texts]
     return [line for line in lines if line]
 
 
 def _get_pre_text(pre: Tag) -> str:
-    return pre.get_text().replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
+    return (
+        pre.get_text()
+        .replace(_CARRIAGE_RETURN_LINE_FEED, _LINE_SEPARATOR)
+        .replace(_CARRIAGE_RETURN, _LINE_SEPARATOR)
+        .replace(_NO_BREAK_SPACE, _SPACE)
+    )
 
 
 def _collect_items(parent: Tag, items: list[_Item], run_parts: list[str]) -> None:
@@ -204,11 +224,11 @@ def _collect_items(parent: Tag, items: list[_Item], run_parts: list[str]) -> Non
             continue
         if child.name in _SKIPPED_TAGS:
             continue
-        if child.name == "pre":
+        if child.name == _PRE_TAG:
             _flush_run(items, run_parts)
             items.append(_Item(_ItemKind.PRE, _get_pre_text(child), []))
             continue
-        if child.name == "table":
+        if child.name == _TABLE_TAG:
             _flush_run(items, run_parts)
             items.append(
                 _Item(
@@ -217,14 +237,14 @@ def _collect_items(parent: Tag, items: list[_Item], run_parts: list[str]) -> Non
                     [
                         [
                             _get_cell_lines(table_cell)
-                            for table_cell in table_row.find_all("td")
+                            for table_cell in table_row.find_all(_TABLE_CELL_TAG)
                         ]
-                        for table_row in child.find_all("tr")
+                        for table_row in child.find_all(_TABLE_ROW_TAG)
                     ],
                 )
             )
             continue
-        if child.name == "img":
+        if child.name == _IMAGE_TAG:
             _flush_run(items, run_parts)
             items.append(_Item(_ItemKind.IMAGE, "", []))
             continue
@@ -239,7 +259,7 @@ def _collect_items(parent: Tag, items: list[_Item], run_parts: list[str]) -> Non
 def _get_items(report_content: str) -> list[_Item]:
     items: list[_Item] = []
     run_parts: list[str] = []
-    _collect_items(BeautifulSoup(report_content, "html.parser"), items, run_parts)
+    _collect_items(BeautifulSoup(report_content, _HTML_PARSER), items, run_parts)
     _flush_run(items, run_parts)
     return items
 
@@ -269,15 +289,15 @@ def _is_list_end_cell(cell: str, is_run: bool) -> bool:
         return True
     if (
         len(words) >= _MIN_SENTENCE_WORDS
-        and cell.endswith(".")
+        and cell.endswith(_PERIOD)
         and words[-1][0].islower()
     ):
         return True
-    return is_run and len(words) == 1 and cell.endswith((",", ":"))
+    return is_run and len(words) == 1 and cell.endswith(_LIST_END_SUFFIXES)
 
 
 def _get_last_word(name: str) -> str:
-    return name.split()[-1].rstrip(".").lower()
+    return name.split()[-1].rstrip(_PERIOD).lower()
 
 
 def _is_wrap_open(name: str) -> bool:
@@ -288,8 +308,8 @@ def _is_wrap_open(name: str) -> bool:
         words = name.split()
         return (
             len(words) > 1
-            and not name.endswith(".")
-            and words[-2].rstrip(".").lower() in _WRAP_WORDS
+            and not name.endswith(_PERIOD)
+            and words[-2].rstrip(_PERIOD).lower() in _WRAP_WORDS
         )
     return last_word in _WRAP_WORDS
 
@@ -328,7 +348,7 @@ def _add_cell(
             return
     if (
         _NOISE_CELL_PATTERN.match(cell) is not None
-        or cell.lower().rstrip(".") in _NIL_CELLS
+        or cell.lower().rstrip(_PERIOD) in _NIL_CELLS
     ):
         return
     if _GLUED_HEADING_OR_NIL_PATTERN.search(cell) is not None:
@@ -344,14 +364,14 @@ def _add_cell(
     previous_index = state.column_to_name_index.get(column)
     if previous_index is not None:
         previous_name = state.names[previous_index]
-        if cell.rstrip(".").lower() in _TITLE_CELLS:
+        if cell.rstrip(_PERIOD).lower() in _TITLE_CELLS:
             previous_name.printed_name = f"{previous_name.printed_name} {cell}"
             return
         if len(cell.split()) == 1 and _INITIALS_SEPARATOR not in cell:
             previous_name.printed_name = f"{previous_name.printed_name} {cell}"
             previous_name.is_wrap_open = False
             return
-        if is_indented and not previous_name.printed_name.endswith("."):
+        if is_indented and not previous_name.printed_name.endswith(_PERIOD):
             previous_name.printed_name = f"{previous_name.printed_name} {cell}"
             previous_name.is_wrap_open = False
             return
@@ -383,7 +403,7 @@ def _is_after_tab(line: str, offset: int) -> bool:
     has_text = False
     is_after_tab = False
     for char in line:
-        if char == "\t":
+        if char == _TAB:
             position = (position // _TAB_SIZE + 1) * _TAB_SIZE
             is_after_tab = has_text
         elif char.isspace():
@@ -546,7 +566,7 @@ def _get_name_line_cells(
         column_cells: list[_PreCell] = []
         for match in _NAME_CELL_PATTERN.finditer(segment):
             offset = bounds[column] + match.start()
-            text = " ".join(match.group().split())
+            text = _SPACE.join(match.group().split())
             end = offset + len(match.group())
             if column_cells and offset < other_lines_end:
                 joined = column_cells[-1]
@@ -783,7 +803,9 @@ def _get_unreadable_list() -> ParsedDivisionList:
 
 def _get_opening_tail(items: list[_Item], opening: _Opening) -> str:
     lines = items[opening.item_index].text.split(_LINE_SEPARATOR)
-    tail = " ".join(lines[opening.line_index : opening.line_index + 2])
+    tail = _SPACE.join(
+        lines[opening.line_index : opening.line_index + _OPENING_TAIL_LINE_COUNT]
+    )
     return tail[:_OPENING_COUNT_LOOKAHEAD]
 
 

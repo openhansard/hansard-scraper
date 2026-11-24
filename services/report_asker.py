@@ -65,17 +65,23 @@ _PRINTED_LABEL_PATTERN = re.compile(
 _RESPECTIVELY_SUFFIX_PATTERN = re.compile(r"\s+respectively$", re.IGNORECASE)
 _FILER_SEPARATOR_PATTERN = re.compile(r",\s+|\s+and\s+", re.IGNORECASE)
 _LETTER_PATTERN = re.compile(r"[^\W\d_]")
+_ASSOC_PROF_CORRECTED = "Assoc. Prof. "
+_ALTERNATION_SEPARATOR = "|"
 _NAME_IN_TEXT_PREFIXES = (*TITLE_PREFIXES, "Assoc. Prof ")
 _ASSOC_PROF_WITHOUT_SECOND_DOT_PATTERN = re.compile(r"^Assoc\. Prof ")
 _NAME_IN_TEXT_PATTERN = re.compile(
     r"^\W*(?:\d+\s*\.?\s*)?(?P<name>(?:"
-    + "|".join(re.escape(prefix) for prefix in _NAME_IN_TEXT_PREFIXES)
+    + _ALTERNATION_SEPARATOR.join(
+        re.escape(prefix) for prefix in _NAME_IN_TEXT_PREFIXES
+    )
     + r").{0,80}?)\s+asked\s*the\b",
     re.IGNORECASE,
 )
 _FOOTNOTE_TO_ASK_PATTERN = re.compile(
     r"^\s*[*+]+\s*\d+\s*\.\s*(?P<name>(?:"
-    + "|".join(re.escape(prefix) for prefix in _NAME_IN_TEXT_PREFIXES)
+    + _ALTERNATION_SEPARATOR.join(
+        re.escape(prefix) for prefix in _NAME_IN_TEXT_PREFIXES
+    )
     + r")[^:\n]{1,80}?)\s*:\s*to ask\b",
     re.IGNORECASE,
 )
@@ -637,7 +643,9 @@ def get_question_row_ordinals(
 
 
 def get_name_to_resolve(printed_name: str) -> str:
-    return _ASSOC_PROF_WITHOUT_SECOND_DOT_PATTERN.sub("Assoc. Prof. ", printed_name)
+    return _ASSOC_PROF_WITHOUT_SECOND_DOT_PATTERN.sub(
+        _ASSOC_PROF_CORRECTED, printed_name
+    )
 
 
 def build_report_askers(

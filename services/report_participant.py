@@ -36,6 +36,10 @@ _MAX_REPLY_TO_CHAIR_WORDS = 6
 _MIN_ANSWER_ROW_WORDS = 12
 _MINISTER_CALL_TITLE = "Minister "
 _THE_PREFIX = "The "
+_ALTERNATION_SEPARATOR = "|"
+_LABEL_COMMA = ","
+_QUESTION_MARK = "?"
+_EXCLAMATION_MARK = "!"
 _ROLE_ORDER = tuple(ParticipantRole)
 
 _SPEAKER_OFFICE_PATTERN = re.compile(
@@ -43,7 +47,9 @@ _SPEAKER_OFFICE_PATTERN = re.compile(
 )
 _CHAIR_NAME_CALL_PATTERN = re.compile(
     r"^(?:"
-    + "|".join(re.escape(title) for title in (*TITLE_PREFIXES, _MINISTER_CALL_TITLE))
+    + _ALTERNATION_SEPARATOR.join(
+        re.escape(title) for title in (*TITLE_PREFIXES, _MINISTER_CALL_TITLE)
+    )
     + r")[^.:;?!,]+\.?$",
     re.IGNORECASE,
 )
@@ -100,7 +106,9 @@ _ASKING_PATTERN = re.compile(
 )
 _INLINE_SPEAKER_PATTERN = re.compile(
     r"^\s*(?P<label>(?:"
-    + "|".join(re.escape(title) for title in (*TITLE_PREFIXES, _THE_PREFIX))
+    + _ALTERNATION_SEPARATOR.join(
+        re.escape(title) for title in (*TITLE_PREFIXES, _THE_PREFIX)
+    )
     + r")[^:?!;]{0,150}?)\s*:"
 )
 _MID_ROW_SPEAKER_PATTERN = re.compile(
@@ -198,7 +206,7 @@ def _get_person_key(speaker_id: Optional[int], printed_name: str) -> Union[int, 
 
 def _is_inline_speaker_label(label: str) -> bool:
     unbracketed_label = _BRACKET_PATTERN.sub("", label)
-    if "," in unbracketed_label:
+    if _LABEL_COMMA in unbracketed_label:
         return False
     return len(unbracketed_label.split()) <= _MAX_INLINE_SPEAKER_LABEL_WORDS
 
@@ -381,7 +389,9 @@ def _is_asking(transcript: str) -> bool:
     text = transcript.strip()
     if _ASKING_PATTERN.search(text):
         return True
-    return text.endswith("?") and len(text.split()) <= _MAX_QUESTION_QUIP_WORDS
+    return (
+        text.endswith(_QUESTION_MARK) and len(text.split()) <= _MAX_QUESTION_QUIP_WORDS
+    )
 
 
 def _get_called_question_ordinals(
@@ -788,7 +798,7 @@ def _does_row_answer(
     word_count = len(text.split())
     if _PROCEDURAL_PATTERN.search(text) or _is_asking(text):
         return False
-    if text.endswith("!") and word_count <= _MAX_EXCLAMATION_QUIP_WORDS:
+    if text.endswith(_EXCLAMATION_MARK) and word_count <= _MAX_EXCLAMATION_QUIP_WORDS:
         return False
     return not (
         word_count <= _MAX_REPLY_TO_CHAIR_WORDS
@@ -910,7 +920,7 @@ def _is_reply_to_previous_row(
         return _is_called_by_name(participant_row, previous_row.transcript)
     return (
         previous_row.person_key in answerer_person_keys
-        and previous_row.transcript.strip().endswith("?")
+        and previous_row.transcript.strip().endswith(_QUESTION_MARK)
     )
 
 
@@ -923,7 +933,7 @@ def _is_point_of_order_or_interjection(
     return (
         not is_reply_to_previous_row
         and len(text.split()) <= _MAX_INTERJECTION_WORDS
-        and not text.endswith("?")
+        and not text.endswith(_QUESTION_MARK)
         and not _is_asking(text)
     )
 

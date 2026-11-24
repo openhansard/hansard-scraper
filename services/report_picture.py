@@ -13,6 +13,7 @@ _IMAGE_TAG_PATTERN = r"<img\b[^>]*>"
 _DATA_SOURCE_PATTERN = r"""src\s*=\s*(["'])data:([^;,"']*);base64,(.*?)\1"""
 _WHITESPACE_PATTERN = r"\s"
 _BASE64_BLOCK_LENGTH = 4
+_BASE64_PADDING = "="
 
 
 @dataclass(frozen=True)
@@ -24,7 +25,7 @@ class InlinePicture:
 
 def _get_picture_bytes(encoded_picture: str, content_offset: int) -> bytes:
     stripped_picture = re.sub(_WHITESPACE_PATTERN, "", encoded_picture)
-    padding = "=" * (-len(stripped_picture) % _BASE64_BLOCK_LENGTH)
+    padding = _BASE64_PADDING * (-len(stripped_picture) % _BASE64_BLOCK_LENGTH)
     try:
         return base64.b64decode(stripped_picture + padding, validate=True)
     except binascii.Error as error:

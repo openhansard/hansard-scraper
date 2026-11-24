@@ -5,6 +5,9 @@ from typing import Optional
 from enums import OfficeTitleMinistrySource
 
 _SPACE_RUN_RE = re.compile(r"\s+")
+_SPACE = " "
+_CURLY_APOSTROPHE = "\u2019"
+_STRAIGHT_APOSTROPHE = "'"
 _LEADING_THE = "The "
 _THE_WORD = "the "
 _BRACKET_RE = re.compile(r"\s*\([^)]*\)")
@@ -70,8 +73,8 @@ class OfficeTitlePlacement:
 
 def _get_match_title(office_printed: str) -> str:
     return (
-        _SPACE_RUN_RE.sub(" ", office_printed)
-        .replace("’", "'")
+        _SPACE_RUN_RE.sub(_SPACE, office_printed)
+        .replace(_CURLY_APOSTROPHE, _STRAIGHT_APOSTROPHE)
         .strip(_TITLE_EDGE_CHARACTERS)
         .removeprefix(_LEADING_THE)
     )

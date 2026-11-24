@@ -14,6 +14,10 @@ from exceptions import HansardMinutesFileError
 _PDF_SIGNATURE = b"%PDF"
 _OLE2_SIGNATURE = bytes.fromhex("d0cf11e0a1b11ae1")
 _PAGE_SEPARATOR = "\n"
+_LINE_SEPARATOR = "\n"
+_SPACE = " "
+_LIST_SEPARATOR = ", "
+_NUL = "\x00"
 
 _HEADER_SECTOR_SHIFT_OFFSET = 0x1E
 _HEADER_MINI_SECTOR_SHIFT_OFFSET = 0x20
@@ -198,7 +202,7 @@ def _read_directory(directory_bytes: bytes) -> dict[str, _DirectoryEntry]:
         name = _read_exact(directory_bytes, entry_start, name_length).decode(
             _SIXTEEN_BIT_ENCODING
         )
-        directory[name.rstrip("\x00")] = _DirectoryEntry(
+        directory[name.rstrip(_NUL)] = _DirectoryEntry(
             start_sector=_read_uint32(
                 directory_bytes, entry_start + _DIRECTORY_START_SECTOR_OFFSET
             ),
@@ -328,7 +332,7 @@ def _read_word_text(content: bytes) -> str:
     )
     text = _decode_pieces(word_document, piece_table)[:character_count]
     # NOTE: only the paragraph mark becomes a newline; tabs carry the column layout of the lists
-    return text.replace(_WORD_PARAGRAPH_MARK, "\n")
+    return text.replace(_WORD_PARAGRAPH_MARK, _LINE_SEPARATOR)
 
 
 def get_minutes_word_text(content: bytes) -> str:
@@ -349,7 +353,7 @@ def get_minutes_head_dates(extracted_text: str) -> list[date]:
     for match in _HEAD_DATE_PATTERN.finditer(extracted_text[:_HEAD_CHARACTER_COUNT]):
         try:
             head_dates.add(
-                datetime.strptime(" ".join(match.groups()), _HEAD_DATE_FORMAT).date()
+                datetime.strptime(_SPACE.join(match.groups()), _HEAD_DATE_FORMAT).date()
             )
         except ValueError:
             continue
@@ -368,7 +372,7 @@ def get_minutes_text_outcome(
     head_dates = get_minutes_head_dates(extracted_text)
     if not head_dates or sitting_date in head_dates:
         return MinutesTextOutcome(MinutesStatus.TEXT_STORED, None)
-    dates_text = ", ".join(
+    dates_text = _LIST_SEPARATOR.join(
         f"{head_date.day} {head_date:%B} {head_date.year}" for head_date in head_dates
     )
     return MinutesTextOutcome(

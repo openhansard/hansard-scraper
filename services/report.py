@@ -11,6 +11,8 @@ from utils.names import CLOSING_PARENTHESIS, OPENING_PARENTHESIS
 from utils.text import fix_mojibake
 
 _HTML_TAG_PATTERN = r"<[^>]+>"
+_SPACE = " "
+_LINE_SEPARATOR = "\n"
 _TITLE_PART_SEPARATOR = ","
 _SITTING_DATE_FORMAT = "%d-%m-%Y"
 
@@ -63,7 +65,9 @@ def _split_title_parts(title: str) -> list[str]:
 
 
 def build_report_header(raw_title: str) -> ReportHeader:
-    raw_title = re.sub(_HTML_TAG_PATTERN, " ", raw_title.replace("\n", " ")).strip()
+    raw_title = re.sub(
+        _HTML_TAG_PATTERN, _SPACE, raw_title.replace(_LINE_SEPARATOR, _SPACE)
+    ).strip()
     part_headers = [_split_off_subtitle(part) for part in _split_title_parts(raw_title)]
     part_titles = {part_header.title for part_header in part_headers}
     if len(part_titles) != 1:

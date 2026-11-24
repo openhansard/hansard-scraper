@@ -10,7 +10,10 @@ from schemas.hansard_search_result import HansardSearchResult
 from schemas.hansard_topic_response import HansardTopicResponse
 
 _VALUE_PREVIEW_LENGTH = 55
-_TOPIC_FIELD_LOSS = "  FAIL  topic body holds text but the mapped field is empty"
+_FAIL_PREFIX = "  FAIL  "
+_PRIVATE_ATTRIBUTE_MARKER = "_"
+_METADATA_KEY = "metadata"
+_TOPIC_FIELD_LOSS = f"{_FAIL_PREFIX}topic body holds text but the mapped field is empty"
 _SEARCH_KEY_TO_ORM_FIELD = {
     "volumeNo": "volume_number",
     "parlNo": "parliament_number",
@@ -98,7 +101,9 @@ _OLD_FORMAT_KEY_TO_ORM_FIELD = {
 
 def _get_orm_field_to_value(orm_object: object) -> dict[str, object]:
     return {
-        key: value for key, value in vars(orm_object).items() if not key.startswith("_")
+        key: value
+        for key, value in vars(orm_object).items()
+        if not key.startswith(_PRIVATE_ATTRIBUTE_MARKER)
     }
 
 
@@ -116,7 +121,7 @@ def get_search_result_field_losses(
         orm_value = orm_field_to_value.get(orm_field)
         if orm_value is None:
             orm_failures.append(
-                f"  FAIL  raw[{raw_key!r}]={str(raw_value)[:_VALUE_PREVIEW_LENGTH]!r}  →  HansardWebsiteResponse.{orm_field}=None"
+                f"{_FAIL_PREFIX}raw[{raw_key!r}]={str(raw_value)[:_VALUE_PREVIEW_LENGTH]!r}  →  HansardWebsiteResponse.{orm_field}=None"
             )
     return orm_failures
 
@@ -148,7 +153,9 @@ def get_sitting_date_field_losses(
     failures = []
     if isinstance(hansard_report_response, HansardReportNewResponse):
         metadata = (
-            {} if raw_key_to_value["metadata"] is None else raw_key_to_value["metadata"]
+            {}
+            if raw_key_to_value[_METADATA_KEY] is None
+            else raw_key_to_value[_METADATA_KEY]
         )
         for metadata_key, orm_field in _NEW_FORMAT_METADATA_KEY_TO_ORM_FIELD.items():
             value = metadata.get(metadata_key)
@@ -156,7 +163,7 @@ def get_sitting_date_field_losses(
                 continue
             if orm_field_to_value.get(orm_field) is None:
                 failures.append(
-                    f"  FAIL  metadata[{metadata_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
+                    f"{_FAIL_PREFIX}metadata[{metadata_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
                 )
         for raw_key, orm_field in _NEW_FORMAT_KEY_TO_ORM_FIELD.items():
             value = raw_key_to_value.get(raw_key)
@@ -164,7 +171,7 @@ def get_sitting_date_field_losses(
                 continue
             if orm_field_to_value.get(orm_field) is None:
                 failures.append(
-                    f"  FAIL  raw[{raw_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
+                    f"{_FAIL_PREFIX}raw[{raw_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
                 )
         return failures
     for raw_key, orm_field in _OLD_FORMAT_KEY_TO_ORM_FIELD.items():
@@ -173,6 +180,6 @@ def get_sitting_date_field_losses(
             continue
         if orm_field_to_value.get(orm_field) is None:
             failures.append(
-                f"  FAIL  raw[{raw_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
+                f"{_FAIL_PREFIX}raw[{raw_key!r}]={str(value)[:_VALUE_PREVIEW_LENGTH]!r}  →  .{orm_field}=None"
             )
     return failures

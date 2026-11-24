@@ -17,6 +17,12 @@ _MAX_TELEGRAM_MESSAGE_LENGTH = 4_000
 _PERCENT = 100
 _FIRST_ALERT_WINDOW_DAYS = 1
 MAX_NEW_HITS_WITHOUT_TEXT = 5
+_LIST_SEPARATOR = ", "
+_CAPPED_LIST_SEPARATOR = "; "
+_SITTING_NOUN = "sitting"
+_REPORT_NOUN = "report"
+_ROW_NOUN = "row"
+_MINUTES_DATE_FORMAT = "%d %B %Y"
 
 
 def get_singapore_today(now: datetime) -> date:
@@ -69,7 +75,7 @@ def is_held_report_alert_due(sitting_date: date, today: date) -> bool:
 
 
 def get_content_hash(content: str) -> str:
-    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+    return hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
 
 
 def get_unlinked_share(
@@ -117,7 +123,7 @@ def get_alert_error_text(error: Exception) -> str:
 
 
 def build_new_parliament_reason(parliament_numbers: list[int]) -> str:
-    parliament_numbers_text = ", ".join(
+    parliament_numbers_text = _LIST_SEPARATOR.join(
         str(parliament_number) for parliament_number in parliament_numbers
     )
     return (
@@ -138,7 +144,7 @@ def _get_label_list_text(label_to_row_count: dict[str, int]) -> str:
     labels = sorted(
         label_to_row_count, key=lambda label: (-label_to_row_count[label], label)
     )
-    label_list_text = "; ".join(
+    label_list_text = _CAPPED_LIST_SEPARATOR.join(
         f"{label} ({label_to_row_count[label]} rows)"
         for label in labels[:_MAX_ALERT_LABELS]
     )
@@ -148,7 +154,7 @@ def _get_label_list_text(label_to_row_count: dict[str, int]) -> str:
 
 
 def _get_capped_list_text(values: list[str]) -> str:
-    capped_list_text = "; ".join(values[:_MAX_ALERT_LABELS])
+    capped_list_text = _CAPPED_LIST_SEPARATOR.join(values[:_MAX_ALERT_LABELS])
     if len(values) > _MAX_ALERT_LABELS:
         return f"{capped_list_text} and {len(values) - _MAX_ALERT_LABELS} more"
     return capped_list_text
@@ -176,13 +182,13 @@ def build_summary_message(
     linked_share: Optional[float],
 ) -> str:
     message_parts = [
-        _get_count_text(sittings_added, "sitting"),
-        _get_count_text(reports_added, "report"),
-        _get_count_text(speeches_added, "row"),
+        _get_count_text(sittings_added, _SITTING_NOUN),
+        _get_count_text(reports_added, _REPORT_NOUN),
+        _get_count_text(speeches_added, _ROW_NOUN),
     ]
     if linked_share is not None:
         message_parts.append(f"{linked_share * _PERCENT:.1f}% linked")
-    return ", ".join(message_parts)
+    return _LIST_SEPARATOR.join(message_parts)
 
 
 def is_every_topic_an_error_body(topic_count: int, error_body_count: int) -> bool:
@@ -235,7 +241,7 @@ def build_stale_report_links_message(stale_count: int) -> str:
 
 
 def build_unread_division_openings_message(report_ids: list[int]) -> str:
-    report_id_list_text = ", ".join(
+    report_id_list_text = _LIST_SEPARATOR.join(
         str(report_id) for report_id in report_ids[:_MAX_ALERT_REPORT_IDS]
     )
     if len(report_ids) > _MAX_ALERT_REPORT_IDS:
@@ -254,7 +260,7 @@ def build_minutes_index_skipped_message(reason: str) -> str:
 
 def build_minutes_not_fetched_message(sitting_date_to_reason: dict[date, str]) -> str:
     not_fetched_texts = [
-        f"{sitting_date:%d %B %Y} ({reason})"
+        f"{sitting_date:{_MINUTES_DATE_FORMAT}} ({reason})"
         for sitting_date, reason in sitting_date_to_reason.items()
     ]
     return (
@@ -264,7 +270,9 @@ def build_minutes_not_fetched_message(sitting_date_to_reason: dict[date, str]) -
 
 
 def build_minutes_to_review_message(sitting_date: date, status_note: str) -> str:
-    return f"Minutes of {sitting_date:%d %B %Y} need review: {status_note}"
+    return (
+        f"Minutes of {sitting_date:{_MINUTES_DATE_FORMAT}} need review: {status_note}"
+    )
 
 
 def build_minutes_run_failure_message(reason: str) -> str:

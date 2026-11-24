@@ -7,6 +7,7 @@ _TRAILING_YEAR = re.compile(r"[,\s]*\d{4}\s*$")
 _TRAILING_LAW_WORD = re.compile(r"\s*\b(?:Act|Ordinance|Bill)\s*$", re.IGNORECASE)
 _AMENDMENT_OR_NUMBER_KEY_PART = re.compile(r"amendment(?!s)(?:no\d+)?|no\d+")
 _BILL_SUFFIX = " Bill"
+THE_KEY_PREFIX = "the"
 
 
 def get_title_key(title: str) -> str:

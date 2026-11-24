@@ -15,10 +15,13 @@ ADR_EXCLUDED_CATEGORY = "adr_excluded"
 NO_SPEAKER_CATEGORY = "no_speaker"
 CREDITED_CATEGORY = "credited"
 
+_ALTERNATION_SEPARATOR = "|"
 _ADR_EXCLUDED_SPEAKER_RE = re.compile(r"hon\.? members?", re.IGNORECASE)
 _MARKUP_AND_SPACE_RE = re.compile(r"[\s*_\\#|]+")
 _PROC_TEXT_TAG_RE = re.compile(
-    re.escape(PROC_TEXT_OPEN_TAG) + "|" + re.escape(PROC_TEXT_CLOSE_TAG)
+    re.escape(PROC_TEXT_OPEN_TAG)
+    + _ALTERNATION_SEPARATOR
+    + re.escape(PROC_TEXT_CLOSE_TAG)
 )
 
 

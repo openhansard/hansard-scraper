@@ -62,7 +62,13 @@ _SECTION_END_RE = re.compile(
 _MARKUP_RE = re.compile(r"[*|#_\[\]]")
 _SPEAKER_OFFICE_NAME = "speaker"
 
-_TITLE_ALTERNATION = "|".join(
+_ALTERNATION_SEPARATOR = "|"
+_WORD_SEPARATOR = " "
+_LINE_SEPARATOR = "\n"
+_REARRANGED_NAME_TEMPLATE = "{last} {middle} {first}"
+_SECTION_HEADER_TEMPLATE = r"^(?:\*{{2}}|#+)?\s*{section}\s*:(?:\*{{2}})?\s*$"
+
+_TITLE_ALTERNATION = _ALTERNATION_SEPARATOR.join(
     re.escape(prefix.strip()) for prefix in TITLE_PREFIXES if prefix[0].isalpha()
 )
 _ENTRY_LINE_RE = re.compile(rf"^(?:{_TITLE_ALTERNATION})\s+[A-Z][^()]{{0,80}}\(")
@@ -148,7 +154,11 @@ def _build_inverted_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str
         else:
             words = speaker.name.split()
             if len(words) >= _MIN_REARRANGEABLE_WORD_COUNT:
-                rearranged = f"{words[-1]} {' '.join(words[1:-1])} {words[0]}"
+                rearranged = _REARRANGED_NAME_TEMPLATE.format(
+                    last=words[-1],
+                    middle=_WORD_SEPARATOR.join(words[1:-1]),
+                    first=words[0],
+                )
                 if rearranged != speaker.name:
                     rearranged_stripped = strip_title(rearranged).strip()
                     rearranged_key = (
@@ -227,7 +237,7 @@ def _build_prefix_lookup(speakers: list[Speaker]) -> dict[tuple[str, int], str]:
     for display, canonical_name, parliament_number in forms:
         words = period_normalize(display).split()
         for prefix_length in range(_MIN_PREFIX_WORD_COUNT, len(words)):
-            joined_prefix = " ".join(words[:prefix_length])
+            joined_prefix = _WORD_SEPARATOR.join(words[:prefix_length])
             prefix_key = (joined_prefix, parliament_number)
             prefix_key_to_count[prefix_key] = prefix_key_to_count.get(prefix_key, 0) + 1
             prefix_entries.append((prefix_key, canonical_name))
@@ -281,7 +291,11 @@ def _get_natural_order_name(name: str) -> Optional[str]:
     words = name.split()
     if len(words) < _MIN_REARRANGEABLE_WORD_COUNT:
         return None
-    rearranged = f"{words[-1]} {' '.join(words[1:-1])} {words[0]}"
+    rearranged = _REARRANGED_NAME_TEMPLATE.format(
+        last=words[-1],
+        middle=_WORD_SEPARATOR.join(words[1:-1]),
+        first=words[0],
+    )
     if rearranged == name:
         return None
     return strip_title(rearranged).strip()
@@ -525,9 +539,16 @@ class AttendanceSection(StrEnum):
     ABSENT = "ABSENT"
 
 
+_SECTION_TO_IS_PRESENT = {
+    AttendanceSection.PRESENT: True,
+    AttendanceSection.ABSENT: False,
+}
+_SECTIONS = (AttendanceSection.PRESENT, AttendanceSection.ABSENT)
+
+
 def extract_section_lines(content: str, section: AttendanceSection) -> list[str]:
     # NOTE: a page masthead reprinted inside a list is not its end when a member entry follows it.
-    lines = _drop_masthead_blocks(content.split("\n"))
+    lines = _drop_masthead_blocks(content.split(_LINE_SEPARATOR))
     is_in_section = False
     other_section = (
         AttendanceSection.ABSENT
@@ -541,7 +562,7 @@ def extract_section_lines(content: str, section: AttendanceSection) -> list[str]
 
         if not is_in_section:
             if re.match(
-                rf"^(?:\*{{2}}|#+)?\s*{section}\s*:(?:\*{{2}})?\s*$",
+                _SECTION_HEADER_TEMPLATE.format(section=section),
                 stripped,
                 re.IGNORECASE,
             ):
@@ -549,7 +570,7 @@ def extract_section_lines(content: str, section: AttendanceSection) -> list[str]
             continue
 
         if re.match(
-            rf"^(?:\*{{2}}|#+)?\s*{other_section}\s*:(?:\*{{2}})?\s*$",
+            _SECTION_HEADER_TEMPLATE.format(section=other_section),
             stripped,
             re.IGNORECASE,
         ):
@@ -693,10 +714,7 @@ def build_sitting_attendances_from_markdown(
     content = sitting.markdown_content
     attendances = []
 
-    for section, is_present in [
-        (AttendanceSection.PRESENT, True),
-        (AttendanceSection.ABSENT, False),
-    ]:
+    for section, is_present in _SECTION_TO_IS_PRESENT.items():
         for line in extract_section_lines(content, section):
             for entry_line in split_entry_line(line):
                 parsed = parse_entry_line(entry_line, sitting.sitting_date)
@@ -793,7 +811,7 @@ class EntryOffice:
 def _get_markdown_entry_lines(markdown_content: str) -> list[str]:
     return [
         entry_line
-        for section in (AttendanceSection.PRESENT, AttendanceSection.ABSENT)
+        for section in _SECTIONS
         for line in extract_section_lines(markdown_content, section)
         for entry_line in split_entry_line(line)
     ]

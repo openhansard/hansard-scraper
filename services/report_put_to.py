@@ -10,6 +10,7 @@ _MISPRINTED_OPENING_RE = re.compile(
     r"\b[Aa]sk(?:ed)?\s+(?:the\s+asked\s+the\s+|the\s+the\s+|the,\s+|The\s+|he\s+|\([^()]*\)\s+the\s+)?"
 )
 _ASKED_VERB = "asked"
+_ALTERNATION_SEPARATOR = "|"
 _OFFICE_HEADS = (
     "Prime Minister",
     "Deputy Prime Minister",
@@ -53,14 +54,14 @@ _MISPRINTED_TITLES = (
 )
 _MISPRINTED_TITLE_RE = re.compile(
     "(?:"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         re.escape(title) for title in sorted(_MISPRINTED_TITLES, key=len, reverse=True)
     )
     + r")(?![A-Za-z])"
 )
 _OFFICE_HEAD_RE = re.compile(
     r"\*?(?P<head>"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         sorted(
             [re.escape(head) for head in _OFFICE_HEADS]
             + [rf"{re.escape(head)}(?=\s+[A-Z])" for head in _MISPRINTED_FOR_HEADS],

@@ -8,6 +8,7 @@ from utils.sso_listing import ListingRow
 _PRINTED_NUMBER_PATTERN = re.compile(r"Bill (\d+) of (\d{4})")
 _PUBLICATION_DATE_PATTERN = re.compile(r"/Published/(\d{8})(?:\D|$)")
 _PUBLICATION_DATE_FORMAT = "%Y%m%d"
+_BILL_NUMBER_SEPARATOR = "/"
 
 
 def get_bill_number(printed_number: str) -> str:
@@ -16,7 +17,7 @@ def get_bill_number(printed_number: str) -> str:
         raise HansardBillsSupplementError(
             f"The printed number {printed_number!r} is not 'Bill N of YYYY'"
         )
-    return f"{match.group(1)}/{match.group(2)}"
+    return _BILL_NUMBER_SEPARATOR.join(match.groups())
 
 
 def get_publication_date(link: str) -> date:

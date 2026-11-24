@@ -26,11 +26,12 @@ _SPOKEN_TOTAL_PHRASES = (
 )
 _PRINTED_LINE_KINDS = frozenset({None, SpeechKind.PROCEDURAL, SpeechKind.SPEECH})
 _STRAY_OPENING_MARK = "`"
+_ALTERNATION_SEPARATOR = "|"
 _PRINTED_OPENING_PATTERN = re.compile(
     "^"
     + re.escape(_STRAY_OPENING_MARK)
     + "?(?:"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         r"\s+".join(re.escape(word) for word in phrase.split())
         for phrase in _PRINTED_OPENING_PHRASES
     )
@@ -39,7 +40,7 @@ _PRINTED_OPENING_PATTERN = re.compile(
 )
 _SPOKEN_TOTAL_PATTERN = re.compile(
     r"\b(?:"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         r"\s+".join(re.escape(word) for word in phrase.split())
         for phrase in _SPOKEN_TOTAL_PHRASES
     )
@@ -103,11 +104,11 @@ _NUMBER_WORD_TO_VALUE = {
 }
 _NUMBER_REGEX = (
     r"\b(?:\d+|(?:"
-    + "|".join(_TENS_WORD_TO_VALUE)
+    + _ALTERNATION_SEPARATOR.join(_TENS_WORD_TO_VALUE)
     + r")(?:[-\s]+(?:"
-    + "|".join(_UNITS_WORD_TO_VALUE)
+    + _ALTERNATION_SEPARATOR.join(_UNITS_WORD_TO_VALUE)
     + r"))?|"
-    + "|".join(
+    + _ALTERNATION_SEPARATOR.join(
         sorted(
             (word for word in _NUMBER_WORD_TO_VALUE if word not in _TENS_WORD_TO_VALUE),
             key=len,

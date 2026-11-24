@@ -25,6 +25,7 @@ SHIPPED_REPORT_LINK_RULES = (
 )
 _NEWER_SYSTEM_PART_NUMBER_RE = re.compile(r"(\d+)#?$")
 _OLDER_SYSTEM_PART_NUMBER_RE = re.compile(r"^(\d+)")
+_SPACE = " "
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,7 @@ def _is_answer_report(report_type: str) -> bool:
 
 
 def _get_collapsed_title(title: str) -> str:
-    return " ".join(title.split())
+    return _SPACE.join(title.split())
 
 
 def get_part_number(report_row: ReportLinkReportRow) -> Optional[int]:

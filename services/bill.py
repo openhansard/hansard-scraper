@@ -17,7 +17,12 @@ from enums import (
 from exceptions import HansardHandKeptEntryError
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
-from utils.title_key import get_bill_title_key, get_loose_title_key, get_title_key
+from utils.title_key import (
+    THE_KEY_PREFIX,
+    get_bill_title_key,
+    get_loose_title_key,
+    get_title_key,
+)
 
 FIRST_READING_PATTERN = r"\yread (a|the|for the) first time"
 NOT_FIRST_READING_PATTERNS = (
@@ -33,7 +38,6 @@ BILL_TITLE_END_PATTERN = r"bill[^a-z]*$"
 _MAX_DAYS_BETWEEN_REPORTS = 366
 _BILL_WORD_PATTERN = re.compile(r"\bbill\b", re.IGNORECASE)
 _BILL_TITLE_END = re.compile(BILL_TITLE_END_PATTERN, re.IGNORECASE)
-_THE_KEY_PREFIX = "the"
 _PUBLICATION_ERA_START_YEAR_TO_MAX_DAYS_AFTER_FIRST_READING = (
     (2011, 4),
     (1990, 9),
@@ -61,12 +65,16 @@ _MAX_DAYS_AFTER_SUPPLY_BILL = 30
 _REPEAL_KEY_PART = "repeal"
 _AMENDMENT_KEY_PART = "amendment"
 _SSO_ORIGIN = "https://sso.agc.gov.sg"
+_ALTERNATION_SEPARATOR = "|"
 _REPEALED_ACT_STATUS_WORDS = frozenset(
     {"Repealed", "Spent", "Expired", "Omitted", "Replaced", "Renamed"}
 )
 _REPEALED_ACT_STATUS_PATTERN = re.compile(
-    r"(?:\s*\((?:" + "|".join(sorted(_REPEALED_ACT_STATUS_WORDS)) + r")\))+\s*$"
+    r"(?:\s*\((?:"
+    + _ALTERNATION_SEPARATOR.join(sorted(_REPEALED_ACT_STATUS_WORDS))
+    + r")\))+\s*$"
 )
+_BILL_NUMBER_SEPARATOR = "/"
 _PUBLICATION_GRACE_MONTH = 1
 _PUBLICATION_GRACE_DAY = 31
 
@@ -250,7 +258,7 @@ def _get_max_days_after_first_reading(publication_date: date) -> int:
 
 
 def is_publication_date_misprinted(bill_number: str, publication_date: date) -> bool:
-    year = int(bill_number.split("/")[1])
+    year = int(bill_number.split(_BILL_NUMBER_SEPARATOR)[1])
     if publication_date < date(year, month=1, day=1):
         return True
     return publication_date > date(
@@ -408,8 +416,8 @@ def _get_repealed_act_candidate(
 def _get_candidate_title_keys(printed_title_keys: list[str]) -> list[str]:
     candidate_title_keys = list(printed_title_keys)
     for title_key in printed_title_keys:
-        if title_key.startswith(_THE_KEY_PREFIX):
-            candidate_title_keys.append(title_key[len(_THE_KEY_PREFIX) :])
+        if title_key.startswith(THE_KEY_PREFIX):
+            candidate_title_keys.append(title_key[len(THE_KEY_PREFIX) :])
     return candidate_title_keys
 
 

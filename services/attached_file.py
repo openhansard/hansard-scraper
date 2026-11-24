@@ -36,7 +36,16 @@ _ZERO_WIDTH_SPACE = "\u200b"
 _NO_BREAK_SPACE = "\xa0"
 _MARKDOWN_MARKER_RE = re.compile(r"\*\*|_")
 _WHITESPACE_RE = re.compile(r"\s+")
-_POINTER_POSITION_RE = re.compile("\x01(\\d+)\x02")
+_POINTER_MARKER_OPEN = "\x01"
+_POINTER_MARKER_CLOSE = "\x02"
+_POINTER_POSITION_RE = re.compile(
+    f"{_POINTER_MARKER_OPEN}(\\d+){_POINTER_MARKER_CLOSE}"
+)
+_POINTER_LINK_SELECTOR = "a[href]"
+_HTML_PARSER_NAME = "html.parser"
+_PARAGRAPH_TAG_NAME = "p"
+_SPLIT_STRIDE_WITH_ONE_CAPTURE_GROUP = 2
+_SPACE = " "
 _SOURCE_PARAGRAPH_CHARACTERS_EACH_SIDE = 1_000
 
 
@@ -117,9 +126,9 @@ def build_attached_files(
 
 
 def _normalize_text(text: str) -> str:
-    text = text.replace(_ZERO_WIDTH_SPACE, "").replace(_NO_BREAK_SPACE, " ")
+    text = text.replace(_ZERO_WIDTH_SPACE, "").replace(_NO_BREAK_SPACE, _SPACE)
     text = _MARKDOWN_MARKER_RE.sub("", text)
-    return _WHITESPACE_RE.sub(" ", text).strip()
+    return _WHITESPACE_RE.sub(_SPACE, text).strip()
 
 
 def _get_link_value(href: str) -> Optional[str]:
@@ -151,7 +160,7 @@ class _PointerLink:
 
 def _extract_pointer_links(soup: BeautifulSoup) -> list[_PointerLink]:
     pointer_links = []
-    for tag in soup.select("a[href]"):
+    for tag in soup.select(_POINTER_LINK_SELECTOR):
         href = str(tag["href"])
         value = _get_link_value(href)
         if value is None:
@@ -204,12 +213,14 @@ def _tie_pointer_links_to_paragraphs(
         _normalize_text(pointer_link.printed_text) for pointer_link in pointer_links
     ]
     for pointer_index, pointer_link in enumerate(pointer_links):
-        pointer_link.tag.insert_before(f"\x01{pointer_index}\x02")
+        pointer_link.tag.insert_before(
+            f"{_POINTER_MARKER_OPEN}{pointer_index}{_POINTER_MARKER_CLOSE}"
+        )
 
     parts = _POINTER_POSITION_RE.split(soup.get_text())
     whole_text = parts[0]
     pointer_index_to_offset: dict[int, int] = {}
-    for part_index in range(1, len(parts), 2):
+    for part_index in range(1, len(parts), _SPLIT_STRIDE_WITH_ONE_CAPTURE_GROUP):
         pointer_index_to_offset[int(parts[part_index])] = len(whole_text)
         whole_text += parts[part_index + 1]
 
@@ -251,7 +262,7 @@ def build_attached_file_pointers(
 ) -> list[AttachedFilePointer]:
     if content is None:
         return []
-    soup = BeautifulSoup(content, "html.parser")
+    soup = BeautifulSoup(content, _HTML_PARSER_NAME)
     pointer_links = _extract_pointer_links(soup)
     paragraph_ties = _tie_pointer_links_to_paragraphs(pointer_links, soup, speech_rows)
     return [
@@ -274,18 +285,18 @@ def build_attached_file_pointers(
 
 
 def get_pointer_paragraph_text(content: str, ordinal: int) -> str:
-    pointer_links = _extract_pointer_links(BeautifulSoup(content, "html.parser"))
+    pointer_links = _extract_pointer_links(BeautifulSoup(content, _HTML_PARSER_NAME))
     try:
         pointer_tag = pointer_links[ordinal - 1].tag
     except IndexError as error:
         raise HansardAttachedFileError(
             f"The report holds {len(pointer_links)} pointers, not {ordinal}"
         ) from error
-    paragraph = pointer_tag.find_parent("p")
+    paragraph = pointer_tag.find_parent(_PARAGRAPH_TAG_NAME)
     container = pointer_tag.parent if paragraph is None else paragraph
     if container is None:
         raise HansardAttachedFileError(f"Pointer {ordinal} has no enclosing element")
-    marker = f"\x01{ordinal}\x02"
+    marker = f"{_POINTER_MARKER_OPEN}{ordinal}{_POINTER_MARKER_CLOSE}"
     pointer_tag.insert_before(marker)
     text_before, _, text_from_pointer = container.get_text().partition(marker)
     return (
@@ -297,10 +308,10 @@ def get_pointer_paragraph_text(content: str, ordinal: int) -> str:
 def get_bad_file_link_count(content: Optional[str]) -> int:
     if content is None:
         return 0
-    soup = BeautifulSoup(content, "html.parser")
+    soup = BeautifulSoup(content, _HTML_PARSER_NAME)
     return sum(
         1
-        for tag in soup.select("a[href]")
+        for tag in soup.select(_POINTER_LINK_SELECTOR)
         if _BAD_HREF_RE.fullmatch(str(tag["href"]))
         and _FILE_LINK_TEXT_RE.search(_normalize_text(tag.get_text()).lower())
     )
