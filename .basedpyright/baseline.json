@@ -3852,6 +3852,40 @@
                 }
             }
         ],
+        "./scripts/build_leave_seat_check_packets.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 19,
+                    "endColumn": 52,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 19,
+                    "endColumn": 44,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportReturnType",
+                "range": {
+                    "startColumn": 11,
+                    "endColumn": 5,
+                    "lineCount": 11
+                }
+            },
+            {
+                "code": "reportReturnType",
+                "range": {
+                    "startColumn": 11,
+                    "endColumn": 5,
+                    "lineCount": 6
+                }
+            }
+        ],
         "./scripts/check_link_plausibility.py": [
             {
                 "code": "reportArgumentType",
@@ -3942,6 +3976,16 @@
                 "range": {
                     "startColumn": 48,
                     "endColumn": 72,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/copy_sitting_lists_to_raw.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 22,
+                    "endColumn": 62,
                     "lineCount": 1
                 }
             }
