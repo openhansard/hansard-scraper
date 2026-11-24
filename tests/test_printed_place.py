@@ -221,7 +221,7 @@ def test_a_run_another_report_also_holds_does_not_place_a_report() -> None:
     )
     inner_report = _build_report("inner", 2, "Title", f"<p>{_PARAGRAPH_TWO}</p>")
 
-    # The outer report's first run that the inner report does not hold starts
+    # NOTE: the outer report's first run that the inner report does not hold starts
     # 11 words before paragraph three, so it ends on paragraph three's first word.
     assert get_older_printed_places(_OLDER_DAY, [outer_report, inner_report]) == {
         "outer": PrintedPlace(
