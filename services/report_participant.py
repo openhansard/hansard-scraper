@@ -255,9 +255,9 @@ def read_inline_speakers(
     printed_speaker: Optional[str] = None
     inline_speaker: Optional[_InlineSpeaker] = None
     for speech_asker_row in speech_asker_rows:
-        if speech_asker_row.speaker is None or speech_asker_row.kind not in (
-            None,
-            SpeechKind.SPEECH,
+        if speech_asker_row.speaker is None or (
+            speech_asker_row.kind is not None
+            and speech_asker_row.kind != SpeechKind.SPEECH
         ):
             inline_speaker_rows.append(speech_asker_row)
             continue
@@ -314,7 +314,10 @@ def read_nested_label_speakers(
         if (
             speech_asker_row.speaker is None
             or speech_asker_row.speaker_id is not None
-            or speech_asker_row.kind not in (None, SpeechKind.SPEECH)
+            or (
+                speech_asker_row.kind is not None
+                and speech_asker_row.kind != SpeechKind.SPEECH
+            )
         ):
             nested_speaker_rows.append(speech_asker_row)
             continue
@@ -340,7 +343,9 @@ def _get_participant_rows(
         )
         for speech_asker_row in speech_asker_rows
         if speech_asker_row.speaker is not None
-        and speech_asker_row.kind in (None, SpeechKind.SPEECH)
+        and (
+            speech_asker_row.kind is None or speech_asker_row.kind == SpeechKind.SPEECH
+        )
     ]
 
 

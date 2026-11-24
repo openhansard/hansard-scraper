@@ -54,6 +54,7 @@ _DATE_LABEL_PREFIX = re.compile(r"^dates? of ")
 _PRINTED_BILL_NUMBER = re.compile(r"^\d+/\d{2,4}$")
 _BILL_NUMBER_IN_TEXT = re.compile(r"Bill No\. (\d+/\d{2,4})")
 _READING_NAMES = ("first", "second", "third")
+_COMMENCEMENT_LABELS = frozenset({"commencement", "operation"})
 _SPACE_RUN_RE = re.compile(r"\s+")
 _SPACE = " "
 _FORM_FEED = "\f"
@@ -297,9 +298,7 @@ def _get_commencement_date(
     defects: list[ActHistoryDefect],
 ) -> Optional[date]:
     for field in fields:
-        if (field.label == "commencement" or field.label == "operation") and (
-            field.value != ""
-        ):
+        if field.label in _COMMENCEMENT_LABELS and (field.value != ""):
             return next(
                 iter(_read_dates(sso_code, ordinal, field.value, defects)), None
             )
