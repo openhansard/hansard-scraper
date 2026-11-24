@@ -44,7 +44,7 @@ class AttachedFilePointerCheckRow:
     speech_ordinal: int
     paragraph_tie_rule: ParagraphTieRule
     attached_file_id: Optional[int]
-    report_int_id: int
+    report_id: int
     report_type: str
     sitting_date: datetime
     report_title: str

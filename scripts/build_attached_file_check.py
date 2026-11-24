@@ -325,7 +325,7 @@ def _draw_plant_rows(
     paragraph_eligible_rows = [
         check_row
         for check_row in outside_rows
-        if check_row.report_int_id in many_report_ids
+        if check_row.report_id in many_report_ids
     ]
     paragraph_rows = generator.sample(
         paragraph_eligible_rows, min(_PLANTS_PER_KIND, len(paragraph_eligible_rows))
@@ -370,7 +370,7 @@ def _get_checked_ties(
     checked_ties.extend(
         _plant_paragraph(
             paragraph_row,
-            report_id_to_speech_rows[paragraph_row.report_int_id],
+            report_id_to_speech_rows[paragraph_row.report_id],
             generator,
         )
         for paragraph_row in plant_rows.paragraph_rows
@@ -427,7 +427,7 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
         plant_rows = _draw_plant_rows(
             outside_rows,
             _get_report_ids_with_many_speech_rows(
-                session, sorted({check_row.report_int_id for check_row in outside_rows})
+                session, sorted({check_row.report_id for check_row in outside_rows})
             ),
             attached_file_id_to_attached_file,
             sitting_id_to_attached_files,
@@ -440,7 +440,7 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
 
         needed_report_ids = sorted(
             {
-                check_row.report_int_id
+                check_row.report_id
                 for check_row in [
                     *sample_rows,
                     *plant_rows.paragraph_rows,
@@ -474,14 +474,14 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
         _get_packet_ids(len(checked_ties), generator), checked_ties, strict=True
     ):
         check_row = checked_tie.check_row
-        content = report_id_to_content[check_row.report_int_id]
+        content = report_id_to_content[check_row.report_id]
         if content is None:
             raise HansardAttachedFileError(
                 f"Report {check_row.sprs_report_id} has no content for pointer {check_row.ordinal}"
             )
         [speech_row] = [
             report_speech_row
-            for report_speech_row in report_id_to_speech_rows[check_row.report_int_id]
+            for report_speech_row in report_id_to_speech_rows[check_row.report_id]
             if report_speech_row.ordinal == checked_tie.speech_ordinal
         ]
         packets.append(

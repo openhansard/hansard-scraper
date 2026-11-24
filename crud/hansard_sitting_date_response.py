@@ -15,7 +15,7 @@ _ANY_LIST_FILLABLE = " OR ".join(
 
 @dataclass(frozen=True)
 class SittingListFillCounts:
-    rows: int
+    row_count: int
     sections: int
     annexures: int
     vernaculars: int

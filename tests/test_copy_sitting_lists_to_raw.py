@@ -67,7 +67,7 @@ def test_fill_counts_name_the_raw_rows_each_list_would_fill(
     ).get_fill_counts_by_sitting_sitting_date_and_lists_null()
 
     assert (
-        counts.rows,
+        counts.row_count,
         counts.sections,
         counts.annexures,
         counts.vernaculars,

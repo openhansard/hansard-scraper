@@ -21,7 +21,7 @@ def copy_sitting_lists_to_raw(is_commit: bool) -> None:
         crud_raw.lock_table_in_share_row_exclusive_mode()
         plan = crud_raw.get_fill_counts_by_sitting_sitting_date_and_lists_null()
         logger.info(
-            f"Plan: {plan.rows} raw rows to fill from sitting (sections {plan.sections}, "
+            f"Plan: {plan.row_count} raw rows to fill from sitting (sections {plan.sections}, "
             f"annexures {plan.annexures}, vernaculars {plan.vernaculars}, a2b {plan.a2b})"
         )
         if not is_commit:
@@ -29,14 +29,14 @@ def copy_sitting_lists_to_raw(is_commit: bool) -> None:
             return
 
         written = crud_raw.set_sections_annexures_vernaculars_and_a2b_from_sitting_by_sitting_date()
-        if written != plan.rows:
+        if written != plan.row_count:
             raise HansardWriteCheckError(
-                f"Updated {written} raw rows, planned {plan.rows}"
+                f"Updated {written} raw rows, planned {plan.row_count}"
             )
         left = crud_raw.get_fill_counts_by_sitting_sitting_date_and_lists_null()
-        if left.rows != 0:
+        if left.row_count != 0:
             raise HansardWriteCheckError(
-                f"{left.rows} raw rows are still to fill after the update"
+                f"{left.row_count} raw rows are still to fill after the update"
             )
         session.commit()
         logger.info(f"Committed: {written} raw rows filled")
