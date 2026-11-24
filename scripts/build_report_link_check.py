@@ -60,6 +60,15 @@ _STAGE_ONE_GROUPS = (
     _LAST_PART_OLDER_GROUP,
 )
 _READER_NAMES = ("sonnet", "opus")
+_RECORDS_DIRECTORY_NAME = "records"
+_PACKETS_JSON_FILE_NAME = "packets.json"
+_DRAW_SUMMARY_FILE_NAME = "draw-summary.txt"
+_KEY_DIRECTORY_NAME = "key"
+_PLANT_KEY_FILE_NAME = "plant-key.json"
+_PLANT_KEY_HASH_FILE_NAME = "plant-key.sha256"
+_BATCHES_DIRECTORY_NAME = "batches"
+_BATCH_DIRECTORY_PREFIX = "batch-"
+_BATCH_PACKETS_FILE_NAME = "packets.md"
 _LOOSER_RULES = (
     ReportLinkRule.TITLE_KEY_ON_PRINTED_DATE,
     ReportLinkRule.HAND_KEPT_TITLE_ON_PRINTED_DATE,
@@ -611,32 +620,37 @@ def _write_check_files(
     seed: int,
 ) -> None:
     output_directory.mkdir(parents=True)
-    records_directory = output_directory / "records"
+    records_directory = output_directory / _RECORDS_DIRECTORY_NAME
     records_directory.mkdir()
-    with (records_directory / "packets.json").open(
+    with (records_directory / _PACKETS_JSON_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as packets_file:
         packets_file.write(ReportLinkCheckPackets(packets).model_dump_json(indent=2))
-    with (records_directory / "draw-summary.txt").open(
+    with (records_directory / _DRAW_SUMMARY_FILE_NAME).open(
         "x", encoding="utf-8"
     ) as summary_file:
         summary_file.write(draw_summary)
-    key_directory = output_directory / "key"
+    key_directory = output_directory / _KEY_DIRECTORY_NAME
     key_directory.mkdir()
     key_bytes = key.model_dump_json(indent=2).encode("utf-8")
-    with (key_directory / "plant-key.json").open("xb") as key_file:
+    with (key_directory / _PLANT_KEY_FILE_NAME).open("xb") as key_file:
         key_file.write(key_bytes)
-    with (key_directory / "plant-key.sha256").open("x", encoding="utf-8") as hash_file:
+    with (key_directory / _PLANT_KEY_HASH_FILE_NAME).open(
+        "x", encoding="utf-8"
+    ) as hash_file:
         hash_file.write(f"{hashlib.sha256(key_bytes).hexdigest()}\n")
     for reader_name in _READER_NAMES:
         for batch_number, batch in enumerate(
             _build_batches(packets, seed, reader_name), start=1
         ):
             batch_directory = (
-                output_directory / "batches" / reader_name / f"batch-{batch_number:02d}"
+                output_directory
+                / _BATCHES_DIRECTORY_NAME
+                / reader_name
+                / f"{_BATCH_DIRECTORY_PREFIX}{batch_number:02d}"
             )
             batch_directory.mkdir(parents=True)
-            with (batch_directory / "packets.md").open(
+            with (batch_directory / _BATCH_PACKETS_FILE_NAME).open(
                 "x", encoding="utf-8"
             ) as batch_file:
                 batch_file.write("\n\n".join(batch.markdowns) + "\n")

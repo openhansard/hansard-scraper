@@ -150,10 +150,10 @@ def find_unmatched_attendees() -> None:
         logger.info(
             f"\nTop candidates ({len(candidate_name_to_count)} distinct names):\n"
         )
-        logger.info(f"  {'Count':>6}  Name")
+        logger.info(f"  {'Count':>{_COUNT_COLUMN_WIDTH}}  Name")
         logger.info(f"  {'─' * _COUNT_COLUMN_WIDTH}  {'─' * _NAME_COLUMN_WIDTH}")
         for name, count in candidate_name_to_count.most_common():
-            logger.info(f"  {count:>6}  {name}")
+            logger.info(f"  {count:>{_COUNT_COLUMN_WIDTH}}  {name}")
 
     if arguments.json:
         template = [

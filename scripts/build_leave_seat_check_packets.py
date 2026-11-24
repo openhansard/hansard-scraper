@@ -58,11 +58,18 @@ _YEAR_GAP_FAR_DAYS = 90
 _YEARS_IN_DECADE = 10
 _SITTING_BATCH = 20
 _FEBRUARY = 2
+_SECOND_LAST_INDEX_OFFSET = 2
+_SWAPPED_CHARACTER_COUNT = 2
 _LAST_DAY_OF_FEBRUARY = 28
 _LEAVE_TABLE_NAME = "leave_period_printing"
 _SEAT_TABLE_NAME = "seat_holding"
 _GROUP_SEPARATOR = "|"
 _NONE_TEXT = "(none)"
+_TRUE_TEXT = "True"
+_FALSE_TEXT = "False"
+_PACKET_ID_PREFIX = "packet-"
+_PACKET_ID_WIDTH = 5
+_PACKETS_SEED_SALT = "packets"
 _NO_ATTENDANCE_ENTRY_TEXT = "no attendance entry for this member at this sitting"
 _BLANK_NAME_TEXT = "(blank)"
 _YEAR_RE = re.compile(r"\d{4}")
@@ -336,7 +343,7 @@ def get_carried_context_check_rows(
         ),
         key=lambda sitting_check_row: sitting_check_row.ordinal,
     )
-    for index in range(len(ordered_check_rows) - 2, -1, -1):
+    for index in range(len(ordered_check_rows) - _SECOND_LAST_INDEX_OFFSET, -1, -1):
         if ordered_check_rows[index].printed_name is not None:
             return ordered_check_rows[index:]
     return ordered_check_rows[-1:]
@@ -638,7 +645,7 @@ def _get_misspelt_division_keys(
             division_key[:character_index]
             + second_character
             + first_character
-            + division_key[character_index + 2 :]
+            + division_key[character_index + _SWAPPED_CHARACTER_COUNT :]
         )
         if misspelt_division_key not in stored_division_keys:
             misspelt_division_keys.append(misspelt_division_key)
@@ -944,10 +951,10 @@ def get_packet_entries(
         for group_draw in group_draws
         for plant in group_draw.plants
     )
-    random.Random(f"{seed}:packets").shuffle(drawn_items)
+    random.Random(f"{seed}:{_PACKETS_SEED_SALT}").shuffle(drawn_items)
     packet_entries = []
     for index, (group, item, plant_note) in enumerate(drawn_items, start=1):
-        packet_id = f"packet-{index:05d}"
+        packet_id = f"{_PACKET_ID_PREFIX}{index:0{_PACKET_ID_WIDTH}d}"
         packet_entries.append(
             PacketEntry(
                 LeaveSeatCheckPacket(
@@ -974,11 +981,11 @@ def _get_draw_tsv_lines(group_draws: list[GroupDraw]) -> list[str]:
     for group_draw in group_draws:
         for item in group_draw.sample:
             draw_tsv_lines.append(
-                f"{group_draw.group}\t{item.table_name}\t{item.row_id}\tFalse"
+                f"{group_draw.group}\t{item.table_name}\t{item.row_id}\t{_FALSE_TEXT}"
             )
         for plant in group_draw.plants:
             draw_tsv_lines.append(
-                f"{group_draw.group}\t{plant.item.table_name}\t{plant.item.row_id}\tTrue"
+                f"{group_draw.group}\t{plant.item.table_name}\t{plant.item.row_id}\t{_TRUE_TEXT}"
             )
     return draw_tsv_lines
 

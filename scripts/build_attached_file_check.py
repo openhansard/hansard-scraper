@@ -47,6 +47,7 @@ _BATCHES_DIRECTORY_NAME = "batches"
 _PACKETS_FILE_NAME = "packets.json"
 _KEY_FILE_NAME = "key.json"
 _KEY_HASH_FILE_NAME = "key.sha256"
+_BATCH_FILE_NAME_TEMPLATE = "packets-{batch_number:03d}.md"
 _NO_VALUE_TEXT = "(none)"
 _BATCH_LEGEND = (
     "For each packet, write one JSON line with packet_id, paragraph_answer, "
@@ -308,9 +309,10 @@ def _write_check_files(
         generator.shuffle(shuffled_packets)
         batches = _get_batches([_render_packet(packet) for packet in shuffled_packets])
         for batch_number, batch in enumerate(batches, start=1):
-            (reader_directory / f"packets-{batch_number:03d}.md").write_text(
-                _BATCH_LEGEND + "\n" + "".join(batch), encoding="utf-8"
-            )
+            (
+                reader_directory
+                / _BATCH_FILE_NAME_TEMPLATE.format(batch_number=batch_number)
+            ).write_text(_BATCH_LEGEND + "\n" + "".join(batch), encoding="utf-8")
 
 
 @dataclass(frozen=True)

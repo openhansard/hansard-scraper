@@ -199,13 +199,13 @@ def get_sample_size(group_to_frame_count: dict[str, int]) -> SampleSize:
         spread = _get_allocation_spread(group_to_frame_count, group_to_allocation)
         if spread is not None and spread <= _MAX_WEIGHT_SPREAD:
             reason = (
-                "the weights spread by too much at 200"
+                f"the weights spread by too much at {_BASE_SAMPLE_SIZE}"
                 if base_spread is None
-                else f"the weights spread by {float(base_spread):.4f} at 200"
+                else f"the weights spread by {float(base_spread):.4f} at {_BASE_SAMPLE_SIZE}"
             )
             return SampleSize(
                 sample_size=sample_size,
-                raise_reason=f"raised from 200 to {sample_size}: {reason}",
+                raise_reason=f"raised from {_BASE_SAMPLE_SIZE} to {sample_size}: {reason}",
             )
     raise HansardHandCheckError(
         f"Refusing to draw: no sample size up to {frame_count} meets the weight limit"

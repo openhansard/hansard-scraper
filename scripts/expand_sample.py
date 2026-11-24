@@ -29,6 +29,8 @@ _PILOT_COUNT_PER_TYPE = 5
 _HELD_OUT_COUNT_PER_TYPE = 3
 _PILOT_TO_REGRESSION_RATIO = 5
 _MIN_REGRESSION_COUNT = 1
+_UNSAMPLED_SPEAKER_PREFIXES = ("(", "_")
+_DEPUTY_SPEAKER_PREFIXES = ("Mr Deputy Speaker (", "The Deputy Speaker (")
 
 _STRUCTURAL_EXCLUSIONS = frozenset(
     {
@@ -52,17 +54,19 @@ _TITLE_WITH_PERIOD_RE = re.compile(r"^(Mr|Mrs|Dr|Ms)\.\s+")
 def _is_excluded(speaker: str) -> bool:
     if speaker in _STRUCTURAL_EXCLUSIONS:
         return True
-    if speaker.startswith("Mr Deputy Speaker (") or speaker.startswith(
-        "The Deputy Speaker ("
-    ):
+    if speaker.startswith(_DEPUTY_SPEAKER_PREFIXES):
         return True
     if _SECTION_HEADER_RE.match(speaker):
         return True
     return False
 
 
+def _is_unsampleable_speaker(speaker: str) -> bool:
+    return _is_excluded(speaker) or speaker.startswith(_UNSAMPLED_SPEAKER_PREFIXES)
+
+
 def _clean_speaker_label(speaker: str) -> Optional[str]:
-    if _is_excluded(speaker) or speaker.startswith("(") or speaker.startswith("_"):
+    if _is_unsampleable_speaker(speaker):
         return None
     raw = speaker.rstrip(":").strip()
     parenthetical_match = _TRAILING_PARENTHETICAL_RE.search(raw)
@@ -129,11 +133,7 @@ def expand_sample() -> None:
             continue
         if speech_parliament_row.id in existing_ids:
             continue
-        if (
-            _is_excluded(speech_parliament_row.speaker)
-            or speech_parliament_row.speaker.startswith("(")
-            or speech_parliament_row.speaker.startswith("_")
-        ):
+        if _is_unsampleable_speaker(speech_parliament_row.speaker):
             continue
         eligible.append(speech_parliament_row)
 

@@ -23,6 +23,16 @@ from services.character_audit import (
 from settings import settings
 
 _LINE_SEPARATOR = "\n"
+_REPORT_CONTENT_RAW_COLUMN = "report.content (raw)"
+_REPORT_TITLE_COLUMN = "report.title"
+_REPORT_SUBTITLE_COLUMN = "report.subtitle"
+_REPORT_MARKDOWN_COLUMN = "report.markdown_content"
+_SPEECH_SPEAKER_COLUMN = "speech.speaker"
+_SPEECH_TRANSCRIPT_COLUMN = "speech.transcript"
+_SITTING_HTML_RAW_COLUMN = "sitting.html_full_content (raw)"
+_SITTING_MARKDOWN_COLUMN = "sitting.markdown_content"
+_ATTENDANCE_SPEAKER_NAME_COLUMN = "attendance.speaker_name"
+_ATTENDANCE_LOCATION_NAME_COLUMN = "attendance.location_name"
 
 
 @dataclass
@@ -104,27 +114,27 @@ def _get_tallies(session: Session) -> Tallies:
             report_id_to_raw_signatures[report.id] = raw_signatures
             _tally_raw(
                 column_and_name_to_tally,
-                "report.content (raw)",
+                _REPORT_CONTENT_RAW_COLUMN,
                 f"report {report.id}",
                 report.content,
             )
         _tally(
             column_and_name_to_tally,
-            "report.title",
+            _REPORT_TITLE_COLUMN,
             f"report {report.id}",
             report.title,
             None,
         )
         _tally(
             column_and_name_to_tally,
-            "report.subtitle",
+            _REPORT_SUBTITLE_COLUMN,
             f"report {report.id}",
             report.subtitle,
             None,
         )
         _tally(
             column_and_name_to_tally,
-            "report.markdown_content",
+            _REPORT_MARKDOWN_COLUMN,
             f"report {report.id}",
             report.markdown_content,
             raw_signatures,
@@ -134,14 +144,14 @@ def _get_tallies(session: Session) -> Tallies:
         raw_signatures = report_id_to_raw_signatures.get(speech.report_id, frozenset())
         _tally(
             column_and_name_to_tally,
-            "speech.speaker",
+            _SPEECH_SPEAKER_COLUMN,
             f"speech {speech.id}",
             speech.speaker,
             raw_signatures,
         )
         _tally(
             column_and_name_to_tally,
-            "speech.transcript",
+            _SPEECH_TRANSCRIPT_COLUMN,
             f"speech {speech.id}",
             speech.transcript,
             raw_signatures,
@@ -152,13 +162,13 @@ def _get_tallies(session: Session) -> Tallies:
         if raw_signatures:
             _tally_raw(
                 column_and_name_to_tally,
-                "sitting.html_full_content (raw)",
+                _SITTING_HTML_RAW_COLUMN,
                 f"sitting {sitting.id}",
                 sitting.html_full_content,
             )
         _tally(
             column_and_name_to_tally,
-            "sitting.markdown_content",
+            _SITTING_MARKDOWN_COLUMN,
             f"sitting {sitting.id}",
             sitting.markdown_content,
             raw_signatures,
@@ -167,14 +177,14 @@ def _get_tallies(session: Session) -> Tallies:
     for attendance in CRUDAttendance(session).get_text_rows():
         _tally(
             column_and_name_to_tally,
-            "attendance.speaker_name",
+            _ATTENDANCE_SPEAKER_NAME_COLUMN,
             f"attendance {attendance.id}",
             attendance.speaker_name,
             None,
         )
         _tally(
             column_and_name_to_tally,
-            "attendance.location_name",
+            _ATTENDANCE_LOCATION_NAME_COLUMN,
             f"attendance {attendance.id}",
             attendance.location_name,
             None,

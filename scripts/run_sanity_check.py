@@ -19,6 +19,9 @@ _SEPARATOR_WIDTH = 90
 _SNIPPET_LENGTH = 500
 _SNIPPET_LINES_SHOWN = 15
 _PERCENT = 100
+_YES_FLAG = "Y"
+_NO_FLAG = "N"
+_NOT_APPLICABLE_FLAG = "-"
 
 
 @dataclass
@@ -139,7 +142,7 @@ def run_sanity_check() -> None:
         if regenerated_report.markdown_content is None:
             sanity_statistics.no_markdown += 1
             checks.append(_Check.NO_MARKDOWN.value)
-        markdown_flag = "Y" if regenerated_report.markdown_content else "N"
+        markdown_flag = _YES_FLAG if regenerated_report.markdown_content else _NO_FLAG
 
         if regenerated_report.title != stored_report.title:
             sanity_statistics.title_mismatch += 1
@@ -181,17 +184,23 @@ def run_sanity_check() -> None:
             checks.append(f"{_Check.INVALID_SPEECHES}({len(invalid)})")
 
         is_failed = bool(checks)
-        speech_count = "-" if start_line is None else str(len(speeches))
-        valid_flag = "-" if start_line is None else ("N" if is_failed else "Y")
+        speech_count_text = (
+            _NOT_APPLICABLE_FLAG if start_line is None else str(len(speeches))
+        )
+        valid_flag = (
+            _NOT_APPLICABLE_FLAG
+            if start_line is None
+            else (_NO_FLAG if is_failed else _YES_FLAG)
+        )
 
         if not is_failed:
             sanity_statistics.passed += 1
             checks.append(_Check.OK.value)
 
-        start_line_flag = "Y" if start_line is not None else "N"
+        start_line_flag = _YES_FLAG if start_line is not None else _NO_FLAG
         checks_text = "  ".join(checks)
         logger.info(
-            f"{stored_report.report_id:<14} {stored_report.report_type:<22} {markdown_flag:>2} {start_line_flag:>2} {speech_count:>4} {valid_flag:>2}  {checks_text}"
+            f"{stored_report.report_id:<14} {stored_report.report_type:<22} {markdown_flag:>2} {start_line_flag:>2} {speech_count_text:>4} {valid_flag:>2}  {checks_text}"
         )
 
         if is_failed:

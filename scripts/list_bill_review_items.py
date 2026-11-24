@@ -66,6 +66,7 @@ _MAX_DAYS_FROM_READING = 1
 _THE_KEY_PREFIX = "the"
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
 _READ_ISOLATION_LEVEL = "REPEATABLE READ"
+_BILL_NUMBER_SEPARATOR = "/"
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ class _ReviewInputs:
     review_bills: list[_ReviewBill]
     context: BillGroupingContext
     bill_lookups: BillLookups
-    entry_rows: list[BillsSupplementEntryRow]
+    bills_supplement_entry_rows: list[BillsSupplementEntryRow]
     acts_supplement_entry_rows: list[ActsSupplementEntryRow]
     act_number_candidates: list[ActNumberCandidate]
     repealed_act_candidates: list[RepealedActCandidate]
@@ -101,11 +102,11 @@ def get_bill_era(year: int) -> BillEra:
 
 
 def _get_bill_number_ordinal(bill_number: str) -> int:
-    return int(bill_number.split("/")[0])
+    return int(bill_number.split(_BILL_NUMBER_SEPARATOR)[0])
 
 
 def _get_bill_number_year(bill_number: str) -> int:
-    return int(bill_number.split("/")[1])
+    return int(bill_number.split(_BILL_NUMBER_SEPARATOR)[1])
 
 
 def _get_bill_number_series_year(bill_number: str) -> int:
@@ -207,7 +208,9 @@ def _get_neighbour_first_reading(
     if not neighbour_ordinals:
         return None
     neighbour_ordinal = max(neighbour_ordinals) if is_lower else min(neighbour_ordinals)
-    return numbered_bills[f"{neighbour_ordinal}/{year}"].first_reading_dates[0]
+    return numbered_bills[
+        f"{neighbour_ordinal}{_BILL_NUMBER_SEPARATOR}{year}"
+    ].first_reading_dates[0]
 
 
 def _build_unplaced_entry_item(
@@ -704,7 +707,7 @@ def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     return (
         [
             item
-            for entry_row in inputs.entry_rows
+            for entry_row in inputs.bills_supplement_entry_rows
             for item in _build_supplement_entry_items(entry_row, inputs, numbered_bills)
         ]
         + _build_split_merge_items(inputs)
@@ -765,7 +768,7 @@ def _build_done_tests(
     }
     resolved_bill_indexes = linked_bill_indexes | repealed_act_bill_indexes
     numbered_bill_numbers = [
-        entry_row.bill_number for entry_row in inputs.entry_rows
+        entry_row.bill_number for entry_row in inputs.bills_supplement_entry_rows
     ] + [
         egazette_supplement_row.bill_number
         for egazette_supplement_row in inputs.context.egazette_supplement_rows

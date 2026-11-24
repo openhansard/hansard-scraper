@@ -166,6 +166,10 @@ _RECORDS_DIRECTORY_NAME = "records"
 _BATCHES_DIRECTORY_NAME = "batches"
 _PACKETS_FILE_NAME = "packets.json"
 _BATCH_FILE_NAME = "packets.md"
+_BATCH_DIRECTORY_PREFIX = "batch-"
+_REPORT_ID_QUERY = "?reportid="
+_ROLE_SECTION_HEADING = "### Role section"
+_BULLET_PREFIX = "- "
 _SONNET_DIRECTORY_NAME = "sonnet"
 _OPUS_DIRECTORY_NAME = "opus"
 _READER_DIRECTORY_NAMES = (_SONNET_DIRECTORY_NAME, _OPUS_DIRECTORY_NAME)
@@ -726,10 +730,10 @@ def get_official_record_url(
     report_id: str, report_version: str, html_file_name: Optional[str]
 ) -> str:
     if report_version == ReportVersion.SPRS3:
-        return f"{_SPRS3_TOPIC_URL}?reportid={quote(report_id.rstrip(_NEWER_SYSTEM_ID_SUFFIX), safe='')}"
+        return f"{_SPRS3_TOPIC_URL}{_REPORT_ID_QUERY}{quote(report_id.rstrip(_NEWER_SYSTEM_ID_SUFFIX), safe='')}"
     if html_file_name is None:
         return _SPRS_SEARCH_URL
-    return f"{_SPRS2_TOPIC_URL}?reportid={quote(html_file_name, safe='')}"
+    return f"{_SPRS2_TOPIC_URL}{_REPORT_ID_QUERY}{quote(html_file_name, safe='')}"
 
 
 @dataclass(frozen=True)
@@ -973,7 +977,7 @@ def _get_office_holder_lines(office_holders: list[HandCheckOfficeHolder]) -> lis
     if not office_holders:
         return [_NO_TABLE_ENTRY_TEXT]
     return [
-        f"- {office_holder.holder} ({office_holder.form_of_address}), "
+        f"{_BULLET_PREFIX}{office_holder.holder} ({office_holder.form_of_address}), "
         f"{office_holder.first_day.isoformat()} to "
         f"{_NO_END_DATE_TEXT if office_holder.last_day is None else office_holder.last_day.isoformat()}, "
         f"source {office_holder.source_url}"
@@ -985,19 +989,22 @@ def _get_role_section_lines(role_section: HandCheckRoleSection) -> list[str]:
     if role_section.is_chair_label:
         return [
             "",
-            "### Role section",
+            _ROLE_SECTION_HEADING,
             "Chair label. Table entries for the Speaker and the Deputy Speaker on the sitting date:",
             *_get_office_holder_lines(role_section.office_holders),
             "Chair marks:",
             *(
-                [f"- {chair_mark}" for chair_mark in role_section.chair_marks]
+                [
+                    f"{_BULLET_PREFIX}{chair_mark}"
+                    for chair_mark in role_section.chair_marks
+                ]
                 if role_section.chair_marks
                 else [_NO_CHAIR_MARK_TEXT]
             ),
         ]
     return [
         "",
-        "### Role section",
+        _ROLE_SECTION_HEADING,
         f"Office label: {role_section.office}. Table entries for that office on the sitting date:",
         *_get_office_holder_lines(role_section.office_holders),
     ]
@@ -1077,7 +1084,7 @@ def render_packet(packet: HandCheckPacket, is_for_sonnet: bool) -> str:
         "### Context",
         *(
             [
-                f"- {context_paragraph}"
+                f"{_BULLET_PREFIX}{context_paragraph}"
                 for context_paragraph in packet.context_paragraphs
             ]
             if packet.context_paragraphs
@@ -1173,7 +1180,7 @@ def write_hand_check_packets(
                 output_directory
                 / _BATCHES_DIRECTORY_NAME
                 / reader_directory_name
-                / f"batch-{batch_number:03d}"
+                / f"{_BATCH_DIRECTORY_PREFIX}{batch_number:03d}"
             )
             batch_directory.mkdir(parents=True)
             (batch_directory / _BATCH_FILE_NAME).write_text(

@@ -20,6 +20,7 @@ from utils.sitting_dates import parse_sitting_date
 from utils.speaker_resolution import resolve_canonical_name
 
 _SPEAKER_ROLE = "SPEAKER"
+_DEPUTY_MARKER = "DEPUTY"
 _DEPUTY_SPEAKER_ROLE = "DEPUTY SPEAKER"
 _SPEAKER_TERMS_NAME = "SPEAKER_TERMS"
 _DEPUTY_SPEAKER_TERMS_NAME = "DEPUTY_SPEAKER_TERMS"
@@ -71,7 +72,7 @@ def find_presiding_officers() -> None:
             if _SPEAKER_ROLE not in stripped:
                 continue
 
-            role = _DEPUTY_SPEAKER_ROLE if "DEPUTY" in stripped else _SPEAKER_ROLE
+            role = _DEPUTY_SPEAKER_ROLE if _DEPUTY_MARKER in stripped else _SPEAKER_ROLE
 
             parsed_speaker = parse_speaker_line(stripped)
             if not parsed_speaker.name or parsed_speaker.name == _SPEAKER_ROLE:

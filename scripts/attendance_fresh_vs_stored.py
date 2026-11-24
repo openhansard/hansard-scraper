@@ -44,6 +44,9 @@ _FRESH_ONLY = "fresh_only"
 _ACTING_LOCATION_CLASS = "acting_location"
 _OCR_LBRAHIM_CLASS = "ocr_lbrahim"
 _STORED_WITHOUT_SPEAKER_ID_CLASS = "stored_without_speaker_id"
+_DIFFERS_CLASS_PREFIX = "differs_"
+_DIFFERING_FIELD_SEPARATOR = "_"
+_BATCH_FILE_NAME_TEMPLATE = "{difference_class}-{batch_number:02d}.json"
 _FIELDS = ("speaker_name", "is_present", "location_name", "speaker_id")
 
 
@@ -121,7 +124,7 @@ def _get_difference_class(
         return _FRESH_ONLY
     if fresh_row_view is None:
         return _STORED_ONLY
-    return "differs_" + "_".join(differing_fields)
+    return _DIFFERS_CLASS_PREFIX + _DIFFERING_FIELD_SEPARATOR.join(differing_fields)
 
 
 def _pair_row_views(
@@ -332,9 +335,9 @@ def _write_batches(
     for difference_class, records in sorted(class_to_records.items()):
         for start in range(0, len(records), _MAX_BATCH_ROWS):
             batch_count += 1
-            batch_path = (
-                batches_directory
-                / f"{difference_class}-{start // _MAX_BATCH_ROWS + 1:02d}.json"
+            batch_path = batches_directory / _BATCH_FILE_NAME_TEMPLATE.format(
+                difference_class=difference_class,
+                batch_number=start // _MAX_BATCH_ROWS + 1,
             )
             batch_path.write_text(
                 json.dumps(

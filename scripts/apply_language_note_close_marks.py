@@ -23,6 +23,7 @@ from utils.write_target import validate_can_write
 
 _LEADING_UNDERSCORE_PATTERN = "^_"
 _REPORT_BATCH = 200
+_CLOSE_MARK = "_"
 
 
 @dataclass
@@ -36,8 +37,8 @@ class LanguageNoteCloseMarkPlan:
 
 def _is_close_mark_change(stored_transcript: str, parsed_transcript: str) -> bool:
     return (
-        stored_transcript.startswith("_")
-        and stored_transcript[1:].lstrip() == parsed_transcript
+        stored_transcript.startswith(_CLOSE_MARK)
+        and stored_transcript[len(_CLOSE_MARK) :].lstrip() == parsed_transcript
     )
 
 

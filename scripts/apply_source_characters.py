@@ -22,6 +22,11 @@ from utils.markdown_parser import REPAIRABLE_TEXT_PATTERN, repair_source_charact
 from utils.text import TextChange
 from utils.write_target import validate_can_write
 
+_SPEECH_TRANSCRIPTS_LABEL = "speech transcripts"
+_SPEECH_LABELS_LABEL = "speech labels"
+_REPORT_MARKDOWNS_LABEL = "report markdowns"
+_SITTING_MARKDOWNS_LABEL = "sitting markdowns"
+
 
 @dataclass(frozen=True)
 class SourceCharacterPlan:
@@ -106,10 +111,10 @@ def _get_source_character_plan(session: Session) -> SourceCharacterPlan:
 
 def _get_counts(source_character_plan: SourceCharacterPlan) -> dict[str, int]:
     return {
-        "speech transcripts": len(source_character_plan.speech_transcripts),
-        "speech labels": len(source_character_plan.speech_labels),
-        "report markdowns": len(source_character_plan.report_markdowns),
-        "sitting markdowns": len(source_character_plan.sitting_markdowns),
+        _SPEECH_TRANSCRIPTS_LABEL: len(source_character_plan.speech_transcripts),
+        _SPEECH_LABELS_LABEL: len(source_character_plan.speech_labels),
+        _REPORT_MARKDOWNS_LABEL: len(source_character_plan.report_markdowns),
+        _SITTING_MARKDOWNS_LABEL: len(source_character_plan.sitting_markdowns),
     }
 
 
@@ -117,18 +122,18 @@ def _write_source_characters(
     session: Session, source_character_plan: SourceCharacterPlan
 ) -> None:
     written_counts = {
-        "speech transcripts": CRUDSpeech(session).set_transcripts_bulk_by_transcript(
-            source_character_plan.speech_transcripts
-        ),
-        "speech labels": CRUDSpeech(session).set_speakers_bulk_by_speaker(
+        _SPEECH_TRANSCRIPTS_LABEL: CRUDSpeech(
+            session
+        ).set_transcripts_bulk_by_transcript(source_character_plan.speech_transcripts),
+        _SPEECH_LABELS_LABEL: CRUDSpeech(session).set_speakers_bulk_by_speaker(
             source_character_plan.speech_labels
         ),
-        "report markdowns": CRUDReport(
+        _REPORT_MARKDOWNS_LABEL: CRUDReport(
             session
         ).set_markdown_contents_bulk_by_markdown_content(
             source_character_plan.report_markdowns
         ),
-        "sitting markdowns": CRUDSitting(
+        _SITTING_MARKDOWNS_LABEL: CRUDSitting(
             session
         ).set_markdown_contents_bulk_by_markdown_content(
             source_character_plan.sitting_markdowns

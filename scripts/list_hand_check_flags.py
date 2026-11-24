@@ -521,7 +521,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--run-number",
         type=int,
-        default=1,
+        default=_FIRST_RUN_NUMBER,
         help="1 for the first run, which needs the Sonnet reader; 2 for the rerun of plan P4, which needs at least one reader",
     )
     parser.add_argument(

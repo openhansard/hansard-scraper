@@ -66,6 +66,7 @@ _READ_ISOLATION_LEVEL = "REPEATABLE READ"
 _MAX_BATCH_PACKETS = 100
 _MAX_BATCH_CHARACTERS = 160_000
 _BATCHES_DIRECTORY_NAME = "batches"
+_BATCH_DIRECTORY_PREFIX = "batch-"
 _PACKETS_FILE_NAME = "packets.json"
 _KEY_FILE_NAME = "key.json"
 _KEY_HASH_FILE_NAME = "key.sha256"
@@ -95,6 +96,18 @@ _SOURCE_SPANS_MARKER = "; spans: "
 _SOURCE_SPAN_SEPARATOR = "; "
 _SOURCE_SPAN_PARTY_PATTERN = re.compile(r"^(.*) from \d{4}-\d{2}-\d{2} \(")
 _NO_PAIRED_DIVISION_CLAIM = "no Hansard division paired"
+_SITTING_DATE_CLAIM_PREFIX = "sitting date "
+_HANSARD_DIVISION_CLAIM_PREFIX = "Hansard division "
+_PAIRING_CLAIM_PREFIX = "pairing "
+_SOURCE_NUMBER_SUFFIX = ". "
+_PARLIAMENT_CLAIM_SEPARATOR = " | Parliament "
+_PRE_BLOCK_MARKER = "<pre"
+_DIVISION_KEY_PREFIX = "division:"
+_MINUTES_KEY_PREFIX = "minutes:"
+_MINUTES_DIVISION_KEY_PREFIX = "minutes_division:"
+_DIVISION_VOTE_KEY_PREFIX = "division_vote:"
+_COPY_SEED_LABEL = "copy"
+_PLANT_SEED_LABEL = "plant"
 _THIS_DIVISION_MARK = " (this one)"
 _DIGIT_BASE = 10
 
@@ -208,7 +221,7 @@ def _get_count_source_candidates(
                         report_speech_parse_rows, division.speech_ordinal
                     ),
                     data_claim=_format_counts(division),
-                    database_key=f"division:{division.id}",
+                    database_key=f"{_DIVISION_KEY_PREFIX}{division.id}",
                 )
             )
     return candidates
@@ -260,7 +273,7 @@ def _get_merge_candidates(session: Session) -> list[DivisionCheckCandidate]:
                             ]
                         ),
                         data_claim=_format_counts(division),
-                        database_key=f"division:{division.id}",
+                        database_key=f"{_DIVISION_KEY_PREFIX}{division.id}",
                     )
                 )
     return candidates
@@ -340,8 +353,8 @@ def _get_index_row_candidates(
                     f"{minutes.index_source}{_GROUP_SEPARATOR}{_get_file_format_label(minutes)}",
                 ),
                 source_text=f"{printed_index_row.printed_text}; links to {printed_index_row.file_url}",
-                data_claim=f"sitting date {minutes.sitting_date}; label {minutes.printed_label}; address {minutes.file_url}",
-                database_key=f"minutes:{minutes.id}",
+                data_claim=f"{_SITTING_DATE_CLAIM_PREFIX}{minutes.sitting_date}; label {minutes.printed_label}; address {minutes.file_url}",
+                database_key=f"{_MINUTES_KEY_PREFIX}{minutes.id}",
             )
         )
     return candidates
@@ -355,8 +368,8 @@ def _build_file_head_date_candidates(
             rule=DivisionCheckRule.FILE_HEAD_DATE,
             group=_get_group(minutes.sitting_date, _get_file_format_label(minutes)),
             source_text=minutes.extracted_text[:_SOURCE_TEXT_LIMIT],
-            data_claim=f"sitting date {minutes.sitting_date}",
-            database_key=f"minutes:{minutes.id}",
+            data_claim=f"{_SITTING_DATE_CLAIM_PREFIX}{minutes.sitting_date}",
+            database_key=f"{_MINUTES_KEY_PREFIX}{minutes.id}",
         )
         for minutes in stored_minutes
         if minutes.index_source == MinutesIndexSource.ARCHIVE_FILE_LISTING
@@ -394,7 +407,7 @@ def _get_minutes_side_candidates(
             data_claim=_LINE_SEPARATOR.join(
                 division_id_to_vote_lines[minutes_division.division_id]
             ),
-            database_key=f"minutes_division:{minutes_division.id}",
+            database_key=f"{_MINUTES_DIVISION_KEY_PREFIX}{minutes_division.id}",
         )
         for minutes_division in minutes_divisions
     ]
@@ -406,8 +419,8 @@ def _get_pairing_claim(
     hansard_division_ids: list[int],
 ) -> str:
     if division_id in hansard_division_ids:
-        return f"pairing {pairing}, Hansard division {hansard_division_ids.index(division_id) + 1}"
-    return f"pairing {pairing}, {_NO_PAIRED_DIVISION_CLAIM}"
+        return f"{_PAIRING_CLAIM_PREFIX}{pairing}, {_HANSARD_DIVISION_CLAIM_PREFIX}{hansard_division_ids.index(division_id) + 1}"
+    return f"{_PAIRING_CLAIM_PREFIX}{pairing}, {_NO_PAIRED_DIVISION_CLAIM}"
 
 
 def _get_pairing_candidates(
@@ -481,7 +494,7 @@ def _get_pairing_candidates(
                         ],
                         "Hansard divisions of the date, in order of report speech number and row:",
                         *[
-                            f"{number}. {division_id_to_printed_counts[hansard_division.division_id]} ({sprs_report_id_to_title[hansard_division.sprs_report_id]}, speech {hansard_division.speech_number}, row {hansard_division.speech_ordinal})"
+                            f"{number}{_SOURCE_NUMBER_SUFFIX}{division_id_to_printed_counts[hansard_division.division_id]} ({sprs_report_id_to_title[hansard_division.sprs_report_id]}, speech {hansard_division.speech_number}, row {hansard_division.speech_ordinal})"
                             for number, hansard_division in enumerate(
                                 hansard_divisions, 1
                             )
@@ -496,7 +509,7 @@ def _get_pairing_candidates(
                         for hansard_division in hansard_divisions
                     ],
                 ),
-                database_key=f"minutes_division:{minutes_division.id}",
+                database_key=f"{_MINUTES_DIVISION_KEY_PREFIX}{minutes_division.id}",
             )
         )
     return candidates
@@ -511,7 +524,7 @@ def _get_layout_era(content: Optional[str]) -> str:
     block_match = _ERA_BLOCK_PATTERN.search(content, opening_match.end())
     if block_match is None:
         return _ERA_PARAGRAPH
-    if block_match.group(0).lower() == "<pre":
+    if block_match.group(0).lower() == _PRE_BLOCK_MARKER:
         return _ERA_PRE
     return _ERA_TABLE
 
@@ -593,7 +606,7 @@ def _get_layout_era_candidates(session: Session) -> list[DivisionCheckCandidate]
                     *division_id_to_vote_lines[division.id],
                 ]
             ),
-            database_key=f"division:{division.id}",
+            database_key=f"{_DIVISION_KEY_PREFIX}{division.id}",
         )
         for division in divisions
         if division.id is not None and division.sprs_report_id is not None
@@ -615,7 +628,7 @@ def _get_name_rule(rule: DivisionCheckRule) -> Optional[DivisionVoteNameRule]:
 
 
 def _get_vote_key(vote_row: DivisionVoteLinkRow) -> str:
-    return f"division_vote:{vote_row.division_id}:{vote_row.list_source}:{vote_row.ordinal}"
+    return f"{_DIVISION_VOTE_KEY_PREFIX}{vote_row.division_id}:{vote_row.list_source}:{vote_row.ordinal}"
 
 
 def _get_name_tier_candidates(
@@ -629,7 +642,7 @@ def _get_name_tier_candidates(
             rule=rule,
             group=_get_group(vote_row.sitting_date, vote_row.list_source),
             source_text=vote_row.printed_name,
-            data_claim=f"{speaker_id_to_speaker[vote_row.speaker_id].name} | Parliament {speaker_id_to_speaker[vote_row.speaker_id].parliament_number}",
+            data_claim=f"{speaker_id_to_speaker[vote_row.speaker_id].name}{_PARLIAMENT_CLAIM_SEPARATOR}{speaker_id_to_speaker[vote_row.speaker_id].parliament_number}",
             database_key=_get_vote_key(vote_row),
         )
         for vote_row in CRUDDivisionVote(
@@ -659,7 +672,7 @@ def _get_party_on_date_candidates(session: Session) -> list[DivisionCheckCandida
         DivisionCheckCandidate(
             rule=DivisionCheckRule.PARTY_ON_DATE,
             group=_get_group(vote_row.sitting_date, vote_row.list_source),
-            source_text=f"{speaker_id_to_speaker[vote_row.speaker_id].name} on {vote_row.sitting_date}; ballot party {speaker_id_to_speaker[vote_row.speaker_id].party}; spans: {'; '.join(speaker_id_to_span_texts[vote_row.speaker_id]) or 'none'}",
+            source_text=f"{speaker_id_to_speaker[vote_row.speaker_id].name} on {vote_row.sitting_date}; ballot party {speaker_id_to_speaker[vote_row.speaker_id].party}{_SOURCE_SPANS_MARKER}{_SOURCE_SPAN_SEPARATOR.join(speaker_id_to_span_texts[vote_row.speaker_id]) or 'none'}",
             data_claim=f"party {vote_row.party}, uncertain {vote_row.is_party_uncertain}",
             database_key=_get_vote_key(vote_row),
         )
@@ -813,7 +826,7 @@ def _replace_person(
             other_candidate.data_claim
             for other_candidate in candidates
             if other_candidate.data_claim.endswith(
-                f" | Parliament {claim_match.group(2)}"
+                f"{_PARLIAMENT_CLAIM_SEPARATOR}{claim_match.group(2)}"
             )
             and other_candidate.data_claim != candidate.data_claim
         }
@@ -833,7 +846,7 @@ def _replace_pair(candidate: DivisionCheckCandidate) -> Optional[str]:
             return None
         if hansard_division_count == 0:
             return None
-        return f"pairing {MinutesDivisionPairing.PAIRED}, Hansard division {random.Random(candidate.database_key).randint(1, hansard_division_count)}"
+        return f"{_PAIRING_CLAIM_PREFIX}{MinutesDivisionPairing.PAIRED}, {_HANSARD_DIVISION_CLAIM_PREFIX}{random.Random(candidate.database_key).randint(1, hansard_division_count)}"
     other_numbers = [
         number
         for number in range(1, hansard_division_count + 1)
@@ -955,7 +968,7 @@ def _draw_copy_plants(
         candidates,
     )
     return random.Random(
-        f"{seed}{_GROUP_SEPARATOR}copy{_GROUP_SEPARATOR}{kind}"
+        f"{seed}{_GROUP_SEPARATOR}{_COPY_SEED_LABEL}{_GROUP_SEPARATOR}{kind}"
     ).sample(copy_plants, min(len(copy_plants), copy_count))
 
 
@@ -988,7 +1001,7 @@ def draw_plants(
                 candidates + sibling_candidates,
             )
         kind_planted_candidates = random.Random(
-            f"{seed}{_GROUP_SEPARATOR}plant{_GROUP_SEPARATOR}{kind}"
+            f"{seed}{_GROUP_SEPARATOR}{_PLANT_SEED_LABEL}{_GROUP_SEPARATOR}{kind}"
         ).sample(usable_plants, min(len(usable_plants), _PLANT_COUNT_PER_KIND))
         if len(kind_planted_candidates) < _PLANT_COUNT_PER_KIND:
             kind_planted_candidates = kind_planted_candidates + _draw_copy_plants(
@@ -1156,7 +1169,9 @@ def write_check_files(
         get_reader_batches(packets, key.packet_id_to_database_key), start=1
     ):
         batch_directory = (
-            output_directory / _BATCHES_DIRECTORY_NAME / f"batch-{batch_number:02d}"
+            output_directory
+            / _BATCHES_DIRECTORY_NAME
+            / f"{_BATCH_DIRECTORY_PREFIX}{batch_number:02d}"
         )
         batch_directory.mkdir(parents=True)
         (batch_directory / _PACKETS_FILE_NAME).write_bytes(

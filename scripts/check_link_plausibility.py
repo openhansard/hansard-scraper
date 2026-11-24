@@ -28,6 +28,7 @@ _SHORT_LIST_MEDIAN_SHARE = 0.5
 _MIN_ALLCAPS_HEADER_LETTERS = 4
 _FIRST_LINE_MAX_LENGTH = 200
 _FAULT_LOG_LIMIT = 40
+_UNLINKABLE_SPEAKER_PREFIXES = ("(", "_")
 
 _PRESIDING_SPEAKER_RE = re.compile(
     r"^(?:Mr|Mdm)\s*(?:Deputy\s*)?Speaker\b", re.IGNORECASE
@@ -108,7 +109,7 @@ def _is_unlinkable(speaker: str) -> bool:
         CHAIRMAN_RE.match(speaker)
         or BARE_DEPUTY_RE.match(speaker)
         or _HON_MEMBERS_RE.search(speaker)
-        or speaker.startswith(("(", "_"))
+        or speaker.startswith(_UNLINKABLE_SPEAKER_PREFIXES)
         or (len(letters) >= _MIN_ALLCAPS_HEADER_LETTERS and letters == letters.upper())
     )
 

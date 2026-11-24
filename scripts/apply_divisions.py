@@ -26,6 +26,8 @@ from utils.write_target import validate_can_write
 
 _LIST_SEPARATOR = ", "
 _NONE_TEXT = "none"
+_LINKED_LABEL = "linked"
+_UNLINKED_LABEL = "unlinked"
 
 
 def _log_plan(session: Session, plan: DivisionPlan) -> None:
@@ -44,7 +46,10 @@ def _log_plan(session: Session, plan: DivisionPlan) -> None:
         f"Divisions by decade and list status: {_LIST_SEPARATOR.join(f'{decade} {list_status} {count:,}' for (decade, list_status), count in sorted(decade_and_list_status_to_count.items()))}"
     )
     vote_choice_and_link_to_count = Counter(
-        (vote.vote_choice, "linked" if vote.speaker_id is not None else "unlinked")
+        (
+            vote.vote_choice,
+            _LINKED_LABEL if vote.speaker_id is not None else _UNLINKED_LABEL,
+        )
         for division in plan.divisions
         for vote in division.votes
     )

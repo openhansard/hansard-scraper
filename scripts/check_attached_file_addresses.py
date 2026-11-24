@@ -41,6 +41,8 @@ _HTM_EXTENSION = ".htm"
 _DATED_VERNACULAR_RE = re.compile(r"^\d{8}/vernacular-")
 _SECTION_FILE_DATE_RE = re.compile(r"^\d+_(\d{8})_S\d+_T\d+\.pdf")
 _KNOWN_BAD_SECTION_FILE_TEMPLATE = "999_{date}_S9999_T9999.pdf"
+_ADDRESS_SEPARATOR = "/"
+_ANNEX_FILE_NAME_PREFIX = "annex-"
 _PDFS_OTHER_NOTE = (
     "A PDFS_OTHER value that is not a .pdf is compared with the .pdf known-bad, "
     "so its ANSWERED proves less"
@@ -151,9 +153,9 @@ def _build_known_bad_values(
         "a section file",
     )
     return _KnownBadValues(
-        dated_annex=f"{dated_annex_value.split('/', 1)[0]}/annex-{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
-        pdf=f"{PurePosixPath(pdf_value).parent}/{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
-        htm=f"{PurePosixPath(htm_value).parent}/{_KNOWN_BAD_FILE_NAME_STEM}{_HTM_EXTENSION}",
+        dated_annex=f"{dated_annex_value.split(_ADDRESS_SEPARATOR, 1)[0]}{_ADDRESS_SEPARATOR}{_ANNEX_FILE_NAME_PREFIX}{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
+        pdf=f"{PurePosixPath(pdf_value).parent}{_ADDRESS_SEPARATOR}{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
+        htm=f"{PurePosixPath(htm_value).parent}{_ADDRESS_SEPARATOR}{_KNOWN_BAD_FILE_NAME_STEM}{_HTM_EXTENSION}",
         section_file=_KNOWN_BAD_SECTION_FILE_TEMPLATE.format(date=section_file_date),
     )
 

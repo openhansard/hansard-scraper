@@ -12,6 +12,9 @@ from utils.database_label import get_database_label
 
 _LINE_SEPARATOR = "\n"
 _LIST_SEPARATOR = ", "
+_READ_ONLY_CONNECTION_OPTIONS = (
+    "-c default_transaction_read_only=on -c TimeZone=UTC -c DateStyle=ISO"
+)
 
 
 def get_read_only_session(engine: Engine) -> Session:
@@ -70,9 +73,7 @@ def compare_table_hashes(
         # NOTE: the options are a second guard beside the read only session, and pin the settings that change how a value prints
         engine = create_engine(
             database_url,
-            connect_args={
-                "options": "-c default_transaction_read_only=on -c TimeZone=UTC -c DateStyle=ISO"
-            },
+            connect_args={"options": _READ_ONLY_CONNECTION_OPTIONS},
         )
         try:
             hashes.append(get_table_hashes(engine))

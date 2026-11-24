@@ -17,6 +17,9 @@ from schemas.leave_seat_check import (
 from utils.leave_entry import YEAR_ORDER_BREAK_GROUP
 
 _VERDICTS_FILE_NAME = "verdicts.jsonl"
+_LISTED_PACKET_ID_COUNT = 3
+_SONNET_NAME = "Sonnet"
+_OPUS_NAME = "Opus"
 _DEFAULT_OUTPUT_PATH = Path("plans/positions-over-time/flags/leave.json")
 _SUMMARY_HEADER = (
     "group\tsample\tplants\tsonnet_plants_caught\topus_plants_caught\tflagged"
@@ -59,7 +62,7 @@ def _read_packet_id_to_verdict_line(
     unknown_packet_ids = sorted(set(packet_id_to_line_count) - packet_ids)
     if unknown_packet_ids:
         raise HansardHandCheckError(
-            f"The {reader_name} verdicts name packets that were not drawn: {unknown_packet_ids[:3]}"
+            f"The {reader_name} verdicts name packets that were not drawn: {unknown_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
     packet_ids_without_one_line = sorted(
         packet_id for packet_id in packet_ids if packet_id_to_line_count[packet_id] != 1
@@ -119,10 +122,10 @@ def list_leave_seat_flags(
     if packet_ids != set(packet_id_to_key_entry):
         raise HansardHandCheckError("The packets and the key do not name the same ids")
     packet_id_to_sonnet_line = _read_packet_id_to_verdict_line(
-        "Sonnet", sonnet_verdicts_directory, packet_ids
+        _SONNET_NAME, sonnet_verdicts_directory, packet_ids
     )
     packet_id_to_opus_line = _read_packet_id_to_verdict_line(
-        "Opus", opus_verdicts_directory, packet_ids
+        _OPUS_NAME, opus_verdicts_directory, packet_ids
     )
     flags = []
     group_to_sample_count: Counter[str] = Counter()

@@ -21,10 +21,11 @@ from utils.write_target import validate_can_write
 
 _YEARS_PER_DECADE = 10
 _LIST_SEPARATOR = ", "
+_NUMBER_SEPARATOR = "/"
 
 
 def _get_decade_label(act_number: str) -> str:
-    year = int(act_number.split("/")[1])
+    year = int(act_number.split(_NUMBER_SEPARATOR)[1])
     return f"{year // _YEARS_PER_DECADE * _YEARS_PER_DECADE}s"
 
 

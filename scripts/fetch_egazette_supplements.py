@@ -11,6 +11,7 @@ from logs import logger
 from schemas.egazette_fetch import EgazetteFetchRecord, EgazetteFetchRecords
 
 _FETCH_RECORDS_FILE = "fetches.json"
+_SUPPLEMENT_FILE_NAME_TEMPLATE = "{number:02d}.pdf"
 _HTTP_OK = 200
 _HTTP_FORBIDDEN = 403
 _MAX_MISSING_RUN = 3
@@ -64,7 +65,7 @@ def _fetch_supplement(
         output_directory / str(year) / _SUPPLEMENT_KIND_TO_DIRECTORY[supplement_kind]
     )
     file_directory.mkdir(parents=True, exist_ok=True)
-    file_path = file_directory / f"{number:02d}.pdf"
+    file_path = file_directory / _SUPPLEMENT_FILE_NAME_TEMPLATE.format(number=number)
     file_path.write_bytes(supplement_response.content)
     return EgazetteFetchRecord(
         url=supplement_response.url,
