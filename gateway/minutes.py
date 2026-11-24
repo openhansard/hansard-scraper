@@ -8,6 +8,8 @@ from schemas.minutes_response import MinutesResponse
 from settings import settings
 
 REQUEST_TIMEOUT_SECONDS = 120
+_WAF_ACTION_HEADER = "x-amzn-waf-action"
+_CACHE_STATUS_HEADER = "x-cache"
 
 
 def _get_minutes_response(url: str) -> MinutesResponse:
@@ -24,8 +26,8 @@ def _get_minutes_response(url: str) -> MinutesResponse:
             url=url,
             status_code=response.status_code,
             content=response.content,
-            waf_action=response.headers.get("x-amzn-waf-action"),
-            cache_status=response.headers.get("x-cache"),
+            waf_action=response.headers.get(_WAF_ACTION_HEADER),
+            cache_status=response.headers.get(_CACHE_STATUS_HEADER),
         )
     except requests.exceptions.RequestException as error:
         raise HansardGatewayError(f"Minutes request failed for {url}") from error
