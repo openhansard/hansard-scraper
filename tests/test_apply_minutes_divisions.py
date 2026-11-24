@@ -30,8 +30,7 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from populate.minutes_divisions import (
-    TWO_PARLIAMENTS_STATUS_NOTE,
-    UNREAD_DIVISION_STATUS_NOTE,
+    MinutesStatusNote,
     get_minutes_division_plan,
     populate_minutes_divisions,
 )
@@ -472,7 +471,7 @@ def test_an_unread_division_mention_moves_the_file_to_needs_review_and_writes_no
 
     minutes = _get_minutes(scratch_session, minutes_id)
     assert minutes.status == MinutesStatus.NEEDS_REVIEW
-    assert minutes.status_note == UNREAD_DIVISION_STATUS_NOTE
+    assert minutes.status_note == MinutesStatusNote.UNREAD_DIVISION
     assert _get_count(scratch_session, MinutesDivision) == 0
     assert _get_count(scratch_session, DivisionVote) == 0
     assert _get_count(scratch_session, Division) == 0
@@ -539,7 +538,7 @@ def test_a_flagged_file_that_is_needs_review_with_another_note_does_not_raise(
         _NEXT_SITTING_DATE,
         _UNREAD_TEXT,
         MinutesStatus.NEEDS_REVIEW,
-        UNREAD_DIVISION_STATUS_NOTE,
+        MinutesStatusNote.UNREAD_DIVISION,
     )
     scratch_session.commit()
 
@@ -549,7 +548,7 @@ def test_a_flagged_file_that_is_needs_review_with_another_note_does_not_raise(
     assert other_note_minutes.status_note == _DATE_MISMATCH_NOTE
     own_note_minutes = _get_minutes(scratch_session, own_note_id)
     assert own_note_minutes.status == MinutesStatus.NEEDS_REVIEW
-    assert own_note_minutes.status_note == UNREAD_DIVISION_STATUS_NOTE
+    assert own_note_minutes.status_note == MinutesStatusNote.UNREAD_DIVISION
 
 
 def test_a_date_with_two_parliament_numbers_flags_only_that_file(
@@ -586,7 +585,7 @@ def test_a_date_with_two_parliament_numbers_flags_only_that_file(
 
     flagged_minutes = _get_minutes(scratch_session, flagged_id)
     assert flagged_minutes.status == MinutesStatus.NEEDS_REVIEW
-    assert flagged_minutes.status_note == TWO_PARLIAMENTS_STATUS_NOTE
+    assert flagged_minutes.status_note == MinutesStatusNote.TWO_PARLIAMENTS
     written_minutes = _get_minutes(scratch_session, written_id)
     assert written_minutes.status == MinutesStatus.TEXT_STORED
     assert {

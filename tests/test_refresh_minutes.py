@@ -34,7 +34,7 @@ from exceptions import (
     HansardSettingError,
     HansardWriteCheckError,
 )
-from populate.minutes_divisions import UNREAD_DIVISION_STATUS_NOTE
+from populate.minutes_divisions import MinutesStatusNote
 from schemas.minutes_response import MinutesResponse
 from services.refresh import SINGAPORE_TIMEZONE
 from settings import settings
@@ -742,8 +742,8 @@ def test_an_unreadable_division_file_is_needs_review_with_no_division_rows(
 
     stored_minutes = _get_minutes(scratch_session, _SECOND_DATE)
     assert stored_minutes.status == MinutesStatus.NEEDS_REVIEW
-    assert stored_minutes.status_note == UNREAD_DIVISION_STATUS_NOTE
+    assert stored_minutes.status_note == MinutesStatusNote.UNREAD_DIVISION
     assert _get_row_count(scratch_session, MinutesDivision) == 0
     assert alerts.messages == [
-        f"Minutes of 11 January 2018 need review: {UNREAD_DIVISION_STATUS_NOTE}"
+        f"Minutes of 11 January 2018 need review: {MinutesStatusNote.UNREAD_DIVISION}"
     ]

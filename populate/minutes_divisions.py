@@ -1,6 +1,7 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from enum import StrEnum
 from typing import Optional
 
 from sqlmodel import Session
@@ -52,12 +53,12 @@ from services.speaker_link import (
 from utils.division_vote_name import ParsedVoteName
 
 MINUTES_DIVISION_FIRST_DATE = date(2008, 10, 1)
-UNREAD_DIVISION_STATUS_NOTE = "A division is mentioned and none could be read"
-TWO_PARLIAMENTS_STATUS_NOTE = "The reports of this date hold two Parliament numbers"
-_OWN_REVIEW_STATUS_NOTES = frozenset(
-    {UNREAD_DIVISION_STATUS_NOTE, TWO_PARLIAMENTS_STATUS_NOTE}
-)
 _MINUTES_BATCH = 50
+
+
+class MinutesStatusNote(StrEnum):
+    UNREAD_DIVISION = "A division is mentioned and none could be read"
+    TWO_PARLIAMENTS = "The reports of this date hold two Parliament numbers"
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ def _get_skip_reason(minutes: Minutes) -> Optional[str]:
         return None
     if (
         minutes.status == MinutesStatus.NEEDS_REVIEW
-        and minutes.status_note in _OWN_REVIEW_STATUS_NOTES
+        and minutes.status_note in MinutesStatusNote
     ):
         return None
     return f"its status is {minutes.status} with the note {minutes.status_note!r}"
@@ -301,7 +302,8 @@ def _plan_minutes_batch(
         if len(parliament_numbers) > 1:
             minutes_to_review.append(
                 PlannedMinutesReview(
-                    minutes_id=minutes_id, status_note=TWO_PARLIAMENTS_STATUS_NOTE
+                    minutes_id=minutes_id,
+                    status_note=MinutesStatusNote.TWO_PARLIAMENTS.value,
                 )
             )
             continue
@@ -309,7 +311,8 @@ def _plan_minutes_batch(
         if minutes_text_divisions.is_division_mentioned_without_division:
             minutes_to_review.append(
                 PlannedMinutesReview(
-                    minutes_id=minutes_id, status_note=UNREAD_DIVISION_STATUS_NOTE
+                    minutes_id=minutes_id,
+                    status_note=MinutesStatusNote.UNREAD_DIVISION.value,
                 )
             )
             continue
@@ -620,7 +623,7 @@ def _move_minutes_statuses(session: Session, plan: MinutesDivisionPlan) -> None:
         stored_minutes = minutes_id_to_stored_minutes[minutes_id]
         if (
             stored_minutes.status == MinutesStatus.NEEDS_REVIEW
-            and stored_minutes.status_note in _OWN_REVIEW_STATUS_NOTES
+            and stored_minutes.status_note in MinutesStatusNote
         ):
             CRUDMinutes(session).set_status_by_id_and_status(
                 minutes_id, MinutesStatus.NEEDS_REVIEW, MinutesStatus.TEXT_STORED, None
