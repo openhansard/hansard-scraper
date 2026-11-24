@@ -14,6 +14,8 @@ from utils.speech_update import SpeechUpdate
 from utils.text import TextChange
 
 _STREAM_BATCH = 10_000
+_BYTE_ORDER_COLLATION = "C"
+_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
 
 
 @dataclass(frozen=True)
@@ -266,10 +268,10 @@ class CRUDSpeech:
             .where(col(Speech.speaker_id).is_not(None))
             .order_by(
                 Report.parliament_number,
-                col(Report.report_version).collate("C"),
-                col(Report.report_type).collate("C"),
+                col(Report.report_version).collate(_BYTE_ORDER_COLLATION),
+                col(Report.report_type).collate(_BYTE_ORDER_COLLATION),
                 Report.sitting_date,
-                col(Report.report_id).collate("C"),
+                col(Report.report_id).collate(_BYTE_ORDER_COLLATION),
                 Speech.ordinal,
                 Speech.id,
             )
@@ -826,6 +828,6 @@ class CRUDSpeech:
     def vacuum_analyze(self) -> None:
         statement = text("VACUUM (ANALYZE) speech")
         self.session.connection(
-            execution_options={"isolation_level": "AUTOCOMMIT"}
+            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
         ).execute(statement)
         self.session.commit()

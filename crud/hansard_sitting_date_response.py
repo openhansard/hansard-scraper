@@ -6,9 +6,11 @@ from sqlmodel import Session, col, select
 
 from database.hansard_sitting_date_response import HansardSittingDateResponse
 
+_LIST_SEPARATOR = ", "
+_OR_SEPARATOR = " OR "
 _LIST_COLUMNS = ("sections", "annexures", "vernaculars", "a2b")
 _LIST_FILLABLE = "(raw.{column} IS NULL AND sitting.{column} IS NOT NULL)"
-_ANY_LIST_FILLABLE = " OR ".join(
+_ANY_LIST_FILLABLE = _OR_SEPARATOR.join(
     _LIST_FILLABLE.format(column=column) for column in _LIST_COLUMNS
 )
 
@@ -70,7 +72,7 @@ class CRUDHansardSittingDateResponse:
     ) -> SittingListFillCounts:
         statement = text(
             f"SELECT count(*) FILTER (WHERE {_ANY_LIST_FILLABLE}), "
-            + ", ".join(
+            + _LIST_SEPARATOR.join(
                 f"count(*) FILTER (WHERE {_LIST_FILLABLE.format(column=column)})"
                 for column in _LIST_COLUMNS
             )
@@ -86,7 +88,7 @@ class CRUDHansardSittingDateResponse:
         # NOTE: a column the raw row already holds is kept, and a column the sitting lacks leaves the raw column as it is.
         statement = text(
             "UPDATE hansardsittingdateresponse AS raw SET "
-            + ", ".join(
+            + _LIST_SEPARATOR.join(
                 f"{column} = COALESCE(raw.{column}, sitting.{column})"
                 for column in _LIST_COLUMNS
             )

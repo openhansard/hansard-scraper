@@ -142,6 +142,8 @@ class ReportPutToReportRow:
 
 
 _STREAM_BATCH = 200
+_BYTE_ORDER_COLLATION = "C"
+_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
 _MPS_SPEAKING_HEADER_PATTERN = r"MPs Speaking:\|?([^\n]*)"
 
 
@@ -185,10 +187,10 @@ class ReportPrintedPlaceRow:
 def _get_frame_order_columns() -> list[SQLColumnExpression]:
     return [
         col(Report.parliament_number),
-        col(Report.report_version).collate("C"),
-        col(Report.report_type).collate("C"),
+        col(Report.report_version).collate(_BYTE_ORDER_COLLATION),
+        col(Report.report_type).collate(_BYTE_ORDER_COLLATION),
         col(Report.sitting_date),
-        col(Report.report_id).collate("C"),
+        col(Report.report_id).collate(_BYTE_ORDER_COLLATION),
     ]
 
 
@@ -739,7 +741,7 @@ class CRUDReport:
     def vacuum_analyze(self) -> None:
         statement = text("VACUUM (ANALYZE) report")
         self.session.connection(
-            execution_options={"isolation_level": "AUTOCOMMIT"}
+            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
         ).execute(statement)
         self.session.commit()
 

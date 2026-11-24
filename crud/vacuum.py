@@ -1,6 +1,8 @@
 from sqlalchemy import text
 from sqlmodel import Session
 
+_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
+
 
 class CRUDVacuum:
     def __init__(self, session: Session):
@@ -19,6 +21,6 @@ class CRUDVacuum:
         )
         statement = text(f"VACUUM (ANALYZE) {quoted_table_name}")
         self.session.connection(
-            execution_options={"isolation_level": "AUTOCOMMIT"}
+            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
         ).execute(statement)
         self.session.commit()

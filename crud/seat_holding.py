@@ -11,6 +11,8 @@ from utils.seat_holding_update import SeatHoldingUpdate
 _REPLACE_ALL = "g"
 _CASE_INSENSITIVE = "i"
 _YEARS_IN_DECADE = 10
+_YEAR_FIELD = "year"
+_SPACE = " "
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,7 @@ class CRUDSeatHolding:
     def get_first_sitting_date_decade_counts(self) -> list[SeatHoldingDecadeCount]:
         decade = (
             func.floor(
-                func.extract("year", col(SeatHolding.first_sitting_date))
+                func.extract(_YEAR_FIELD, col(SeatHolding.first_sitting_date))
                 / _YEARS_IN_DECADE
             )
             * _YEARS_IN_DECADE
@@ -116,7 +118,7 @@ class CRUDSeatHolding:
                     func.regexp_replace(
                         SeatHolding.location_name,
                         separator_pattern,
-                        " ",
+                        _SPACE,
                         _REPLACE_ALL,
                     )
                 ),

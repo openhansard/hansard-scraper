@@ -3,6 +3,9 @@ from dataclasses import dataclass
 from sqlalchemy import inspect, text
 from sqlmodel import Session
 
+_LIST_SEPARATOR = ", "
+_ROW_TEXT_COLUMN = "row_text"
+
 
 @dataclass(frozen=True)
 class TableHash:
@@ -24,7 +27,10 @@ class CRUDTableHash:
             "constrained_columns"
         ]
         # NOTE: a table with no primary key is ordered by its row text, so equal content still hashes equal
-        order_by = ", ".join(quote(column) for column in primary_key) or "row_text"
+        order_by = (
+            _LIST_SEPARATOR.join(quote(column) for column in primary_key)
+            or _ROW_TEXT_COLUMN
+        )
         statement = text(
             f"SELECT count(*), md5(coalesce(string_agg(row_hash, '' ORDER BY {order_by}), '')) "
             f"FROM (SELECT t::text AS row_text, md5(t::text) AS row_hash, t.* FROM {quote(table_name)} t) AS hashed"

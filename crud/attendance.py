@@ -7,6 +7,8 @@ from sqlmodel import Session, col, delete, func, select
 from database.attendance import Attendance
 from database.sitting import Sitting
 
+_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
+
 
 @dataclass(frozen=True)
 class AttendanceSpeakerRow:
@@ -335,6 +337,6 @@ class CRUDAttendance:
     def vacuum_analyze(self) -> None:
         statement = text("VACUUM (ANALYZE) attendance")
         self.session.connection(
-            execution_options={"isolation_level": "AUTOCOMMIT"}
+            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
         ).execute(statement)
         self.session.commit()
