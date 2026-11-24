@@ -136,11 +136,6 @@ def _get_stored_rows(
     ]
 
 
-def _get_speaker_id(scratch_session: Session, speaker: Speaker) -> int:
-    assert speaker.id is not None
-    return speaker.id
-
-
 def _link(scratch_session: Session, report: Report) -> None:
     assert report.id is not None
     link_speakers_by_report_ids_and_sitting_ids(scratch_session, [report.id], [])

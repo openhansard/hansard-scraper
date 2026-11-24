@@ -627,6 +627,10 @@ def test_text_after_the_last_date_is_dropped(line: str) -> None:
     assert leave_entries[0].printed_line == line
 
 
+def _get_formats(leave_entries: list[LeaveEntry]) -> list[LeaveEntryFormat]:
+    return [leave_entry.entry_format for leave_entry in leave_entries]
+
+
 def test_a_bracket_before_a_later_date_is_not_dropped() -> None:
     leave_entries = _build_entries(
         "Mr S. Rajaratnam (Kampong Glam), Minister for Foreign Affairs - (i) from 3rd to 8th August, 1967 (ii) from 4th to 8th September, 1967."
@@ -707,10 +711,6 @@ def test_ordinals_run_across_sections() -> None:
     )
 
     assert [leave_entry.ordinal for leave_entry in leave_entries] == [1, 2]
-
-
-def _get_formats(leave_entries: list[LeaveEntry]) -> list[LeaveEntryFormat]:
-    return [leave_entry.entry_format for leave_entry in leave_entries]
 
 
 def _get_start_dates(leave_entries: list[LeaveEntry]) -> list[date]:

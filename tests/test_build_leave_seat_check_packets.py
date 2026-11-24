@@ -1029,6 +1029,13 @@ def test_a_seat_row_with_no_neighbours_says_none() -> None:
     ]
 
 
+def _get_office_packet_rule(group: str) -> str:
+    group_draw = GroupDraw(group, 1, [_ITEM], [], 0)
+    return get_packet_entries(
+        _SEED, [group_draw], _get_item_key_to_source_text([_ITEM])
+    )[0].packet.rule
+
+
 def test_the_office_rule_depends_on_the_office_source() -> None:
     attendance_list_packet = _get_office_packet_rule("office|ATTENDANCE_LIST|2020")
     printed_packet = _get_office_packet_rule("office|PRINTED_ON_ENTRY|2020")
@@ -1037,13 +1044,6 @@ def test_the_office_rule_depends_on_the_office_source() -> None:
     assert "own printed line" in printed_packet
     assert attendance_list_packet.endswith("Judge only this rule.")
     assert printed_packet.endswith("Judge only this rule.")
-
-
-def _get_office_packet_rule(group: str) -> str:
-    group_draw = GroupDraw(group, 1, [_ITEM], [], 0)
-    return get_packet_entries(
-        _SEED, [group_draw], _get_item_key_to_source_text([_ITEM])
-    )[0].packet.rule
 
 
 def test_a_row_under_a_hand_kept_heading_year_shows_it() -> None:
