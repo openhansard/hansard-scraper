@@ -1,4 +1,5 @@
-from sqlmodel import Session, col, select, update
+from sqlalchemy import update
+from sqlmodel import Session, col, select
 
 from database.hansard_website_response import HansardWebsiteResponse
 
