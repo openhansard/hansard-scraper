@@ -176,7 +176,6 @@ def _get_spread_or_none(
 
 
 def get_sample_size(group_to_frame_count: dict[str, int]) -> tuple[int, Optional[str]]:
-    """Return the sample size and, when it was raised past the base size, why."""
     frame_count = sum(group_to_frame_count.values())
     if frame_count <= _BASE_SAMPLE_SIZE:
         return frame_count, None
@@ -203,7 +202,6 @@ def get_sample_size(group_to_frame_count: dict[str, int]) -> tuple[int, Optional
 def get_distinct_report_picks(
     group_rows: list[ReportFrameRow], positions: list[int]
 ) -> tuple[list[int], int, int]:
-    """Return the picked positions, how many moved and how many repeat a report."""
     drawn_report_ids: set[int] = set()
     picked_positions: set[int] = set()
     move_count = 0
