@@ -51,7 +51,7 @@ def _get_link(
     return get_leave_entry_speaker_link(
         name,
         parliament_number,
-        _LOOKUPS,
+        _LOOKUPS.direct,
         _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID,
         entry_name_key_to_speaker_ids or {},
     )
@@ -253,7 +253,7 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     return get_leave_entry_speaker_link(
         name,
         _JULY_1997_PARLIAMENT_NUMBER,
-        lookups,
+        lookups.direct,
         {
             (speaker.name, _JULY_1997_PARLIAMENT_NUMBER): speaker_id
             for speaker_id, speaker in enumerate(_JULY_1997_SPEAKERS, start=1)

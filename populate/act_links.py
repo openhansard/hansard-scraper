@@ -139,7 +139,7 @@ def _get_entry_bill_number_bill_index(
     return get_bill_number_link_index(
         parsed_entry.printed_bill_number,
         parsed_entry.first_reading_date,
-        bill_lookups,
+        bill_lookups.bill_number_to_linkable_bills,
     )
 
 

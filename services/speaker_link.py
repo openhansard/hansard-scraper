@@ -568,24 +568,26 @@ def get_carried_role_names(speech_rows: list[SpeechRow]) -> dict[int, str]:
     return speech_id_to_name
 
 
-def _is_unlabelled_speech(speech_row: SpeechKindRow) -> bool:
-    return speech_row.speaker is None and speech_row.kind == SpeechKind.SPEECH
+def _is_unlabelled_speech(speaker: Optional[str], kind: Optional[SpeechKind]) -> bool:
+    return speaker is None and kind == SpeechKind.SPEECH
 
 
 def _get_unlabelled_row_index(
-    speech_range: UnlabelledSpeechRange,
+    report_id: int,
     speech_rows: list[SpeechKindRow],
     transcript_start: str,
     first_index: int,
 ) -> int:
     for index in range(first_index, len(speech_rows)):
         speech_row = speech_rows[index]
-        if _is_unlabelled_speech(speech_row) and speech_row.transcript.removeprefix(
-            EMPHASIS_MARK
-        ).startswith(transcript_start):
+        if _is_unlabelled_speech(
+            speech_row.speaker, speech_row.kind
+        ) and speech_row.transcript.removeprefix(EMPHASIS_MARK).startswith(
+            transcript_start
+        ):
             return index
     raise HansardUnlabelledSpeechError(
-        f"Report {speech_range.report_id}: no unlabelled row starts with {transcript_start!r}"
+        f"Report {report_id}: no unlabelled row starts with {transcript_start!r}"
     )
 
 
@@ -596,15 +598,16 @@ def get_unlabelled_range_speaker_ids(
     speaker_id: int,
 ) -> dict[int, int]:
     start = _get_unlabelled_row_index(
-        speech_range, speech_rows, speech_range.first_transcript_start, 0
+        speech_range.report_id, speech_rows, speech_range.first_transcript_start, 0
     )
     end = _get_unlabelled_row_index(
-        speech_range, speech_rows, speech_range.last_transcript_start, start
+        speech_range.report_id, speech_rows, speech_range.last_transcript_start, start
     )
     return {
         speech_row.id: speaker_id
         for speech_row in speech_rows[start : end + 1]
-        if _is_unlabelled_speech(speech_row) and speech_row.speaker_id is None
+        if _is_unlabelled_speech(speech_row.speaker, speech_row.kind)
+        and speech_row.speaker_id is None
     }
 
 

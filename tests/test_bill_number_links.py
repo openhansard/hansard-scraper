@@ -62,30 +62,62 @@ _NUMBERED_BILLS = build_bill_lookups(
 
 
 def test_a_printed_bill_number_links_the_bill_read_within_a_day() -> None:
-    assert get_bill_number_link_index("29/70", date(1970, 3, 3), _NUMBERED_BILLS) == 0
-    assert get_bill_number_link_index("29/1970", date(1970, 3, 2), _NUMBERED_BILLS) == 0
+    assert (
+        get_bill_number_link_index(
+            "29/70", date(1970, 3, 3), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        == 0
+    )
+    assert (
+        get_bill_number_link_index(
+            "29/1970", date(1970, 3, 2), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        == 0
+    )
 
 
 def test_a_printed_bill_number_links_nothing_when_the_dates_disagree() -> None:
     assert (
-        get_bill_number_link_index("29/1970", date(1970, 3, 5), _NUMBERED_BILLS) is None
+        get_bill_number_link_index(
+            "29/1970", date(1970, 3, 5), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
     )
 
 
 def test_a_printed_bill_number_two_bills_share_links_neither() -> None:
     assert (
-        get_bill_number_link_index("30/1970", date(1970, 3, 2), _NUMBERED_BILLS) is None
+        get_bill_number_link_index(
+            "30/1970", date(1970, 3, 2), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
     )
 
 
 def test_a_missing_or_unknown_bill_number_links_nothing() -> None:
-    assert get_bill_number_link_index(None, date(1970, 3, 2), _NUMBERED_BILLS) is None
-    assert get_bill_number_link_index("29/1970", None, _NUMBERED_BILLS) is None
     assert (
-        get_bill_number_link_index("31/1970", date(1970, 3, 2), _NUMBERED_BILLS) is None
+        get_bill_number_link_index(
+            None, date(1970, 3, 2), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
     )
     assert (
-        get_bill_number_link_index("G.N. 31", date(1970, 3, 2), _NUMBERED_BILLS) is None
+        get_bill_number_link_index(
+            "29/1970", None, _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
+    )
+    assert (
+        get_bill_number_link_index(
+            "31/1970", date(1970, 3, 2), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
+    )
+    assert (
+        get_bill_number_link_index(
+            "G.N. 31", date(1970, 3, 2), _NUMBERED_BILLS.bill_number_to_linkable_bills
+        )
+        is None
     )
 
 

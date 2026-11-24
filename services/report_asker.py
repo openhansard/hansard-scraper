@@ -141,9 +141,9 @@ def _build_stood_lines(speech_asker_rows: list[SpeechAskerRow]) -> list[_StoodLi
 
 
 def _get_stood_question_number(
-    speech_asker_rows: list[SpeechAskerRow], stood_line: _StoodLine
+    speech_asker_rows: list[SpeechAskerRow], row_index: int
 ) -> Optional[int]:
-    question_row_index = stood_line.row_index + 1
+    question_row_index = row_index + 1
     if question_row_index >= len(speech_asker_rows):
         return None
     match = _STOOD_QUESTION_NUMBER_PATTERN.search(
@@ -192,16 +192,16 @@ def _is_absent_filer_read_out(
 def _get_reader_row(
     speech_asker_rows: list[SpeechAskerRow],
     stood_lines: list[_StoodLine],
-    stood_line: _StoodLine,
+    row_index: int,
     filer_names: tuple[str, ...],
 ) -> Optional[SpeechAskerRow]:
-    question_number = _get_stood_question_number(speech_asker_rows, stood_line)
-    first_row_index = stood_line.row_index + 1
+    question_number = _get_stood_question_number(speech_asker_rows, row_index)
+    first_row_index = row_index + 1
     next_stood_row_index = min(
         (
             other_stood_line.row_index
             for other_stood_line in stood_lines
-            if other_stood_line.row_index > stood_line.row_index
+            if other_stood_line.row_index > row_index
         ),
         default=len(speech_asker_rows),
     )
@@ -222,17 +222,17 @@ def _get_reader_row(
     return None
 
 
-def _is_asked_or_to_ask_line(speech_asker_row: SpeechAskerRow) -> bool:
+def _is_asked_or_to_ask_line(transcript: str) -> bool:
     return (
-        _ASKED_LINE_PATTERN.search(speech_asker_row.transcript) is not None
-        or _TO_ASK_LINE_PATTERN.search(speech_asker_row.transcript) is not None
+        _ASKED_LINE_PATTERN.search(transcript) is not None
+        or _TO_ASK_LINE_PATTERN.search(transcript) is not None
     )
 
 
-def _is_unnumbered_to_ask_line(speech_asker_row: SpeechAskerRow) -> bool:
+def _is_unnumbered_to_ask_line(transcript: str) -> bool:
     return (
-        _TO_ASK_LINE_PATTERN.search(speech_asker_row.transcript) is not None
-        and _STOOD_QUESTION_NUMBER_PATTERN.search(speech_asker_row.transcript) is None
+        _TO_ASK_LINE_PATTERN.search(transcript) is not None
+        and _STOOD_QUESTION_NUMBER_PATTERN.search(transcript) is None
     )
 
 
@@ -268,12 +268,12 @@ def _attach_block_reader(
 ) -> AskerCandidate:
     block_start = row_index
     while block_start > 0 and _is_unnumbered_to_ask_line(
-        speech_asker_rows[block_start - 1]
+        speech_asker_rows[block_start - 1].transcript
     ):
         block_start -= 1
     block_end = row_index
     while block_end + 1 < len(speech_asker_rows) and _is_unnumbered_to_ask_line(
-        speech_asker_rows[block_end + 1]
+        speech_asker_rows[block_end + 1].transcript
     ):
         block_end += 1
     block_labels = [
@@ -285,7 +285,7 @@ def _attach_block_reader(
     for chair_row, read_out_row in zip(
         speech_asker_rows[block_end:], speech_asker_rows[block_end + 1 :]
     ):
-        if _is_asked_or_to_ask_line(read_out_row):
+        if _is_asked_or_to_ask_line(read_out_row.transcript):
             break
         if _get_read_out_number(read_out_row, filer_names) is None:
             continue
@@ -326,14 +326,15 @@ def _attach_to_ask_reader(
                 return _attach_reader(asker_candidate, speech_asker_row)
         return asker_candidate
     if (
-        row_index > 0 and _is_unnumbered_to_ask_line(speech_asker_rows[row_index - 1])
+        row_index > 0
+        and _is_unnumbered_to_ask_line(speech_asker_rows[row_index - 1].transcript)
     ) or (
         row_index + 1 < len(speech_asker_rows)
-        and _is_unnumbered_to_ask_line(speech_asker_rows[row_index + 1])
+        and _is_unnumbered_to_ask_line(speech_asker_rows[row_index + 1].transcript)
     ):
         return _attach_block_reader(speech_asker_rows, row_index, asker_candidate)
     for speech_asker_row in speech_asker_rows[row_index + 1 :]:
-        if _is_asked_or_to_ask_line(speech_asker_row):
+        if _is_asked_or_to_ask_line(speech_asker_row.transcript):
             break
         if _get_read_out_number(speech_asker_row, filer_names) is not None:
             return _attach_reader(asker_candidate, speech_asker_row)
@@ -345,7 +346,9 @@ def _attach_asked_reader(
     row_index: int,
     asker_candidate: AskerCandidate,
 ) -> AskerCandidate:
-    if row_index > 0 and _is_asked_or_to_ask_line(speech_asker_rows[row_index - 1]):
+    if row_index > 0 and _is_asked_or_to_ask_line(
+        speech_asker_rows[row_index - 1].transcript
+    ):
         return asker_candidate
     filer_names = (asker_candidate.printed_name.lower(),)
     for speech_asker_row in speech_asker_rows[row_index + 1 :]:
@@ -370,7 +373,7 @@ def _build_stood_candidates(
 ) -> list[AskerCandidate]:
     row_ordinal = speech_asker_rows[stood_line.row_index].ordinal
     reader_row = _get_reader_row(
-        speech_asker_rows, stood_lines, stood_line, filer_names
+        speech_asker_rows, stood_lines, stood_line.row_index, filer_names
     )
     if reader_row is None:
         return [

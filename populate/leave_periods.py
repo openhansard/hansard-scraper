@@ -181,7 +181,7 @@ def _get_sitting_printings(
             else get_leave_entry_speaker_link(
                 name,
                 parliament_number,
-                lookups,
+                lookups.direct,
                 name_parliament_number_to_speaker_id,
                 entry_name_key_to_speaker_ids,
             )

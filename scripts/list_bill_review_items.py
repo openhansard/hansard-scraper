@@ -413,7 +413,9 @@ def _build_history_entry_items(
     ):
         return []
     number_bill_index = get_bill_number_link_index(
-        entry_row.printed_bill_number, entry_row.first_reading_date, inputs.bill_lookups
+        entry_row.printed_bill_number,
+        entry_row.first_reading_date,
+        inputs.bill_lookups.bill_number_to_linkable_bills,
     )
     title_bill_index = (
         None

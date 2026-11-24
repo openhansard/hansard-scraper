@@ -22,7 +22,6 @@ from utils.leave_entry import (
     get_open_period_candidate_years,
 )
 from utils.names import normalize_name, period_normalize, strip_title
-from utils.speaker_resolution import SpeakerLookups
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
 
@@ -125,12 +124,12 @@ class LeaveEntrySpeakerLink:
 def get_leave_entry_speaker_link(
     name: str,
     parliament_number: Optional[int],
-    lookups: SpeakerLookups,
+    name_parliament_number_to_canonical_name: dict[tuple[str, int], str],
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
 ) -> Optional[LeaveEntrySpeakerLink]:
     if parliament_number is not None:
-        canonical_name = lookups.direct.get(
+        canonical_name = name_parliament_number_to_canonical_name.get(
             (period_normalize(strip_title(normalize_name(name))), parliament_number)
         )
         if canonical_name is not None:

@@ -57,10 +57,10 @@ def build_bill_lookups(
     )
 
 
-def _is_near_reading(reading_date: date, linkable_bill: LinkableBill) -> bool:
+def _is_near_reading(reading_date: date, report_dates: list[date]) -> bool:
     return any(
         abs((report_date - reading_date).days) <= _MAX_DAYS_FROM_READING
-        for report_date in linkable_bill.report_dates
+        for report_date in report_dates
     )
 
 
@@ -77,11 +77,11 @@ def _get_loose_bill_index(
     close_bill_indexes = [
         linkable_bill.bill_index
         for linkable_bill in linkable_bills
-        if _is_near_reading(anchor_date, linkable_bill)
+        if _is_near_reading(anchor_date, linkable_bill.report_dates)
         and (
             first_reading_date is None
             or third_reading_date is None
-            or _is_near_reading(third_reading_date, linkable_bill)
+            or _is_near_reading(third_reading_date, linkable_bill.report_dates)
         )
     ]
     if len(close_bill_indexes) != 1:
@@ -177,7 +177,7 @@ def get_bill_link(
 def get_bill_number_link_index(
     printed_bill_number: Optional[str],
     first_reading_date: Optional[date],
-    bill_lookups: BillLookups,
+    bill_number_to_linkable_bills: dict[str, list[LinkableBill]],
 ) -> Optional[int]:
     if printed_bill_number is None:
         return None
@@ -186,13 +186,13 @@ def get_bill_number_link_index(
     bill_number = normalize_bill_number(printed_bill_number)
     if bill_number is None:
         return None
-    linkable_bills = bill_lookups.bill_number_to_linkable_bills.get(bill_number)
+    linkable_bills = bill_number_to_linkable_bills.get(bill_number)
     if linkable_bills is None:
         return None
     close_bill_indexes = [
         linkable_bill.bill_index
         for linkable_bill in linkable_bills
-        if _is_near_reading(first_reading_date, linkable_bill)
+        if _is_near_reading(first_reading_date, linkable_bill.report_dates)
     ]
     if len(close_bill_indexes) != 1:
         return None
