@@ -18,9 +18,9 @@ _PERCENT = 100
 @dataclass
 class ReportTypeSpeechStatistics:
     total: int = 0
-    has_markdown: int = 0
-    has_start_line: int = 0
-    can_get_speeches: int = 0
+    markdown_count: int = 0
+    start_line_count: int = 0
+    speech_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -45,9 +45,9 @@ def _get_speech_start(report: Report) -> Optional[int]:
     )
 
 
-def _get_has_markdown_count(item: tuple[str, ReportTypeSpeechStatistics]) -> int:
+def _get_markdown_count(item: tuple[str, ReportTypeSpeechStatistics]) -> int:
     report_type, speech_statistics = item
-    return speech_statistics.has_markdown
+    return speech_statistics.markdown_count
 
 
 def get_report_type_speech_statistics(
@@ -63,14 +63,14 @@ def get_report_type_speech_statistics(
         start = _get_speech_start(report)
         if report.markdown_content is None:
             continue
-        report_type_to_counts[report_type].has_markdown += 1
+        report_type_to_counts[report_type].markdown_count += 1
         if start is None:
             continue
-        report_type_to_counts[report_type].has_start_line += 1
+        report_type_to_counts[report_type].start_line_count += 1
         get_speeches(
             report.markdown_content, start, report.report_type, report.report_version
         )
-        report_type_to_counts[report_type].can_get_speeches += 1
+        report_type_to_counts[report_type].speech_count += 1
 
     return dict(report_type_to_counts)
 
@@ -101,19 +101,19 @@ def diagnose() -> None:
         no_speech_types = set()
         for report_type, speech_statistics in sorted(
             report_type_to_counts.items(),
-            key=_get_has_markdown_count,
+            key=_get_markdown_count,
             reverse=True,
         ):
-            has_markdown = speech_statistics.has_markdown
-            has_start_line = speech_statistics.has_start_line
-            can_get_speeches = speech_statistics.can_get_speeches
-            if has_markdown > 0 and can_get_speeches == 0:
+            markdown_count = speech_statistics.markdown_count
+            start_line_count = speech_statistics.start_line_count
+            speech_count = speech_statistics.speech_count
+            if markdown_count > 0 and speech_count == 0:
                 no_speech_types.add(report_type)
                 marker = " <-- ZERO SPEECHES"
             else:
                 marker = ""
             logger.info(
-                f"  {report_type:30s} total={speech_statistics.total:4d} has_md={has_markdown:4d} has_start={has_start_line:4d} speeches={can_get_speeches:4d}{marker}"
+                f"  {report_type:30s} total={speech_statistics.total:4d} has_md={markdown_count:4d} has_start={start_line_count:4d} speeches={speech_count:4d}{marker}"
             )
 
         logger.info(
