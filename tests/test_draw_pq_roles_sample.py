@@ -115,7 +115,7 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
     sample = draw_pq_roles_sample_script.get_sample_size(group_to_frame_count)
     sample_size = sample.sample_size
 
-    group_to_allocation = draw_pq_roles_sample_script.get_allocation(
+    group_to_allocation = draw_pq_roles_sample_script.get_group_to_allocation(
         group_to_frame_count, sample_size
     )
     assert _BASE_SIZE < sample_size <= _ABSENT_FILER_FRAME_COUNT
@@ -125,7 +125,7 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
     assert draw_pq_roles_sample_script.get_weight_spread(
         group_to_frame_count, group_to_allocation
     ) <= Fraction(3, 100)
-    previous_allocation = draw_pq_roles_sample_script.get_allocation(
+    previous_allocation = draw_pq_roles_sample_script.get_group_to_allocation(
         group_to_frame_count, sample_size - 1
     )
     assert (
