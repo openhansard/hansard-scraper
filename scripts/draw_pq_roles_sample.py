@@ -29,8 +29,8 @@ from services.attribution import get_group
 from settings import settings
 from utils.database_label import get_database_label
 
-LATER_ANSWERER_FRAME = "LATER_ANSWERER"
-NO_ANSWER_FRAME = "NO_ANSWER"
+_LATER_ANSWERER_FRAME = "LATER_ANSWERER"
+_NO_ANSWER_FRAME = "NO_ANSWER"
 # NOTE: the list order fixes each frame's seed, _FIRST_SEED plus its index
 _FRAME_NAMES = (
     ParticipantRole.ASKER.value,
@@ -45,8 +45,8 @@ _FRAME_NAMES = (
     QuestionState.NOT_ASKED_ALOUD.value,
     QuestionState.CORRECTION.value,
     QuestionState.URGENT.value,
-    LATER_ANSWERER_FRAME,
-    NO_ANSWER_FRAME,
+    _LATER_ANSWERER_FRAME,
+    _NO_ANSWER_FRAME,
 )
 _FIRST_SEED = 20_261_201
 _PLANT_SEED = 20_261_221
@@ -149,13 +149,13 @@ def build_frame(frame_name: str, frame_rows: list[ReportFrameRow]) -> Frame:
 
 
 def get_frame_rows(session: Session, frame_name: str) -> list[ReportFrameRow]:
-    if frame_name == LATER_ANSWERER_FRAME:
+    if frame_name == _LATER_ANSWERER_FRAME:
         return CRUDReport(
             session
         ).get_frame_rows_by_participant_role_and_first_ordinal_above_report_minimum(
             ParticipantRole.ANSWERER
         )
-    if frame_name == NO_ANSWER_FRAME:
+    if frame_name == _NO_ANSWER_FRAME:
         return CRUDReport(
             session
         ).get_frame_rows_by_participant_roles_present_and_participant_role_absent_and_question_state_absent(
@@ -334,7 +334,7 @@ def draw_frame(frame: Frame) -> FrameDraw:
 
 
 def _get_match_key(frame_name: str, frame_row: ReportFrameRow) -> Hashable:
-    if frame_name in QuestionState or frame_name == NO_ANSWER_FRAME:
+    if frame_name in QuestionState or frame_name == _NO_ANSWER_FRAME:
         return frame_row.report_id
     person = (
         frame_row.speaker_id
@@ -347,7 +347,7 @@ def _get_match_key(frame_name: str, frame_row: ReportFrameRow) -> Hashable:
 def get_round_one_keys(
     frame_name: str, round_one_rows: list[ParliamentaryQuestionRolesRoundOneRow]
 ) -> set[Hashable]:
-    if frame_name == NO_ANSWER_FRAME:
+    if frame_name == _NO_ANSWER_FRAME:
         return {
             round_one_row.report_id
             for round_one_row in round_one_rows
@@ -361,7 +361,7 @@ def get_round_one_keys(
         }
     role = (
         ParticipantRole.ANSWERER.value
-        if frame_name == LATER_ANSWERER_FRAME
+        if frame_name == _LATER_ANSWERER_FRAME
         else frame_name
     )
     return {
@@ -375,7 +375,7 @@ def get_round_one_keys(
         if round_one_row.kind == "participant"
         and round_one_row.role == role
         and (
-            frame_name != LATER_ANSWERER_FRAME
+            frame_name != _LATER_ANSWERER_FRAME
             or (
                 round_one_row.answerer_rank is not None
                 and round_one_row.answerer_rank >= _LATER_ANSWERER_MINIMUM_RANK

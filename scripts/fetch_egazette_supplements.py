@@ -10,7 +10,7 @@ from gateway.egazette import get_egazette_supplement_response
 from logs import logger
 from schemas.egazette_fetch import EgazetteFetchRecord, EgazetteFetchRecords
 
-FETCH_RECORDS_FILE = "fetches.json"
+_FETCH_RECORDS_FILE = "fetches.json"
 _HTTP_OK = 200
 _HTTP_FORBIDDEN = 403
 _MAX_MISSING_RUN = 3
@@ -24,7 +24,7 @@ _SUPPLEMENT_KIND_TO_DIRECTORY = {
 def _read_fetch_records(output_directory: Path) -> list[EgazetteFetchRecord]:
     try:
         return EgazetteFetchRecords.model_validate_json(
-            (output_directory / FETCH_RECORDS_FILE).read_text(encoding="utf8")
+            (output_directory / _FETCH_RECORDS_FILE).read_text(encoding="utf8")
         ).root
     except FileNotFoundError:
         return []
@@ -33,7 +33,7 @@ def _read_fetch_records(output_directory: Path) -> list[EgazetteFetchRecord]:
 def _write_fetch_records(
     output_directory: Path, fetch_records: list[EgazetteFetchRecord]
 ) -> None:
-    (output_directory / FETCH_RECORDS_FILE).write_text(
+    (output_directory / _FETCH_RECORDS_FILE).write_text(
         EgazetteFetchRecords(fetch_records).model_dump_json(indent=1), encoding="utf8"
     )
 

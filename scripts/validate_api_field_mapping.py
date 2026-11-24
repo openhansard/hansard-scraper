@@ -23,7 +23,7 @@ from utils.sitting_dates import is_new_sitting_date_format
 _VALUE_PREVIEW_LENGTH = 55
 _HTTP_INTERNAL_SERVER_ERROR = 500
 _FIELD_LOSS_EXIT_CODE = 1
-SYNTHETIC_OLD_FORMAT = {
+_SYNTHETIC_OLD_FORMAT = {
     "parlNo": "9",
     "sessionNo": "1",
     "volumeNo": "65",
@@ -242,7 +242,7 @@ def validate_api_field_mapping() -> None:
     is_all_passed &= is_sitting_date_mapped(
         "11-05-2015",
         "old format, pre-2015-08-18",
-        SYNTHETIC_OLD_FORMAT,
+        _SYNTHETIC_OLD_FORMAT,
     )
     is_all_passed &= is_sitting_date_mapped(
         "15-01-2024",
