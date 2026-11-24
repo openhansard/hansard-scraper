@@ -12,6 +12,5 @@ class Speaker(SQLModel, table=True):
     is_legislative_assembly: bool
     parliament_number: int
     comments: Optional[str] = None
-    # NOTE: False for heads of state, who speak in the House but are not members
     is_member: bool = True
     person_id: Optional[int] = Field(default=None, foreign_key="person.id", index=True)
