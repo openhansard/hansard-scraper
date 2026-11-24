@@ -8,6 +8,7 @@ from enums import HandCheckDifferenceKind
 
 _EQUAL_OPCODE = "equal"
 _DELETE_OPCODE = "delete"
+_SPACE = " "
 _LINE_BREAK_TAG_RE = re.compile(r"<br\b[^<>]*>", re.IGNORECASE)
 # NOTE: a tag opens with a letter or a slash, so "<5%" in running text is not one.
 _TAG_RE = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -129,12 +130,12 @@ def get_word_differences(
     ).get_opcodes():
         if operation == _EQUAL_OPCODE:
             continue
-        source_run = " ".join(source_words[source_start:source_end])
+        source_run = _SPACE.join(source_words[source_start:source_end])
         word_differences.append(
             WordDifference(
                 operation=operation,
                 source_words=source_run,
-                row_words=" ".join(row_words[row_start:row_end]),
+                row_words=_SPACE.join(row_words[row_start:row_end]),
                 kind=_classify_difference_kind(
                     operation, source_start, source_run, row_context
                 ),

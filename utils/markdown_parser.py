@@ -17,6 +17,7 @@ HORIZONTAL_RULE = "* * *"
 _EMPTY_ITALIC_LINE = "__"
 _ONE_COLUMN_TABLE_SEPARATOR_LINE = "---|---"
 _PERIOD = "."
+_LINE_SEPARATOR = "\n"
 _NBSP_ENTITY_NAME = "nbsp"
 _NUMERIC_ENTITY_MARK = "#"
 _SPLIT_BOLD_TWO_LINE_COUNT = 2
@@ -177,7 +178,7 @@ def _render_footnote_superscript(match: re.Match) -> str:
         max(0, match.start() - _PRECEDING_HTML_LENGTH) : match.start()
     ]
     preceding_html = re.sub(
-        _BLOCK_TAG_PATTERN, "\n", preceding_window, flags=re.IGNORECASE
+        _BLOCK_TAG_PATTERN, _LINE_SEPARATOR, preceding_window, flags=re.IGNORECASE
     )
     preceding = re.sub(_HTML_TAG_PATTERN, "", preceding_html)
     if not preceding.strip() or preceding[-1].isspace():
@@ -308,7 +309,7 @@ def _strip_page_break_artifacts(markdown: str) -> str:
 
 
 def _remove_empty_lines(markdown: str) -> str:
-    return "\n".join(line for line in markdown.splitlines() if line)
+    return _LINE_SEPARATOR.join(line for line in markdown.splitlines() if line)
 
 
 def _has_unclosed_bracket(text: str) -> bool:
@@ -396,7 +397,7 @@ def _join_paragraphs_across_page_breaks(markdown: str) -> str:
         else:
             lines.append(line)
         is_after_page_break = False
-    return "\n".join(lines).replace(_PAGE_BREAK_SENTINEL, "")
+    return _LINE_SEPARATOR.join(lines).replace(_PAGE_BREAK_SENTINEL, "")
 
 
 def _get_line_indent(line: str) -> int:
@@ -481,7 +482,7 @@ def _join_preformatted_block(match: re.Match) -> str:
     opening, text, closing = match.groups()
     if _HTML_TAG_START in text:
         return match.group(0)
-    lines = text.split("\n")
+    lines = text.split(_LINE_SEPARATOR)
     line_index_to_separator = _get_preformatted_join_separators(lines)
     joined_lines = []
     pending_blank_lines = []
@@ -497,7 +498,7 @@ def _join_preformatted_block(match: re.Match) -> str:
         joined_lines.extend(pending_blank_lines)
         pending_blank_lines = []
         joined_lines.append(line)
-    return opening + "\n".join(joined_lines + pending_blank_lines) + closing
+    return opening + _LINE_SEPARATOR.join(joined_lines + pending_blank_lines) + closing
 
 
 def _join_wrapped_preformatted_lines(html: str) -> str:
@@ -525,7 +526,7 @@ def _merge_consecutive_bold_only_lines(markdown: str) -> str:
     if pending_bold_lines:
         lines.append(f"{BOLD_MARKER}{' '.join(pending_bold_lines)}{BOLD_MARKER}")
 
-    return "\n".join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def _join_bold_label_split_across_lines(markdown: str) -> str:
@@ -575,7 +576,7 @@ def _merge_split_direction_lines(markdown: str) -> str:
                 line = _join_emphasised_lines(line, lines[line_index])
         merged_lines.append(line)
         line_index += 1
-    return "\n".join(merged_lines)
+    return _LINE_SEPARATOR.join(merged_lines)
 
 
 def _drop_paragraph_repeated_after_stray_tag(markdown: str) -> str:
@@ -594,7 +595,7 @@ def _drop_paragraph_repeated_after_stray_tag(markdown: str) -> str:
             .rstrip()
         )
         lines.append(f"{label} {repeated_text}")
-    return "\n".join(lines)
+    return _LINE_SEPARATOR.join(lines)
 
 
 def _flatten_leading_nested_bold(markdown: str) -> str:
@@ -653,14 +654,14 @@ def _fix_sitting_concatenated_headers(html: str) -> str:
 
 def _remove_sitting_orphan_bold_markers(markdown: str) -> str:
     # NOTE: runs after _fix_sitting_split_bold, so a standalone ** left over is an orphaned marker.
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         line for line in markdown.splitlines() if line.strip() != BOLD_MARKER
     )
 
 
 def _remove_sitting_empty_italic(markdown: str) -> str:
     # NOTE: empty italic tags in vol 38-70 render as __ between the date and meeting-time lines.
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         line for line in markdown.splitlines() if line.strip() != _EMPTY_ITALIC_LINE
     )
 
@@ -697,12 +698,12 @@ def _fix_sitting_split_bold(markdown: str) -> str:
         else:
             fixed_lines.append(lines[line_index])
             line_index += 1
-    return "\n".join(fixed_lines)
+    return _LINE_SEPARATOR.join(fixed_lines)
 
 
 def _remove_sitting_table_separators(markdown: str) -> str:
     # NOTE: html2text renders <hr> as "* * *", so a standalone "---" line is a one-column table artefact.
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         line
         for line in markdown.splitlines()
         if line.strip() != _ONE_COLUMN_TABLE_SEPARATOR_LINE
@@ -711,7 +712,7 @@ def _remove_sitting_table_separators(markdown: str) -> str:
 
 
 def _remove_sitting_orphan_italic_markers(markdown: str) -> str:
-    return "\n".join(
+    return _LINE_SEPARATOR.join(
         line for line in markdown.splitlines() if line.strip() != EMPHASIS_MARK
     )
 
@@ -724,7 +725,7 @@ def _remove_sitting_empty_bold(markdown: str) -> str:
         line = re.sub(_LEADING_EMPTY_BOLD_PATTERN, "", line)
         line = re.sub(_TRAILING_EMPTY_BOLD_PATTERN, "", line)
         cleaned_lines.append(line)
-    return "\n".join(cleaned_lines)
+    return _LINE_SEPARATOR.join(cleaned_lines)
 
 
 def _merge_sitting_adjournment_lines(markdown: str) -> str:
@@ -748,7 +749,7 @@ def _merge_sitting_adjournment_lines(markdown: str) -> str:
                 line = line.rstrip() + " " + lines[line_index].lstrip()
         merged_lines.append(line)
         line_index += 1
-    return "\n".join(merged_lines)
+    return _LINE_SEPARATOR.join(merged_lines)
 
 
 def get_cleaned_sitting_markdown(html: str) -> str:
