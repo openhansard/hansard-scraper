@@ -37,7 +37,7 @@ class ColumnNumberCounts:
     column_note_counts: Counter[ColumnNote] = field(default_factory=Counter)
 
 
-@dataclass
+@dataclass(frozen=True)
 class ColumnNumberPlan:
     report_ids: list[int]
     parliament_to_counts: defaultdict[int, ColumnNumberCounts] = field(
