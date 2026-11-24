@@ -22,13 +22,13 @@ from services.bill import (
 )
 
 
-def _row(
+def _build_report_row(
     report_id: int, sitting_date: datetime, title: str
 ) -> ReportSittingDateTitleRow:
     return ReportSittingDateTitleRow(report_id, sitting_date, title)
 
 
-def _group(
+def _group_bills(
     report_rows: list[ReportSittingDateTitleRow],
     first_reading_report_ids: set[int],
     third_reading_report_ids: set[int],
@@ -50,11 +50,11 @@ def _group(
     )
 
 
-def _report_ids(grouping: BillGrouping) -> list[list[int]]:
+def _get_report_ids(grouping: BillGrouping) -> list[list[int]]:
     return [bill_group.report_ids for bill_group in grouping.bill_groups]
 
 
-def _one(grouping: BillGrouping) -> BillGroup:
+def _get_only_bill_group(grouping: BillGrouping) -> BillGroup:
     (bill_group,) = grouping.bill_groups
     return bill_group
 
@@ -109,13 +109,13 @@ def test_egazette_candidate_window_is_a_day_either_side_of_the_first_reading() -
 
 
 _MONEYLENDERS_ROWS = [
-    _row(1, datetime(2005, 10, 17), "MONEYLENDERS (AMENDMENT) BILL"),
-    _row(2, datetime(2005, 11, 21), "MONEYLENDERS (AMENDMENT) BILL"),
+    _build_report_row(1, datetime(2005, 10, 17), "MONEYLENDERS (AMENDMENT) BILL"),
+    _build_report_row(2, datetime(2005, 11, 21), "MONEYLENDERS (AMENDMENT) BILL"),
 ]
 
 
 def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _MONEYLENDERS_ROWS,
         {1},
         {2},
@@ -126,14 +126,14 @@ def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> N
         ],
     )
 
-    bill_group = _one(grouping)
+    bill_group = _get_only_bill_group(grouping)
     assert bill_group.bill_number == "30/2005"
     assert bill_group.bill_number_source == BillNumberSource.BILLS_SUPPLEMENT_LISTING
     assert bill_group.bill_class is None
 
 
 def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _MONEYLENDERS_ROWS,
         {1},
         {2},
@@ -144,11 +144,11 @@ def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
         ],
     )
 
-    assert _one(grouping).bill_number is None
+    assert _get_only_bill_group(grouping).bill_number is None
 
 
 def test_an_entry_published_after_the_window_numbers_nothing() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _MONEYLENDERS_ROWS,
         {1},
         {2},
@@ -159,11 +159,11 @@ def test_an_entry_published_after_the_window_numbers_nothing() -> None:
         ],
     )
 
-    assert _one(grouping).bill_number is None
+    assert _get_only_bill_group(grouping).bill_number is None
 
 
 def test_a_bill_matched_by_two_numbers_gets_none() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _MONEYLENDERS_ROWS,
         {1},
         {2},
@@ -177,14 +177,14 @@ def test_a_bill_matched_by_two_numbers_gets_none() -> None:
         ],
     )
 
-    assert _one(grouping).bill_number is None
+    assert _get_only_bill_group(grouping).bill_number is None
 
 
 def test_a_number_matching_two_bills_numbers_neither() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1973, 3, 2), "ROAD TRAFFIC (AMENDMENT) BILL"),
-            _row(2, datetime(1973, 3, 9), "ROAD TRAFFIC (AMENDMENT) BILL"),
+            _build_report_row(1, datetime(1973, 3, 2), "ROAD TRAFFIC (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(1973, 3, 9), "ROAD TRAFFIC (AMENDMENT) BILL"),
         ],
         {1, 2},
         set(),
@@ -202,10 +202,10 @@ def test_a_number_matching_two_bills_numbers_neither() -> None:
 
 
 def test_an_egazette_number_fills_a_bill_the_listing_lacks() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(2024, 9, 9), "Some Matters Bill"),
-            _row(2, datetime(2024, 10, 14), "Some Matters Bill"),
+            _build_report_row(1, datetime(2024, 9, 9), "Some Matters Bill"),
+            _build_report_row(2, datetime(2024, 10, 14), "Some Matters Bill"),
         ],
         {1},
         {2},
@@ -216,16 +216,16 @@ def test_an_egazette_number_fills_a_bill_the_listing_lacks() -> None:
         ],
     )
 
-    bill_group = _one(grouping)
+    bill_group = _get_only_bill_group(grouping)
     assert bill_group.bill_number == "36/2024"
     assert bill_group.bill_number_source == BillNumberSource.EGAZETTE_BILLS_SUPPLEMENT
 
 
 def test_the_listing_is_the_source_when_both_sources_give_the_same_number() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(2024, 9, 9), "Some Matters Bill"),
-            _row(2, datetime(2024, 10, 14), "Some Matters Bill"),
+            _build_report_row(1, datetime(2024, 9, 9), "Some Matters Bill"),
+            _build_report_row(2, datetime(2024, 10, 14), "Some Matters Bill"),
         ],
         {1},
         {2},
@@ -240,15 +240,20 @@ def test_the_listing_is_the_source_when_both_sources_give_the_same_number() -> N
     )
 
     assert (
-        _one(grouping).bill_number_source == BillNumberSource.BILLS_SUPPLEMENT_LISTING
+        _get_only_bill_group(grouping).bill_number_source
+        == BillNumberSource.BILLS_SUPPLEMENT_LISTING
     )
 
 
 def test_an_entry_title_matches_a_hansard_title_that_keeps_the_leading_the() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1965, 6, 1), "THE SOCIETY OF SAINT MAUR BILL"),
-            _row(2, datetime(1965, 7, 1), "THE SOCIETY OF SAINT MAUR BILL"),
+            _build_report_row(
+                1, datetime(1965, 6, 1), "THE SOCIETY OF SAINT MAUR BILL"
+            ),
+            _build_report_row(
+                2, datetime(1965, 7, 1), "THE SOCIETY OF SAINT MAUR BILL"
+            ),
         ],
         {1},
         {2},
@@ -259,41 +264,41 @@ def test_an_entry_title_matches_a_hansard_title_that_keeps_the_leading_the() -> 
         ],
     )
 
-    assert _one(grouping).bill_number == "20/1965"
+    assert _get_only_bill_group(grouping).bill_number == "20/1965"
 
 
 def test_a_supply_bill_takes_the_supply_class() -> None:
-    grouping = _group(
-        [_row(1, datetime(2026, 2, 24), "Supply Bill")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(2026, 2, 24), "Supply Bill")],
         {1},
         {1},
     )
 
-    assert _one(grouping).bill_class == BillClass.SUPPLY
+    assert _get_only_bill_group(grouping).bill_class == BillClass.SUPPLY
 
 
 _CONSTITUTION_1987_ROWS = [
-    _row(
+    _build_report_row(
         1,
         datetime(1987, 7, 28),
         "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
     ),
-    _row(
+    _build_report_row(
         2,
         datetime(1987, 8, 31),
         "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
     ),
-    _row(
+    _build_report_row(
         3,
         datetime(1987, 11, 30),
         "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
     ),
-    _row(
+    _build_report_row(
         4,
         datetime(1988, 1, 12),
         "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
     ),
-    _row(
+    _build_report_row(
         5,
         datetime(1988, 5, 18),
         "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
@@ -307,11 +312,11 @@ _CONSTITUTION_1987_CANDIDATE = build_listing_bill_number_candidate(
 
 
 def test_a_bill_renamed_in_committee_is_one_bill_under_its_last_title() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _CONSTITUTION_1987_ROWS, {1, 3}, {2, 5}, [_CONSTITUTION_1987_CANDIDATE]
     )
 
-    assert _report_ids(grouping) == [[1, 2], [3, 4, 5]]
+    assert _get_report_ids(grouping) == [[1, 2], [3, 4, 5]]
     renamed_bill = grouping.bill_groups[1]
     assert (
         renamed_bill.title
@@ -330,34 +335,34 @@ def test_a_bill_renamed_in_committee_is_one_bill_under_its_last_title() -> None:
 def test_the_1989_constitution_bill_merges_past_a_later_complete_bill_of_the_head_title() -> (
     None
 ):
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(
+            _build_report_row(
                 1,
                 datetime(1989, 10, 6),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
             ),
-            _row(
+            _build_report_row(
                 2,
                 datetime(1989, 11, 29),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
             ),
-            _row(
+            _build_report_row(
                 3,
                 datetime(1989, 11, 30),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
             ),
-            _row(
+            _build_report_row(
                 4,
                 datetime(1990, 3, 2),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
             ),
-            _row(
+            _build_report_row(
                 5,
                 datetime(1990, 3, 29),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT NO. 2) BILL",
             ),
-            _row(
+            _build_report_row(
                 6,
                 datetime(1990, 3, 29),
                 "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
@@ -367,32 +372,36 @@ def test_the_1989_constitution_bill_merges_past_a_later_complete_bill_of_the_hea
         {5, 6},
     )
 
-    assert _report_ids(grouping) == [[1, 2, 3, 6], [4, 5]]
+    assert _get_report_ids(grouping) == [[1, 2, 3, 6], [4, 5]]
 
 
 def test_a_select_committee_bill_split_by_the_year_rule_is_merged_back() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1994, 5, 23), "MAINTENANCE OF PARENTS BILL"),
-            _row(2, datetime(1994, 7, 25), "MAINTENANCE OF PARENTS BILL"),
-            _row(3, datetime(1994, 7, 26), "MAINTENANCE OF PARENTS BILL"),
-            _row(4, datetime(1994, 7, 27), "MAINTENANCE OF PARENTS BILL"),
-            _row(5, datetime(1995, 11, 2), "MAINTENANCE OF PARENTS BILL"),
+            _build_report_row(1, datetime(1994, 5, 23), "MAINTENANCE OF PARENTS BILL"),
+            _build_report_row(2, datetime(1994, 7, 25), "MAINTENANCE OF PARENTS BILL"),
+            _build_report_row(3, datetime(1994, 7, 26), "MAINTENANCE OF PARENTS BILL"),
+            _build_report_row(4, datetime(1994, 7, 27), "MAINTENANCE OF PARENTS BILL"),
+            _build_report_row(5, datetime(1995, 11, 2), "MAINTENANCE OF PARENTS BILL"),
         ],
         {1},
         {5},
     )
 
-    assert _report_ids(grouping) == [[1, 2, 3, 4, 5]]
-    assert _one(grouping).is_passed
+    assert _get_report_ids(grouping) == [[1, 2, 3, 4, 5]]
+    assert _get_only_bill_group(grouping).is_passed
 
 
 def test_a_bill_whose_committee_added_a_word_to_the_title_is_merged() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(2004, 2, 6), "BUILDING MAINTENANCE AND MANAGEMENT BILL"),
-            _row(2, datetime(2004, 4, 19), "BUILDING MAINTENANCE AND MANAGEMENT BILL"),
-            _row(
+            _build_report_row(
+                1, datetime(2004, 2, 6), "BUILDING MAINTENANCE AND MANAGEMENT BILL"
+            ),
+            _build_report_row(
+                2, datetime(2004, 4, 19), "BUILDING MAINTENANCE AND MANAGEMENT BILL"
+            ),
+            _build_report_row(
                 3,
                 datetime(2004, 10, 19),
                 "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL",
@@ -402,8 +411,11 @@ def test_a_bill_whose_committee_added_a_word_to_the_title_is_merged() -> None:
         {3},
     )
 
-    assert _report_ids(grouping) == [[1, 2, 3]]
-    assert _one(grouping).title == "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL"
+    assert _get_report_ids(grouping) == [[1, 2, 3]]
+    assert (
+        _get_only_bill_group(grouping).title
+        == "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL"
+    )
 
 
 @pytest.mark.parametrize(
@@ -444,42 +456,55 @@ def test_a_bill_whose_committee_added_a_word_to_the_title_is_merged() -> None:
 def test_a_misspelt_first_reading_title_is_merged_with_its_later_readings(
     head_title: str, tail_title: str, head_date: datetime, tail_date: datetime
 ) -> None:
-    grouping = _group(
-        [_row(1, head_date, head_title), _row(2, tail_date, tail_title)], {1}, {2}
+    grouping = _group_bills(
+        [
+            _build_report_row(1, head_date, head_title),
+            _build_report_row(2, tail_date, tail_title),
+        ],
+        {1},
+        {2},
     )
 
-    assert _report_ids(grouping) == [[1, 2]]
-    assert _one(grouping).title == tail_title
+    assert _get_report_ids(grouping) == [[1, 2]]
+    assert _get_only_bill_group(grouping).title == tail_title
 
 
 def test_a_long_title_cut_to_a_short_one_is_not_merged() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(
+            _build_report_row(
                 1,
                 datetime(1958, 8, 13),
                 "REVEREND MOTHER SUPERIOR OF THE CONGREGATION OF GOOD SHEPHERD NUNS IN MALAYA BILL",
             ),
-            _row(2, datetime(1958, 9, 10), "GOOD SHEPHERD NUNS BILL"),
-            _row(3, datetime(1958, 11, 5), "GOOD SHEPHERD NUNS BILL"),
+            _build_report_row(2, datetime(1958, 9, 10), "GOOD SHEPHERD NUNS BILL"),
+            _build_report_row(3, datetime(1958, 11, 5), "GOOD SHEPHERD NUNS BILL"),
         ],
         {1},
         {3},
     )
 
-    assert _report_ids(grouping) == [[1], [2, 3]]
+    assert _get_report_ids(grouping) == [[1], [2, 3]]
 
 
 _HOUSING_ROWS = [
-    _row(1, datetime(1962, 6, 27), "HOUSING AND DEVELOPMENT (AMENDMENT) BILL"),
-    _row(2, datetime(1962, 7, 9), "HOUSING AND DEVELOPMENT (AMENDMENT) BILL"),
-    _row(3, datetime(1963, 11, 28), "HOUSING AND DEVELOPMENT (AMENDMENT NO. 2) BILL"),
-    _row(4, datetime(1963, 12, 20), "HOUSING AND DEVELOPMENT (AMENDMENT NO. 2) BILL"),
+    _build_report_row(
+        1, datetime(1962, 6, 27), "HOUSING AND DEVELOPMENT (AMENDMENT) BILL"
+    ),
+    _build_report_row(
+        2, datetime(1962, 7, 9), "HOUSING AND DEVELOPMENT (AMENDMENT) BILL"
+    ),
+    _build_report_row(
+        3, datetime(1963, 11, 28), "HOUSING AND DEVELOPMENT (AMENDMENT NO. 2) BILL"
+    ),
+    _build_report_row(
+        4, datetime(1963, 12, 20), "HOUSING AND DEVELOPMENT (AMENDMENT NO. 2) BILL"
+    ),
 ]
 
 
 def test_two_bills_the_listing_numbers_differently_are_not_merged() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _HOUSING_ROWS,
         {1},
         {4},
@@ -497,7 +522,7 @@ def test_two_bills_the_listing_numbers_differently_are_not_merged() -> None:
         ],
     )
 
-    assert _report_ids(grouping) == [[1, 2], [3, 4]]
+    assert _get_report_ids(grouping) == [[1, 2], [3, 4]]
     assert [bill_group.bill_number for bill_group in grouping.bill_groups] == [
         "183/1962",
         None,
@@ -505,11 +530,11 @@ def test_two_bills_the_listing_numbers_differently_are_not_merged() -> None:
 
 
 def test_a_tail_read_after_its_own_listing_window_is_not_merged() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(2000, 5, 8), "ROADS (AMENDMENT) BILL"),
-            _row(2, datetime(2001, 3, 20), "ROADS (AMENDMENT NO. 2) BILL"),
-            _row(3, datetime(2001, 4, 10), "ROADS (AMENDMENT NO. 2) BILL"),
+            _build_report_row(1, datetime(2000, 5, 8), "ROADS (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(2001, 3, 20), "ROADS (AMENDMENT NO. 2) BILL"),
+            _build_report_row(3, datetime(2001, 4, 10), "ROADS (AMENDMENT NO. 2) BILL"),
         ],
         {1},
         {3},
@@ -523,7 +548,7 @@ def test_a_tail_read_after_its_own_listing_window_is_not_merged() -> None:
         ],
     )
 
-    assert _report_ids(grouping) == [[1], [2, 3]]
+    assert _get_report_ids(grouping) == [[1], [2, 3]]
     assert [bill_group.bill_number for bill_group in grouping.bill_groups] == [
         "10/2000",
         None,
@@ -538,41 +563,41 @@ def test_a_misprinted_publication_date_is_flagged_and_an_in_year_date_is_not() -
 
 
 def test_the_same_two_bills_merge_when_no_listing_tells_them_apart() -> None:
-    grouping = _group(_HOUSING_ROWS, {1}, {4})
+    grouping = _group_bills(_HOUSING_ROWS, {1}, {4})
 
-    assert _report_ids(grouping) == [[1, 2, 3, 4]]
+    assert _get_report_ids(grouping) == [[1, 2, 3, 4]]
 
 
 def test_a_tail_two_heads_claim_is_merged_with_neither() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1990, 1, 10), "ROADS (AMENDMENT) BILL"),
-            _row(2, datetime(1990, 3, 10), "ROADS (AMENDMENT NO. 2) BILL"),
-            _row(3, datetime(1990, 6, 10), "ROADS (AMENDMENT NO. 3) BILL"),
+            _build_report_row(1, datetime(1990, 1, 10), "ROADS (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(1990, 3, 10), "ROADS (AMENDMENT NO. 2) BILL"),
+            _build_report_row(3, datetime(1990, 6, 10), "ROADS (AMENDMENT NO. 3) BILL"),
         ],
         {1, 2},
         {3},
     )
 
-    assert _report_ids(grouping) == [[1], [2], [3]]
+    assert _get_report_ids(grouping) == [[1], [2], [3]]
 
 
 def test_a_head_more_than_800_days_before_the_tail_is_not_merged() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1990, 1, 10), "ROADS (AMENDMENT) BILL"),
-            _row(2, datetime(1992, 6, 10), "ROADS (AMENDMENT) BILL"),
+            _build_report_row(1, datetime(1990, 1, 10), "ROADS (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(1992, 6, 10), "ROADS (AMENDMENT) BILL"),
         ],
         {1},
         {2},
     )
 
-    assert _report_ids(grouping) == [[1], [2]]
+    assert _get_report_ids(grouping) == [[1], [2]]
     assert grouping.split_merges == []
 
 
 def test_a_hand_kept_bill_equal_to_a_merge_stays_one_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         _CONSTITUTION_1987_ROWS,
         {1, 3},
         {2, 5},
@@ -586,13 +611,13 @@ def test_a_hand_kept_bill_equal_to_a_merge_stays_one_bill() -> None:
         ],
     )
 
-    assert _report_ids(grouping) == [[1, 2], [3, 4, 5]]
+    assert _get_report_ids(grouping) == [[1, 2], [3, 4, 5]]
     assert grouping.bill_groups[1].bill_number == "24/1987"
 
 
 def test_a_hand_kept_bill_that_splits_a_merge_is_refused() -> None:
     with pytest.raises(HansardHandKeptEntryError):
-        _group(
+        _group_bills(
             _CONSTITUTION_1987_ROWS,
             {1, 3},
             {2, 5},
@@ -607,7 +632,7 @@ def test_a_hand_kept_bill_that_splits_a_merge_is_refused() -> None:
         )
 
 
-def _act_number_candidate(
+def _build_act_number_candidate(
     printed_title: str, act_number: str, publication_date: date
 ) -> ActNumberCandidate:
     return build_acts_supplement_act_number_candidate(
@@ -616,15 +641,19 @@ def _act_number_candidate(
 
 
 def test_a_passed_bill_takes_the_act_number_published_after_its_third_reading() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(2010, 10, 18), "MAINTENANCE OF PARENTS (AMENDMENT) BILL"),
-            _row(2, datetime(2010, 11, 23), "MAINTENANCE OF PARENTS (AMENDMENT) BILL"),
+            _build_report_row(
+                1, datetime(2010, 10, 18), "MAINTENANCE OF PARENTS (AMENDMENT) BILL"
+            ),
+            _build_report_row(
+                2, datetime(2010, 11, 23), "MAINTENANCE OF PARENTS (AMENDMENT) BILL"
+            ),
         ],
         {1},
         {2},
         act_number_candidates=[
-            _act_number_candidate(
+            _build_act_number_candidate(
                 "Maintenance of Parents (Amendment) Act 2010",
                 "37/2010",
                 date(2011, 1, 3),
@@ -632,36 +661,39 @@ def test_a_passed_bill_takes_the_act_number_published_after_its_third_reading() 
         ],
     )
 
-    assert _one(grouping).act_number == "37/2010"
-    assert _one(grouping).act_number_source == ActNumberSource.ACTS_SUPPLEMENT_LISTING
+    assert _get_only_bill_group(grouping).act_number == "37/2010"
+    assert (
+        _get_only_bill_group(grouping).act_number_source
+        == ActNumberSource.ACTS_SUPPLEMENT_LISTING
+    )
 
 
 def test_the_act_number_window_runs_from_a_day_before_to_120_days_after() -> None:
-    report_rows = [_row(1, datetime(2010, 11, 23), "ALPHA BILL")]
-    candidate_a_day_before = _act_number_candidate(
+    report_rows = [_build_report_row(1, datetime(2010, 11, 23), "ALPHA BILL")]
+    candidate_a_day_before = _build_act_number_candidate(
         "Alpha Act 2010", "1/2010", date(2010, 11, 22)
     )
-    candidate_two_days_before = _act_number_candidate(
+    candidate_two_days_before = _build_act_number_candidate(
         "Alpha Act 2010", "2/2010", date(2010, 11, 21)
     )
-    candidate_120_days_after = _act_number_candidate(
+    candidate_120_days_after = _build_act_number_candidate(
         "Alpha Act 2011", "3/2011", date(2011, 3, 23)
     )
-    candidate_121_days_after = _act_number_candidate(
+    candidate_121_days_after = _build_act_number_candidate(
         "Alpha Act 2011", "4/2011", date(2011, 3, 24)
     )
 
     assert (
-        _one(
-            _group(
+        _get_only_bill_group(
+            _group_bills(
                 report_rows, set(), {1}, act_number_candidates=[candidate_a_day_before]
             )
         ).act_number
         == "1/2010"
     )
     assert (
-        _one(
-            _group(
+        _get_only_bill_group(
+            _group_bills(
                 report_rows,
                 set(),
                 {1},
@@ -671,8 +703,8 @@ def test_the_act_number_window_runs_from_a_day_before_to_120_days_after() -> Non
         is None
     )
     assert (
-        _one(
-            _group(
+        _get_only_bill_group(
+            _group_bills(
                 report_rows,
                 set(),
                 {1},
@@ -682,8 +714,8 @@ def test_the_act_number_window_runs_from_a_day_before_to_120_days_after() -> Non
         == "3/2011"
     )
     assert (
-        _one(
-            _group(
+        _get_only_bill_group(
+            _group_bills(
                 report_rows,
                 set(),
                 {1},
@@ -695,45 +727,53 @@ def test_the_act_number_window_runs_from_a_day_before_to_120_days_after() -> Non
 
 
 def test_two_act_numbers_of_the_title_in_the_window_give_no_act_number() -> None:
-    grouping = _group(
-        [_row(1, datetime(2002, 12, 5), "SUPPLEMENTARY SUPPLY (FY 2002) BILL")],
+    grouping = _group_bills(
+        [
+            _build_report_row(
+                1, datetime(2002, 12, 5), "SUPPLEMENTARY SUPPLY (FY 2002) BILL"
+            )
+        ],
         set(),
         {1},
         act_number_candidates=[
-            _act_number_candidate(
+            _build_act_number_candidate(
                 "Supplementary Supply (FY 2002) Act 2002", "42/2002", date(2002, 12, 31)
             ),
-            _act_number_candidate(
+            _build_act_number_candidate(
                 "Supplementary Supply (FY 2002) Act 2003", "3/2003", date(2003, 2, 14)
             ),
         ],
     )
 
-    assert _one(grouping).act_number is None
-    assert _one(grouping).act_number_source is None
+    assert _get_only_bill_group(grouping).act_number is None
+    assert _get_only_bill_group(grouping).act_number_source is None
 
 
 def test_one_act_number_listed_twice_in_the_window_is_taken() -> None:
-    grouping = _group(
-        [_row(1, datetime(2018, 11, 20), "ALPHA BILL")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(2018, 11, 20), "ALPHA BILL")],
         set(),
         {1},
         act_number_candidates=[
-            _act_number_candidate("Alpha Act 2018", "53/2018", date(2018, 12, 21)),
-            _act_number_candidate("Alpha Act 2018", "53/2018", date(2019, 1, 11)),
+            _build_act_number_candidate(
+                "Alpha Act 2018", "53/2018", date(2018, 12, 21)
+            ),
+            _build_act_number_candidate("Alpha Act 2018", "53/2018", date(2019, 1, 11)),
         ],
     )
 
-    assert _one(grouping).act_number == "53/2018"
+    assert _get_only_bill_group(grouping).act_number == "53/2018"
 
 
 def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_act_number() -> None:
-    candidates = [_act_number_candidate("Alpha Act 2010", "1/2010", date(2010, 12, 1))]
+    candidates = [
+        _build_act_number_candidate("Alpha Act 2010", "1/2010", date(2010, 12, 1))
+    ]
 
     assert (
-        _one(
-            _group(
-                [_row(1, datetime(2010, 11, 23), "ALPHA BILL")],
+        _get_only_bill_group(
+            _group_bills(
+                [_build_report_row(1, datetime(2010, 11, 23), "ALPHA BILL")],
                 {1},
                 set(),
                 act_number_candidates=candidates,
@@ -742,9 +782,9 @@ def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_act_number() -> N
         is None
     )
     assert (
-        _one(
-            _group(
-                [_row(1, datetime(2010, 11, 23), "BETA BILL")],
+        _get_only_bill_group(
+            _group_bills(
+                [_build_report_row(1, datetime(2010, 11, 23), "BETA BILL")],
                 set(),
                 {1},
                 act_number_candidates=candidates,
@@ -754,7 +794,7 @@ def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_act_number() -> N
     )
 
 
-def _repealed_act_candidate(
+def _build_repealed_act_candidate(
     printed_title: str, sso_code: str, enactment_year: int, repeal_date: date
 ) -> RepealedActCandidate:
     return build_repealed_acts_listing_candidate(
@@ -769,90 +809,90 @@ def _repealed_act_candidate(
 def test_a_principal_bill_takes_the_act_enacted_in_its_first_or_last_report_year() -> (
     None
 ):
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1986, 3, 25), "COPYRIGHT BILL"),
-            _row(2, datetime(1987, 1, 20), "COPYRIGHT BILL"),
+            _build_report_row(1, datetime(1986, 3, 25), "COPYRIGHT BILL"),
+            _build_report_row(2, datetime(1987, 1, 20), "COPYRIGHT BILL"),
         ],
         {1},
         {2},
         repealed_act_candidates=[
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Copyright Act (Repealed)", "CA1914", 1914, date(1987, 4, 10)
             ),
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Copyright Act (Repealed)", "CA1987", 1987, date(2021, 11, 21)
             ),
         ],
     )
 
-    assert _one(grouping).repealed_act_url == (
+    assert _get_only_bill_group(grouping).repealed_act_url == (
         "https://sso.agc.gov.sg/Act/CA1987/Repealed/20211121?DocDate=20211121"
     )
     assert (
-        _one(grouping).repealed_act_url_source
+        _get_only_bill_group(grouping).repealed_act_url_source
         == RepealedActUrlSource.REPEALED_ACTS_LISTING
     )
 
 
 def test_an_amendment_bill_takes_the_act_alive_through_its_dates() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1980, 3, 25), "ACCOUNTANTS (AMENDMENT) BILL"),
-            _row(2, datetime(1980, 4, 20), "ACCOUNTANTS (AMENDMENT) BILL"),
+            _build_report_row(1, datetime(1980, 3, 25), "ACCOUNTANTS (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(1980, 4, 20), "ACCOUNTANTS (AMENDMENT) BILL"),
         ],
         {1},
         {2},
         repealed_act_candidates=[
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Accountants Act (Repealed)", "AA1963", 1963, date(1989, 2, 11)
             ),
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Accountants Act (Repealed)", "AA1987", 1987, date(2020, 1, 1)
             ),
         ],
     )
 
-    assert _one(grouping).repealed_act_url == (
+    assert _get_only_bill_group(grouping).repealed_act_url == (
         "https://sso.agc.gov.sg/Act/AA1963/Repealed/19890211?DocDate=19890211"
     )
 
 
 def test_two_acts_alive_through_an_amendment_bill_give_no_repealed_act_link() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _row(1, datetime(1988, 3, 25), "ACCOUNTANTS (AMENDMENT) BILL"),
-            _row(2, datetime(1988, 4, 20), "ACCOUNTANTS (AMENDMENT) BILL"),
+            _build_report_row(1, datetime(1988, 3, 25), "ACCOUNTANTS (AMENDMENT) BILL"),
+            _build_report_row(2, datetime(1988, 4, 20), "ACCOUNTANTS (AMENDMENT) BILL"),
         ],
         {1},
         {2},
         repealed_act_candidates=[
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Accountants Act (Repealed)", "AA1963", 1963, date(2000, 1, 1)
             ),
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Accountants Act (Repealed)", "AA1987", 1987, date(2020, 1, 1)
             ),
         ],
     )
 
-    assert _one(grouping).repealed_act_url is None
-    assert _one(grouping).repealed_act_url_source is None
+    assert _get_only_bill_group(grouping).repealed_act_url is None
+    assert _get_only_bill_group(grouping).repealed_act_url_source is None
 
 
 def test_status_words_and_a_title_year_are_stripped_from_the_listing_title() -> None:
-    grouping = _group(
-        [_row(1, datetime(1994, 2, 10), "SUPPLY BILL")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(1994, 2, 10), "SUPPLY BILL")],
         set(),
         {1},
         repealed_act_candidates=[
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Supply Act 1994 (Expired) (Spent)", "SA1994", 1994, date(1995, 4, 1)
             ),
         ],
     )
 
-    assert _one(grouping).repealed_act_url == (
+    assert _get_only_bill_group(grouping).repealed_act_url == (
         "https://sso.agc.gov.sg/Act/SA1994/Repealed/19950401?DocDate=19950401"
     )
 
@@ -861,15 +901,15 @@ def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_repealed_act_link
     None
 ):
     candidates = [
-        _repealed_act_candidate(
+        _build_repealed_act_candidate(
             "Alpha Act (Repealed)", "AA1987", 1987, date(2020, 1, 1)
         )
     ]
 
     assert (
-        _one(
-            _group(
-                [_row(1, datetime(1987, 3, 25), "ALPHA BILL")],
+        _get_only_bill_group(
+            _group_bills(
+                [_build_report_row(1, datetime(1987, 3, 25), "ALPHA BILL")],
                 {1},
                 set(),
                 repealed_act_candidates=candidates,
@@ -878,9 +918,9 @@ def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_repealed_act_link
         is None
     )
     assert (
-        _one(
-            _group(
-                [_row(1, datetime(1987, 3, 25), "BETA BILL")],
+        _get_only_bill_group(
+            _group_bills(
+                [_build_report_row(1, datetime(1987, 3, 25), "BETA BILL")],
                 set(),
                 {1},
                 repealed_act_candidates=candidates,
@@ -891,18 +931,18 @@ def test_a_bill_not_passed_and_a_bill_of_another_title_take_no_repealed_act_link
 
 
 def test_one_sso_code_listed_twice_is_one_repealed_act_candidate() -> None:
-    grouping = _group(
-        [_row(1, datetime(1987, 3, 25), "ALPHA BILL")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(1987, 3, 25), "ALPHA BILL")],
         set(),
         {1},
         repealed_act_candidates=[
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Alpha Act (Repealed)", "AA1987", 1987, date(2020, 1, 1)
             ),
-            _repealed_act_candidate(
+            _build_repealed_act_candidate(
                 "Alpha Act (Repealed)", "AA1987", 1987, date(2020, 1, 1)
             ),
         ],
     )
 
-    assert _one(grouping).repealed_act_url is not None
+    assert _get_only_bill_group(grouping).repealed_act_url is not None

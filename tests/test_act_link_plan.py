@@ -184,7 +184,7 @@ def test_plan_splits_at_a_first_reading_line_but_not_at_a_new_clause_or_a_mentio
     ]
 
 
-def _hand_kept_act_link(
+def _build_hand_kept_act_link(
     ordinal: int, printed_title: str, report_ids: list[int]
 ) -> HandKeptActLink:
     return HandKeptActLink(
@@ -218,7 +218,7 @@ def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
         tmp_path,
         [],
         [],
-        [_hand_kept_act_link(1, "Estate Duty Act 2025", [report_id])],
+        [_build_hand_kept_act_link(1, "Estate Duty Act 2025", [report_id])],
     )
 
     act_entry, revised_edition_entry = plan.acts[0].entries
@@ -230,14 +230,17 @@ def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
 @pytest.mark.parametrize(
     ("hand_kept_act_link", "message"),
     [
-        (_hand_kept_act_link(1, "Other Act 2025", [0]), "prints"),
-        (_hand_kept_act_link(1, "Estate Duty Act 2025", [0, -1]), "no bill holds"),
+        (_build_hand_kept_act_link(1, "Other Act 2025", [0]), "prints"),
         (
-            _hand_kept_act_link(9, "Estate Duty Act 2025", [0]),
+            _build_hand_kept_act_link(1, "Estate Duty Act 2025", [0, -1]),
+            "no bill holds",
+        ),
+        (
+            _build_hand_kept_act_link(9, "Estate Duty Act 2025", [0]),
             "not an Act or Ordinance",
         ),
         (
-            _hand_kept_act_link(2, "Estate Duty Act 2025", [0]),
+            _build_hand_kept_act_link(2, "Estate Duty Act 2025", [0]),
             "not an Act or Ordinance",
         ),
     ],

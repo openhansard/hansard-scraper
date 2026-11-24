@@ -225,13 +225,13 @@ def _assert_no_output_written(tmp_path: Path, run_number: int) -> None:
     assert not (tmp_path / f"summary-run-{run_number}.txt").exists()
 
 
-def _get_written_flags(flags_path: Path) -> list[HandCheckFlag]:
+def _read_written_flags(flags_path: Path) -> list[HandCheckFlag]:
     return HandCheckFlags.model_validate_json(
         flags_path.read_text(encoding="utf-8")
     ).root
 
 
-def _get_summary_lines(summary_path: Path) -> list[str]:
+def _read_summary_lines(summary_path: Path) -> list[str]:
     return summary_path.read_text(encoding="utf-8").splitlines()
 
 
@@ -1181,10 +1181,10 @@ def test_a_run_without_a_key_flags_every_reasoned_row_and_scores_nothing(
         _build_right_verdicts(packets),
     )
 
-    assert [flag.packet_id for flag in _get_written_flags(output_paths.flags_path)] == [
-        "s2"
-    ]
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    assert [
+        flag.packet_id for flag in _read_written_flags(output_paths.flags_path)
+    ] == ["s2"]
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert "Flags: 1, of which 0 kept from an earlier run" in summary_lines
     assert not any("planted errors" in line for line in summary_lines)
 
@@ -1225,10 +1225,10 @@ def test_a_run_with_a_key_scores_both_readers_and_leaves_the_plants_out_of_the_f
         plant_key_paths=plant_key_paths,
     )
 
-    assert [flag.packet_id for flag in _get_written_flags(output_paths.flags_path)] == [
-        "s2"
-    ]
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    assert [
+        flag.packet_id for flag in _read_written_flags(output_paths.flags_path)
+    ] == ["s2"]
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert "Sonnet caught 2 of 2 planted errors" in summary_lines
     assert "Opus caught 1 of 2 planted errors" in summary_lines
     assert "  missed CREDITED_NON_SPEECH_LINE, speech id 102" in summary_lines
@@ -1262,13 +1262,13 @@ def test_the_flag_list_reads_back_as_the_next_runs_earlier_list(
         earlier_flags_path=run_1_paths.flags_path,
     )
 
-    written_flags = _get_written_flags(run_2_paths.flags_path)
+    written_flags = _read_written_flags(run_2_paths.flags_path)
     assert [flag.speech_id for flag in written_flags] == [2]
     assert written_flags[0].run_number == 1
     assert written_flags[0].packet_id == "s2"
     assert written_flags[0].sonnet_speaker_verdict == run_1_sonnet_verdict
     assert written_flags[0].opus_speaker_verdict == run_1_opus_verdict
-    assert "Flags: 1, of which 1 kept from an earlier run" in _get_summary_lines(
+    assert "Flags: 1, of which 1 kept from an earlier run" in _read_summary_lines(
         run_2_paths.summary_path
     )
 
@@ -1342,11 +1342,11 @@ def test_a_run_2_with_one_reader_validates_and_scores_only_that_reader(
     )
 
     assert not (tmp_path / "opus-run-2").exists()
-    summary_lines = _get_summary_lines(run_2_paths.summary_path)
+    summary_lines = _read_summary_lines(run_2_paths.summary_path)
     assert "Sonnet caught 2 of 2 planted errors" in summary_lines
     assert not any("Opus caught" in line for line in summary_lines)
     speech_id_to_flag = {
-        flag.speech_id: flag for flag in _get_written_flags(run_2_paths.flags_path)
+        flag.speech_id: flag for flag in _read_written_flags(run_2_paths.flags_path)
     }
     assert sorted(speech_id_to_flag) == [2, 3]
     assert speech_id_to_flag[3].opus_speaker_verdict is None
@@ -1398,4 +1398,4 @@ def test_a_held_reports_file_adds_the_held_row_count(tmp_path: Path) -> None:
         held_reports_path=held_reports_path,
     )
 
-    assert "Rows in held reports: 1" in _get_summary_lines(output_paths.summary_path)
+    assert "Rows in held reports: 1" in _read_summary_lines(output_paths.summary_path)

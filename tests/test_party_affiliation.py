@@ -22,7 +22,7 @@ _CHIAM_SPEAKER_ID = 812
 _SOURCE_REPORT_ID = 4321
 
 
-def _get_speaker(
+def _build_speaker(
     speaker_id: int, name: str, parliament_number: int, party: str
 ) -> Speaker:
     return Speaker(
@@ -56,7 +56,7 @@ def _get_span(
     return span
 
 
-def _get_membership(
+def _build_membership(
     *spans: dict[str, object], name: str = "Chiam See Tong", parliament_number: int = 11
 ) -> MembershipPartyAffiliations:
     return MembershipPartyAffiliations.model_validate(
@@ -68,15 +68,15 @@ def _get_membership(
     )
 
 
-def _get_chiam_speakers() -> list[Speaker]:
+def _build_chiam_speakers() -> list[Speaker]:
     return [
-        _get_speaker(_CHIAM_SPEAKER_ID, "Chiam See Tong", 11, _ALLIANCE),
-        _get_speaker(714, "Chiam See Tong", 10, _ALLIANCE),
-        _get_speaker(916, "Lina Chiam", 12, _PEOPLES_PARTY),
+        _build_speaker(_CHIAM_SPEAKER_ID, "Chiam See Tong", 11, _ALLIANCE),
+        _build_speaker(714, "Chiam See Tong", 10, _ALLIANCE),
+        _build_speaker(916, "Lina Chiam", 12, _PEOPLES_PARTY),
     ]
 
 
-def _get_party_affiliation(
+def _build_party_affiliation(
     party: str,
     started_on: date,
     speaker_id: int = _CHIAM_SPEAKER_ID,
@@ -168,7 +168,7 @@ def test_data_file_builds_chiam_two_spans() -> None:
         if membership.name == "Chiam See Tong"
     ]
 
-    party_affiliations = build_party_affiliations(memberships, _get_chiam_speakers())
+    party_affiliations = build_party_affiliations(memberships, _build_chiam_speakers())
 
     assert [
         (
@@ -211,12 +211,12 @@ def test_data_file_names_each_membership_once() -> None:
 
 def test_two_memberships_build_their_own_rows() -> None:
     speakers = [
-        *_get_chiam_speakers(),
-        _get_speaker(5, "Another Member", 11, "People's Action Party"),
+        *_build_chiam_speakers(),
+        _build_speaker(5, "Another Member", 11, "People's Action Party"),
     ]
     memberships = [
-        _get_membership(_get_span(_ALLIANCE, "2006-05-06")),
-        _get_membership(
+        _build_membership(_get_span(_ALLIANCE, "2006-05-06")),
+        _build_membership(
             _get_span("People's Action Party", "2006-05-06"), name="Another Member"
         ),
     ]
@@ -229,7 +229,7 @@ def test_two_memberships_build_their_own_rows() -> None:
 
 
 def test_span_carries_the_upper_bound_flag_and_a_report_source() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2006-05-06"),
         _get_span(
             _PEOPLES_PARTY,
@@ -241,7 +241,7 @@ def test_span_carries_the_upper_bound_flag_and_a_report_source() -> None:
         ),
     )
 
-    party_affiliations = build_party_affiliations([membership], _get_chiam_speakers())
+    party_affiliations = build_party_affiliations([membership], _build_chiam_speakers())
 
     assert [
         party_affiliation.is_started_on_upper_bound
@@ -257,19 +257,19 @@ def test_span_carries_the_upper_bound_flag_and_a_report_source() -> None:
 
 
 def test_membership_with_no_speaker_row_raises() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2006-05-06"), parliament_number=9
     )
 
     with pytest.raises(HansardPartyAffiliationError, match="No speaker row"):
-        build_party_affiliations([membership], _get_chiam_speakers())
+        build_party_affiliations([membership], _build_chiam_speakers())
 
 
 def test_membership_with_two_speaker_rows_raises() -> None:
-    membership = _get_membership(_get_span(_ALLIANCE, "2006-05-06"))
+    membership = _build_membership(_get_span(_ALLIANCE, "2006-05-06"))
     speakers = [
-        *_get_chiam_speakers(),
-        _get_speaker(999, "Chiam See Tong", 11, _ALLIANCE),
+        *_build_chiam_speakers(),
+        _build_speaker(999, "Chiam See Tong", 11, _ALLIANCE),
     ]
 
     with pytest.raises(HansardPartyAffiliationError, match="2 speaker rows"):
@@ -277,7 +277,7 @@ def test_membership_with_two_speaker_rows_raises() -> None:
 
 
 def test_stored_party_missing_from_the_spans_raises() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span("Workers' Party", "2006-05-06"),
         _get_span(_PEOPLES_PARTY, "2011-03-01"),
     )
@@ -285,15 +285,15 @@ def test_stored_party_missing_from_the_spans_raises() -> None:
     with pytest.raises(
         HansardPartyAffiliationError, match="not among the spans' parties"
     ):
-        build_party_affiliations([membership], _get_chiam_speakers())
+        build_party_affiliations([membership], _build_chiam_speakers())
 
 
 def test_stored_party_that_is_not_the_first_span_is_allowed() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_PEOPLES_PARTY, "2006-05-06"), _get_span(_ALLIANCE, "2011-03-01")
     )
 
-    party_affiliations = build_party_affiliations([membership], _get_chiam_speakers())
+    party_affiliations = build_party_affiliations([membership], _build_chiam_speakers())
 
     assert [party_affiliation.party for party_affiliation in party_affiliations] == [
         _PEOPLES_PARTY,
@@ -302,29 +302,29 @@ def test_stored_party_that_is_not_the_first_span_is_allowed() -> None:
 
 
 def test_spans_out_of_date_order_raise() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2011-03-01"), _get_span(_PEOPLES_PARTY, "2006-05-06")
     )
 
     with pytest.raises(HansardPartyAffiliationError, match="not after"):
-        build_party_affiliations([membership], _get_chiam_speakers())
+        build_party_affiliations([membership], _build_chiam_speakers())
 
 
 def test_spans_on_the_same_date_raise() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2006-05-06"), _get_span(_PEOPLES_PARTY, "2006-05-06")
     )
 
     with pytest.raises(HansardPartyAffiliationError, match="not after"):
-        build_party_affiliations([membership], _get_chiam_speakers())
+        build_party_affiliations([membership], _build_chiam_speakers())
 
 
 def test_two_consecutive_spans_with_the_same_party_are_allowed() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2006-05-06"), _get_span(_ALLIANCE, "2011-03-01")
     )
 
-    party_affiliations = build_party_affiliations([membership], _get_chiam_speakers())
+    party_affiliations = build_party_affiliations([membership], _build_chiam_speakers())
 
     assert [party_affiliation.party for party_affiliation in party_affiliations] == [
         _ALLIANCE,
@@ -333,13 +333,13 @@ def test_two_consecutive_spans_with_the_same_party_are_allowed() -> None:
 
 
 def test_same_party_in_non_consecutive_spans_is_allowed() -> None:
-    membership = _get_membership(
+    membership = _build_membership(
         _get_span(_ALLIANCE, "2006-05-06"),
         _get_span(_PEOPLES_PARTY, "2008-01-01"),
         _get_span(_ALLIANCE, "2011-03-01"),
     )
 
-    party_affiliations = build_party_affiliations([membership], _get_chiam_speakers())
+    party_affiliations = build_party_affiliations([membership], _build_chiam_speakers())
 
     assert [party_affiliation.party for party_affiliation in party_affiliations] == [
         _ALLIANCE,
@@ -350,8 +350,8 @@ def test_same_party_in_non_consecutive_spans_is_allowed() -> None:
 
 def test_nothing_stored_inserts_every_planned_row() -> None:
     planned = [
-        _get_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
-        _get_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
+        _build_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
+        _build_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
     ]
 
     assert get_unstored_party_affiliations(planned, []) == planned
@@ -359,18 +359,18 @@ def test_nothing_stored_inserts_every_planned_row() -> None:
 
 def test_stored_rows_that_equal_planned_rows_are_skipped() -> None:
     planned = [
-        _get_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
-        _get_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
+        _build_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
+        _build_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
     ]
-    stored = [_get_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
+    stored = [_build_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
     stored[0].id = 1
 
     assert get_unstored_party_affiliations(planned, stored) == [planned[1]]
 
 
 def test_everything_stored_leaves_nothing_to_insert() -> None:
-    planned = [_get_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
-    stored = [_get_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
+    planned = [_build_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
+    stored = [_build_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
     stored[0].id = 1
 
     assert get_unstored_party_affiliations(planned, stored) == []
@@ -378,10 +378,10 @@ def test_everything_stored_leaves_nothing_to_insert() -> None:
 
 def test_stored_row_that_differs_from_the_planned_row_raises() -> None:
     planned = [
-        _get_party_affiliation(_ALLIANCE, date(2006, 5, 6), event="The new sentence.")
+        _build_party_affiliation(_ALLIANCE, date(2006, 5, 6), event="The new sentence.")
     ]
     stored = [
-        _get_party_affiliation(_ALLIANCE, date(2006, 5, 6), event="The old sentence.")
+        _build_party_affiliation(_ALLIANCE, date(2006, 5, 6), event="The old sentence.")
     ]
 
     with pytest.raises(HansardWriteCheckError, match="Speaker 812"):
@@ -390,12 +390,12 @@ def test_stored_row_that_differs_from_the_planned_row_raises() -> None:
 
 def test_stored_row_with_a_different_upper_bound_flag_raises() -> None:
     planned = [
-        _get_party_affiliation(
+        _build_party_affiliation(
             _ALLIANCE, date(2006, 5, 6), is_started_on_upper_bound=True
         )
     ]
     stored = [
-        _get_party_affiliation(
+        _build_party_affiliation(
             _ALLIANCE, date(2006, 5, 6), is_started_on_upper_bound=False
         )
     ]
@@ -405,10 +405,10 @@ def test_stored_row_with_a_different_upper_bound_flag_raises() -> None:
 
 
 def test_stored_row_the_file_no_longer_holds_raises() -> None:
-    planned = [_get_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
+    planned = [_build_party_affiliation(_ALLIANCE, date(2006, 5, 6))]
     stored = [
-        _get_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
-        _get_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
+        _build_party_affiliation(_ALLIANCE, date(2006, 5, 6)),
+        _build_party_affiliation(_PEOPLES_PARTY, date(2011, 3, 1)),
     ]
 
     with pytest.raises(HansardWriteCheckError, match="does not"):

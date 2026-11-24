@@ -37,7 +37,7 @@ _RENAMED_PERSON_NAMES = frozenset(
 _SOURCE_LINK = "[a source](https://example.org/source)"
 
 
-def _get_speaker(
+def _build_speaker(
     speaker_id: int, name: str, parliament_number: int, person_id: Optional[int] = None
 ) -> Speaker:
     return Speaker(
@@ -50,7 +50,7 @@ def _get_speaker(
     )
 
 
-def _get_decision(
+def _build_decision(
     name: str,
     parliament_number: int,
     kind: PersonDecisionKind,
@@ -64,7 +64,7 @@ def _get_decision(
     )
 
 
-def _get_spelling_entry(
+def _build_spelling_entry(
     name: str,
     spelling: str,
     kind: PersonNameSpellingKind,
@@ -102,15 +102,15 @@ def _get_canonical_names(
 def test_canonical_name_is_given_surname_without_honorific_or_decoration(
     source_name: str, canonical_name: str
 ) -> None:
-    assert _get_canonical_names([_get_speaker(1, source_name, 5)], []) == [
+    assert _get_canonical_names([_build_speaker(1, source_name, 5)], []) == [
         canonical_name
     ]
 
 
 def test_comma_and_natural_spellings_of_one_person_give_one_natural_name() -> None:
     speakers = [
-        _get_speaker(1, "Tan Keng Yam, Tony", 5),
-        _get_speaker(2, "Tony Tan Keng Yam", 6),
+        _build_speaker(1, "Tan Keng Yam, Tony", 5),
+        _build_speaker(2, "Tony Tan Keng Yam", 6),
     ]
 
     assert _get_canonical_names(speakers, []) == ["Tony Tan Keng Yam"]
@@ -118,11 +118,11 @@ def test_comma_and_natural_spellings_of_one_person_give_one_natural_name() -> No
 
 def test_name_decision_replaces_the_rule_for_its_person() -> None:
     speakers = [
-        _get_speaker(1, "Devan Nair, Mrs", 1),
-        _get_speaker(2, "Tay S C, Simon, Assoc Prof", 9),
+        _build_speaker(1, "Devan Nair, Mrs", 1),
+        _build_speaker(2, "Tay S C, Simon, Assoc Prof", 9),
     ]
     decisions = [
-        _get_decision("Devan Nair, Mrs", 1, PersonDecisionKind.NAME, "Mrs Devan Nair")
+        _build_decision("Devan Nair, Mrs", 1, PersonDecisionKind.NAME, "Mrs Devan Nair")
     ]
 
     assert _get_canonical_names(speakers, decisions) == [
@@ -133,13 +133,13 @@ def test_name_decision_replaces_the_rule_for_its_person() -> None:
 
 def test_spelling_decisions_give_the_official_report_form() -> None:
     speakers = [
-        _get_speaker(1, "Seet Ai Mei, Dr", 7),
-        _get_speaker(2, "Mohamed Maidin BPM", 8),
-        _get_speaker(3, "Mohamed Maidin BPM", 9),
+        _build_speaker(1, "Seet Ai Mei, Dr", 7),
+        _build_speaker(2, "Mohamed Maidin BPM", 8),
+        _build_speaker(3, "Mohamed Maidin BPM", 9),
     ]
     decisions = [
-        _get_decision("Seet Ai Mei, Dr", 7, PersonDecisionKind.NAME, "Seet Ai Mee"),
-        _get_decision(
+        _build_decision("Seet Ai Mei, Dr", 7, PersonDecisionKind.NAME, "Seet Ai Mee"),
+        _build_decision(
             "Mohamed Maidin BPM", 8, PersonDecisionKind.NAME, "Mohamad Maidin"
         ),
     ]
@@ -152,11 +152,11 @@ def test_spelling_decisions_give_the_official_report_form() -> None:
 
 def test_name_decision_does_not_merge_or_split_clusters() -> None:
     speakers = [
-        _get_speaker(1, "Yeo Yong-Boon, George", 7),
-        _get_speaker(2, "Yeo Yong-Boon, George", 8),
+        _build_speaker(1, "Yeo Yong-Boon, George", 7),
+        _build_speaker(2, "Yeo Yong-Boon, George", 8),
     ]
     decisions = [
-        _get_decision(
+        _build_decision(
             "Yeo Yong-Boon, George", 7, PersonDecisionKind.NAME, "George Yong-Boon Yeo"
         )
     ]
@@ -171,13 +171,13 @@ def test_name_decision_does_not_merge_or_split_clusters() -> None:
 
 def test_decision_naming_no_speaker_row_raises_data_file_error() -> None:
     decisions = [
-        _get_decision("No Such Member", 7, PersonDecisionKind.NAME, "No Such Member")
+        _build_decision("No Such Member", 7, PersonDecisionKind.NAME, "No Such Member")
     ]
 
     with pytest.raises(
         HansardDataFileError, match="data/person_decisions.json names no speaker row"
     ):
-        cluster_speakers([_get_speaker(1, "Yeo Yong-Boon, George", 7)], decisions)
+        cluster_speakers([_build_speaker(1, "Yeo Yong-Boon, George", 7)], decisions)
 
 
 def test_refused_merge_decision_raises_data_file_error() -> None:
@@ -194,8 +194,8 @@ def test_refused_merge_decision_raises_data_file_error() -> None:
         )
     ]
     speakers = [
-        _get_speaker(1, "Ong Teng Cheong", 7),
-        _get_speaker(2, "Ong Pang Boon", 7),
+        _build_speaker(1, "Ong Teng Cheong", 7),
+        _build_speaker(2, "Ong Pang Boon", 7),
     ]
 
     with pytest.raises(
@@ -265,13 +265,13 @@ def test_data_file_holds_the_name_of_every_renamed_person() -> None:
 )
 def test_spelling_note_needs_a_safe_link_for_every_source(note: str) -> None:
     with pytest.raises(ValidationError):
-        _get_spelling_entry(
+        _build_spelling_entry(
             "Koo Yong", "Koo Yong", PersonNameSpellingKind.OTHER_SPELLING, note
         )
 
 
 def test_spelling_note_may_link_a_report_page() -> None:
-    entry = _get_spelling_entry(
+    entry = _build_spelling_entry(
         "Koo Yong",
         "Koo Yong",
         PersonNameSpellingKind.OTHER_SPELLING,
@@ -283,9 +283,11 @@ def test_spelling_note_may_link_a_report_page() -> None:
 
 def test_build_person_name_spellings_numbers_each_person_in_file_order() -> None:
     entries = [
-        _get_spelling_entry("Koo Yong", "Koo Young", PersonNameSpellingKind.CANONICAL),
-        _get_spelling_entry("Lai Tai", "Lai Tha", PersonNameSpellingKind.CANONICAL),
-        _get_spelling_entry(
+        _build_spelling_entry(
+            "Koo Yong", "Koo Young", PersonNameSpellingKind.CANONICAL
+        ),
+        _build_spelling_entry("Lai Tai", "Lai Tha", PersonNameSpellingKind.CANONICAL),
+        _build_spelling_entry(
             "Koo Yong", "Koo Yong", PersonNameSpellingKind.OTHER_SPELLING
         ),
     ]
@@ -303,7 +305,7 @@ def test_build_person_name_spellings_numbers_each_person_in_file_order() -> None
 
 def test_spelling_entry_naming_no_speaker_row_raises_data_file_error() -> None:
     entries = [
-        _get_spelling_entry("No Such", "No Such", PersonNameSpellingKind.CANONICAL)
+        _build_spelling_entry("No Such", "No Such", PersonNameSpellingKind.CANONICAL)
     ]
 
     with pytest.raises(
@@ -323,7 +325,7 @@ def test_spelling_entry_naming_no_speaker_row_raises_data_file_error() -> None:
 def test_canonical_entry_must_be_the_name_the_person_has(
     spelling: str, kind: PersonNameSpellingKind
 ) -> None:
-    entries = [_get_spelling_entry("Koo Yong", spelling, kind)]
+    entries = [_build_spelling_entry("Koo Yong", spelling, kind)]
 
     with pytest.raises(HansardDataFileError, match="for person 1, named 'Koo Young'"):
         build_person_name_spellings(entries, {("Koo Yong", 5): 1}, {1: "Koo Young"})
@@ -332,21 +334,21 @@ def test_canonical_entry_must_be_the_name_the_person_has(
 def test_populate_persons_stores_spellings_and_a_second_run_changes_nothing(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    scratch_session.add(_get_speaker(1, "Koo Yong", 5))
+    scratch_session.add(_build_speaker(1, "Koo Yong", 5))
     scratch_session.commit()
     monkeypatch.setattr(
         populate_persons_module,
         "get_person_decisions",
-        lambda: [_get_decision("Koo Yong", 5, PersonDecisionKind.NAME, "Koo Young")],
+        lambda: [_build_decision("Koo Yong", 5, PersonDecisionKind.NAME, "Koo Young")],
     )
     monkeypatch.setattr(
         populate_persons_module,
         "get_person_name_spellings",
         lambda: [
-            _get_spelling_entry(
+            _build_spelling_entry(
                 "Koo Yong", "Koo Young", PersonNameSpellingKind.CANONICAL
             ),
-            _get_spelling_entry(
+            _build_spelling_entry(
                 "Koo Yong", "Koo Yong", PersonNameSpellingKind.OTHER_SPELLING
             ),
         ],
@@ -370,14 +372,14 @@ def test_populate_persons_stores_spellings_and_a_second_run_changes_nothing(
 def test_populate_persons_replaces_spellings_when_the_file_changes(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    scratch_session.add(_get_speaker(1, "Koo Yong", 5))
+    scratch_session.add(_build_speaker(1, "Koo Yong", 5))
     scratch_session.commit()
     monkeypatch.setattr(populate_persons_module, "get_person_decisions", lambda: [])
     monkeypatch.setattr(
         populate_persons_module,
         "get_person_name_spellings",
         lambda: [
-            _get_spelling_entry(
+            _build_spelling_entry(
                 "Koo Yong", "Koo Yong", PersonNameSpellingKind.CANONICAL
             )
         ],
@@ -387,7 +389,7 @@ def test_populate_persons_replaces_spellings_when_the_file_changes(
         populate_persons_module,
         "get_person_name_spellings",
         lambda: [
-            _get_spelling_entry(
+            _build_spelling_entry(
                 "Koo Yong",
                 "Koo Yong",
                 PersonNameSpellingKind.CANONICAL,
@@ -407,9 +409,9 @@ def test_populate_persons_renames_a_reused_person_and_leaves_an_unchanged_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     speakers = [
-        _get_speaker(1, "Rajaratnam, S", 2, person_id=10),
-        _get_speaker(2, "Lee Kuan Yew", 2, person_id=11),
-        _get_speaker(3, "Goh Chok Tong", 2),
+        _build_speaker(1, "Rajaratnam, S", 2, person_id=10),
+        _build_speaker(2, "Lee Kuan Yew", 2, person_id=11),
+        _build_speaker(3, "Goh Chok Tong", 2),
     ]
     persons = [
         Person(id=10, canonical_name="Rajaratnam, S", basis="single"),
@@ -452,8 +454,8 @@ def test_populate_persons_recomputes_the_basis_of_a_reused_person(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     speakers = [
-        _get_speaker(1, "Lee Li Lian", 12, person_id=10),
-        _get_speaker(2, "Lee Li Lian", 13),
+        _build_speaker(1, "Lee Li Lian", 12, person_id=10),
+        _build_speaker(2, "Lee Li Lian", 13),
     ]
     persons = [Person(id=10, canonical_name="Lee Li Lian", basis="single")]
     basis_changes: list[tuple[int, str]] = []

@@ -105,7 +105,7 @@ def _fake_gateway(
     )
 
 
-def _seed(session: Session) -> None:
+def _seed_attached_file_pointers(session: Session) -> None:
     report = Report(
         volumeNo=14,
         parlNo=14,
@@ -150,7 +150,7 @@ def _read_results(
 def test_every_sampled_address_is_requested_once_and_the_results_are_written(
     scratch_session: Session, requested_values: list[str], tmp_path: Path
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     check_attached_file_addresses(tmp_path / "addresses.json")
 
@@ -174,7 +174,7 @@ def test_the_gate_refuses_when_the_known_good_answers_404(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
     _fake_gateway(
         monkeypatch,
         requested_values,
@@ -194,7 +194,7 @@ def test_the_gate_refuses_when_the_known_good_answers_with_an_empty_body(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
     _fake_gateway(
         monkeypatch,
         requested_values,
@@ -211,7 +211,7 @@ def test_the_gate_refuses_when_sprs_answers_everything_the_same_and_names_the_ad
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
     _fake_gateway(monkeypatch, requested_values, _build_response)
 
     with pytest.raises(HansardAttachedFileError) as error_info:
@@ -227,7 +227,7 @@ def test_the_gate_refuses_when_answers_differ_only_by_an_echoed_name(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
     _fake_gateway(
         monkeypatch,
         requested_values,
@@ -246,7 +246,7 @@ def test_an_htm_answer_matching_the_known_bad_is_unproven(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     def answer(value: str) -> SprsFileResponse:
         if value.endswith(".htm"):
@@ -271,7 +271,7 @@ def test_an_htm_answer_with_an_echoed_name_is_unproven(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     def answer(value: str) -> SprsFileResponse:
         if value.endswith(".htm"):
@@ -298,7 +298,7 @@ def test_a_200_with_an_empty_body_is_failed(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     def answer(value: str) -> SprsFileResponse:
         if value == _ANNEX_VALUE:
@@ -321,7 +321,7 @@ def test_an_htm_answering_404_is_failed(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     def answer(value: str) -> SprsFileResponse:
         if value == _HTM_VALUE:
@@ -344,7 +344,7 @@ def test_a_pdf_answering_like_the_known_bad_is_failed(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
 
     def answer(value: str) -> SprsFileResponse:
         if value == _PDF_VALUE:
@@ -366,7 +366,7 @@ def test_a_pdf_answering_like_the_known_bad_is_failed(
 def test_an_existing_output_file_refuses_before_any_request(
     scratch_session: Session, requested_values: list[str], tmp_path: Path
 ) -> None:
-    _seed(scratch_session)
+    _seed_attached_file_pointers(scratch_session)
     (tmp_path / "addresses.json").write_text("[]", encoding="utf-8")
 
     with pytest.raises(HansardAttachedFileError, match="already exists"):

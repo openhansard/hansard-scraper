@@ -35,7 +35,7 @@ class _LogRecorder:
         self.messages.append(message)
 
 
-def _get_cleanup() -> AttendanceCleanup:
+def _build_attendance_cleanup() -> AttendanceCleanup:
     return AttendanceCleanup(
         removals=[
             AttendanceRemoval(
@@ -62,7 +62,7 @@ def _get_cleanup() -> AttendanceCleanup:
     )
 
 
-def _get_linked_row_removal_cleanup() -> AttendanceCleanup:
+def _build_linked_row_removal_cleanup() -> AttendanceCleanup:
     return AttendanceCleanup(
         removals=[
             AttendanceRemoval(
@@ -145,7 +145,9 @@ def log_recorder(
     recorder = _LogRecorder()
     monkeypatch.setattr(clean_attendance_script, "engine", scratch_engine)
     monkeypatch.setattr(clean_attendance_script, "logger", recorder)
-    monkeypatch.setattr(clean_attendance_script, "get_attendance_cleanup", _get_cleanup)
+    monkeypatch.setattr(
+        clean_attendance_script, "get_attendance_cleanup", _build_attendance_cleanup
+    )
     return recorder
 
 
@@ -193,7 +195,7 @@ def test_commit_refuses_and_writes_nothing_when_the_cleanup_removes_the_only_row
     monkeypatch.setattr(
         clean_attendance_script,
         "get_attendance_cleanup",
-        _get_linked_row_removal_cleanup,
+        _build_linked_row_removal_cleanup,
     )
 
     with pytest.raises(

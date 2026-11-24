@@ -25,7 +25,7 @@ def logged_messages() -> Iterator[list[str]]:
     logger.remove(sink_id)
 
 
-def _get_group_figures(
+def _build_group_figures(
     category_to_row_count: Counter[AttributionCategory],
     category_to_character_count: Counter[AttributionCategory],
     body_total: int,
@@ -63,7 +63,7 @@ def _get_breakdown_rows(messages: list[str]) -> list[str]:
 def test_empty_table_logs_n_a_for_the_headline_lines(
     monkeypatch: pytest.MonkeyPatch, logged_messages: list[str]
 ) -> None:
-    _log_figures(monkeypatch, _get_group_figures(Counter(), Counter(), 0))
+    _log_figures(monkeypatch, _build_group_figures(Counter(), Counter(), 0))
 
     assert "1. ADR 0001 rate:  0 / 0 = n/a" in logged_messages
     assert "2. All-rows rate:  0 / 0 = n/a" in logged_messages
@@ -73,7 +73,7 @@ def test_empty_table_logs_n_a_for_the_headline_lines(
 def test_empty_table_logs_n_a_for_every_breakdown_row(
     monkeypatch: pytest.MonkeyPatch, logged_messages: list[str]
 ) -> None:
-    _log_figures(monkeypatch, _get_group_figures(Counter(), Counter(), 0))
+    _log_figures(monkeypatch, _build_group_figures(Counter(), Counter(), 0))
 
     breakdown_rows = _get_breakdown_rows(logged_messages)
     assert breakdown_rows[0].startswith("  linked rows")
@@ -103,7 +103,7 @@ def test_non_empty_table_logs_exact_headline_lines(
     )
     _log_figures(
         monkeypatch,
-        _get_group_figures(category_to_row_count, category_to_character_count, 10),
+        _build_group_figures(category_to_row_count, category_to_character_count, 10),
     )
 
     assert "1. ADR 0001 rate:  3 / 4 = 75.00%" in logged_messages
@@ -146,7 +146,7 @@ def test_credited_rows_count_in_the_all_rows_rate_and_text_share_but_not_the_adr
     )
     _log_figures(
         monkeypatch,
-        _get_group_figures(category_to_row_count, category_to_character_count, 10),
+        _build_group_figures(category_to_row_count, category_to_character_count, 10),
     )
 
     assert "1. ADR 0001 rate:  3 / 4 = 75.00%" in logged_messages
@@ -170,7 +170,7 @@ def test_breakdown_percent_keeps_its_width(
     )
     _log_figures(
         monkeypatch,
-        _get_group_figures(Counter(), category_to_character_count, body_total),
+        _build_group_figures(Counter(), category_to_character_count, body_total),
     )
 
     linked_row = _get_breakdown_rows(logged_messages)[0]

@@ -46,7 +46,7 @@ _SECOND_ORDINAL = 2
 _THIRD_ORDINAL = 3
 
 
-def _seed(
+def _seed_attached_file_pointers(
     session: Session,
     report_count: int,
     transcripts: list[str],
@@ -161,7 +161,7 @@ def test_a_fixed_seed_draws_the_same_rows_twice(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         12,
         [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT],
@@ -184,7 +184,7 @@ def test_a_group_below_the_sample_size_takes_all_and_a_larger_one_is_capped(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         _SEEDED_REPORT_COUNT,
         [_FIRST_TRANSCRIPT],
@@ -206,7 +206,7 @@ def test_plants_are_outside_the_sample_and_no_pointer_has_two_plants(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         14,
         [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT],
@@ -232,7 +232,7 @@ def test_a_file_plant_stays_within_kind_when_the_sitting_has_one(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         6,
         [_FIRST_TRANSCRIPT],
@@ -262,7 +262,7 @@ def test_a_file_plant_takes_another_kind_when_the_sitting_has_no_same_kind(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         4,
         [_FIRST_TRANSCRIPT],
@@ -294,7 +294,7 @@ def test_a_row_with_nothing_to_swap_to_is_never_planted(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    one_row_pointer_ids = _seed(
+    one_row_pointer_ids = _seed_attached_file_pointers(
         scratch_session, 4, [_FIRST_TRANSCRIPT], [AttachedFileKind.ANNEX]
     )
     _set_sizes(monkeypatch, 1, 15)
@@ -313,7 +313,7 @@ def test_a_paragraph_plant_takes_a_row_holding_the_link_words_when_there_is_one(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         2,
         [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT, _SECOND_LINK_TRANSCRIPT],
@@ -340,7 +340,9 @@ def test_a_paragraph_plant_falls_back_to_any_other_row(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(scratch_session, 2, [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT], [])
+    _seed_attached_file_pointers(
+        scratch_session, 2, [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT], []
+    )
     _set_sizes(monkeypatch, 1, 15)
 
     build_attached_file_check(_ROUND_NUMBER, tmp_path / "check")
@@ -362,7 +364,7 @@ def test_no_batch_file_holds_a_tier_name_or_a_report_key(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         6,
         [_FIRST_TRANSCRIPT, _OTHER_TRANSCRIPT],
@@ -388,7 +390,7 @@ def test_batches_are_cut_at_the_packet_limit(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    _seed(
+    _seed_attached_file_pointers(
         scratch_session,
         _SEEDED_REPORT_COUNT,
         [_FIRST_TRANSCRIPT],

@@ -128,7 +128,9 @@ def _build_entry(
     )
 
 
-def _link(ordinal: int, printed_title: str, report_ids: list[int]) -> HandKeptActLink:
+def _build_hand_kept_act_link(
+    ordinal: int, printed_title: str, report_ids: list[int]
+) -> HandKeptActLink:
     return HandKeptActLink(
         sso_code=_SSO_CODE,
         ordinal=ordinal,
@@ -172,8 +174,12 @@ def seeded_entries(
 ) -> _SeededEntries:
     seeded_entries = _seed_entries(scratch_session)
     hand_kept_act_links = [
-        _link(_FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids),
-        _link(_SECOND_ORDINAL, _SECOND_TITLE, seeded_entries.report_ids),
+        _build_hand_kept_act_link(
+            _FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
+        ),
+        _build_hand_kept_act_link(
+            _SECOND_ORDINAL, _SECOND_TITLE, seeded_entries.report_ids
+        ),
     ]
     monkeypatch.setattr(
         apply_hand_kept_act_links_script,
@@ -189,8 +195,12 @@ def test_the_plan_relabels_only_the_entry_that_is_not_yet_hand_kept(
     relabels = _get_relabels(
         scratch_session,
         [
-            _link(_FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids),
-            _link(_SECOND_ORDINAL, _SECOND_TITLE, seeded_entries.report_ids),
+            _build_hand_kept_act_link(
+                _FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
+            ),
+            _build_hand_kept_act_link(
+                _SECOND_ORDINAL, _SECOND_TITLE, seeded_entries.report_ids
+            ),
         ],
     )
 
@@ -209,7 +219,11 @@ def test_a_stored_title_that_differs_from_the_list_is_refused(
     with pytest.raises(HansardHandKeptEntryError, match="stores"):
         _get_relabels(
             scratch_session,
-            [_link(_FIRST_ORDINAL, "Another Ordinance", seeded_entries.report_ids)],
+            [
+                _build_hand_kept_act_link(
+                    _FIRST_ORDINAL, "Another Ordinance", seeded_entries.report_ids
+                )
+            ],
         )
 
 
@@ -220,7 +234,7 @@ def test_a_bill_that_holds_other_reports_than_the_list_is_refused(
         _get_relabels(
             scratch_session,
             [
-                _link(
+                _build_hand_kept_act_link(
                     _FIRST_ORDINAL,
                     _FEEDING_STUFFS_TITLE,
                     seeded_entries.report_ids[:1],
@@ -232,7 +246,7 @@ def test_a_bill_that_holds_other_reports_than_the_list_is_refused(
 def test_an_entry_the_harvest_never_stored_is_refused(
     scratch_session: Session, seeded_entries: _SeededEntries
 ) -> None:
-    unknown_ordinal_link = _link(
+    unknown_ordinal_link = _build_hand_kept_act_link(
         _MISSING_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
     )
     unknown_act_link = HandKeptActLink(
@@ -264,7 +278,11 @@ def test_an_entry_linked_to_no_bill_is_refused(
     with pytest.raises(HansardHandKeptEntryError, match="is linked to no bill"):
         _get_relabels(
             scratch_session,
-            [_link(_FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids)],
+            [
+                _build_hand_kept_act_link(
+                    _FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
+                )
+            ],
         )
 
 

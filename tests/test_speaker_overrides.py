@@ -12,7 +12,7 @@ from utils.data_files import get_colonial_members, get_speaker_overrides
 _CURLY_APOSTROPHE = "’"
 
 
-def _get_speaker(
+def _build_speaker(
     speaker_id: int, name: str, parliament_number: int, party: str
 ) -> Speaker:
     return Speaker(
@@ -131,10 +131,12 @@ def test_colonial_members_hold_no_placeholder_or_curly_party_and_no_overridden_k
 
 def test_party_changes_cover_overrides_colonial_members_and_curly_apostrophes() -> None:
     speakers = [
-        _get_speaker(1, "Chiam See Tong", 6, "Singapore Democratic Alliance"),
-        _get_speaker(2, "Lim Yew Hock", 1, "Labour Front"),
-        _get_speaker(3, "Charles Chong", 7, f"People{_CURLY_APOSTROPHE}s Action Party"),
-        _get_speaker(4, "Lee Hsien Loong", 7, "People's Action Party"),
+        _build_speaker(1, "Chiam See Tong", 6, "Singapore Democratic Alliance"),
+        _build_speaker(2, "Lim Yew Hock", 1, "Labour Front"),
+        _build_speaker(
+            3, "Charles Chong", 7, f"People{_CURLY_APOSTROPHE}s Action Party"
+        ),
+        _build_speaker(4, "Lee Hsien Loong", 7, "People's Action Party"),
     ]
     overrides = [
         PartyOverride(
@@ -179,7 +181,7 @@ def test_party_changes_cover_overrides_colonial_members_and_curly_apostrophes() 
 
 
 def test_party_changes_are_empty_once_applied() -> None:
-    speakers = [_get_speaker(1, "Chiam See Tong", 6, "Singapore Democratic Party")]
+    speakers = [_build_speaker(1, "Chiam See Tong", 6, "Singapore Democratic Party")]
     overrides = [
         PartyOverride(
             name="Chiam See Tong",
@@ -209,7 +211,7 @@ def test_party_override_for_a_missing_row_raises() -> None:
 
 
 def test_party_override_for_a_row_holding_another_party_raises() -> None:
-    speakers = [_get_speaker(1, "Chiam See Tong", 6, "Workers' Party")]
+    speakers = [_build_speaker(1, "Chiam See Tong", 6, "Workers' Party")]
     overrides = [
         PartyOverride(
             name="Chiam See Tong",
@@ -225,7 +227,7 @@ def test_party_override_for_a_row_holding_another_party_raises() -> None:
 
 
 def test_party_changes_refuse_a_colonial_member_without_a_stored_row() -> None:
-    speakers = [_get_speaker(1, "David Marshall", 1, "Labour Front")]
+    speakers = [_build_speaker(1, "David Marshall", 1, "Labour Front")]
     colonial_members = [
         HandKeptMember(
             name="David Marshall",

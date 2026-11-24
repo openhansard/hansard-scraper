@@ -127,13 +127,13 @@ def _list_flags(
     return output_paths
 
 
-def _get_written_flags(flags_path: Path) -> list[LawLinkCheckFlag]:
+def _read_written_flags(flags_path: Path) -> list[LawLinkCheckFlag]:
     return LawLinkCheckFlags.model_validate_json(
         flags_path.read_text(encoding="utf-8")
     ).root
 
 
-def _get_summary_lines(summary_path: Path) -> list[str]:
+def _read_summary_lines(summary_path: Path) -> list[str]:
     return summary_path.read_text(encoding="utf-8").splitlines()
 
 
@@ -142,7 +142,7 @@ def test_a_row_both_readers_call_right_has_no_flag(tmp_path: Path) -> None:
         tmp_path, [_build_packet("a")], [_build_verdict("a")], [_build_verdict("a")]
     )
 
-    assert _get_written_flags(output_paths.flags_path) == []
+    assert _read_written_flags(output_paths.flags_path) == []
 
 
 @pytest.mark.parametrize("is_sonnet_reader", [True, False])
@@ -162,7 +162,7 @@ def test_either_readers_verdict_that_is_not_right_flags_the_row(
         agreeing_verdicts if is_sonnet_reader else objecting_verdicts,
     )
 
-    (flag,) = _get_written_flags(output_paths.flags_path)
+    (flag,) = _read_written_flags(output_paths.flags_path)
     assert flag.packet_id == "a"
     assert flag.source_text == _SOURCE_TEXT
     assert flag.data_says == _DATA_SAYS
@@ -183,7 +183,7 @@ def test_two_readers_that_both_object_give_one_flag(tmp_path: Path) -> None:
         [_build_verdict("a", LawLinkVerdict.RECORD_DOES_NOT_SAY)],
     )
 
-    assert len(_get_written_flags(output_paths.flags_path)) == 1
+    assert len(_read_written_flags(output_paths.flags_path)) == 1
 
 
 def test_flags_are_ordered_by_rule_then_row_id(tmp_path: Path) -> None:
@@ -198,7 +198,9 @@ def test_flags_are_ordered_by_rule_then_row_id(tmp_path: Path) -> None:
 
     output_paths = _list_flags(tmp_path, packets, wrong_verdicts, wrong_verdicts)
 
-    assert [flag.packet_id for flag in _get_written_flags(output_paths.flags_path)] == [
+    assert [
+        flag.packet_id for flag in _read_written_flags(output_paths.flags_path)
+    ] == [
         "early",
         "late",
         "stage",
@@ -210,8 +212,8 @@ def test_a_planted_packet_is_scored_and_never_flagged(tmp_path: Path) -> None:
         tmp_path, [_build_packet("a")], [_build_verdict("a")], [_build_verdict("a")]
     )
 
-    assert _get_written_flags(output_paths.flags_path) == []
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    assert _read_written_flags(output_paths.flags_path) == []
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert "Sonnet caught 1 of 1 planted errors" in summary_lines
     assert "Opus caught 1 of 1 planted errors" in summary_lines
 
@@ -227,7 +229,7 @@ def test_a_reader_that_calls_a_plant_right_is_listed_as_missing_it(
         plants=[_build_plant(_PLANT_PACKET_ID)],
     )
 
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert f"  missed MEMBER, packet {_PLANT_PACKET_ID}" in summary_lines
     assert "Readers that missed a plant: Sonnet" in summary_lines
 
@@ -250,7 +252,7 @@ def test_a_reader_that_catches_every_plant_gets_the_recall_bound(
     )
 
     expected_line = f"  recall at least {0.05 ** (1 / _RECALL_PLANT_COUNT):.1%} (one-sided exact 95%)"
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert summary_lines.count(expected_line) == len(["Sonnet", "Opus"])
     assert "Readers that missed a plant: none" in summary_lines
 
@@ -379,7 +381,7 @@ def test_the_summary_counts_flags_by_rule_and_by_reader(tmp_path: Path) -> None:
 
     output_paths = _list_flags(tmp_path, packets, sonnet_verdicts, opus_verdicts)
 
-    summary_lines = _get_summary_lines(output_paths.summary_path)
+    summary_lines = _read_summary_lines(output_paths.summary_path)
     assert "Sampled rows: 3" in summary_lines
     assert "Flags: 2" in summary_lines
     assert "  MEMBER: 1 of 2" in summary_lines

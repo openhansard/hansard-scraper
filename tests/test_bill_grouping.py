@@ -17,13 +17,13 @@ from utils.title_key import get_title_key
 _MAX_DAYS_BETWEEN_REPORTS = 366
 
 
-def _report_row(
+def _build_report_row(
     report_id: int, sitting_date: datetime, title: str
 ) -> ReportSittingDateTitleRow:
     return ReportSittingDateTitleRow(report_id, sitting_date, title)
 
 
-def _group(
+def _group_bills(
     report_rows: list[ReportSittingDateTitleRow],
     third_reading_report_ids: set[int],
     first_reading_report_ids: frozenset[int] = frozenset(),
@@ -51,10 +51,14 @@ def test_title_key_keeps_lower_case_letters_and_digits_only() -> None:
 
 
 def test_two_same_title_bills_passed_four_months_apart_stay_two_bills() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(2005, 10, 17), "MONEYLENDERS (AMENDMENT) BILL"),
-            _report_row(2, datetime(2006, 2, 20), "MONEYLENDERS (AMENDMENT) BILL"),
+            _build_report_row(
+                1, datetime(2005, 10, 17), "MONEYLENDERS (AMENDMENT) BILL"
+            ),
+            _build_report_row(
+                2, datetime(2006, 2, 20), "MONEYLENDERS (AMENDMENT) BILL"
+            ),
         ],
         {1, 2},
     )
@@ -66,10 +70,14 @@ def test_two_same_title_bills_passed_four_months_apart_stay_two_bills() -> None:
 
 
 def test_a_first_reading_title_missing_a_space_joins_the_later_title() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(1998, 5, 4), "CONTROL OF PLANTS (AMENDMENT)BILL"),
-            _report_row(2, datetime(1998, 6, 29), "Control of Plants (Amendment) Bill"),
+            _build_report_row(
+                1, datetime(1998, 5, 4), "CONTROL OF PLANTS (AMENDMENT)BILL"
+            ),
+            _build_report_row(
+                2, datetime(1998, 6, 29), "Control of Plants (Amendment) Bill"
+            ),
         ],
         {2},
     )
@@ -84,12 +92,12 @@ def test_a_first_reading_title_missing_a_space_joins_the_later_title() -> None:
 
 
 def test_a_second_reading_split_over_two_days_is_one_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(
+            _build_report_row(
                 1, datetime(2026, 3, 10), "Land Transport and Related Matters Bill"
             ),
-            _report_row(
+            _build_report_row(
                 2, datetime(2026, 3, 11), "Land Transport and Related Matters Bill"
             ),
         ],
@@ -102,12 +110,12 @@ def test_a_second_reading_split_over_two_days_is_one_bill() -> None:
 
 
 def test_a_no_2_sequel_is_a_separate_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(
+            _build_report_row(
                 1, datetime(2026, 3, 10), "Land Transport and Related Matters Bill"
             ),
-            _report_row(
+            _build_report_row(
                 2,
                 datetime(2026, 9, 8),
                 "Land Transport and Related Matters (No 2) Bill",
@@ -126,10 +134,10 @@ def test_a_no_2_sequel_is_a_separate_bill() -> None:
 
 
 def test_a_bill_introduced_in_december_and_passed_next_year_is_one_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(2024, 12, 2), "Workplace Safety Bill"),
-            _report_row(2, datetime(2025, 1, 15), "Workplace Safety Bill"),
+            _build_report_row(1, datetime(2024, 12, 2), "Workplace Safety Bill"),
+            _build_report_row(2, datetime(2025, 1, 15), "Workplace Safety Bill"),
         ],
         {2},
     )
@@ -140,17 +148,17 @@ def test_a_bill_introduced_in_december_and_passed_next_year_is_one_bill() -> Non
 
 
 def test_a_gap_of_366_days_keeps_the_bill_and_367_days_starts_a_new_one() -> None:
-    kept_grouping = _group(
+    kept_grouping = _group_bills(
         [
-            _report_row(1, datetime(2000, 1, 1), "Select Committee Bill"),
-            _report_row(2, datetime(2001, 1, 1), "Select Committee Bill"),
+            _build_report_row(1, datetime(2000, 1, 1), "Select Committee Bill"),
+            _build_report_row(2, datetime(2001, 1, 1), "Select Committee Bill"),
         ],
         {2},
     )
-    split_grouping = _group(
+    split_grouping = _group_bills(
         [
-            _report_row(1, datetime(2000, 1, 1), "Select Committee Bill"),
-            _report_row(2, datetime(2001, 1, 2), "Select Committee Bill"),
+            _build_report_row(1, datetime(2000, 1, 1), "Select Committee Bill"),
+            _build_report_row(2, datetime(2001, 1, 2), "Select Committee Bill"),
         ],
         {2},
     )
@@ -165,11 +173,11 @@ def test_a_gap_of_366_days_keeps_the_bill_and_367_days_starts_a_new_one() -> Non
 
 
 def test_a_report_on_the_day_a_bill_passes_joins_it() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(2010, 4, 5), "Estate Duty Bill"),
-            _report_row(2, datetime(2010, 4, 5), "Estate Duty Bill"),
-            _report_row(3, datetime(2010, 4, 6), "Estate Duty Bill"),
+            _build_report_row(1, datetime(2010, 4, 5), "Estate Duty Bill"),
+            _build_report_row(2, datetime(2010, 4, 5), "Estate Duty Bill"),
+            _build_report_row(3, datetime(2010, 4, 6), "Estate Duty Bill"),
         ],
         {1},
     )
@@ -181,12 +189,12 @@ def test_a_report_on_the_day_a_bill_passes_joins_it() -> None:
 
 
 def test_titles_that_name_no_bill_are_skipped_and_counted() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(2010, 4, 5), "ADJOURNMENT"),
-            _report_row(2, datetime(2010, 4, 5), "BILLS INTRODUCED"),
-            _report_row(3, datetime(2010, 4, 5), "Estate Duty Bill"),
-            _report_row(4, datetime(2010, 4, 6), "EXEMPTED BUSINESS"),
+            _build_report_row(1, datetime(2010, 4, 5), "ADJOURNMENT"),
+            _build_report_row(2, datetime(2010, 4, 5), "BILLS INTRODUCED"),
+            _build_report_row(3, datetime(2010, 4, 5), "Estate Duty Bill"),
+            _build_report_row(4, datetime(2010, 4, 6), "EXEMPTED BUSINESS"),
         ],
         set(),
     )
@@ -198,11 +206,11 @@ def test_titles_that_name_no_bill_are_skipped_and_counted() -> None:
 
 
 def test_bills_come_back_in_order_of_first_report() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(2010, 4, 5), "Alpha Bill"),
-            _report_row(2, datetime(2010, 4, 6), "Beta Bill"),
-            _report_row(3, datetime(2010, 4, 7), "Alpha Bill"),
+            _build_report_row(1, datetime(2010, 4, 5), "Alpha Bill"),
+            _build_report_row(2, datetime(2010, 4, 6), "Beta Bill"),
+            _build_report_row(3, datetime(2010, 4, 7), "Alpha Bill"),
         ],
         set(),
     )
@@ -214,13 +222,13 @@ def test_bills_come_back_in_order_of_first_report() -> None:
 
 
 def test_a_bill_read_a_first_time_again_after_it_lapsed_starts_a_new_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(42552, datetime(1990, 11, 9), "ARCHITECTS BILL"),
-            _report_row(30052, datetime(1990, 12, 20), "ARCHITECTS BILL"),
-            _report_row(30001, datetime(1991, 2, 26), "ARCHITECTS BILL"),
-            _report_row(29914, datetime(1991, 3, 22), "ARCHITECTS BILL"),
-            _report_row(29859, datetime(1991, 6, 28), "ARCHITECTS BILL"),
+            _build_report_row(42552, datetime(1990, 11, 9), "ARCHITECTS BILL"),
+            _build_report_row(30052, datetime(1990, 12, 20), "ARCHITECTS BILL"),
+            _build_report_row(30001, datetime(1991, 2, 26), "ARCHITECTS BILL"),
+            _build_report_row(29914, datetime(1991, 3, 22), "ARCHITECTS BILL"),
+            _build_report_row(29859, datetime(1991, 6, 28), "ARCHITECTS BILL"),
         ],
         {29859},
         frozenset({42552, 30001}),
@@ -233,11 +241,11 @@ def test_a_bill_read_a_first_time_again_after_it_lapsed_starts_a_new_bill() -> N
 
 
 def test_a_reintroduction_inside_one_year_of_the_lapsed_bill_is_a_new_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(32061, datetime(1986, 1, 10), "SECURITIES INDUSTRY BILL"),
-            _report_row(32030, datetime(1986, 2, 26), "SECURITIES INDUSTRY BILL"),
-            _report_row(31804, datetime(1986, 3, 31), "SECURITIES INDUSTRY BILL"),
+            _build_report_row(32061, datetime(1986, 1, 10), "SECURITIES INDUSTRY BILL"),
+            _build_report_row(32030, datetime(1986, 2, 26), "SECURITIES INDUSTRY BILL"),
+            _build_report_row(31804, datetime(1986, 3, 31), "SECURITIES INDUSTRY BILL"),
         ],
         {31804},
         frozenset({32061, 32030}),
@@ -250,10 +258,10 @@ def test_a_reintroduction_inside_one_year_of_the_lapsed_bill_is_a_new_bill() -> 
 
 
 def test_two_first_readings_on_one_sitting_date_stay_one_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(1991, 2, 26), "Estate Duty Bill"),
-            _report_row(2, datetime(1991, 2, 26), "Estate Duty Bill"),
+            _build_report_row(1, datetime(1991, 2, 26), "Estate Duty Bill"),
+            _build_report_row(2, datetime(1991, 2, 26), "Estate Duty Bill"),
         ],
         set(),
         frozenset({1, 2}),
@@ -263,10 +271,10 @@ def test_two_first_readings_on_one_sitting_date_stay_one_bill() -> None:
 
 
 def test_a_report_with_no_first_reading_joins_the_open_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(1, datetime(1991, 2, 26), "Estate Duty Bill"),
-            _report_row(2, datetime(1991, 3, 22), "Estate Duty Bill"),
+            _build_report_row(1, datetime(1991, 2, 26), "Estate Duty Bill"),
+            _build_report_row(2, datetime(1991, 3, 22), "Estate Duty Bill"),
         ],
         set(),
         frozenset({1}),
@@ -275,7 +283,7 @@ def test_a_report_with_no_first_reading_joins_the_open_bill() -> None:
     assert [bill_group.report_ids for bill_group in grouping.bill_groups] == [[1, 2]]
 
 
-def _correction(
+def _build_correction(
     report_id: int, printed_title: str, corrected_title: str
 ) -> BillTitleCorrection:
     return BillTitleCorrection(
@@ -289,18 +297,18 @@ def _correction(
 def test_a_corrected_first_reading_title_joins_its_siblings_and_gives_the_title() -> (
     None
 ):
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(
+            _build_report_row(
                 1, datetime(2019, 10, 7), "Good and Services Tax (Amendment) Bill"
             ),
-            _report_row(
+            _build_report_row(
                 2, datetime(2019, 11, 4), "Goods and Services Tax (Amendment) Bill"
             ),
         ],
         {2},
         title_corrections=[
-            _correction(
+            _build_correction(
                 1,
                 "Good and Services Tax (Amendment) Bill",
                 "Goods and Services Tax (Amendment) Bill",
@@ -316,45 +324,45 @@ def test_a_corrected_first_reading_title_joins_its_siblings_and_gives_the_title(
 
 def test_a_correction_whose_printed_title_differs_from_the_report_raises() -> None:
     with pytest.raises(HansardHandKeptEntryError, match="report 1 prints"):
-        _group(
-            [_report_row(1, datetime(2019, 10, 7), "Tax Bill")],
+        _group_bills(
+            [_build_report_row(1, datetime(2019, 10, 7), "Tax Bill")],
             set(),
-            title_corrections=[_correction(1, "Taxes Bill", "Tax Bill")],
+            title_corrections=[_build_correction(1, "Taxes Bill", "Tax Bill")],
         )
 
 
 def test_a_correction_for_a_report_that_is_not_a_bill_report_raises() -> None:
     with pytest.raises(HansardHandKeptEntryError, match="report 9 is not"):
-        _group(
-            [_report_row(1, datetime(2019, 10, 7), "Tax Bill")],
+        _group_bills(
+            [_build_report_row(1, datetime(2019, 10, 7), "Tax Bill")],
             set(),
-            title_corrections=[_correction(9, "Tax Bill", "Taxes Bill")],
+            title_corrections=[_build_correction(9, "Tax Bill", "Taxes Bill")],
         )
 
 
-def _hand_kept_bill(title: str, report_ids: list[int]) -> HandKeptBill:
+def _build_hand_kept_bill(title: str, report_ids: list[int]) -> HandKeptBill:
     return HandKeptBill(title=title, report_ids=report_ids, reason="A reason.")
 
 
 def test_a_hand_kept_bill_replaces_the_rule_built_bills_of_a_renamed_bill() -> None:
-    grouping = _group(
+    grouping = _group_bills(
         [
-            _report_row(
+            _build_report_row(
                 3,
                 datetime(2004, 10, 19),
                 "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL",
             ),
-            _report_row(
+            _build_report_row(
                 1, datetime(2004, 2, 6), "BUILDING MAINTENANCE AND MANAGEMENT BILL"
             ),
-            _report_row(
+            _build_report_row(
                 2, datetime(2004, 4, 19), "BUILDING MAINTENANCE AND MANAGEMENT BILL"
             ),
-            _report_row(4, datetime(2004, 5, 1), "MONEYLENDERS BILL"),
+            _build_report_row(4, datetime(2004, 5, 1), "MONEYLENDERS BILL"),
         ],
         {3},
         hand_kept_bills=[
-            _hand_kept_bill(
+            _build_hand_kept_bill(
                 "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL", [3, 1, 2]
             )
         ],
@@ -372,15 +380,15 @@ def test_a_hand_kept_bill_replaces_the_rule_built_bills_of_a_renamed_bill() -> N
 
 
 def test_a_hand_kept_bill_joins_a_report_that_is_not_a_bill_report() -> None:
-    motion_row = _report_row(
+    motion_row = _build_report_row(
         9, datetime(1960, 11, 16), "ADJOURNMENT TO A LATER DAY MOTION"
     )
 
-    grouping = _group(
-        [_report_row(1, datetime(1960, 5, 1), "MONEYLENDERS BILL")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(1960, 5, 1), "MONEYLENDERS BILL")],
         set(),
         hand_kept_bills=[
-            _hand_kept_bill(
+            _build_hand_kept_bill(
                 "CRIMINAL LAW (TEMPORARY PROVISIONS) (AMENDMENT NO. 2) BILL", [9]
             )
         ],
@@ -395,10 +403,10 @@ def test_a_hand_kept_bill_joins_a_report_that_is_not_a_bill_report() -> None:
 
 
 def test_a_hand_kept_bill_takes_its_report_out_of_the_skipped_reports() -> None:
-    grouping = _group(
-        [_report_row(1, datetime(1960, 11, 16), "ADJOURNMENT")],
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(1960, 11, 16), "ADJOURNMENT")],
         set(),
-        hand_kept_bills=[_hand_kept_bill("ESTATE BILL", [1])],
+        hand_kept_bills=[_build_hand_kept_bill("ESTATE BILL", [1])],
     )
 
     assert grouping.skipped_report_rows == []
@@ -407,13 +415,13 @@ def test_a_hand_kept_bill_takes_its_report_out_of_the_skipped_reports() -> None:
 
 def test_a_hand_kept_bill_that_splits_a_rule_built_bill_raises() -> None:
     with pytest.raises(HansardHandKeptEntryError, match="splits the bill"):
-        _group(
+        _group_bills(
             [
-                _report_row(1, datetime(2004, 2, 6), "ESTATE BILL"),
-                _report_row(2, datetime(2004, 4, 19), "ESTATE BILL"),
+                _build_report_row(1, datetime(2004, 2, 6), "ESTATE BILL"),
+                _build_report_row(2, datetime(2004, 4, 19), "ESTATE BILL"),
             ],
             set(),
-            hand_kept_bills=[_hand_kept_bill("ESTATE BILL", [1])],
+            hand_kept_bills=[_build_hand_kept_bill("ESTATE BILL", [1])],
         )
 
 
@@ -421,10 +429,10 @@ def test_a_hand_kept_bill_listing_a_report_that_is_not_stored_raises() -> None:
     with pytest.raises(
         HansardHandKeptEntryError, match="report 7, which is not stored"
     ):
-        _group(
-            [_report_row(1, datetime(2004, 2, 6), "ESTATE BILL")],
+        _group_bills(
+            [_build_report_row(1, datetime(2004, 2, 6), "ESTATE BILL")],
             set(),
-            hand_kept_bills=[_hand_kept_bill("ESTATE BILL", [1, 7])],
+            hand_kept_bills=[_build_hand_kept_bill("ESTATE BILL", [1, 7])],
         )
 
 

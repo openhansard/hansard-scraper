@@ -38,11 +38,11 @@ def _build_speaker(
     )
 
 
-def _build_row(
-    row_id: int, ordinal: int, speaker_id: Optional[int], speaker: str = "Label"
+def _build_speech_parse_row(
+    speech_id: int, ordinal: int, speaker_id: Optional[int], speaker: str = "Label"
 ) -> SpeechParseRow:
     return SpeechParseRow(
-        id=row_id,
+        id=speech_id,
         report_id=1,
         ordinal=ordinal,
         speaker=speaker,
@@ -127,11 +127,11 @@ def _build_editorial_note_rows() -> list[SpeechTranscriptRow]:
 
 def test_the_nearest_credited_row_above_skips_uncredited_rows_and_rows_below() -> None:
     parse_rows = [
-        _build_row(1, 1, 1),
-        _build_row(2, 2, None),
-        _build_row(3, 3, 2),
-        _build_row(4, 4, None),
-        _build_row(5, 5, 3),
+        _build_speech_parse_row(1, 1, 1),
+        _build_speech_parse_row(2, 2, None),
+        _build_speech_parse_row(3, 3, 2),
+        _build_speech_parse_row(4, 4, None),
+        _build_speech_parse_row(5, 5, 3),
     ]
 
     nearest_above_ordinal_four = (
@@ -150,11 +150,15 @@ def test_the_nearest_credited_row_above_skips_uncredited_rows_and_rows_below() -
 
 
 def test_no_credited_row_above_gives_none() -> None:
-    parse_rows = [_build_row(1, 1, 1), _build_row(2, 2, None), _build_row(3, 3, None)]
+    parse_rows = [
+        _build_speech_parse_row(1, 1, 1),
+        _build_speech_parse_row(2, 2, None),
+        _build_speech_parse_row(3, 3, None),
+    ]
     uncredited_rows = [
-        _build_row(1, 1, None),
-        _build_row(2, 2, None),
-        _build_row(3, 3, None),
+        _build_speech_parse_row(1, 1, None),
+        _build_speech_parse_row(2, 2, None),
+        _build_speech_parse_row(3, 3, None),
     ]
 
     assert (
@@ -172,7 +176,11 @@ def test_no_credited_row_above_gives_none() -> None:
 
 
 def test_the_next_row_is_the_one_after_it_in_the_list() -> None:
-    parse_rows = [_build_row(1, 5, 1), _build_row(2, 5, 1), _build_row(3, 6, 1)]
+    parse_rows = [
+        _build_speech_parse_row(1, 5, 1),
+        _build_speech_parse_row(2, 5, 1),
+        _build_speech_parse_row(3, 6, 1),
+    ]
 
     assert (
         build_hand_check_plants_script.get_next_speech_parse_row(parse_rows, 1)
@@ -185,7 +193,11 @@ def test_the_next_row_is_the_one_after_it_in_the_list() -> None:
 
 
 def test_the_last_row_of_a_report_has_no_next_row() -> None:
-    parse_rows = [_build_row(1, 5, 1), _build_row(2, 5, 1), _build_row(3, 6, 1)]
+    parse_rows = [
+        _build_speech_parse_row(1, 5, 1),
+        _build_speech_parse_row(2, 5, 1),
+        _build_speech_parse_row(3, 6, 1),
+    ]
 
     assert (
         build_hand_check_plants_script.get_next_speech_parse_row(parse_rows, 3) is None
@@ -403,7 +415,12 @@ def test_a_snapshot_row_takes_the_credit_it_is_given_and_copies_the_rest() -> No
     source = _build_source("Mr Lee", 1, SpeechKind.SPEECH)
 
     snapshot_row = build_hand_check_plants_script.build_snapshot_row(
-        source, _build_row(901, 5, 2), "Given label", 2, "Given text.", _build_lookups()
+        source,
+        _build_speech_parse_row(901, 5, 2),
+        "Given label",
+        2,
+        "Given text.",
+        _build_lookups(),
     )
 
     assert snapshot_row == HandCheckSnapshotRow(
@@ -449,18 +466,18 @@ def test_a_wrong_member_plant_changes_only_the_speaker_id_speaker_name_and_perso
     None
 ):
     source = _build_source("Mr Lee", 1, SpeechKind.SPEECH)
-    next_row = _build_row(901, 5, 2)
+    next_speech_parse_row = _build_speech_parse_row(901, 5, 2)
     lookups = _build_lookups()
 
     planted_row = build_hand_check_plants_script.plant_wrong_member(
-        source, 1, next_row, 0.0, lookups
+        source, 1, next_speech_parse_row, 0.0, lookups
     )
 
     assert planted_row is not None
     assert (
         planted_row.snapshot_row
         == build_hand_check_plants_script.build_snapshot_row(
-            source, next_row, "Mr Lee", 1, "Some words.", lookups
+            source, next_speech_parse_row, "Mr Lee", 1, "Some words.", lookups
         ).model_copy(
             update={
                 "speaker_id": 2,
@@ -479,13 +496,13 @@ def test_a_wrong_member_plant_changes_only_the_speaker_id_speaker_name_and_perso
 
 def test_a_wrong_member_plant_records_both_names() -> None:
     source = _build_source("Mr Lee", 1, SpeechKind.SPEECH)
-    next_row = _build_row(901, 5, 2)
+    next_speech_parse_row = _build_speech_parse_row(901, 5, 2)
 
     planted_row = build_hand_check_plants_script.plant_wrong_member(
-        source, 1, next_row, 0.0, _build_lookups()
+        source, 1, next_speech_parse_row, 0.0, _build_lookups()
     )
     last_planted_row = build_hand_check_plants_script.plant_wrong_member(
-        source, 1, next_row, 0.99, _build_lookups()
+        source, 1, next_speech_parse_row, 0.99, _build_lookups()
     )
 
     assert planted_row is not None
@@ -512,7 +529,7 @@ def test_a_wrong_member_plant_is_none_when_the_parliament_has_no_other_member() 
         build_hand_check_plants_script.plant_wrong_member(
             _build_source("Mr Lee", 1, SpeechKind.SPEECH),
             1,
-            _build_row(901, 5, 2),
+            _build_speech_parse_row(901, 5, 2),
             0.0,
             lookups,
         )
@@ -524,9 +541,9 @@ def test_a_credited_non_speech_line_plant_takes_the_label_and_credit_of_the_near
     None
 ):
     report_rows = [
-        _build_row(899, 3, 1, speaker="Mr Lee"),
-        _build_row(900, 4, None),
-        _build_row(901, 5, 2),
+        _build_speech_parse_row(899, 3, 1, speaker="Mr Lee"),
+        _build_speech_parse_row(900, 4, None),
+        _build_speech_parse_row(901, 5, 2),
     ]
 
     planted_row = build_hand_check_plants_script.plant_credited_non_speech_line(
@@ -563,9 +580,9 @@ def test_a_credited_non_speech_line_plant_records_no_original_and_the_credited_n
     None
 ):
     report_rows = [
-        _build_row(899, 3, 1, speaker="Mr Lee"),
-        _build_row(900, 4, None),
-        _build_row(901, 5, 2),
+        _build_speech_parse_row(899, 3, 1, speaker="Mr Lee"),
+        _build_speech_parse_row(900, 4, None),
+        _build_speech_parse_row(901, 5, 2),
     ]
 
     planted_row = build_hand_check_plants_script.plant_credited_non_speech_line(
@@ -587,7 +604,10 @@ def test_a_credited_non_speech_line_plant_records_no_original_and_the_credited_n
 def test_a_credited_non_speech_line_plant_is_none_when_no_credited_row_sits_above() -> (
     None
 ):
-    report_rows = [_build_row(900, 4, None), _build_row(901, 5, 2)]
+    report_rows = [
+        _build_speech_parse_row(900, 4, None),
+        _build_speech_parse_row(901, 5, 2),
+    ]
 
     assert (
         build_hand_check_plants_script.plant_credited_non_speech_line(
@@ -604,9 +624,9 @@ def test_a_credited_non_speech_line_plant_is_none_when_the_credited_row_above_ha
     None
 ):
     report_rows = [
-        _build_row(899, 3, 1, speaker="The Chairman"),
-        _build_row(900, 4, None),
-        _build_row(901, 5, 2),
+        _build_speech_parse_row(899, 3, 1, speaker="The Chairman"),
+        _build_speech_parse_row(900, 4, None),
+        _build_speech_parse_row(901, 5, 2),
     ]
 
     assert (

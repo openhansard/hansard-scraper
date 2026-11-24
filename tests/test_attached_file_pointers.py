@@ -14,12 +14,12 @@ _REPORT_LINKS_PATH = (
 _BAD_FILE_LINK_COUNT = 2
 
 
-def _get_report_links() -> str:
+def _read_report_links() -> str:
     return _REPORT_LINKS_PATH.read_text()
 
 
 def test_each_pointer_gets_its_shape_value_and_position() -> None:
-    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _get_report_links(), [])
+    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _read_report_links(), [])
 
     assert [pointer.ordinal for pointer in pointers] == [1, 2, 3, 4, 5, 6, 7]
     annex, vernacular, pdfs, section_file, htm, trailing, placeholder = pointers
@@ -43,7 +43,7 @@ def test_each_pointer_gets_its_shape_value_and_position() -> None:
 
 
 def test_links_that_are_not_file_pointers_are_left_out() -> None:
-    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _get_report_links(), [])
+    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _read_report_links(), [])
 
     hrefs = [pointer.href for pointer in pointers]
     assert "#fnsrc_1" not in hrefs
@@ -55,7 +55,7 @@ def test_links_that_are_not_file_pointers_are_left_out() -> None:
 
 
 def test_placeholder_link_keeps_its_href_and_gets_no_download_value() -> None:
-    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _get_report_links(), [])
+    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _read_report_links(), [])
 
     placeholder = pointers[-1]
     assert placeholder.href == (
@@ -65,7 +65,7 @@ def test_placeholder_link_keeps_its_href_and_gets_no_download_value() -> None:
 
 
 def test_printed_text_keeps_a_leading_space_as_printed() -> None:
-    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _get_report_links(), [])
+    pointers = build_attached_file_pointers(_SPRS_REPORT_ID, _read_report_links(), [])
 
     assert pointers[-1].printed_text == " Vernacular Speech"
     assert pointers[0].printed_text == "Annex A"
@@ -76,11 +76,11 @@ def test_no_content_gives_no_rows() -> None:
 
 
 def test_bad_file_link_count_counts_numbered_and_dot_links_naming_a_file() -> None:
-    assert get_bad_file_link_count(_get_report_links()) == _BAD_FILE_LINK_COUNT
+    assert get_bad_file_link_count(_read_report_links()) == _BAD_FILE_LINK_COUNT
     assert get_bad_file_link_count(None) == 0
 
 
-def _get_speech_row(ordinal: int, transcript: str) -> SpeechRow:
+def _build_speech_row(ordinal: int, transcript: str) -> SpeechRow:
     return SpeechRow(
         id=ordinal,
         ordinal=ordinal,
@@ -91,15 +91,15 @@ def _get_speech_row(ordinal: int, transcript: str) -> SpeechRow:
     )
 
 
-def _get_link(text: str, value: str = "PDFs/a.pdf") -> str:
+def _build_link(text: str, value: str = "PDFs/a.pdf") -> str:
     return f'<a href="/search/search/download?value={value}">{text}</a>'
 
 
 def test_one_occurrence_ties_to_its_row_with_only_occurrence() -> None:
-    content = f"<p>Please see {_get_link('Vernacular Speech')} here.</p>"
+    content = f"<p>Please see {_build_link('Vernacular Speech')} here.</p>"
     speech_rows = [
-        _get_speech_row(1, "Opening remarks."),
-        _get_speech_row(2, "Please see Vernacular Speech here."),
+        _build_speech_row(1, "Opening remarks."),
+        _build_speech_row(2, "Please see Vernacular Speech here."),
     ]
 
     (pointer,) = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
@@ -110,12 +110,12 @@ def test_one_occurrence_ties_to_its_row_with_only_occurrence() -> None:
 
 def test_two_links_with_the_same_words_tie_in_order_to_every_occurrence() -> None:
     content = (
-        f"<p>{_get_link('Vernacular Speech', 'PDFs/a.pdf')}</p>\n"
-        f"<p>{_get_link('Vernacular Speech', 'PDFs/b.pdf')}</p>"
+        f"<p>{_build_link('Vernacular Speech', 'PDFs/a.pdf')}</p>\n"
+        f"<p>{_build_link('Vernacular Speech', 'PDFs/b.pdf')}</p>"
     )
     speech_rows = [
-        _get_speech_row(3, "Vernacular Speech"),
-        _get_speech_row(4, "Vernacular Speech"),
+        _build_speech_row(3, "Vernacular Speech"),
+        _build_speech_row(4, "Vernacular Speech"),
     ]
 
     first, second = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
@@ -128,13 +128,13 @@ def test_two_links_with_the_same_words_tie_in_order_to_every_occurrence() -> Non
 def test_plain_text_before_two_links_gives_occurrence_beside_plain_text() -> None:
     content = (
         "<p>The Vernacular Speech follows.</p>\n"
-        f"<p>{_get_link('Vernacular Speech', 'PDFs/a.pdf')}</p>\n"
-        f"<p>{_get_link('Vernacular Speech', 'PDFs/b.pdf')}</p>"
+        f"<p>{_build_link('Vernacular Speech', 'PDFs/a.pdf')}</p>\n"
+        f"<p>{_build_link('Vernacular Speech', 'PDFs/b.pdf')}</p>"
     )
     speech_rows = [
-        _get_speech_row(1, "The Vernacular Speech follows."),
-        _get_speech_row(2, "Vernacular Speech"),
-        _get_speech_row(3, "Vernacular Speech"),
+        _build_speech_row(1, "The Vernacular Speech follows."),
+        _build_speech_row(2, "Vernacular Speech"),
+        _build_speech_row(3, "Vernacular Speech"),
     ]
 
     first, second = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
@@ -147,11 +147,11 @@ def test_plain_text_before_two_links_gives_occurrence_beside_plain_text() -> Non
 def test_a_link_that_is_not_a_pointer_counts_as_plain_text() -> None:
     content = (
         '<p><a href="530">Vernacular Speech</a></p>\n'
-        f"<p>{_get_link('Vernacular Speech')}</p>"
+        f"<p>{_build_link('Vernacular Speech')}</p>"
     )
     speech_rows = [
-        _get_speech_row(1, "Vernacular Speech"),
-        _get_speech_row(2, "Vernacular Speech"),
+        _build_speech_row(1, "Vernacular Speech"),
+        _build_speech_row(2, "Vernacular Speech"),
     ]
 
     (pointer,) = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
@@ -161,8 +161,8 @@ def test_a_link_that_is_not_a_pointer_counts_as_plain_text() -> None:
 
 
 def test_counts_that_differ_give_no_tie() -> None:
-    content = f"<p>{_get_link('Vernacular Speech')}</p>"
-    speech_rows = [_get_speech_row(1, "Some other words.")]
+    content = f"<p>{_build_link('Vernacular Speech')}</p>"
+    speech_rows = [_build_speech_row(1, "Some other words.")]
 
     (pointer,) = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
 
@@ -171,8 +171,8 @@ def test_counts_that_differ_give_no_tie() -> None:
 
 
 def test_empty_words_give_no_tie() -> None:
-    content = f"<p>{_get_link('')}</p>"
-    speech_rows = [_get_speech_row(1, "Some words.")]
+    content = f"<p>{_build_link('')}</p>"
+    speech_rows = [_build_speech_row(1, "Some words.")]
 
     (pointer,) = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
 
@@ -181,8 +181,8 @@ def test_empty_words_give_no_tie() -> None:
 
 
 def test_markers_no_break_spaces_and_zero_width_spaces_do_not_stop_a_match() -> None:
-    content = f"<p>{_get_link('Vernacular Speech')}</p>"
-    speech_rows = [_get_speech_row(5, "__Vernac​ular\xa0Speech__")]
+    content = f"<p>{_build_link('Vernacular Speech')}</p>"
+    speech_rows = [_build_speech_row(5, "__Vernac​ular\xa0Speech__")]
 
     (pointer,) = build_attached_file_pointers(_SPRS_REPORT_ID, content, speech_rows)
 

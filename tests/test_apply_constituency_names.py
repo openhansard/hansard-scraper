@@ -17,7 +17,7 @@ from schemas.constituency_names import ConstituencyName, ConstituencyNames
 _PROTECTED_PORT_URL = "postgresql://u:p@localhost:5432/x"
 
 
-def _get_test_constituency_names() -> ConstituencyNames:
+def _build_test_constituency_names() -> ConstituencyNames:
     return ConstituencyNames(
         names=[ConstituencyName(printed="Aijunied", constituency="Aljunied")], rows=[]
     )
@@ -71,7 +71,7 @@ def _use_scratch_database(
     monkeypatch.setattr(
         apply_constituency_names_script,
         "get_constituency_names",
-        _get_test_constituency_names,
+        _build_test_constituency_names,
     )
 
 

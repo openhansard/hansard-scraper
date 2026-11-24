@@ -90,7 +90,7 @@ def _get_parliament_speaker_results(parliament_number: int) -> list[SpeakerResul
     ]
 
 
-def _get_member_list_response(
+def _build_member_list_response(
     parliament_title: str, member_session_id: str
 ) -> ParliamentMemberListResponse:
     member = ParliamentMember(
@@ -250,12 +250,16 @@ def test_member_list_shorter_than_its_count_raises(
 def test_unreadable_parliament_title_raises_member_list_error() -> None:
     with pytest.raises(HansardMemberListError):
         build_speaker_results(
-            _get_member_list_response(_UNREADABLE_PARLIAMENT_TITLE, _LISTED_SESSION_ID)
+            _build_member_list_response(
+                _UNREADABLE_PARLIAMENT_TITLE, _LISTED_SESSION_ID
+            )
         )
 
 
 def test_session_of_no_listed_parliament_raises_member_list_error() -> None:
     with pytest.raises(HansardMemberListError):
         build_speaker_results(
-            _get_member_list_response(_READABLE_PARLIAMENT_TITLE, _UNLISTED_SESSION_ID)
+            _build_member_list_response(
+                _READABLE_PARLIAMENT_TITLE, _UNLISTED_SESSION_ID
+            )
         )

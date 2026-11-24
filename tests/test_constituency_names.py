@@ -31,14 +31,14 @@ class _FileLookups:
     lookups: ConstituencyLookups
 
 
-def _get_file_lookups() -> _FileLookups:
+def _build_file_lookups() -> _FileLookups:
     constituency_names = get_constituency_names()
     return _FileLookups(
         constituency_names, build_constituency_lookups(constituency_names)
     )
 
 
-def _get_test_lookups() -> ConstituencyLookups:
+def _build_test_lookups() -> ConstituencyLookups:
     return build_constituency_lookups(
         ConstituencyNames(
             names=[
@@ -66,7 +66,7 @@ def _get_test_lookups() -> ConstituencyLookups:
 def test_a_printed_form_with_no_entry_is_kept() -> None:
     assert (
         get_constituency_name(
-            "Bukit Timah", 5, "1-1-1980", "Someone", _get_test_lookups()
+            "Bukit Timah", 5, "1-1-1980", "Someone", _build_test_lookups()
         )
         == "Bukit Timah"
     )
@@ -74,13 +74,13 @@ def test_a_printed_form_with_no_entry_is_kept() -> None:
 
 def test_a_missing_constituency_stays_missing() -> None:
     assert (
-        get_constituency_name(None, 5, "1-1-1980", "Someone", _get_test_lookups())
+        get_constituency_name(None, 5, "1-1-1980", "Someone", _build_test_lookups())
         is None
     )
 
 
 def test_an_entry_without_a_parliament_applies_to_every_parliament() -> None:
-    lookups = _get_test_lookups()
+    lookups = _build_test_lookups()
 
     assert (
         get_constituency_name("Aijunied", 0, "1-1-1960", "Someone", lookups)
@@ -94,7 +94,7 @@ def test_an_entry_without_a_parliament_applies_to_every_parliament() -> None:
 
 
 def test_an_entry_with_a_parliament_applies_to_that_parliament_only() -> None:
-    lookups = _get_test_lookups()
+    lookups = _build_test_lookups()
 
     assert (
         get_constituency_name("Chua Chu Kang", 0, "1-1-1960", "Someone", lookups)
@@ -107,7 +107,7 @@ def test_an_entry_with_a_parliament_applies_to_that_parliament_only() -> None:
 
 
 def test_a_row_entry_beats_the_general_entry_and_applies_to_one_row() -> None:
-    lookups = _get_test_lookups()
+    lookups = _build_test_lookups()
 
     assert (
         get_constituency_name("Mac Pherson", 0, "13-2-1960", "Goh Chew Chua", lookups)
@@ -124,7 +124,7 @@ def test_a_row_entry_beats_the_general_entry_and_applies_to_one_row() -> None:
 
 
 def test_data_file_has_no_duplicate_keys_and_no_entry_that_maps_to_itself() -> None:
-    constituency_names = _get_file_lookups().constituency_names
+    constituency_names = _build_file_lookups().constituency_names
 
     name_keys = [
         (name.printed, name.parliament_number) for name in constituency_names.names
@@ -146,7 +146,7 @@ def test_data_file_has_no_duplicate_keys_and_no_entry_that_maps_to_itself() -> N
 def test_data_file_targets_of_general_entries_are_never_printed_forms_of_general_entries() -> (
     None
 ):
-    constituency_names = _get_file_lookups().constituency_names
+    constituency_names = _build_file_lookups().constituency_names
 
     printed_forms = {
         name.printed
@@ -166,7 +166,7 @@ def test_data_file_targets_of_general_entries_are_never_printed_forms_of_general
 def test_data_file_keeps_the_spellings_the_source_prints_consistently_as_the_election_spelling() -> (
     None
 ):
-    lookups = _get_file_lookups().lookups
+    lookups = _build_file_lookups().lookups
 
     assert (
         get_constituency_name("Ponggol-Tampenis", 0, "1-1-1957", "Someone", lookups)
@@ -189,7 +189,7 @@ def test_data_file_keeps_the_spellings_the_source_prints_consistently_as_the_ele
 def test_data_file_drops_the_grc_suffix_the_source_prints_in_parliaments_7_and_8() -> (
     None
 ):
-    file_lookups = _get_file_lookups()
+    file_lookups = _build_file_lookups()
 
     grc_names = [
         name
@@ -224,7 +224,7 @@ def test_data_file_drops_the_grc_suffix_the_source_prints_in_parliaments_7_and_8
 
 
 def test_data_file_leaves_seat_types_and_non_places_alone() -> None:
-    lookups = _get_file_lookups().lookups
+    lookups = _build_file_lookups().lookups
 
     assert (
         get_constituency_name("Nominated Member", 8, "1-1-1995", "Someone", lookups)
@@ -252,7 +252,7 @@ def test_data_file_leaves_seat_types_and_non_places_alone() -> None:
 
 
 def test_data_file_fixes_the_spelling_of_a_seat_type_only() -> None:
-    lookups = _get_file_lookups().lookups
+    lookups = _build_file_lookups().lookups
 
     assert (
         get_constituency_name("exofficio", 0, "1-1-1957", "Someone", lookups)
@@ -265,7 +265,7 @@ def test_data_file_fixes_the_spelling_of_a_seat_type_only() -> None:
 
 
 def test_data_file_fixes_the_ward_rows_of_the_sitting_of_7_march_2011() -> None:
-    lookups = _get_file_lookups().lookups
+    lookups = _build_file_lookups().lookups
 
     assert (
         get_constituency_name("Nee Soon", 11, "7-3-2011", "K Shanmugam", lookups)
@@ -290,7 +290,7 @@ def test_data_file_fixes_the_ward_rows_of_the_sitting_of_7_march_2011() -> None:
 def test_data_file_maps_acting_to_ex_officio_only_on_the_rows_that_print_ex_officio() -> (
     None
 ):
-    file_lookups = _get_file_lookups()
+    file_lookups = _build_file_lookups()
 
     acting_row_names = [
         row_name
@@ -318,7 +318,7 @@ def test_sitting_markdown_attendance_takes_the_mapped_constituency() -> None:
     )
 
     records = build_sitting_attendances_from_markdown(
-        sitting, build_speaker_lookups([]), _get_test_lookups()
+        sitting, build_speaker_lookups([]), _build_test_lookups()
     )
 
     assert [(record.speaker_name, record.location_name) for record in records] == [
@@ -341,7 +341,7 @@ def test_attendance_list_takes_the_mapped_constituency() -> None:
     )
 
     records = build_sitting_attendances_from_list(
-        sitting, build_speaker_lookups([]), _get_test_lookups()
+        sitting, build_speaker_lookups([]), _build_test_lookups()
     )
 
     assert [(record.speaker_name, record.location_name) for record in records] == [
@@ -353,7 +353,7 @@ def test_attendance_list_takes_the_mapped_constituency() -> None:
 def test_location_changes_cover_the_rows_that_differ_and_are_empty_once_applied() -> (
     None
 ):
-    lookups = _get_test_lookups()
+    lookups = _build_test_lookups()
     location_rows = [
         AttendanceLocationRow(1, "Lee Kuan Yew", "Aijunied", "1-1-1960", None, 14),
         AttendanceLocationRow(2, "Lim Cher Kheng", "Changi", "1-1-1960", None, 14),

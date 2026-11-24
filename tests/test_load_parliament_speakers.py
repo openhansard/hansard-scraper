@@ -25,7 +25,7 @@ _PARLIAMENT_TITLE = "15th Parliament"
 _UNKNOWN_PARLIAMENT_NUMBER = 99
 
 
-def _get_member(name: str) -> ParliamentMember:
+def _build_parliament_member(name: str) -> ParliamentMember:
     return ParliamentMember(
         full_name=name,
         party_affliation=_PARTY,
@@ -36,11 +36,14 @@ def _get_member(name: str) -> ParliamentMember:
     )
 
 
-def _get_parliament_member_list_response() -> ParliamentMemberListResponse:
+def _build_parliament_member_list_response() -> ParliamentMemberListResponse:
     return ParliamentMemberListResponse(
         mps=ParliamentMembers(
             meta=ParliamentMembersMeta(filter_count=2),
-            data=[_get_member(_STORED_NAME), _get_member(_NEW_NAME)],
+            data=[
+                _build_parliament_member(_STORED_NAME),
+                _build_parliament_member(_NEW_NAME),
+            ],
         ),
         options=[
             ParliamentOption(title=_PARLIAMENT_TITLE, parliament_sessions=[_SESSION_ID])
@@ -55,7 +58,7 @@ def seeded_session(
     monkeypatch.setattr(
         load_parliament_speakers_script,
         "get_parliament_member_list_response",
-        _get_parliament_member_list_response,
+        _build_parliament_member_list_response,
     )
     scratch_session.add(
         Speaker(

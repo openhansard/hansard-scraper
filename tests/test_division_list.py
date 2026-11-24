@@ -24,7 +24,7 @@ def _read_fixture(name: str) -> tuple[str, dict]:
     return html, expected
 
 
-def _get_list(
+def _get_division_list(
     html: Optional[str],
     ayes: Optional[int] = 2,
     noes: Optional[int] = 1,
@@ -154,7 +154,7 @@ def test_24_may_1967_gives_a_heading_printed_between_the_columns_to_both() -> No
         "                       Chan Sun Wing         Ong Pang Boon",
     )
 
-    parsed_list = _get_list(html, 3, 2, absent=6)
+    parsed_list = _get_division_list(html, 3, 2, absent=6)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list)[-6:] == [
@@ -195,7 +195,7 @@ def test_two_openings_that_print_the_same_counts_fall_back_to_the_order_rule() -
         "  Mm Nn              Oo Pp",
     )
 
-    parsed_list = _get_list(
+    parsed_list = _get_division_list(
         html, 2, 1, division_index=1, other_division_counts=[DivisionCounts(2, 1)]
     )
 
@@ -227,7 +227,7 @@ def test_a_division_does_not_take_an_opening_that_an_earlier_division_needs() ->
         + second_list
     )
 
-    parsed_list = _get_list(
+    parsed_list = _get_division_list(
         html, 2, 1, division_index=1, other_division_counts=[DivisionCounts(2, 1)]
     )
 
@@ -264,7 +264,7 @@ def test_a_division_with_the_same_counts_as_a_later_one_keeps_its_own_opening() 
         + _get_two_column_list("Ii Jj", "Kk Ll", "Mm Nn")
     )
 
-    parsed_list = _get_list(
+    parsed_list = _get_division_list(
         html, 2, 1, division_index=0, other_division_counts=[DivisionCounts(2, 1)]
     )
 
@@ -286,7 +286,7 @@ def test_three_openings_for_two_divisions_with_the_same_counts_read_no_list() ->
     )
 
     for division_index in (0, 1):
-        parsed_list = _get_list(
+        parsed_list = _get_division_list(
             html,
             2,
             1,
@@ -315,7 +315,7 @@ def test_a_division_between_two_with_the_same_counts_does_not_take_a_later_openi
         + _get_two_column_list("Ii Jj", "Kk Ll", "Mm Nn")
     )
 
-    parsed_list = _get_list(
+    parsed_list = _get_division_list(
         html,
         2,
         1,
@@ -340,7 +340,7 @@ def test_a_gap_inside_a_name_under_other_lines_does_not_split_it_on_the_absent_s
         "                             Ong Eng Guan.",
     )
 
-    parsed_list = _get_list(html, 2, 1, absent=3)
+    parsed_list = _get_division_list(html, 2, 1, absent=3)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list)[-3:] == [
@@ -362,7 +362,7 @@ def test_a_gap_after_a_name_or_title_in_the_first_column_does_not_split_it() -> 
             "Braga, A. J.",
         )
 
-        parsed_list = _get_list(html, 3, 2)
+        parsed_list = _get_division_list(html, 3, 2)
 
         assert parsed_list.list_status == DivisionListStatus.STORED
         assert _get_names(parsed_list) == [
@@ -385,7 +385,7 @@ def test_a_name_ending_in_haji_with_a_full_stop_does_not_stay_open() -> None:
         "                             Ong Eng Guan.",
     )
 
-    parsed_list = _get_list(html, 2, 1)
+    parsed_list = _get_division_list(html, 2, 1)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list)[-3:] == [
@@ -409,7 +409,7 @@ def test_a_wrapped_name_whose_second_line_holds_a_comma_is_joined_on_the_absent_
         "                             Ong Eng Guan",
     )
 
-    parsed_list = _get_list(html, 2, 1)
+    parsed_list = _get_division_list(html, 2, 1)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list)[-3:] == [
@@ -429,7 +429,7 @@ def test_a_wrapped_name_whose_second_line_holds_a_comma_is_joined_on_the_noes_si
         "                             Ong Eng Guan",
     )
 
-    parsed_list = _get_list(html, 2, 2)
+    parsed_list = _get_division_list(html, 2, 2)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert [name for _, name in _get_names(parsed_list)] == [
@@ -449,7 +449,7 @@ def test_a_wrapped_name_after_leading_tabs_is_joined_on_the_noes_side() -> None:
         "\t   Jumabhoy, R.         Braga, A. J.",
     )
 
-    parsed_list = _get_list(html, 3, 3)
+    parsed_list = _get_division_list(html, 3, 3)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert [
@@ -476,7 +476,7 @@ def test_a_wrapped_name_after_leading_tabs_is_joined_on_the_absent_side() -> Non
         "\t   Lim Cher Kheng.",
     )
 
-    parsed_list = _get_list(html, 3, 2)
+    parsed_list = _get_division_list(html, 3, 2)
 
     assert [
         name
@@ -578,7 +578,7 @@ def test_a_name_under_abstentions_with_no_abstentions_count_is_counts_disagree()
         "  Ii Jj",
     )
 
-    parsed_list = _get_list(html, ayes=2, noes=2)
+    parsed_list = _get_division_list(html, ayes=2, noes=2)
 
     assert parsed_list.list_status == DivisionListStatus.COUNTS_DISAGREE
     assert parsed_list.names == []
@@ -668,7 +668,7 @@ def test_a_name_glued_to_a_nil_that_no_column_separates_makes_the_list_unreadabl
 ):
     html = _get_pre_html(_OPENING, "", "  Ayes", "", "  Aa Bb. Nil.", "  Cc Dd")
 
-    parsed_list = _get_list(html)
+    parsed_list = _get_division_list(html)
 
     assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
     assert parsed_list.printed_list is not None
@@ -699,7 +699,7 @@ def test_a_nil_with_a_full_stop_and_a_misspelt_abstentions_heading_are_not_names
         "  Ee Ff",
     )
 
-    parsed_list = _get_list(html, 2, 0, abstentions=1)
+    parsed_list = _get_division_list(html, 2, 0, abstentions=1)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -727,7 +727,7 @@ def test_the_abstentation_heading_opens_the_abstentions_section() -> None:
         "  Ee Ff",
     )
 
-    parsed_list = _get_list(html, 2, 1, abstentions=1)
+    parsed_list = _get_division_list(html, 2, 1, abstentions=1)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -785,7 +785,7 @@ def test_a_list_in_the_same_pre_as_its_opening_line_is_read() -> None:
         "  Ee Ff         Gg Hh",
     )
 
-    parsed_list = _get_list(html, 2, 2)
+    parsed_list = _get_division_list(html, 2, 2)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -802,7 +802,7 @@ def test_a_bare_heading_with_no_names_is_not_printed() -> None:
     )
     ayes, noes, abstentions, absent, paired = _BARE_HEADING_COUNTS
 
-    parsed_list = _get_list(html, ayes, noes, abstentions, absent, paired)
+    parsed_list = _get_division_list(html, ayes, noes, abstentions, absent, paired)
 
     assert parsed_list.list_status == DivisionListStatus.NOT_PRINTED
     assert parsed_list.printed_list is None
@@ -812,7 +812,7 @@ def test_a_bare_heading_with_no_names_is_not_printed() -> None:
 def test_an_image_in_place_of_the_list_is_layout_unreadable() -> None:
     html = (_FIXTURE_DIRECTORY / "hansard_list_image.html").read_text(encoding="utf-8")
 
-    parsed_list = _get_list(html, 80, 0)
+    parsed_list = _get_division_list(html, 80, 0)
 
     assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
     assert parsed_list.printed_list is None
@@ -822,7 +822,7 @@ def test_an_image_in_place_of_the_list_is_layout_unreadable() -> None:
 def test_a_different_number_of_openings_is_layout_unreadable() -> None:
     html, expected = _read_fixture("hansard_list_1963_06_07")
 
-    parsed_list = _get_list(
+    parsed_list = _get_division_list(
         html,
         expected["ayes"] + 1,
         expected["noes"],
@@ -838,7 +838,7 @@ def test_a_different_number_of_openings_is_layout_unreadable() -> None:
 
 def test_no_content_is_layout_unreadable() -> None:
     for content in (None, ""):
-        parsed_list = _get_list(content)
+        parsed_list = _get_division_list(content)
 
         assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
         assert parsed_list.printed_list is None
@@ -857,7 +857,7 @@ def test_a_wrapped_name_and_a_title_cell_are_joined() -> None:
         "  Ii Jj              Kk Ll",
     )
 
-    parsed_list = _get_list(html, 3, 3)
+    parsed_list = _get_division_list(html, 3, 3)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -884,7 +884,7 @@ def test_a_sentence_ends_the_list() -> None:
         "  Mm Nn              Oo Pp",
     )
 
-    parsed_list = _get_list(html, 2, 2)
+    parsed_list = _get_division_list(html, 2, 2)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert [name.printed_name for name in parsed_list.names] == [
@@ -917,7 +917,7 @@ def test_a_name_equally_near_two_heading_columns_makes_the_list_unreadable() -> 
         "                             Ong Pang Boon",
     )
 
-    parsed_list = _get_list(html, 2, 2)
+    parsed_list = _get_division_list(html, 2, 2)
 
     assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
     assert parsed_list.names == []
@@ -928,7 +928,7 @@ def test_a_name_glued_to_a_heading_word_with_no_full_stop_makes_the_list_unreada
 ):
     html = _get_pre_html(_OPENING, "", "  Ayes", "", "  Aa Bb Abstentions", "  Cc Dd")
 
-    parsed_list = _get_list(html)
+    parsed_list = _get_division_list(html)
 
     assert parsed_list.list_status == DivisionListStatus.LAYOUT_UNREADABLE
     assert parsed_list.printed_list is not None
@@ -947,7 +947,7 @@ def test_a_name_ending_in_haji_after_a_comma_does_not_take_the_name_below() -> N
         "Tan Ah Kow",
     )
 
-    parsed_list = _get_list(html, 2, 0)
+    parsed_list = _get_division_list(html, 2, 0)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -972,7 +972,7 @@ def test_a_gap_of_seven_positions_inside_a_name_does_not_split_it() -> None:
         "Tan Bee Lian",
     )
 
-    parsed_list = _get_list(html, 2, 0)
+    parsed_list = _get_division_list(html, 2, 0)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [
@@ -1000,7 +1000,7 @@ def test_a_cell_with_no_comma_one_place_right_of_the_name_above_still_joins_it()
         "Tan Ah Kow",
     )
 
-    parsed_list = _get_list(html, 2, 0)
+    parsed_list = _get_division_list(html, 2, 0)
 
     assert parsed_list.list_status == DivisionListStatus.STORED
     assert _get_names(parsed_list) == [

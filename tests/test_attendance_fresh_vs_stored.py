@@ -3,7 +3,7 @@ from typing import Optional
 from scripts.attendance_fresh_vs_stored import RowView, get_row_differences
 
 
-def _get_view(
+def _build_view(
     speaker_name: str,
     is_present: bool = True,
     location_name: Optional[str] = None,
@@ -15,17 +15,17 @@ def _get_view(
 
 def test_equal_rows_cancel_out_whatever_their_order() -> None:
     stored_rows = [
-        _get_view("A", speaker_id=1, attendance_id=1),
-        _get_view("B", speaker_id=2, attendance_id=2),
+        _build_view("A", speaker_id=1, attendance_id=1),
+        _build_view("B", speaker_id=2, attendance_id=2),
     ]
-    fresh_rows = [_get_view("B", speaker_id=2), _get_view("A", speaker_id=1)]
+    fresh_rows = [_build_view("B", speaker_id=2), _build_view("A", speaker_id=1)]
 
     assert get_row_differences(stored_rows, fresh_rows) == []
 
 
 def test_a_location_acting_row_is_its_own_class() -> None:
-    stored_rows = [_get_view("A", location_name="Acting", attendance_id=1)]
-    fresh_rows = [_get_view("A", location_name="ex-officio")]
+    stored_rows = [_build_view("A", location_name="Acting", attendance_id=1)]
+    fresh_rows = [_build_view("A", location_name="ex-officio")]
 
     differences = get_row_differences(stored_rows, fresh_rows)
 
@@ -36,8 +36,8 @@ def test_a_location_acting_row_is_its_own_class() -> None:
 
 
 def test_a_spelling_difference_pairs_by_speaker_id() -> None:
-    stored_rows = [_get_view("Tan  Ah", speaker_id=7, attendance_id=1)]
-    fresh_rows = [_get_view("Tan Ah", speaker_id=7)]
+    stored_rows = [_build_view("Tan  Ah", speaker_id=7, attendance_id=1)]
+    fresh_rows = [_build_view("Tan Ah", speaker_id=7)]
 
     differences = get_row_differences(stored_rows, fresh_rows)
 
@@ -48,10 +48,10 @@ def test_a_spelling_difference_pairs_by_speaker_id() -> None:
 
 def test_unpaired_rows_stand_alone_on_each_side() -> None:
     stored_rows = [
-        _get_view("A", speaker_id=1, attendance_id=1),
-        _get_view("Old", speaker_id=2, attendance_id=2),
+        _build_view("A", speaker_id=1, attendance_id=1),
+        _build_view("Old", speaker_id=2, attendance_id=2),
     ]
-    fresh_rows = [_get_view("A", speaker_id=1), _get_view("New", speaker_id=3)]
+    fresh_rows = [_build_view("A", speaker_id=1), _build_view("New", speaker_id=3)]
 
     classes = sorted(
         difference.difference_class
@@ -63,12 +63,12 @@ def test_unpaired_rows_stand_alone_on_each_side() -> None:
 
 def test_a_stored_row_without_speaker_id_and_the_ocr_name_are_classed_first() -> None:
     no_id = get_row_differences(
-        [_get_view("Zed", speaker_id=None, attendance_id=1)],
-        [_get_view("Zed", location_name="X", speaker_id=None)],
+        [_build_view("Zed", speaker_id=None, attendance_id=1)],
+        [_build_view("Zed", location_name="X", speaker_id=None)],
     )
     ocr = get_row_differences(
-        [_get_view("Encik lbrahim", speaker_id=4, attendance_id=2)],
-        [_get_view("Ibrahim", speaker_id=4)],
+        [_build_view("Encik lbrahim", speaker_id=4, attendance_id=2)],
+        [_build_view("Ibrahim", speaker_id=4)],
     )
 
     assert [difference.difference_class for difference in no_id] == [
@@ -81,10 +81,10 @@ def test_a_watched_row_equal_to_its_fresh_row_is_still_listed_with_no_differing_
     None
 ):
     stored_rows = [
-        _get_view("A", location_name="Acting", attendance_id=1),
-        _get_view("B", attendance_id=2),
+        _build_view("A", location_name="Acting", attendance_id=1),
+        _build_view("B", attendance_id=2),
     ]
-    fresh_rows = [_get_view("A", location_name="Acting"), _get_view("B")]
+    fresh_rows = [_build_view("A", location_name="Acting"), _build_view("B")]
 
     differences = get_row_differences(stored_rows, fresh_rows)
 

@@ -392,7 +392,7 @@ def _write_verdicts(
     return directory
 
 
-def _all_right() -> dict[str, OfficeCheckVerdictKind]:
+def _get_all_right_verdicts() -> dict[str, OfficeCheckVerdictKind]:
     return {f"p{index}": OfficeCheckVerdictKind.RIGHT for index in range(_PACKET_COUNT)}
 
 
@@ -435,9 +435,9 @@ class _Inputs:
 
 def test_a_sampled_row_marked_wrong_by_one_reader_is_a_flag(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _all_right()
+    sonnet_verdicts = _get_all_right_verdicts()
     sonnet_verdicts["p1"] = OfficeCheckVerdictKind.WRONG
-    opus_verdicts = _all_right()
+    opus_verdicts = _get_all_right_verdicts()
     opus_verdicts["p2"] = OfficeCheckVerdictKind.CANNOT_TELL
     _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
     _write_verdicts(inputs.opus_directory, opus_verdicts)
@@ -453,10 +453,10 @@ def test_a_sampled_row_marked_wrong_by_one_reader_is_a_flag(tmp_path: Path) -> N
 
 def test_a_plant_is_scored_and_is_not_a_flag(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _all_right()
+    sonnet_verdicts = _get_all_right_verdicts()
     sonnet_verdicts["p4"] = OfficeCheckVerdictKind.WRONG
     _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
 
     inputs.list_flags()
 
@@ -469,9 +469,9 @@ def test_a_plant_is_scored_and_is_not_a_flag(tmp_path: Path) -> None:
 
 def test_a_missing_verdict_refuses_and_writes_nothing(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    opus_verdicts = _all_right()
+    opus_verdicts = _get_all_right_verdicts()
     del opus_verdicts["p3"]
-    _write_verdicts(inputs.sonnet_directory, _all_right())
+    _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
     _write_verdicts(inputs.opus_directory, opus_verdicts)
 
     with pytest.raises(HansardOfficeCheckError, match="Opus has no verdict"):
@@ -483,10 +483,10 @@ def test_a_missing_verdict_refuses_and_writes_nothing(tmp_path: Path) -> None:
 
 def test_a_verdict_for_an_unknown_packet_refuses(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    sonnet_verdicts = _all_right()
+    sonnet_verdicts = _get_all_right_verdicts()
     sonnet_verdicts["p99"] = OfficeCheckVerdictKind.RIGHT
     _write_verdicts(inputs.sonnet_directory, sonnet_verdicts)
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
 
     with pytest.raises(HansardOfficeCheckError, match="do not exist"):
         inputs.list_flags()
@@ -494,8 +494,8 @@ def test_a_verdict_for_an_unknown_packet_refuses(tmp_path: Path) -> None:
 
 def test_two_verdicts_for_one_packet_refuse(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    _write_verdicts(inputs.sonnet_directory, _all_right())
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
     with (inputs.opus_directory / "verdicts.jsonl").open("a") as verdicts_file:
         verdicts_file.write(
             json.dumps({"packet_id": "p0", "verdict": "WRONG", "note": "again"}) + "\n"
@@ -507,8 +507,8 @@ def test_two_verdicts_for_one_packet_refuse(tmp_path: Path) -> None:
 
 def test_a_verdict_line_that_does_not_parse_refuses(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    _write_verdicts(inputs.sonnet_directory, _all_right())
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
     (inputs.opus_directory / "verdicts.jsonl").write_text('{"packet_id": "p0"}\n')
 
     with pytest.raises(HansardOfficeCheckError, match="not a valid verdict line"):
@@ -517,8 +517,8 @@ def test_a_verdict_line_that_does_not_parse_refuses(tmp_path: Path) -> None:
 
 def test_a_changed_key_refuses(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    _write_verdicts(inputs.sonnet_directory, _all_right())
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
     inputs.key_path.write_bytes(inputs.key_path.read_bytes() + b" ")
 
     with pytest.raises(HansardOfficeCheckError, match="hashes to"):
@@ -529,8 +529,8 @@ def test_a_changed_key_refuses(tmp_path: Path) -> None:
 
 def test_a_second_run_refuses_over_an_existing_output(tmp_path: Path) -> None:
     inputs = _Inputs(tmp_path)
-    _write_verdicts(inputs.sonnet_directory, _all_right())
-    _write_verdicts(inputs.opus_directory, _all_right())
+    _write_verdicts(inputs.sonnet_directory, _get_all_right_verdicts())
+    _write_verdicts(inputs.opus_directory, _get_all_right_verdicts())
     inputs.list_flags()
     flags_text = inputs.output_path.read_text()
 

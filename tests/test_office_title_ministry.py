@@ -24,22 +24,26 @@ def _get_placement(office_printed: str) -> Optional[list[OfficeTitlePlacement]]:
     )
 
 
-def _rule(*ministry_names: str) -> list[OfficeTitlePlacement]:
+def _build_rule_placements(*ministry_names: str) -> list[OfficeTitlePlacement]:
     return [OfficeTitlePlacement(name, _RULE) for name in ministry_names]
 
 
 @pytest.mark.parametrize(
     ("office_printed", "placements"),
     [
-        pytest.param("Minister for Finance", _rule("Finance"), id="head_for_name"),
+        pytest.param(
+            "Minister for Finance",
+            _build_rule_placements("Finance"),
+            id="head_for_name",
+        ),
         pytest.param(
             "Second Minister for Defence (Policy)",
-            _rule("Defence"),
+            _build_rule_placements("Defence"),
             id="rank_word_and_bracket_removed",
         ),
         pytest.param(
             "Minister, Prime Minister's Office",
-            _rule(_PRIME_MINISTERS_OFFICE),
+            _build_rule_placements(_PRIME_MINISTERS_OFFICE),
             id="role_clause_then_closed_list_name",
         ),
         pytest.param(
@@ -62,7 +66,7 @@ def _rule(*ministry_names: str) -> list[OfficeTitlePlacement]:
         ),
         pytest.param(
             "Minister in the Prime Minister's Department",
-            _rule(_PRIME_MINISTERS_DEPARTMENT),
+            _build_rule_placements(_PRIME_MINISTERS_DEPARTMENT),
             id="prefix_accepts_in",
         ),
         pytest.param("Deputy Prime Minister", [], id="role_only"),
@@ -78,53 +82,53 @@ def _rule(*ministry_names: str) -> list[OfficeTitlePlacement]:
         ),
         pytest.param(
             "Minister for Culture, Community and Youth",
-            _rule("Culture, Community and Youth"),
+            _build_rule_placements("Culture, Community and Youth"),
             id="comma_inside_a_name",
         ),
         pytest.param(
             "Minister for Sustainability and the Environment",
-            _rule("Sustainability and the Environment"),
+            _build_rule_placements("Sustainability and the Environment"),
             id="and_the_inside_a_name",
         ),
         pytest.param(
             "Minister for Law and National Development",
-            _rule("Law", "National Development"),
+            _build_rule_placements("Law", "National Development"),
             id="two_names_after_one_head",
         ),
         pytest.param(
             "Minister of State, Ministry of Finance and Ministry of Communications",
-            _rule("Finance", "Communications"),
+            _build_rule_placements("Finance", "Communications"),
             id="two_ministry_clauses",
         ),
         pytest.param(
             "Minister for Finance, Minister for Health and Minister for Education",
-            _rule("Finance", "Health", "Education"),
+            _build_rule_placements("Finance", "Health", "Education"),
             id="three_clauses",
         ),
         pytest.param(
             "Minister for Manpower and Second Minister for Trade and Industry",
-            _rule("Manpower", "Trade and Industry"),
+            _build_rule_placements("Manpower", "Trade and Industry"),
             id="second_minister_clause",
         ),
         pytest.param(
             "Minister-in-charge of Muslim Affairs",
-            _rule("Muslim Affairs"),
+            _build_rule_placements("Muslim Affairs"),
             id="minister_in_charge",
         ),
         pytest.param(
             "Senior Parliamentary Secretary to the Minister of Defence",
-            _rule("Defence"),
+            _build_rule_placements("Defence"),
             id="parliamentary_secretary_to_the_minister_of",
         ),
         pytest.param(
             "Coordinating Minister for National Security",
-            _rule("National Security"),
+            _build_rule_placements("National Security"),
             id="coordinating_minister",
         ),
         pytest.param("Senior Minister", [], id="senior_minister_is_role_only"),
         pytest.param(
             "Senior Minister of State for Finance",
-            _rule("Finance"),
+            _build_rule_placements("Finance"),
             id="senior_minister_of_state_for_a_name",
         ),
         pytest.param("Minister for Nonsense", None, id="unknown_name"),

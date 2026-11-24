@@ -27,7 +27,7 @@ _REKEYED_NAME_COUNT = 12
 _LAST_ASSEMBLY_VOLUME = 23
 
 
-def _get_speaker(speaker_id: int, name: str, parliament_number: int) -> Speaker:
+def _build_speaker(speaker_id: int, name: str, parliament_number: int) -> Speaker:
     return Speaker(
         id=speaker_id,
         name=name,
@@ -37,7 +37,7 @@ def _get_speaker(speaker_id: int, name: str, parliament_number: int) -> Speaker:
     )
 
 
-def _get_member(name: str, parliament_number: int) -> HandKeptMember:
+def _build_member(name: str, parliament_number: int) -> HandKeptMember:
     return HandKeptMember(
         name=name,
         party="Labour Front",
@@ -49,12 +49,12 @@ def _get_member(name: str, parliament_number: int) -> HandKeptMember:
 
 def test_a_row_the_file_puts_in_parliament_zero_moves_from_parliament_one() -> None:
     speakers = [
-        _get_speaker(1, "David Marshall", 1),
-        _get_speaker(2, "Devan Nair, Mrs", 1),
+        _build_speaker(1, "David Marshall", 1),
+        _build_speaker(2, "Devan Nair, Mrs", 1),
     ]
     colonial_members = [
-        _get_member("David Marshall", 0),
-        _get_member("Devan Nair, Mrs", 1),
+        _build_member("David Marshall", 0),
+        _build_member("Devan Nair, Mrs", 1),
     ]
 
     assert get_parliament_changes(speakers, colonial_members, []) == [
@@ -64,8 +64,8 @@ def test_a_row_the_file_puts_in_parliament_zero_moves_from_parliament_one() -> N
 
 def test_a_head_of_state_the_file_puts_in_parliament_zero_moves_too() -> None:
     speakers = [
-        _get_speaker(1, "John Nicoll", 1),
-        _get_speaker(2, "Yusof bin Ishak", 1),
+        _build_speaker(1, "John Nicoll", 1),
+        _build_speaker(2, "Yusof bin Ishak", 1),
     ]
     heads_of_state = [
         HeadOfState(name="John Nicoll", parliament_number=0, comments="Governor"),
@@ -82,26 +82,26 @@ def test_a_head_of_state_the_file_puts_in_parliament_zero_moves_too() -> None:
 
 
 def test_parliament_changes_are_empty_once_applied() -> None:
-    speakers = [_get_speaker(1, "David Marshall", 0)]
+    speakers = [_build_speaker(1, "David Marshall", 0)]
 
     assert (
-        get_parliament_changes(speakers, [_get_member("David Marshall", 0)], []) == []
+        get_parliament_changes(speakers, [_build_member("David Marshall", 0)], []) == []
     )
 
 
 def test_a_row_in_neither_parliament_raises() -> None:
     with pytest.raises(HansardWriteCheckError):
-        get_parliament_changes([], [_get_member("David Marshall", 0)], [])
+        get_parliament_changes([], [_build_member("David Marshall", 0)], [])
 
 
 def test_rows_in_both_parliaments_raise() -> None:
     speakers = [
-        _get_speaker(1, "David Marshall", 1),
-        _get_speaker(2, "David Marshall", 0),
+        _build_speaker(1, "David Marshall", 1),
+        _build_speaker(2, "David Marshall", 0),
     ]
 
     with pytest.raises(HansardWriteCheckError):
-        get_parliament_changes(speakers, [_get_member("David Marshall", 0)], [])
+        get_parliament_changes(speakers, [_build_member("David Marshall", 0)], [])
 
 
 def test_data_files_put_71_assembly_only_rows_in_parliament_zero_and_the_two_dual_members_in_parliament_one() -> (
@@ -198,7 +198,7 @@ def test_volumes_of_1955_to_1959_are_parliament_zero() -> None:
 def test_andrew_fong_of_the_1963_assembly_links_to_fong_sip_chee() -> None:
     resolved_speaker_ids = resolve_attendance_rows(
         [AttendanceSpeakerRow(21122, "Andrew Fong", None, 22)],
-        build_speaker_lookups([_get_speaker(19, "Fong Sip Chee", 1)]),
+        build_speaker_lookups([_build_speaker(19, "Fong Sip Chee", 1)]),
         {("Fong Sip Chee", 1): 19},
     )
 
@@ -207,8 +207,8 @@ def test_andrew_fong_of_the_1963_assembly_links_to_fong_sip_chee() -> None:
 
 def test_the_chief_minister_of_7_june_1956_is_david_marshall() -> None:
     speakers = [
-        _get_speaker(1, "David Marshall", 0),
-        _get_speaker(2, "Lim Yew Hock", 0),
+        _build_speaker(1, "David Marshall", 0),
+        _build_speaker(2, "Lim Yew Hock", 0),
     ]
     lookups = build_speaker_lookups(speakers)
     name_parliament_number_to_speaker_id = {

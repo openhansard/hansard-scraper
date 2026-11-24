@@ -54,7 +54,7 @@ def _record_commits(
     return recorder
 
 
-def _get_member(name: str) -> ParliamentMember:
+def _build_parliament_member(name: str) -> ParliamentMember:
     return ParliamentMember(
         full_name=name,
         party_affliation=_PARTY,
@@ -65,11 +65,11 @@ def _get_member(name: str) -> ParliamentMember:
     )
 
 
-def _get_parliament_member_list_response() -> ParliamentMemberListResponse:
+def _build_parliament_member_list_response() -> ParliamentMemberListResponse:
     return ParliamentMemberListResponse(
         mps=ParliamentMembers(
             meta=ParliamentMembersMeta(filter_count=len(_SCRAPED_NAMES)),
-            data=[_get_member(name) for name in _SCRAPED_NAMES],
+            data=[_build_parliament_member(name) for name in _SCRAPED_NAMES],
         ),
         options=[
             ParliamentOption(title=_PARLIAMENT_TITLE, parliament_sessions=[_SESSION_ID])
@@ -179,7 +179,7 @@ def test_scrape_dry_run_inserts_nothing(
     monkeypatch.setattr(
         populate_speakers_module,
         "get_parliament_member_list_response",
-        _get_parliament_member_list_response,
+        _build_parliament_member_list_response,
     )
     recorder = _record_commits(scratch_session, monkeypatch)
 
@@ -196,7 +196,7 @@ def test_scrape_commit_inserts_every_member_in_one_commit(
     monkeypatch.setattr(
         populate_speakers_module,
         "get_parliament_member_list_response",
-        _get_parliament_member_list_response,
+        _build_parliament_member_list_response,
     )
     recorder = _record_commits(scratch_session, monkeypatch)
 
@@ -235,7 +235,7 @@ def test_refused_write_target_raises_before_any_row_is_written(
     monkeypatch.setattr(
         populate_speakers_module,
         "get_parliament_member_list_response",
-        _get_parliament_member_list_response,
+        _build_parliament_member_list_response,
     )
 
     with pytest.raises(HansardWriteTargetError, match=_REFUSAL_MESSAGE):

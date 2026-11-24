@@ -15,13 +15,13 @@ _LIST_ENTRIES_PATH = (
 )
 
 
-def _get_list_text(case_name: str) -> str:
+def _read_list_text(case_name: str) -> str:
     return json.dumps(json.loads(_LIST_ENTRIES_PATH.read_text())[case_name])
 
 
 def test_annex_and_vernacular_rows_get_kind_title_path_and_download_value() -> None:
     attached_files = build_attached_files(
-        _SITTING_ID, _get_list_text("annexures"), _get_list_text("vernaculars")
+        _SITTING_ID, _read_list_text("annexures"), _read_list_text("vernaculars")
     )
 
     annex, vernacular = attached_files
@@ -47,7 +47,7 @@ def test_null_lists_give_no_rows() -> None:
 
 def test_placeholder_path_gets_no_download_value() -> None:
     attached_files = build_attached_files(
-        _SITTING_ID, None, _get_list_text("placeholder")
+        _SITTING_ID, None, _read_list_text("placeholder")
     )
 
     assert len(attached_files) == 1
@@ -60,7 +60,7 @@ def test_placeholder_path_gets_no_download_value() -> None:
 
 def test_identical_entries_give_one_row_with_the_lowest_list_id() -> None:
     attached_files = build_attached_files(
-        _SITTING_ID, None, _get_list_text("duplicates")
+        _SITTING_ID, None, _read_list_text("duplicates")
     )
 
     assert [attached_file.sprs_file_id for attached_file in attached_files] == [8401]
@@ -68,7 +68,7 @@ def test_identical_entries_give_one_row_with_the_lowest_list_id() -> None:
 
 def test_placeholders_with_different_titles_stay_two_rows() -> None:
     attached_files = build_attached_files(
-        _SITTING_ID, None, _get_list_text("placeholders_with_different_titles")
+        _SITTING_ID, None, _read_list_text("placeholders_with_different_titles")
     )
 
     assert [attached_file.sprs_file_id for attached_file in attached_files] == [
@@ -79,17 +79,17 @@ def test_placeholders_with_different_titles_stay_two_rows() -> None:
 
 def test_list_missing_file_path_raises_naming_the_list_and_the_key() -> None:
     with pytest.raises(HansardAttachedFileError, match="annexureList.*filePath"):
-        build_attached_files(_SITTING_ID, _get_list_text("missing_file_path"), None)
+        build_attached_files(_SITTING_ID, _read_list_text("missing_file_path"), None)
 
 
 def test_file_path_without_the_marker_raises_naming_the_list_and_the_key() -> None:
     with pytest.raises(HansardAttachedFileError, match="annexureList.*filePath"):
-        build_attached_files(_SITTING_ID, _get_list_text("path_without_marker"), None)
+        build_attached_files(_SITTING_ID, _read_list_text("path_without_marker"), None)
 
 
 def test_annexure_without_section_type_parses_with_none() -> None:
     annexure_entries = get_annexure_entries(
-        _get_list_text("annexure_without_section_type")
+        _read_list_text("annexure_without_section_type")
     )
 
     assert annexure_entries[0].section_type is None

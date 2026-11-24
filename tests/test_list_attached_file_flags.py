@@ -140,7 +140,7 @@ def _write_inputs(directory: Path) -> tuple[Path, Path, Path]:
     return packets_path, key_path, key_hash_path
 
 
-def _get_caught_verdicts() -> list[AttachedFileCheckVerdict]:
+def _build_caught_verdicts() -> list[AttachedFileCheckVerdict]:
     return [
         _build_verdict(_WITH_FILE),
         _build_verdict(_NO_FILE),
@@ -150,7 +150,7 @@ def _get_caught_verdicts() -> list[AttachedFileCheckVerdict]:
     ]
 
 
-def _run(
+def _run_list_attached_file_flags(
     directory: Path,
     sonnet_verdicts: list[AttachedFileCheckVerdict],
     opus_verdicts: list[AttachedFileCheckVerdict],
@@ -180,8 +180,8 @@ def _read_flag_packet_ids(output_path: Path) -> list[str]:
 
 
 def test_a_clean_run_writes_no_flags_and_the_summary(tmp_path: Path) -> None:
-    output_path, summary_path = _run(
-        tmp_path, _get_caught_verdicts(), _get_caught_verdicts()
+    output_path, summary_path = _run_list_attached_file_flags(
+        tmp_path, _build_caught_verdicts(), _build_caught_verdicts()
     )
 
     assert _read_flag_packet_ids(output_path) == []
@@ -197,8 +197,8 @@ def test_a_wrong_key_hash_refuses(tmp_path: Path) -> None:
             packets_path,
             key_path,
             key_hash_path,
-            _write_verdicts(tmp_path / "sonnet", _get_caught_verdicts()),
-            _write_verdicts(tmp_path / "opus", _get_caught_verdicts()),
+            _write_verdicts(tmp_path / "sonnet", _build_caught_verdicts()),
+            _write_verdicts(tmp_path / "opus", _build_caught_verdicts()),
             tmp_path / "flags.json",
             tmp_path / "summary.txt",
         )
@@ -206,20 +206,22 @@ def test_a_wrong_key_hash_refuses(tmp_path: Path) -> None:
 
 def test_a_missing_verdict_refuses(tmp_path: Path) -> None:
     with pytest.raises(HansardAttachedFileError, match="Opus has no verdict for 1"):
-        _run(tmp_path, _get_caught_verdicts(), _get_caught_verdicts()[1:])
+        _run_list_attached_file_flags(
+            tmp_path, _build_caught_verdicts(), _build_caught_verdicts()[1:]
+        )
 
 
 def test_a_doubled_verdict_refuses(tmp_path: Path) -> None:
     with pytest.raises(HansardAttachedFileError, match="Sonnet wrote more than one"):
-        _run(
+        _run_list_attached_file_flags(
             tmp_path,
-            [*_get_caught_verdicts(), _build_verdict(_NO_FILE)],
-            _get_caught_verdicts(),
+            [*_build_caught_verdicts(), _build_verdict(_NO_FILE)],
+            _build_caught_verdicts(),
         )
 
 
 def test_null_on_a_packet_with_a_file_refuses(tmp_path: Path) -> None:
-    verdicts = _get_caught_verdicts()
+    verdicts = _build_caught_verdicts()
     verdicts[0] = AttachedFileCheckVerdict(
         packet_id=_WITH_FILE,
         paragraph_answer=_RIGHT,
@@ -228,52 +230,62 @@ def test_null_on_a_packet_with_a_file_refuses(tmp_path: Path) -> None:
     )
 
     with pytest.raises(HansardAttachedFileError, match="Sonnet gave a file answer"):
-        _run(tmp_path, verdicts, _get_caught_verdicts())
+        _run_list_attached_file_flags(tmp_path, verdicts, _build_caught_verdicts())
 
 
 def test_an_answer_on_a_packet_without_a_file_refuses(tmp_path: Path) -> None:
-    verdicts = _get_caught_verdicts()
+    verdicts = _build_caught_verdicts()
     verdicts[1] = _build_verdict(_NO_FILE, file_answer=_RIGHT)
 
     with pytest.raises(HansardAttachedFileError, match="Opus gave a file answer"):
-        _run(tmp_path, _get_caught_verdicts(), verdicts)
+        _run_list_attached_file_flags(tmp_path, _build_caught_verdicts(), verdicts)
 
 
 def test_null_on_a_packet_without_a_file_passes(tmp_path: Path) -> None:
-    output_path, _ = _run(tmp_path, _get_caught_verdicts(), _get_caught_verdicts())
+    output_path, _ = _run_list_attached_file_flags(
+        tmp_path, _build_caught_verdicts(), _build_caught_verdicts()
+    )
 
     assert output_path.exists()
 
 
 def test_an_unsure_answer_flags_a_row(tmp_path: Path) -> None:
-    verdicts = _get_caught_verdicts()
+    verdicts = _build_caught_verdicts()
     verdicts[0] = _build_verdict(_WITH_FILE, file_answer=_UNSURE)
 
-    output_path, _ = _run(tmp_path, _get_caught_verdicts(), verdicts)
+    output_path, _ = _run_list_attached_file_flags(
+        tmp_path, _build_caught_verdicts(), verdicts
+    )
 
     assert _read_flag_packet_ids(output_path) == [_WITH_FILE]
 
 
 def test_a_wrong_paragraph_answer_from_one_reader_flags_a_row(tmp_path: Path) -> None:
-    verdicts = _get_caught_verdicts()
+    verdicts = _build_caught_verdicts()
     verdicts[1] = _build_verdict(_NO_FILE, paragraph_answer=_WRONG)
 
-    output_path, _ = _run(tmp_path, verdicts, _get_caught_verdicts())
+    output_path, _ = _run_list_attached_file_flags(
+        tmp_path, verdicts, _build_caught_verdicts()
+    )
 
     assert _read_flag_packet_ids(output_path) == [_NO_FILE]
 
 
 def test_a_plant_is_left_out_of_the_flags(tmp_path: Path) -> None:
-    output_path, _ = _run(tmp_path, _get_caught_verdicts(), _get_caught_verdicts())
+    output_path, _ = _run_list_attached_file_flags(
+        tmp_path, _build_caught_verdicts(), _build_caught_verdicts()
+    )
 
     assert _read_flag_packet_ids(output_path) == []
 
 
 def test_a_missed_plant_is_reported_by_reader_and_group(tmp_path: Path) -> None:
-    missed_verdicts = _get_caught_verdicts()
+    missed_verdicts = _build_caught_verdicts()
     missed_verdicts[3] = _build_verdict(_PARAGRAPH_PLANT_WITHOUT_WORDS)
 
-    _, summary_path = _run(tmp_path, _get_caught_verdicts(), missed_verdicts)
+    _, summary_path = _run_list_attached_file_flags(
+        tmp_path, _build_caught_verdicts(), missed_verdicts
+    )
 
     summary = summary_path.read_text(encoding="utf-8")
     sonnet_part, opus_part = summary.split("Opus recall")
@@ -294,4 +306,6 @@ def test_an_existing_output_refuses(tmp_path: Path) -> None:
     (tmp_path / "flags.json").write_text("[]", encoding="utf-8")
 
     with pytest.raises(HansardAttachedFileError, match="already exists"):
-        _run(tmp_path, _get_caught_verdicts(), _get_caught_verdicts())
+        _run_list_attached_file_flags(
+            tmp_path, _build_caught_verdicts(), _build_caught_verdicts()
+        )

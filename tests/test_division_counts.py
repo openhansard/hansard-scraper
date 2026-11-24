@@ -21,7 +21,7 @@ _SECOND_OPENING_ORDINAL = 200
 _SPOKEN_TOTAL_ORDINAL = 226
 
 
-def _build_row(
+def _build_speech_parse_row(
     ordinal: int, kind: Optional[str], speaker: Optional[str], transcript: str
 ) -> SpeechParseRow:
     return SpeechParseRow(
@@ -36,11 +36,11 @@ def _build_row(
     )
 
 
-def _build_rows(
+def _build_speech_parse_rows(
     kinds_and_transcripts: list[tuple[Optional[str], str]],
 ) -> list[SpeechParseRow]:
     return [
-        _build_row(ordinal, kind, None, transcript)
+        _build_speech_parse_row(ordinal, kind, None, transcript)
         for ordinal, (kind, transcript) in enumerate(kinds_and_transcripts, 1)
     ]
 
@@ -52,7 +52,7 @@ def _build_rows(
 )
 def test_golden_fixture(fixture_path: Path) -> None:
     fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
-    rows = [_build_row(*fixture_row) for fixture_row in fixture["rows"]]
+    rows = [_build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]]
 
     report_divisions = get_report_divisions(rows)
 
@@ -132,7 +132,9 @@ def test_golden_fixture(fixture_path: Path) -> None:
 def test_counts_of_a_single_row(
     kind: str, transcript: str, expected_counts: tuple[Optional[int], ...]
 ) -> None:
-    report_divisions = get_report_divisions(_build_rows([(kind, transcript)]))
+    report_divisions = get_report_divisions(
+        _build_speech_parse_rows([(kind, transcript)])
+    )
 
     assert len(report_divisions.divisions) == 1
     division = report_divisions.divisions[0]
@@ -158,7 +160,9 @@ def test_counts_of_a_single_row(
     ],
 )
 def test_row_that_is_not_a_division_makes_none(kind: str, transcript: str) -> None:
-    report_divisions = get_report_divisions(_build_rows([(kind, transcript)]))
+    report_divisions = get_report_divisions(
+        _build_speech_parse_rows([(kind, transcript)])
+    )
 
     assert report_divisions.divisions == []
     assert report_divisions.unread_rows == []
@@ -166,7 +170,7 @@ def test_row_that_is_not_a_division_makes_none(kind: str, transcript: str) -> No
 
 def test_row_starting_with_a_count_of_noes_is_not_a_division() -> None:
     report_divisions = get_report_divisions(
-        _build_rows([("SPEECH", "3 Noes and 36 Ayes.")])
+        _build_speech_parse_rows([("SPEECH", "3 Noes and 36 Ayes.")])
     )
 
     assert report_divisions.divisions == []
@@ -180,7 +184,9 @@ def test_row_starting_with_a_count_of_noes_is_not_a_division() -> None:
     ],
 )
 def test_opening_that_reads_no_division_span_is_unread(transcript: str) -> None:
-    report_divisions = get_report_divisions(_build_rows([("PROCEDURAL", transcript)]))
+    report_divisions = get_report_divisions(
+        _build_speech_parse_rows([("PROCEDURAL", transcript)])
+    )
 
     assert report_divisions.divisions == []
     assert [unread_row.reason for unread_row in report_divisions.unread_rows] == [
@@ -194,8 +200,8 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
             encoding="utf-8"
         )
     )
-    rows = [_build_row(*fixture_row) for fixture_row in fixture["rows"]]
-    second_opening = _build_row(
+    rows = [_build_speech_parse_row(*fixture_row) for fixture_row in fixture["rows"]]
+    second_opening = _build_speech_parse_row(
         _SECOND_OPENING_ORDINAL,
         "PROCEDURAL",
         None,
@@ -217,7 +223,9 @@ def test_an_opening_with_another_opening_before_the_total_is_unread() -> None:
 
 def test_repeated_label_is_unread() -> None:
     report_divisions = get_report_divisions(
-        _build_rows([("PROCEDURAL", "The House divided: Ayes, 3; Ayes, 4; Noes, 1")])
+        _build_speech_parse_rows(
+            [("PROCEDURAL", "The House divided: Ayes, 3; Ayes, 4; Noes, 1")]
+        )
     )
 
     assert report_divisions.divisions == []
@@ -236,7 +244,9 @@ def test_repeated_label_is_unread() -> None:
 def test_misprinted_abstentions_label_is_read_with_the_counts_after_it(
     transcript: str,
 ) -> None:
-    report_divisions = get_report_divisions(_build_rows([("PROCEDURAL", transcript)]))
+    report_divisions = get_report_divisions(
+        _build_speech_parse_rows([("PROCEDURAL", transcript)])
+    )
 
     (division,) = report_divisions.divisions
     assert (
@@ -251,7 +261,7 @@ def test_misprinted_abstentions_label_is_read_with_the_counts_after_it(
 
 def test_count_after_an_unknown_label_makes_the_line_unread() -> None:
     report_divisions = get_report_divisions(
-        _build_rows(
+        _build_speech_parse_rows(
             [("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3; Abstainers, 4.")]
         )
     )
@@ -264,7 +274,9 @@ def test_count_after_an_unknown_label_makes_the_line_unread() -> None:
 
 def test_opening_in_unclassified_row_is_unread() -> None:
     report_divisions = get_report_divisions(
-        _build_rows([("UNCLASSIFIED", "The House divided: Ayes, 3; Noes, 4")])
+        _build_speech_parse_rows(
+            [("UNCLASSIFIED", "The House divided: Ayes, 3; Noes, 4")]
+        )
     )
 
     assert report_divisions.divisions == []
@@ -273,8 +285,8 @@ def test_opening_in_unclassified_row_is_unread() -> None:
     ]
 
 
-def _build_window_rows(filler_row_count: int) -> list[SpeechParseRow]:
-    return _build_rows(
+def _build_window_speech_parse_rows(filler_row_count: int) -> list[SpeechParseRow]:
+    return _build_speech_parse_rows(
         [("PROCEDURAL", _LINE_FIRST)]
         + [("UNCLASSIFIED", _LIST_NAME_TEXT)] * _LIST_ROW_COUNT
         + [("SPEECH", _FILLER_TEXT)] * filler_row_count
@@ -283,8 +295,8 @@ def _build_window_rows(filler_row_count: int) -> list[SpeechParseRow]:
 
 
 def test_merge_window_is_five_rows_from_the_last_list_row() -> None:
-    merged = get_report_divisions(_build_window_rows(_FILLER_ROW_COUNT))
-    apart = get_report_divisions(_build_window_rows(_FILLER_ROW_COUNT + 1))
+    merged = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT))
+    apart = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT + 1))
 
     assert len(merged.divisions) == 1
     assert merged.divisions[0].count_source == DivisionCountSource.PRINTED_LINE
@@ -296,7 +308,7 @@ def test_merge_window_is_five_rows_from_the_last_list_row() -> None:
 
 def test_another_division_line_between_blocks_the_merge() -> None:
     report_divisions = get_report_divisions(
-        _build_rows(
+        _build_speech_parse_rows(
             [
                 ("PROCEDURAL", _LINE_FIRST),
                 ("SPEECH", _FILLER_TEXT),
@@ -316,9 +328,11 @@ def test_another_division_line_between_blocks_the_merge() -> None:
 
 
 def test_merged_total_ordinal_is_the_totals_row_or_none() -> None:
-    merged = get_report_divisions(_build_window_rows(_FILLER_ROW_COUNT))
-    apart = get_report_divisions(_build_window_rows(_FILLER_ROW_COUNT + 1))
-    alone = get_report_divisions(_build_rows([("PROCEDURAL", _LINE_FIRST)]))
+    merged = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT))
+    apart = get_report_divisions(_build_window_speech_parse_rows(_FILLER_ROW_COUNT + 1))
+    alone = get_report_divisions(
+        _build_speech_parse_rows([("PROCEDURAL", _LINE_FIRST)])
+    )
 
     total_ordinal = 1 + _LIST_ROW_COUNT + _FILLER_ROW_COUNT + 1
     assert merged.divisions[0].merged_total_ordinal == total_ordinal
@@ -331,7 +345,7 @@ def test_merged_total_ordinal_is_the_totals_row_or_none() -> None:
 
 def test_counts_that_differ_stand_on_the_printed_line_and_flag_the_total() -> None:
     report_divisions = get_report_divisions(
-        _build_rows(
+        _build_speech_parse_rows(
             [
                 ("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3"),
                 ("SPEECH", "There are 11 Ayes and 3 Noes."),
@@ -352,7 +366,7 @@ def test_counts_that_differ_stand_on_the_printed_line_and_flag_the_total() -> No
 
 def test_a_total_with_differing_counts_still_sets_the_merged_total_ordinal() -> None:
     report_divisions = get_report_divisions(
-        _build_rows(
+        _build_speech_parse_rows(
             [
                 ("PROCEDURAL", "The House divided: Ayes, 10; Noes, 3"),
                 ("SPEECH", "There are 11 Ayes and 3 Noes."),

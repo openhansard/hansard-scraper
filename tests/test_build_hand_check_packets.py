@@ -85,7 +85,7 @@ _HALF_LIMIT_PACKET_LENGTH = 40_000
 _OVER_LIMIT_PACKET_LENGTH = 80_001
 
 
-def _build_row(
+def _build_snapshot_row(
     speaker: Optional[str],
     transcript: str,
     next_transcript: Optional[str],
@@ -201,7 +201,7 @@ def _build_joined_row_packet(
 ) -> HandCheckPacket:
     return _build_packet(
         SPRS3_ORAL_ANSWER_HTML,
-        _build_row(_MINISTER_LABEL, _JOINED_ROW, _NEXT_ROW),
+        _build_snapshot_row(_MINISTER_LABEL, _JOINED_ROW, _NEXT_ROW),
         live_check,
     )
 
@@ -211,7 +211,7 @@ def _build_committee_packet(
 ) -> HandCheckPacket:
     return _build_packet(
         SPRS2_COMMITTEE_HTML,
-        _build_row("The Chairman", "Order. It is 6.30 pm.", None),
+        _build_snapshot_row("The Chairman", "Order. It is 6.30 pm.", None),
         office_holders=office_holders,
     )
 
@@ -492,7 +492,7 @@ def test_no_packets_make_no_batches() -> None:
 
 
 def test_an_exact_row_in_a_report_with_a_next_row_makes_a_full_packet() -> None:
-    snapshot_row = _build_row(_MINISTER_LABEL, _JOINED_ROW, _NEXT_ROW)
+    snapshot_row = _build_snapshot_row(_MINISTER_LABEL, _JOINED_ROW, _NEXT_ROW)
 
     packet = _build_packet(SPRS3_ORAL_ANSWER_HTML, snapshot_row)
 
@@ -512,7 +512,8 @@ def test_an_exact_row_in_a_report_with_a_next_row_makes_a_full_packet() -> None:
 
 def test_an_inexact_row_lists_its_word_differences() -> None:
     packet = _build_packet(
-        SPRS3_ORAL_ANSWER_HTML, _build_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW)
+        SPRS3_ORAL_ANSWER_HTML,
+        _build_snapshot_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW),
     )
 
     assert packet.match_status == HandCheckMatchStatus.INEXACT
@@ -524,7 +525,9 @@ def test_an_inexact_row_lists_its_word_differences() -> None:
 def test_a_row_found_nowhere_makes_a_packet_with_nothing_from_the_source() -> None:
     packet = _build_packet(
         SPRS3_ORAL_ANSWER_HTML,
-        _build_row(_MINISTER_LABEL, "Words that the report never prints.", None),
+        _build_snapshot_row(
+            _MINISTER_LABEL, "Words that the report never prints.", None
+        ),
     )
 
     assert packet.match_status == HandCheckMatchStatus.NOT_FOUND
@@ -566,7 +569,7 @@ def test_an_office_label_makes_a_role_section_from_the_table() -> None:
 
     packet = _build_packet(
         _OFFICE_HTML,
-        _build_row("The Prime Minister", "Thank you, Mr Speaker.", None),
+        _build_snapshot_row("The Prime Minister", "Thank you, Mr Speaker.", None),
         office_holders=[prime_minister],
     )
 
@@ -600,7 +603,7 @@ def test_a_chair_label_with_no_mark_before_it_in_its_report_takes_the_earlier_re
 ):
     packet = _build_packet(
         "<p><b>The Chairman:</b> Order.</p>",
-        _build_row("The Chairman", "Order.", None),
+        _build_snapshot_row("The Chairman", "Order.", None),
         earlier_chair_lines=[
             build_hand_check_packets_script.ChairLine(
                 "[Mr Speaker in the Chair]", True, "Earlier Title"
@@ -623,7 +626,7 @@ def test_a_mark_before_the_row_in_its_own_report_leaves_the_earlier_reports_line
 ):
     packet = _build_packet(
         "<p><b>Mr Speaker:</b> Order.</p><p><b>The Chairman:</b> Yes.</p>",
-        _build_row("The Chairman", "Yes.", None),
+        _build_snapshot_row("The Chairman", "Yes.", None),
         earlier_chair_lines=[
             build_hand_check_packets_script.ChairLine(
                 "[Mr Deputy Speaker in the Chair]", True, "Earlier Title"
@@ -640,7 +643,7 @@ def test_a_mark_before_the_row_in_its_own_report_leaves_the_earlier_reports_line
 def test_a_bare_deputy_label_on_a_day_with_two_deputies_is_not_a_chair_mark() -> None:
     packet = _build_packet(
         _TWO_DEPUTIES_HTML,
-        _build_row("The Chairman", "Yes.", None),
+        _build_snapshot_row("The Chairman", "Yes.", None),
         office_holders=[
             _build_holder("Deputy Speaker", "Charles Chong"),
             _build_holder("Deputy Speaker", "Lim Biow Chuan"),
@@ -656,7 +659,7 @@ def test_a_bare_deputy_label_on_a_day_with_two_deputies_is_not_a_chair_mark() ->
 def test_a_chair_note_after_a_chairman_row_is_a_later_change_of_chair() -> None:
     packet = _build_packet(
         SPRS2_REFERENDUM_COMMITTEE_HTML,
-        _build_row("The Chairman", "Order. This can come later.", None),
+        _build_snapshot_row("The Chairman", "Order. This can come later.", None),
         office_holders=[
             _build_holder("Speaker", "George Oehlers"),
             _build_holder("Deputy Speaker", "John Mammen"),
@@ -747,7 +750,7 @@ def test_a_deputy_row_takes_the_mark_printed_in_the_sitting_before_it() -> None:
 
     packet = _build_packet(
         SPRS3_DEBATE_RESUMED_HTML,
-        _build_row("Mr Deputy Speaker", "Mr Dennis Tan.", None),
+        _build_snapshot_row("Mr Deputy Speaker", "Mr Dennis Tan.", None),
         office_holders=office_holders,
         earlier_chair_lines=build_hand_check_packets_script.get_earlier_chair_lines(
             earlier_texts, _SITTING_DAY, office_holders
@@ -762,7 +765,7 @@ def test_a_deputy_row_takes_the_mark_printed_in_the_sitting_before_it() -> None:
 
 def test_a_row_with_no_label_has_no_role_section() -> None:
     packet = _build_packet(
-        SPRS3_ORAL_ANSWER_HTML, _build_row(None, _JOINED_ROW, _NEXT_ROW)
+        SPRS3_ORAL_ANSWER_HTML, _build_snapshot_row(None, _JOINED_ROW, _NEXT_ROW)
     )
 
     assert packet.role_section is None
@@ -848,7 +851,7 @@ def test_a_rendered_packet_shows_none_of_the_ids_or_the_kind() -> None:
 def test_a_sonnet_packet_has_the_parts_the_reader_instructions_name_in_order() -> None:
     packet = _build_packet(
         SPRS3_ORAL_ANSWER_HTML,
-        _build_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW),
+        _build_snapshot_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW),
         build_hand_check_packets_script.LiveCheck(HandCheckLiveCheckStatus.EQUAL, []),
     )
 
@@ -883,7 +886,7 @@ def test_a_sonnet_packet_shows_the_source_with_its_display_markers_and_each_word
     None
 ):
     packet = _build_packet(
-        _SUPERSCRIPT_HTML, _build_row("Mr A", _SUPERSCRIPT_ROW, None)
+        _SUPERSCRIPT_HTML, _build_snapshot_row("Mr A", _SUPERSCRIPT_ROW, None)
     )
 
     rendered_packet = build_hand_check_packets_script.render_packet(
@@ -897,7 +900,7 @@ def test_a_sonnet_packet_shows_the_source_with_its_display_markers_and_each_word
 
 def test_an_opus_packet_never_shows_the_word_differences_part() -> None:
     packet = _build_packet(
-        _SUPERSCRIPT_HTML, _build_row("Mr A", _SUPERSCRIPT_ROW, None)
+        _SUPERSCRIPT_HTML, _build_snapshot_row("Mr A", _SUPERSCRIPT_ROW, None)
     )
 
     rendered_packet = build_hand_check_packets_script.render_packet(
@@ -916,10 +919,13 @@ def test_a_sonnet_packet_shows_word_differences_only_when_inexact_and_numbers_ea
     exact_packet = _build_joined_row_packet()
     not_found_packet = _build_packet(
         SPRS3_ORAL_ANSWER_HTML,
-        _build_row(_MINISTER_LABEL, "Words that the report never prints.", None),
+        _build_snapshot_row(
+            _MINISTER_LABEL, "Words that the report never prints.", None
+        ),
     )
     inexact_packet = _build_packet(
-        SPRS3_ORAL_ANSWER_HTML, _build_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW)
+        SPRS3_ORAL_ANSWER_HTML,
+        _build_snapshot_row(_MINISTER_LABEL, _INEXACT_ROW, _NEXT_ROW),
     )
     inexact_packet_with_no_differences = inexact_packet.model_copy(
         update={"word_differences": []}
@@ -968,7 +974,7 @@ def test_a_rendered_chair_packet_lists_the_marks_and_a_rendered_office_packet_li
     rendered_office_packet = build_hand_check_packets_script.render_packet(
         _build_packet(
             _OFFICE_HTML,
-            _build_row("The Prime Minister", "Thank you, Mr Speaker.", None),
+            _build_snapshot_row("The Prime Minister", "Thank you, Mr Speaker.", None),
             office_holders=[_build_holder("Prime Minister", "A Holder")],
         ),
         is_for_sonnet=False,

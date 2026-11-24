@@ -388,7 +388,7 @@ def test_a_report_that_loses_its_links_has_its_old_pointers_cleared(
     ]
 
 
-def _validate_write_refuses_a_changed_stored_file(
+def _assert_write_refuses_a_changed_stored_file(
     session: Session, seeded: _Seeded
 ) -> None:
     report_ids, sitting_ids = _get_ids(seeded)
@@ -409,7 +409,7 @@ def test_a_stored_file_with_another_download_value_refuses(
     stored_file.download_value = "20230301/annex-changed.pdf"
     scratch_session.commit()
 
-    _validate_write_refuses_a_changed_stored_file(scratch_session, seeded)
+    _assert_write_refuses_a_changed_stored_file(scratch_session, seeded)
 
 
 def test_a_stored_file_with_another_title_refuses(scratch_session: Session) -> None:
@@ -421,7 +421,7 @@ def test_a_stored_file_with_another_title_refuses(scratch_session: Session) -> N
     stored_file.printed_title = "Changed title"
     scratch_session.commit()
 
-    _validate_write_refuses_a_changed_stored_file(scratch_session, seeded)
+    _assert_write_refuses_a_changed_stored_file(scratch_session, seeded)
 
 
 def test_a_stored_file_outside_the_plan_refuses(scratch_session: Session) -> None:

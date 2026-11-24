@@ -18,13 +18,13 @@ _DAYS_TO_JOIN = 366
 _DAYS_TO_START = 367
 
 
-def _report_row(
+def _build_report_row(
     report_id: int, sprs_report_id: str, sitting_date: datetime, title: str
 ) -> ReportPlacementRow:
     return ReportPlacementRow(report_id, sprs_report_id, sitting_date, title, "bill")
 
 
-def _stored_bill_row(
+def _build_stored_bill_row(
     bill_id: int,
     title: str,
     first_sitting_date: datetime,
@@ -65,7 +65,7 @@ def _place(
 
 
 def test_a_report_with_no_stored_bill_starts_a_new_bill() -> None:
-    report_row = _report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
+    report_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
 
     placement = _place([report_row])
 
@@ -81,8 +81,8 @@ def test_a_report_with_no_stored_bill_starts_a_new_bill() -> None:
 
 
 def test_two_reports_of_one_new_bill_in_one_call_make_one_bill() -> None:
-    first_row = _report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
-    second_row = _report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
+    first_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
+    second_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
 
     placement = _place(
         [first_row, second_row],
@@ -101,8 +101,8 @@ def test_two_reports_of_one_new_bill_in_one_call_make_one_bill() -> None:
 def test_reports_are_placed_in_sitting_date_then_id_order_whatever_the_input_order() -> (
     None
 ):
-    first_row = _report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
-    second_row = _report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
+    first_row = _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE)
+    second_row = _build_report_row(2, "estate-2", datetime(2025, 2, 19), _TITLE)
 
     placement = _place(
         [second_row, first_row],
@@ -119,10 +119,12 @@ def test_reports_are_placed_in_sitting_date_then_id_order_whatever_the_input_ord
 
 
 def test_a_report_joins_the_one_open_stored_bill() -> None:
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, datetime(2025, 1, 15), datetime(2025, 1, 15), False
     )
-    report_row = _report_row(2, "estate-2", datetime(2025, 2, 19), "ESTATE DUTY (BILL)")
+    report_row = _build_report_row(
+        2, "estate-2", datetime(2025, 2, 19), "ESTATE DUTY (BILL)"
+    )
 
     placement = _place(
         [report_row],
@@ -140,10 +142,10 @@ def test_a_report_joins_the_one_open_stored_bill() -> None:
 
 
 def test_a_report_repeating_a_passed_bills_title_starts_a_new_bill() -> None:
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, datetime(2025, 1, 15), datetime(2025, 2, 19), True
     )
-    report_row = _report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
+    report_row = _build_report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
 
     placement = _place([report_row], [stored_bill_row])
 
@@ -159,10 +161,10 @@ def test_a_report_366_days_after_the_open_bill_joins_it_and_367_starts_a_new_bil
     days_later: int, expected_bill_id: Optional[int]
 ) -> None:
     last_sitting_date = datetime(2024, 1, 1)
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, last_sitting_date, last_sitting_date, False
     )
-    report_row = _report_row(
+    report_row = _build_report_row(
         3,
         "estate-3",
         datetime.fromordinal(last_sitting_date.toordinal() + days_later),
@@ -176,10 +178,10 @@ def test_a_report_366_days_after_the_open_bill_joins_it_and_367_starts_a_new_bil
 
 
 def test_a_first_reading_after_an_unpassed_bill_starts_a_new_bill() -> None:
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, datetime(2025, 1, 15), datetime(2025, 1, 15), False
     )
-    report_row = _report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
+    report_row = _build_report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
 
     placement = _place(
         [report_row], [stored_bill_row], first_reading_report_ids=frozenset({3})
@@ -190,8 +192,10 @@ def test_a_first_reading_after_an_unpassed_bill_starts_a_new_bill() -> None:
 
 
 def test_a_bill_report_titled_adjournment_is_left_out() -> None:
-    adjournment_row = _report_row(1, "adjourn-1", datetime(2025, 1, 15), "ADJOURNMENT")
-    exempted_row = _report_row(
+    adjournment_row = _build_report_row(
+        1, "adjourn-1", datetime(2025, 1, 15), "ADJOURNMENT"
+    )
+    exempted_row = _build_report_row(
         2, "exempt-1", datetime(2025, 1, 15), "Exempted Business"
     )
 
@@ -205,10 +209,10 @@ def test_a_bill_report_titled_adjournment_is_left_out() -> None:
 
 
 def test_a_report_dated_before_its_open_bills_last_sitting_is_left_out() -> None:
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, datetime(2025, 1, 15), datetime(2025, 3, 5), False
     )
-    report_row = _report_row(3, "estate-3", datetime(2025, 2, 19), _TITLE)
+    report_row = _build_report_row(3, "estate-3", datetime(2025, 2, 19), _TITLE)
 
     placement = _place([report_row], [stored_bill_row])
 
@@ -223,14 +227,14 @@ def test_a_title_key_whose_latest_date_two_stored_bills_share_leaves_the_report_
 ):
     shared_last_sitting_date = datetime(2025, 3, 5)
     stored_bill_rows = [
-        _stored_bill_row(
+        _build_stored_bill_row(
             1, _TITLE, datetime(2025, 1, 15), shared_last_sitting_date, False
         ),
-        _stored_bill_row(
+        _build_stored_bill_row(
             _TWO_BILLS, _TITLE, datetime(2025, 2, 19), shared_last_sitting_date, False
         ),
     ]
-    report_row = _report_row(3, "estate-3", datetime(2025, 4, 9), _TITLE)
+    report_row = _build_report_row(3, "estate-3", datetime(2025, 4, 9), _TITLE)
 
     placement = _place([report_row], stored_bill_rows)
 
@@ -242,12 +246,14 @@ def test_a_title_key_whose_latest_date_two_stored_bills_share_leaves_the_report_
 
 def test_the_stored_bill_with_the_latest_date_is_the_open_one() -> None:
     stored_bill_rows = [
-        _stored_bill_row(1, _TITLE, datetime(2024, 1, 15), datetime(2024, 2, 19), True),
-        _stored_bill_row(
+        _build_stored_bill_row(
+            1, _TITLE, datetime(2024, 1, 15), datetime(2024, 2, 19), True
+        ),
+        _build_stored_bill_row(
             _TWO_BILLS, _TITLE, datetime(2025, 1, 15), datetime(2025, 2, 19), False
         ),
     ]
-    report_row = _report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
+    report_row = _build_report_row(3, "estate-3", datetime(2025, 3, 5), _TITLE)
 
     placement = _place([report_row], stored_bill_rows)
 
@@ -259,10 +265,10 @@ def test_a_report_on_a_keyed_bills_first_date_with_a_lower_sprs_id_is_left_out()
     None
 ):
     sitting_date = datetime(2025, 1, 15)
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, sitting_date, sitting_date, False
     )
-    report_row = _report_row(3, "bill-a", sitting_date, _TITLE)
+    report_row = _build_report_row(3, "bill-a", sitting_date, _TITLE)
 
     placement = _place(
         [report_row], [stored_bill_row], bill_id_to_bill_key={_STORED_BILL_ID: "bill-b"}
@@ -276,10 +282,10 @@ def test_a_report_on_a_keyed_bills_first_date_with_a_lower_sprs_id_is_left_out()
 
 def test_a_report_on_a_keyed_bills_first_date_with_a_higher_sprs_id_joins_it() -> None:
     sitting_date = datetime(2025, 1, 15)
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, sitting_date, sitting_date, False
     )
-    report_row = _report_row(3, "bill-c", sitting_date, _TITLE)
+    report_row = _build_report_row(3, "bill-c", sitting_date, _TITLE)
 
     placement = _place(
         [report_row], [stored_bill_row], bill_id_to_bill_key={_STORED_BILL_ID: "bill-b"}
@@ -292,10 +298,10 @@ def test_a_report_on_a_keyed_bills_first_date_with_a_higher_sprs_id_joins_it() -
 
 def test_a_report_on_the_first_date_of_a_bill_with_no_key_row_joins_it() -> None:
     sitting_date = datetime(2025, 1, 15)
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, sitting_date, sitting_date, False
     )
-    report_row = _report_row(3, "bill-a", sitting_date, _TITLE)
+    report_row = _build_report_row(3, "bill-a", sitting_date, _TITLE)
 
     placement = _place([report_row], [stored_bill_row], bill_id_to_bill_key={})
 
@@ -305,10 +311,10 @@ def test_a_report_on_the_first_date_of_a_bill_with_no_key_row_joins_it() -> None
 
 
 def test_the_key_rule_ignores_a_report_dated_after_the_bills_first_date() -> None:
-    stored_bill_row = _stored_bill_row(
+    stored_bill_row = _build_stored_bill_row(
         _STORED_BILL_ID, _TITLE, datetime(2025, 1, 15), datetime(2025, 2, 19), False
     )
-    report_row = _report_row(3, "bill-a", datetime(2025, 2, 19), _TITLE)
+    report_row = _build_report_row(3, "bill-a", datetime(2025, 2, 19), _TITLE)
 
     placement = _place(
         [report_row], [stored_bill_row], bill_id_to_bill_key={_STORED_BILL_ID: "bill-b"}
@@ -324,8 +330,8 @@ def test_placement_calls_the_shared_start_a_new_bill_test(
 ) -> None:
     monkeypatch.setattr(bill_service, "should_start_new_bill", lambda *arguments: True)
     report_rows = [
-        _report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE),
-        _report_row(2, "estate-2", datetime(2025, 1, 16), _TITLE),
+        _build_report_row(1, "estate-1", datetime(2025, 1, 15), _TITLE),
+        _build_report_row(2, "estate-2", datetime(2025, 1, 16), _TITLE),
     ]
 
     placement = _place(report_rows)
@@ -365,7 +371,7 @@ def test_batch_grouping_and_placement_make_the_same_bills() -> None:
 
     placement = _place(
         [
-            _report_row(report_id, f"report-{report_id}", sitting_date, title)
+            _build_report_row(report_id, f"report-{report_id}", sitting_date, title)
             for report_id, sitting_date, title in dated_titles
         ],
         first_reading_report_ids=first_reading_report_ids,

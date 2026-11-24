@@ -44,7 +44,7 @@ _STORED_RANGE_ID = 7
 _LAST_ROW_ID = 4
 
 
-def _build_row(
+def _build_attendance_office_sitting_row(
     row_id: int,
     day: int,
     speaker_id: Optional[int],
@@ -81,7 +81,10 @@ def _build_range_row(
 
 
 def test_three_sittings_of_one_text_make_one_range() -> None:
-    rows = [_build_row(row_id, row_id, _FIRST_SPEAKER_ID) for row_id in (1, 2, 3)]
+    rows = [
+        _build_attendance_office_sitting_row(row_id, row_id, _FIRST_SPEAKER_ID)
+        for row_id in (1, 2, 3)
+    ]
 
     office_printed_ranges = build_office_printed_ranges(
         rows, _SORTED_SITTING_DATES, _BUILT_AT
@@ -101,9 +104,9 @@ def test_three_sittings_of_one_text_make_one_range() -> None:
 
 def test_other_text_in_the_middle_gives_three_ranges() -> None:
     rows = [
-        _build_row(1, 1, _FIRST_SPEAKER_ID, _FINANCE),
-        _build_row(2, 2, _FIRST_SPEAKER_ID, _DEFENCE),
-        _build_row(3, 3, _FIRST_SPEAKER_ID, _FINANCE),
+        _build_attendance_office_sitting_row(1, 1, _FIRST_SPEAKER_ID, _FINANCE),
+        _build_attendance_office_sitting_row(2, 2, _FIRST_SPEAKER_ID, _DEFENCE),
+        _build_attendance_office_sitting_row(3, 3, _FIRST_SPEAKER_ID, _FINANCE),
     ]
 
     office_printed_ranges = build_office_printed_ranges(
@@ -118,8 +121,8 @@ def test_other_text_in_the_middle_gives_three_ranges() -> None:
 
 def test_a_middle_sitting_with_no_row_gives_two_ranges() -> None:
     rows = [
-        _build_row(1, 1, _FIRST_SPEAKER_ID),
-        _build_row(3, 3, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(1, 1, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(3, 3, _FIRST_SPEAKER_ID),
     ]
 
     office_printed_ranges = build_office_printed_ranges(
@@ -134,7 +137,9 @@ def test_a_middle_sitting_with_no_row_gives_two_ranges() -> None:
 
 def test_a_single_sitting_gives_a_one_sitting_range() -> None:
     office_printed_ranges = build_office_printed_ranges(
-        [_build_row(1, 4, _FIRST_SPEAKER_ID)], _SORTED_SITTING_DATES, _BUILT_AT
+        [_build_attendance_office_sitting_row(1, 4, _FIRST_SPEAKER_ID)],
+        _SORTED_SITTING_DATES,
+        _BUILT_AT,
     )
 
     assert len(office_printed_ranges) == 1
@@ -145,8 +150,8 @@ def test_a_single_sitting_gives_a_one_sitting_range() -> None:
 
 def test_two_speakers_never_join() -> None:
     rows = [
-        _build_row(1, 1, _FIRST_SPEAKER_ID),
-        _build_row(2, 2, _SECOND_SPEAKER_ID),
+        _build_attendance_office_sitting_row(1, 1, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(2, 2, _SECOND_SPEAKER_ID),
     ]
 
     office_printed_ranges = build_office_printed_ranges(
@@ -160,7 +165,10 @@ def test_two_speakers_never_join() -> None:
 
 
 def test_a_row_with_no_speaker_id_is_skipped() -> None:
-    rows = [_build_row(1, 1, None), _build_row(2, 2, _FIRST_SPEAKER_ID)]
+    rows = [
+        _build_attendance_office_sitting_row(1, 1, None),
+        _build_attendance_office_sitting_row(2, 2, _FIRST_SPEAKER_ID),
+    ]
 
     office_printed_ranges = build_office_printed_ranges(
         rows, _SORTED_SITTING_DATES, _BUILT_AT
@@ -179,8 +187,8 @@ def test_a_window_run_extends_the_range_that_ends_the_sitting_before() -> None:
         )
     ]
     rows = [
-        _build_row(3, 3, _FIRST_SPEAKER_ID),
-        _build_row(_LAST_ROW_ID, 4, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(3, 3, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(_LAST_ROW_ID, 4, _FIRST_SPEAKER_ID),
     ]
 
     changes = get_office_printed_range_changes(
@@ -203,7 +211,7 @@ def test_a_window_run_with_other_text_is_a_new_range() -> None:
             _STORED_RANGE_ID, _FIRST_SPEAKER_ID, 1, 2, _FIRST_TWO_SITTINGS_COUNT
         )
     ]
-    rows = [_build_row(3, 3, _FIRST_SPEAKER_ID, _DEFENCE)]
+    rows = [_build_attendance_office_sitting_row(3, 3, _FIRST_SPEAKER_ID, _DEFENCE)]
 
     changes = get_office_printed_range_changes(
         rows, range_rows, _SORTED_SITTING_DATES, _LATER_BUILT_AT
@@ -219,7 +227,7 @@ def test_a_window_run_after_a_sitting_with_no_row_is_a_new_range() -> None:
             _STORED_RANGE_ID, _FIRST_SPEAKER_ID, 1, 2, _FIRST_TWO_SITTINGS_COUNT
         )
     ]
-    rows = [_build_row(4, 4, _FIRST_SPEAKER_ID)]
+    rows = [_build_attendance_office_sitting_row(4, 4, _FIRST_SPEAKER_ID)]
 
     changes = get_office_printed_range_changes(
         rows, range_rows, _SORTED_SITTING_DATES, _LATER_BUILT_AT
@@ -236,8 +244,8 @@ def test_only_the_first_window_run_of_a_speaker_can_extend() -> None:
         )
     ]
     rows = [
-        _build_row(3, 3, _FIRST_SPEAKER_ID),
-        _build_row(5, 5, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(3, 3, _FIRST_SPEAKER_ID),
+        _build_attendance_office_sitting_row(5, 5, _FIRST_SPEAKER_ID),
     ]
 
     changes = get_office_printed_range_changes(
@@ -255,7 +263,7 @@ def test_a_run_at_the_first_sitting_is_a_new_range() -> None:
             _STORED_RANGE_ID, _FIRST_SPEAKER_ID, 2, 3, _FIRST_TWO_SITTINGS_COUNT
         )
     ]
-    rows = [_build_row(1, 1, _FIRST_SPEAKER_ID)]
+    rows = [_build_attendance_office_sitting_row(1, 1, _FIRST_SPEAKER_ID)]
 
     changes = get_office_printed_range_changes(
         rows, range_rows, _SORTED_SITTING_DATES, _LATER_BUILT_AT

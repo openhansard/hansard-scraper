@@ -1673,7 +1673,7 @@ def test_a_hand_kept_heading_year_is_the_only_year_offered() -> None:
     assert leave_entries[0].printed_heading_from == "(2006)"
 
 
-def _get_reading_markdown(sitting_date: date, *lines: str) -> list[LeaveEntry]:
+def _build_entries_with_readings(sitting_date: date, *lines: str) -> list[LeaveEntry]:
     return build_leave_entries_from_markdown(
         _get_markdown(_HEADING, *lines),
         sitting_date,
@@ -1686,7 +1686,7 @@ def _get_reading_markdown(sitting_date: date, *lines: str) -> list[LeaveEntry]:
 def test_a_hand_kept_reading_replaces_the_line_and_keeps_the_print() -> None:
     printed_line = "Inche Yaacob Bin Mohamed A1-Haj (Southern Islands), Minister of State for the Prime Minister's Department - from 12th November to 15th December, 1965."
 
-    leave_entries = _get_reading_markdown(date(1965, 12, 8), printed_line)
+    leave_entries = _build_entries_with_readings(date(1965, 12, 8), printed_line)
 
     assert leave_entries[0].printed_name == "Inche Yaacob Bin Mohamed Al-Haj"
     assert leave_entries[0].printed_line == printed_line
@@ -1697,7 +1697,7 @@ def test_a_hand_kept_reading_replaces_the_line_and_keeps_the_print() -> None:
 def test_a_hand_kept_reading_with_two_lines_gives_a_row_for_each() -> None:
     printed_line = "| 24 Oct| 30 Oct Mr Wee Siew Kim| 03 Nov| 05 Nov"
 
-    leave_entries = _get_reading_markdown(
+    leave_entries = _build_entries_with_readings(
         date(2010, 10, 18), "Mr A| 20 Oct| 22 Oct", printed_line
     )
 
@@ -1714,7 +1714,7 @@ def test_a_hand_kept_reading_with_two_lines_gives_a_row_for_each() -> None:
 def test_a_hand_kept_reading_applies_only_on_its_sitting_date() -> None:
     printed_line = "| | 7Oct 15 Oct"
 
-    leave_entries = _get_reading_markdown(date(2000, 10, 10), printed_line)
+    leave_entries = _build_entries_with_readings(date(2000, 10, 10), printed_line)
 
     assert _get_formats(leave_entries) == [LeaveEntryFormat.UNREAD]
 

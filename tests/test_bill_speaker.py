@@ -14,7 +14,7 @@ from services.bill_speaker import (
 )
 
 
-def _bill_report_row(
+def _build_bill_report_row(
     report_id: int, sprs_report_id: str, sitting_date: datetime, role: BillReportRole
 ) -> BillReportSittingDateReportTypeRow:
     return BillReportSittingDateReportTypeRow(
@@ -23,10 +23,10 @@ def _bill_report_row(
 
 
 def test_the_key_is_the_earliest_reading_report() -> None:
-    later_row = _bill_report_row(
+    later_row = _build_bill_report_row(
         1, "30000", datetime(2025, 1, 8), BillReportRole.READING
     )
-    earlier_row = _bill_report_row(
+    earlier_row = _build_bill_report_row(
         2, "20000", datetime(2024, 11, 12), BillReportRole.READING
     )
 
@@ -39,8 +39,8 @@ def test_a_tie_on_the_sitting_date_goes_to_the_lower_sprs_report_id_in_byte_orde
 ):
     sitting_date = datetime(2024, 11, 12)
     rows = [
-        _bill_report_row(1, "9", sitting_date, BillReportRole.READING),
-        _bill_report_row(2, "10753", sitting_date, BillReportRole.READING),
+        _build_bill_report_row(1, "9", sitting_date, BillReportRole.READING),
+        _build_bill_report_row(2, "10753", sitting_date, BillReportRole.READING),
     ]
 
     assert get_bill_key(1, rows) == "10753"
@@ -48,17 +48,19 @@ def test_a_tie_on_the_sitting_date_goes_to_the_lower_sprs_report_id_in_byte_orde
 
 def test_a_budget_debate_report_never_gives_the_key() -> None:
     rows = [
-        _bill_report_row(
+        _build_bill_report_row(
             1, "10000", datetime(2024, 3, 1), BillReportRole.BUDGET_DEBATE
         ),
-        _bill_report_row(2, "20000", datetime(2024, 11, 12), BillReportRole.READING),
+        _build_bill_report_row(
+            2, "20000", datetime(2024, 11, 12), BillReportRole.READING
+        ),
     ]
 
     assert get_bill_key(1, rows) == "20000"
 
 
 def test_a_bill_with_no_reading_report_raises_the_key_error() -> None:
-    budget_row = _bill_report_row(
+    budget_row = _build_bill_report_row(
         1, "10000", datetime(2024, 3, 1), BillReportRole.BUDGET_DEBATE
     )
 
