@@ -137,6 +137,9 @@ _BEFORE_ROW_LINE_PREFIX = "Between that mark and the row: "
 _AFTER_ROW_LINE_PREFIX = "Between the row and the next mark: "
 _FIRST_MARK_PREFIX = "First mark after the row: "
 _LATER_CHANGE_PREFIX = "Later change of chair after the row: "
+_SPRS_SEARCH_URL = "https://sprs.parl.gov.sg/search"
+_SPRS3_TOPIC_URL = f"{_SPRS_SEARCH_URL}/#/sprs3topic"
+_SPRS2_TOPIC_URL = f"{_SPRS_SEARCH_URL}/#/topic"
 _NEWER_SYSTEM_ID_SUFFIX = "#"
 _NO_CONTENT_NOTE = "No content"
 _ERROR_ANSWER_NOTE = "Error answer"
@@ -723,10 +726,10 @@ def get_official_record_url(
     report_id: str, report_version: str, html_file_name: Optional[str]
 ) -> str:
     if report_version == ReportVersion.SPRS3:
-        return f"{settings.hansard_sprs3_topic_page_url}?reportid={quote(report_id.rstrip(_NEWER_SYSTEM_ID_SUFFIX), safe='')}"
+        return f"{_SPRS3_TOPIC_URL}?reportid={quote(report_id.rstrip(_NEWER_SYSTEM_ID_SUFFIX), safe='')}"
     if html_file_name is None:
-        return settings.hansard_search_page_url
-    return f"{settings.hansard_sprs2_topic_page_url}?reportid={quote(html_file_name, safe='')}"
+        return _SPRS_SEARCH_URL
+    return f"{_SPRS2_TOPIC_URL}?reportid={quote(html_file_name, safe='')}"
 
 
 @dataclass(frozen=True)

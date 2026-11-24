@@ -20,11 +20,11 @@ from schemas.attached_file_list import (
     HansardVernacularEntries,
     HansardVernacularEntry,
 )
-from settings import settings
 from utils.attached_file_tie import AttachedFilePointerTie
 
 _PLACEHOLDER_VALUE_RE = re.compile(r"^\d{8}/(?:annex|vernacular)-null$")
 _DOWNLOAD_PREFIX = "/search/search/download?value="
+_ABSOLUTE_DOWNLOAD_PREFIX = "https://sprs.parl.gov.sg/search/search/download?value="
 _DATED_VALUE_RE = re.compile(r"^\d{8}/(?:annex|vernacular)-.+", re.DOTALL)
 _PDFS_VALUE_RE = re.compile(r"^PDFs/.+", re.DOTALL)
 _SECTION_FILE_VALUE_RE = re.compile(
@@ -134,8 +134,8 @@ def _normalize_text(text: str) -> str:
 def _get_link_value(href: str) -> Optional[str]:
     if href.startswith(_DOWNLOAD_PREFIX):
         return href[len(_DOWNLOAD_PREFIX) :]
-    if href.startswith(settings.hansard_download_url):
-        return href[len(settings.hansard_download_url) :]
+    if href.startswith(_ABSOLUTE_DOWNLOAD_PREFIX):
+        return href[len(_ABSOLUTE_DOWNLOAD_PREFIX) :]
     return None
 
 
