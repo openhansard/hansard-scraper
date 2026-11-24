@@ -27,19 +27,27 @@ from logs import logger
 from schemas.division_plan import DivisionPlan, PlannedDivision, PlannedUnreadRow
 from schemas.minutes_division_plan import PlannedDivisionVote
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
-from services.division import ParsedDivision, ReportDivisions, get_report_divisions
+from services.division import (
+    ParsedDivision,
+    ReportDivisions,
+    get_report_divisions,
+    get_validated_division_id,
+)
 from services.division_list import (
     DivisionCounts,
     ParsedDivisionList,
     get_division_list,
 )
 from services.party_affiliation import get_party_on_date
-from services.speaker_link import VoteSpeakerMatch, resolve_vote_speaker
+from services.speaker_link import (
+    ResolvedVoteName,
+    VoteNameLookups,
+    resolve_vote_speaker,
+)
 from utils.division_detachment import DivisionDetachment
 from utils.division_update import DivisionUpdate
 from utils.division_vote_name import ParsedVoteName, get_name_to_resolve
 from utils.sitting_dates import get_decade_label
-from utils.speaker_resolution import SpeakerLookups
 
 _REPORT_BATCH = 200
 
@@ -61,26 +69,11 @@ class PairedDivisionAtRisk:
 
 
 @dataclass(frozen=True)
-class _NameLookups:
-    speaker_lookups: SpeakerLookups
-    inverted_name_to_canonical: dict[tuple[str, int], str]
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
-    speaker_id_to_person_id: dict[int, Optional[int]]
-    speaker_id_to_party: dict[int, str]
-
-
-@dataclass(frozen=True)
-class _ResolvedName:
-    name: ParsedVoteName
-    vote_speaker_match: Optional[VoteSpeakerMatch]
-
-
-@dataclass(frozen=True)
 class _ReadDivision:
     report_row: ReportDivisionRow
     parsed_division: ParsedDivision
     division_list: ParsedDivisionList
-    resolved_names: list[_ResolvedName]
+    resolved_names: list[ResolvedVoteName]
 
 
 @dataclass(frozen=True)
@@ -104,12 +97,12 @@ def get_decade_and_source_counts(
     )
 
 
-def _build_name_lookups(session: Session) -> _NameLookups:
+def _build_name_lookups(session: Session) -> VoteNameLookups:
     speakers = CRUDSpeaker(session).get_all()
     name_parliament_number_to_speaker_count = Counter(
         (speaker.name, speaker.parliament_number) for speaker in speakers
     )
-    return _NameLookups(
+    return VoteNameLookups(
         speaker_lookups=build_speaker_lookups(speakers),
         inverted_name_to_canonical=build_inverted_name_to_canonical(speakers),
         name_parliament_number_to_speaker_id={
@@ -133,10 +126,10 @@ def _build_name_lookups(session: Session) -> _NameLookups:
 
 
 def _resolve_names(
-    names: list[ParsedVoteName], parliament_number: int, name_lookups: _NameLookups
-) -> list[_ResolvedName]:
+    names: list[ParsedVoteName], parliament_number: int, name_lookups: VoteNameLookups
+) -> list[ResolvedVoteName]:
     return [
-        _ResolvedName(
+        ResolvedVoteName(
             name,
             resolve_vote_speaker(
                 get_name_to_resolve(name.printed_name),
@@ -155,7 +148,7 @@ def _read_report_divisions(
     report_row: ReportDivisionRow,
     report_divisions: ReportDivisions,
     content: Optional[str],
-    name_lookups: _NameLookups,
+    name_lookups: VoteNameLookups,
 ) -> list[_ReadDivision]:
     printed_line_divisions = [
         parsed_division
@@ -212,9 +205,9 @@ def _read_report_divisions(
 
 
 def _get_planned_votes(
-    resolved_names: list[_ResolvedName],
+    resolved_names: list[ResolvedVoteName],
     sitting_date: date,
-    name_lookups: _NameLookups,
+    name_lookups: VoteNameLookups,
     speaker_id_to_party_affiliations: dict[int, list[PartyAffiliation]],
 ) -> list[PlannedDivisionVote]:
     planned_votes: list[PlannedDivisionVote] = []
@@ -260,7 +253,9 @@ class _PlannedReportBatch:
 
 
 def _plan_report_batch(
-    session: Session, report_rows: list[ReportDivisionRow], name_lookups: _NameLookups
+    session: Session,
+    report_rows: list[ReportDivisionRow],
+    name_lookups: VoteNameLookups,
 ) -> _PlannedReportBatch:
     report_id_to_speech_parse_rows: defaultdict[int, list[SpeechParseRow]] = (
         defaultdict(list)
@@ -485,12 +480,6 @@ def _build_division_votes(
     ]
 
 
-def _get_division_id(division: Division) -> int:
-    if division.id is None:
-        raise HansardWriteCheckError("A division was added and holds no id")
-    return division.id
-
-
 def _get_added_division_votes(
     plan: DivisionPlan, added_divisions: list[Division]
 ) -> list[DivisionVote]:
@@ -504,7 +493,7 @@ def _get_added_division_votes(
         division_vote
         for added_division in added_divisions
         for division_vote in _build_division_votes(
-            _get_division_id(added_division),
+            get_validated_division_id(added_division),
             sprs_report_id_and_number_to_votes[
                 (added_division.sprs_report_id, added_division.report_division_number)
             ],

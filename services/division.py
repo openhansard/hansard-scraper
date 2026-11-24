@@ -4,7 +4,9 @@ from enum import StrEnum
 from typing import Optional, Union
 
 from crud.speech import SpeechParseRow
+from database.division import Division
 from enums import DivisionCountSource, SpeechKind, UnreadDivisionReason
+from exceptions import HansardWriteCheckError
 
 _MAX_ROWS_BETWEEN_LIST_AND_TOTAL = 5
 
@@ -461,3 +463,9 @@ def get_report_divisions(speech_parse_rows: list[SpeechParseRow]) -> ReportDivis
     return ReportDivisions(
         divisions, sorted(unread_rows, key=lambda unread: unread.speech_ordinal)
     )
+
+
+def get_validated_division_id(division: Division) -> int:
+    if division.id is None:
+        raise HansardWriteCheckError("A division was added and holds no id")
+    return division.id

@@ -35,6 +35,7 @@ from schemas.minutes_division_plan import (
     PlannedMinutesReview,
 )
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
+from services.division import get_validated_division_id
 from services.division_pairing import (
     DivisionPairing,
     PairableHansardDivision,
@@ -43,9 +44,12 @@ from services.division_pairing import (
 )
 from services.minutes_division import ParsedMinutesDivision, get_minutes_divisions
 from services.party_affiliation import get_party_on_date
-from services.speaker_link import VoteSpeakerMatch, resolve_vote_speaker
+from services.speaker_link import (
+    ResolvedVoteName,
+    VoteNameLookups,
+    resolve_vote_speaker,
+)
 from utils.division_vote_name import ParsedVoteName
-from utils.speaker_resolution import SpeakerLookups
 
 MINUTES_DIVISION_FIRST_DATE = date(2008, 10, 1)
 UNREAD_DIVISION_STATUS_NOTE = "A division is mentioned and none could be read"
@@ -57,25 +61,10 @@ _MINUTES_BATCH = 50
 
 
 @dataclass(frozen=True)
-class _NameLookups:
-    speaker_lookups: SpeakerLookups
-    inverted_name_to_canonical: dict[tuple[str, int], str]
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
-    speaker_id_to_person_id: dict[int, Optional[int]]
-    speaker_id_to_party: dict[int, str]
-
-
-@dataclass(frozen=True)
 class _MinutesBatchPlan:
     minutes_ids: list[int]
     minutes_to_review: list[PlannedMinutesReview]
     minutes_divisions: list[PlannedMinutesDivision]
-
-
-@dataclass(frozen=True)
-class _ResolvedName:
-    name: ParsedVoteName
-    vote_speaker_match: Optional[VoteSpeakerMatch]
 
 
 @dataclass(frozen=True)
@@ -84,7 +73,7 @@ class _ParsedMinutes:
     sitting_date: date
     parliament_number: int
     divisions: list[ParsedMinutesDivision]
-    ordinal_to_resolved_names: dict[int, list[_ResolvedName]]
+    ordinal_to_resolved_names: dict[int, list[ResolvedVoteName]]
 
 
 def _get_skip_reason(minutes: Minutes) -> Optional[str]:
@@ -102,12 +91,12 @@ def _get_skip_reason(minutes: Minutes) -> Optional[str]:
     return f"its status is {minutes.status} with the note {minutes.status_note!r}"
 
 
-def _build_name_lookups(session: Session) -> _NameLookups:
+def _build_name_lookups(session: Session) -> VoteNameLookups:
     speakers = CRUDSpeaker(session).get_all()
     name_parliament_number_to_speaker_count = Counter(
         (speaker.name, speaker.parliament_number) for speaker in speakers
     )
-    return _NameLookups(
+    return VoteNameLookups(
         speaker_lookups=build_speaker_lookups(speakers),
         inverted_name_to_canonical=build_inverted_name_to_canonical(speakers),
         name_parliament_number_to_speaker_id={
@@ -131,10 +120,10 @@ def _build_name_lookups(session: Session) -> _NameLookups:
 
 
 def _resolve_names(
-    names: list[ParsedVoteName], parliament_number: int, name_lookups: _NameLookups
-) -> list[_ResolvedName]:
+    names: list[ParsedVoteName], parliament_number: int, name_lookups: VoteNameLookups
+) -> list[ResolvedVoteName]:
     return [
-        _ResolvedName(
+        ResolvedVoteName(
             name,
             resolve_vote_speaker(
                 name.printed_name,
@@ -150,9 +139,9 @@ def _resolve_names(
 
 
 def _get_planned_votes(
-    resolved_names: list[_ResolvedName],
+    resolved_names: list[ResolvedVoteName],
     sitting_date: date,
-    name_lookups: _NameLookups,
+    name_lookups: VoteNameLookups,
     speaker_id_to_party_affiliations: dict[int, list[PartyAffiliation]],
 ) -> list[PlannedDivisionVote]:
     planned_votes: list[PlannedDivisionVote] = []
@@ -236,7 +225,7 @@ def _get_planned_division(
     parsed_minutes: _ParsedMinutes,
     parsed_division: ParsedMinutesDivision,
     division_pairing: DivisionPairing,
-    name_lookups: _NameLookups,
+    name_lookups: VoteNameLookups,
     speaker_id_to_party_affiliations: dict[int, list[PartyAffiliation]],
 ) -> PlannedMinutesDivision:
     new_division = (
@@ -274,7 +263,7 @@ def _get_planned_division(
 
 
 def _plan_minutes_batch(
-    session: Session, batch_minutes: list[Minutes], name_lookups: _NameLookups
+    session: Session, batch_minutes: list[Minutes], name_lookups: VoteNameLookups
 ) -> _MinutesBatchPlan:
     sitting_date_to_parliament_numbers: defaultdict[date, set[int]] = defaultdict(set)
     for report in CRUDReport(session).get_by_sitting_dates(
@@ -433,12 +422,6 @@ def get_minutes_division_plan(
     )
 
 
-def _get_division_id(division: Division) -> int:
-    if division.id is None:
-        raise HansardWriteCheckError("A division was added and holds no id")
-    return division.id
-
-
 def _build_minutes_only_division(
     new_division: PlannedMinutesOnlyDivision,
 ) -> Division:
@@ -515,7 +498,7 @@ def _insert_minutes_divisions(session: Session, plan: MinutesDivisionPlan) -> in
         (
             planned_minutes_division.minutes_id,
             planned_minutes_division.ordinal,
-        ): _get_division_id(new_division)
+        ): get_validated_division_id(new_division)
         for planned_minutes_division, new_division in zip(
             planned_with_new_division, new_divisions, strict=True
         )

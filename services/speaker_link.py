@@ -15,6 +15,7 @@ from enums import DivisionVoteNameRule, ReportVersion, SpeechKind
 from exceptions import HansardUnlabelledSpeechError
 from schemas.hansard_report_response import HansardReportSection
 from schemas.unlabelled_speech import UnlabelledSpeechRange
+from utils.division_vote_name import ParsedVoteName
 from utils.markdown_parser import (
     ASTERISK,
     BYTE_ORDER_MARK,
@@ -715,6 +716,21 @@ def _get_speaker_id(
 class VoteSpeakerMatch:
     speaker_id: int
     name_rule: DivisionVoteNameRule
+
+
+@dataclass(frozen=True)
+class VoteNameLookups:
+    speaker_lookups: SpeakerLookups
+    inverted_name_to_canonical: dict[tuple[str, int], str]
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
+    speaker_id_to_person_id: dict[int, Optional[int]]
+    speaker_id_to_party: dict[int, str]
+
+
+@dataclass(frozen=True)
+class ResolvedVoteName:
+    name: ParsedVoteName
+    vote_speaker_match: Optional[VoteSpeakerMatch]
 
 
 def resolve_vote_speaker(
