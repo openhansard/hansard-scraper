@@ -16,6 +16,7 @@ _BARE_PRIME_MINISTER_LABEL = "Prime Minister"
 _HEADER_NAME_SEPARATOR = ", "
 _HEADER_NAME_TRAILING_CHARACTERS = " ,"
 _APOSTROPHE_VARIANT = "’"
+_APOSTROPHE = "'"
 
 _TITLE_DOT_PREFIX_PATTERN = re.compile(r"^(Mr|Mrs|Dr|Ms)\.\s+")
 _WHITESPACE_RUN_PATTERN = re.compile(r"\s+")
@@ -236,7 +237,7 @@ def get_header_entries(header: str) -> list[HeaderEntry]:
 
 def _normalize_office_text(office_printed: str) -> str:
     text = _LOST_SPACE_PATTERN.sub(" ", office_printed).lower()
-    text = text.replace(_APOSTROPHE_VARIANT, "'")
+    text = text.replace(_APOSTROPHE_VARIANT, _APOSTROPHE)
     text = _SERVED_MINISTER_PATTERN.sub(r"\1", text)
     return _NON_OFFICE_PHRASE_PATTERN.sub("", text)
 

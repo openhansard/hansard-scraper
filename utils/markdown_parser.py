@@ -17,6 +17,11 @@ HORIZONTAL_RULE = "* * *"
 _EMPTY_ITALIC_LINE = "__"
 _ONE_COLUMN_TABLE_SEPARATOR_LINE = "---|---"
 _PERIOD = "."
+_NBSP_ENTITY_NAME = "nbsp"
+_NUMERIC_ENTITY_MARK = "#"
+_SPLIT_BOLD_TWO_LINE_COUNT = 2
+_SPLIT_BOLD_THREE_LINE_COUNT = 3
+_SPLIT_BOLD_CLOSING_LINE_OFFSET = 2
 _PERIOD_THEN_EMPHASIS_MARK = _PERIOD + EMPHASIS_MARK
 _OPENING_BRACKET = "["
 _HYPHEN = "-"
@@ -134,7 +139,7 @@ ASCII_FOLDED_CHARACTERS = str.maketrans(
     {
         html5[name + ";"]: folded
         for name, folded in html2text.config.UNIFIABLE.items()
-        if name != "nbsp"
+        if name != _NBSP_ENTITY_NAME
     }
 )
 
@@ -242,7 +247,7 @@ def repair_source_characters(markdown: str) -> str:
 
 def _escape_bare_ampersand(match: re.Match) -> str:
     word = match.group(1)
-    if word == "#" or word in html5 or f"{word};" in html5:
+    if word == _NUMERIC_ENTITY_MARK or word in html5 or f"{word};" in html5:
         return match.group(0)
     return _AMPERSAND_ENTITY + (word or "")
 
@@ -678,18 +683,19 @@ def _fix_sitting_split_bold(markdown: str) -> str:
             and lines[line_index + 1].strip() == BOLD_MARKER
         ):
             fixed_lines.append(stripped + BOLD_MARKER)
-            line_index += 2
+            line_index += _SPLIT_BOLD_TWO_LINE_COUNT
 
         elif (
             stripped == BOLD_MARKER
-            and line_index + 2 < len(lines)
+            and line_index + _SPLIT_BOLD_CLOSING_LINE_OFFSET < len(lines)
             and lines[line_index + 1].strip()
-            and lines[line_index + 2].strip() == BOLD_MARKER
+            and lines[line_index + _SPLIT_BOLD_CLOSING_LINE_OFFSET].strip()
+            == BOLD_MARKER
         ):
             fixed_lines.append(
                 f"{BOLD_MARKER}{lines[line_index + 1].strip()}{BOLD_MARKER}"
             )
-            line_index += 3
+            line_index += _SPLIT_BOLD_THREE_LINE_COUNT
 
         else:
             fixed_lines.append(lines[line_index])

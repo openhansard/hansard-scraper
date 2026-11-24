@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 
 _NON_ASCII_RUN_PATTERN = re.compile(r"[^\x00-\x7f]+")
+_NUL = "\x00"
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class TextChange:
 
 def _fix_mojibake_run(match: re.Match) -> str:
     try:
-        return match.group(0).encode("cp1252").decode("utf-8")
+        return match.group(0).encode(encoding="cp1252").decode(encoding="utf-8")
     except UnicodeDecodeError:
         return match.group(0)
     except UnicodeEncodeError:
@@ -27,7 +28,7 @@ def fix_mojibake(text: str) -> str:
 
 def strip_nul(value_tree: object) -> object:
     if isinstance(value_tree, str):
-        return value_tree.replace("\x00", "")
+        return value_tree.replace(_NUL, "")
     if isinstance(value_tree, dict):
         return {key: strip_nul(value) for key, value in value_tree.items()}
     if isinstance(value_tree, list):

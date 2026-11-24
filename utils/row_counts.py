@@ -1,5 +1,7 @@
 from collections import Counter
 
+_NONE_TEXT = "none"
+
 
 def format_row_counts(key_to_row_count: Counter) -> str:
     return (
@@ -7,5 +9,5 @@ def format_row_counts(key_to_row_count: Counter) -> str:
             f"{key} {row_count:,}"
             for key, row_count in sorted(key_to_row_count.items())
         )
-        or "none"
+        or _NONE_TEXT
     )

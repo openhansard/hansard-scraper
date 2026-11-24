@@ -85,6 +85,10 @@ _MIN_INVERTED_TITLE_SUFFIX_PART_COUNT = 3
 
 _SPACE_BETWEEN_PERIODED_INITIALS_PATTERN = r"(?<=[A-Z]\.) (?=[A-Z]\.)"
 _MOHD_PERIOD_PATTERN = r"\bMohd\."
+_MOHD = "Mohd"
+_MOHAMED = "Mohamed"
+_HYPHEN = "-"
+_SPACE = " "
 _PERIOD_BETWEEN_INITIALS_PATTERN = r"(?<=[A-Z])\.(?=[A-Z])"
 _INITIAL_PERIOD_PATTERN = r"([A-Z])\."
 _WHITESPACE_RUN_PATTERN = r"\s+"
@@ -97,34 +101,34 @@ _SPACED_INITIALS_PATTERN = r"\b([A-Z])((?:\s+[A-Z])+)\b"
 def normalize_name(name: str) -> str:
     # NOTE: a lone-initial period ("S. Iswaran") stays, because some Speaker.name values keep it ("A. Rahim Ishak") and others drop it.
     name = re.sub(_SPACE_BETWEEN_PERIODED_INITIALS_PATTERN, "", name)
-    return re.sub(_MOHD_PERIOD_PATTERN, "Mohd", name)
+    return re.sub(_MOHD_PERIOD_PATTERN, _MOHD, name)
 
 
 def period_normalize(name: str) -> str:
-    normalized = re.sub(_PERIOD_BETWEEN_INITIALS_PATTERN, " ", name)
+    normalized = re.sub(_PERIOD_BETWEEN_INITIALS_PATTERN, _SPACE, name)
     normalized = re.sub(_INITIAL_PERIOD_PATTERN, r"\1", normalized)
-    normalized = re.sub(_WHITESPACE_RUN_PATTERN, " ", normalized)
+    normalized = re.sub(_WHITESPACE_RUN_PATTERN, _SPACE, normalized)
     return normalized.strip().lower()
 
 
 def strip_bin(name: str) -> str:
-    return re.sub(_BIN_PARTICLE_PATTERN, " ", name, flags=re.IGNORECASE).strip()
+    return re.sub(_BIN_PARTICLE_PATTERN, _SPACE, name, flags=re.IGNORECASE).strip()
 
 
 def strip_middle_haji(name: str) -> str:
-    return re.sub(_MIDDLE_HAJI_PATTERN, " ", name).strip()
+    return re.sub(_MIDDLE_HAJI_PATTERN, _SPACE, name).strip()
 
 
 def spelling_normalize(name: str) -> str:
-    normalized = re.sub(_MOHAMED_VARIANT_PATTERN, "Mohamed", name)
-    normalized = normalized.replace("-", " ")
+    normalized = re.sub(_MOHAMED_VARIANT_PATTERN, _MOHAMED, name)
+    normalized = normalized.replace(_HYPHEN, _SPACE)
     normalized = re.sub(
         _SPACED_INITIALS_PATTERN,
         lambda initials_match: initials_match.group(1)
-        + initials_match.group(2).replace(" ", ""),
+        + initials_match.group(2).replace(_SPACE, ""),
         normalized,
     )
-    return re.sub(_WHITESPACE_RUN_PATTERN, " ", normalized).strip()
+    return re.sub(_WHITESPACE_RUN_PATTERN, _SPACE, normalized).strip()
 
 
 def strip_title(text: str) -> str:

@@ -9,6 +9,7 @@ YEAR_ORDER_BREAK_GROUP = "year_order_break"
 
 _UNMERGED_KEY_PREFIX = "entry"
 _OPEN_END_KEY = "open"
+_KEY_SEPARATOR = "|"
 _OPEN_PERIOD_MAX_DAYS_AFTER_SITTING = 31
 
 MONTH_NAME_TO_NUMBER = {
@@ -174,9 +175,9 @@ def get_leave_period_key(
     ordinal: int,
 ) -> str:
     if name is None or start_date is None:
-        return f"{_UNMERGED_KEY_PREFIX}|{sitting_id}|{ordinal}"
+        return f"{_UNMERGED_KEY_PREFIX}{_KEY_SEPARATOR}{sitting_id}{_KEY_SEPARATOR}{ordinal}"
     end_key = _OPEN_END_KEY if end_date is None else end_date.isoformat()
-    return f"{' '.join(name.split()).casefold()}|{start_date.isoformat()}|{end_key}"
+    return f"{' '.join(name.split()).casefold()}{_KEY_SEPARATOR}{start_date.isoformat()}{_KEY_SEPARATOR}{end_key}"
 
 
 def is_covering_sitting(

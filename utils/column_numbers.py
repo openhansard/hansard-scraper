@@ -19,6 +19,9 @@ _SPEECH_EDGE_LENGTH = 40
 _SHORT_ROW_REACH = 200
 _EVENT_OPENINGS = "[("
 _MAX_COLUMN_JUMP = 50
+_COLUMNS_AROUND_ONE_MISPRINT = 2
+_TAG_OPEN = "<"
+_TAG_CLOSE = ">"
 
 
 @dataclass(frozen=True)
@@ -89,7 +92,9 @@ def _get_html_alphanumerics(html_fragment: str) -> str:
 
 
 def _is_inside_tag(body_html: str, position: int) -> bool:
-    return body_html.rfind("<", 0, position) > body_html.rfind(">", 0, position)
+    return body_html.rfind(_TAG_OPEN, 0, position) > body_html.rfind(
+        _TAG_CLOSE, 0, position
+    )
 
 
 def _is_overlapping(match: re.Match, other_matches: list[re.Match]) -> bool:
@@ -170,7 +175,7 @@ def get_head_column_range(report_html: str) -> Optional[ColumnRange]:
 def _get_misprint_suggestion(
     previous_column: int, column: int, following_column: int
 ) -> Optional[int]:
-    if previous_column + 2 != following_column:
+    if previous_column + _COLUMNS_AROUND_ONE_MISPRINT != following_column:
         return None
     if column == previous_column + 1:
         return None
