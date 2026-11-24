@@ -87,7 +87,7 @@ def _add_division_with_hansard_votes(session: Session) -> int:
                 (DivisionVoteChoice.AYE, _PARTY),
                 (DivisionVoteChoice.NO, _OTHER_PARTY),
             ),
-            1,
+            start=1,
         )
     )
     session.commit()

@@ -845,7 +845,7 @@ def _seed_every_frame(session: Session) -> None:
             (DivisionVoteListSource.HANSARD, list(DivisionVoteNameRule)),
             (DivisionVoteListSource.MINUTES, [None, None]),
         )
-        for ordinal, name_rule in enumerate(name_rules, 1)
+        for ordinal, name_rule in enumerate(name_rules, start=1)
         for vote_choice in [
             DivisionVoteChoice.AYE if ordinal % 2 else DivisionVoteChoice.NO
         ]

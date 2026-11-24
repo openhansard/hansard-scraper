@@ -68,7 +68,7 @@ def _seed_attached_file_pointers(
                 download_value=f"{_DATED_FOLDER}/annex-{report_number}-{file_number}.pdf",
                 sitting_id=sitting.id,
             )
-            for file_number, file_kind in enumerate(file_kinds, 1)
+            for file_number, file_kind in enumerate(file_kinds, start=1)
         ]
         session.add_all(attached_files)
         sprs_report_id = f"{_REPORT_ID_PREFIX}{report_number:04d}"
@@ -102,7 +102,7 @@ def _seed_attached_file_pointers(
                 report_type=report.report_type,
                 report_id=report.id,
             )
-            for ordinal, transcript in enumerate(transcripts, 1)
+            for ordinal, transcript in enumerate(transcripts, start=1)
         )
         pointer = AttachedFilePointer(
             ordinal=1,

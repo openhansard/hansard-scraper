@@ -83,7 +83,7 @@ def _build_case(
                 is_plant=is_plant,
                 plant_note="moved" if is_plant else None,
             )
-            for index, (packet_id, group, is_plant) in enumerate(packets, 1)
+            for index, (packet_id, group, is_plant) in enumerate(packets, start=1)
         ],
         indent=2,
     )

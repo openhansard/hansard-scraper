@@ -51,6 +51,6 @@ def add_division_speech_rows(
             report_id=report.id,
             speaker_id=None,
         )
-        for ordinal, (kind, speaker, transcript) in enumerate(speech_rows, 1)
+        for ordinal, (kind, speaker, transcript) in enumerate(speech_rows, start=1)
     )
     session.flush()

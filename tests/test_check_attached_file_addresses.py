@@ -131,7 +131,7 @@ def _seed_attached_file_pointers(session: Session) -> None:
             download_value=value,
             sprs_report_id=report.report_id,
         )
-        for ordinal, (shape, value) in enumerate(_STORED_VALUES, 1)
+        for ordinal, (shape, value) in enumerate(_STORED_VALUES, start=1)
     )
     session.commit()
 

@@ -41,7 +41,7 @@ def _build_speech_parse_rows(
 ) -> list[SpeechParseRow]:
     return [
         _build_speech_parse_row(ordinal, kind, None, transcript)
-        for ordinal, (kind, transcript) in enumerate(kinds_and_transcripts, 1)
+        for ordinal, (kind, transcript) in enumerate(kinds_and_transcripts, start=1)
     ]
 
 

@@ -94,7 +94,7 @@ def _write_inputs(directory: Path) -> tuple[Path, Path, Path]:
         AttachedFileCheckPackets(
             [
                 _build_packet(packet_id, ordinal)
-                for ordinal, packet_id in enumerate(_PACKET_IDS, 1)
+                for ordinal, packet_id in enumerate(_PACKET_IDS, start=1)
             ]
         ).model_dump_json(),
         encoding="utf-8",
