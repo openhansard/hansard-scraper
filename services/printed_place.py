@@ -8,13 +8,13 @@ from typing import Optional
 from crud.sitting import SittingCopyRow
 from enums import PrintedPlaceRule, ReportType
 from schemas.hansard_report_response import HansardReportSection
+from utils.text import HTML_TAG_PATTERN
 
 _ASSENT_PLACE = 0
 _SPACE = " "
 _RUN_WORD_COUNT = 12
 _NOT_FOUND = -1
 _TABLE_PATTERN = r"<table.*?</table>"
-_HTML_TAG_PATTERN = r"<[^>]+>"
 _NON_ALPHANUMERIC_PATTERN = r"[^a-z0-9]+"
 
 
@@ -136,7 +136,7 @@ def _get_words(html_text: str) -> list[str]:
     text_without_tables = re.sub(
         _TABLE_PATTERN, _SPACE, html_text, flags=re.IGNORECASE | re.DOTALL
     )
-    plain_text = html.unescape(re.sub(_HTML_TAG_PATTERN, _SPACE, text_without_tables))
+    plain_text = html.unescape(re.sub(HTML_TAG_PATTERN, _SPACE, text_without_tables))
     return re.sub(_NON_ALPHANUMERIC_PATTERN, _SPACE, plain_text.lower()).split()
 
 

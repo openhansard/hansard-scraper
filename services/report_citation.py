@@ -5,9 +5,9 @@ from typing import Optional
 from crud.speech import SpeechCitationRow
 from utils.markdown_parser import EMPHASIS_MARK
 from utils.printed_citation import PrintedCitation, ResumptionHeading
+from utils.text import ZERO_WIDTH_SPACE
 
 _QUOTE_MARKS = '"“”'
-_ZERO_WIDTH_SPACE = "​"
 _SPACE = " "
 _EMPHASIS_PAIR_TOUCHING_QUOTE_RE = re.compile(
     rf"(?<=[{_QUOTE_MARKS}])_\s_|_\s_(?=[{_QUOTE_MARKS}])"
@@ -53,7 +53,7 @@ _MONTH_NAME_TO_NUMBER = {
 
 def _remove_parser_marks(transcript: str) -> str:
     without_pairs = _EMPHASIS_PAIR_TOUCHING_QUOTE_RE.sub(
-        "", transcript.replace(_ZERO_WIDTH_SPACE, "")
+        "", transcript.replace(ZERO_WIDTH_SPACE, "")
     )
     return _WHITESPACE_RE.sub(_SPACE, without_pairs.replace(EMPHASIS_MARK, "")).strip()
 

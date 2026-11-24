@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 _NON_ASCII_RUN_PATTERN = re.compile(r"[^\x00-\x7f]+")
 _NUL = "\x00"
+ZERO_WIDTH_SPACE = "\u200b"
+HTML_TAG_PATTERN = r"<[^>]+>"
 
 
 @dataclass(frozen=True)

@@ -21,6 +21,7 @@ from schemas.attached_file_list import (
     HansardVernacularEntry,
 )
 from utils.attached_file_tie import AttachedFilePointerTie
+from utils.text import ZERO_WIDTH_SPACE
 
 _PLACEHOLDER_VALUE_RE = re.compile(r"^\d{8}/(?:annex|vernacular)-null$")
 _DOWNLOAD_PREFIX = "/search/search/download?value="
@@ -32,7 +33,6 @@ _SECTION_FILE_VALUE_RE = re.compile(
 )
 _BAD_HREF_RE = re.compile(r"\s*(?:\d+|\.)\s*")
 _FILE_LINK_TEXT_RE = re.compile(r"vernacular|annex|appendix|please refer")
-_ZERO_WIDTH_SPACE = "\u200b"
 _NO_BREAK_SPACE = "\xa0"
 _MARKDOWN_MARKER_RE = re.compile(r"\*\*|_")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -126,7 +126,7 @@ def build_attached_files(
 
 
 def _normalize_text(text: str) -> str:
-    text = text.replace(_ZERO_WIDTH_SPACE, "").replace(_NO_BREAK_SPACE, _SPACE)
+    text = text.replace(ZERO_WIDTH_SPACE, "").replace(_NO_BREAK_SPACE, _SPACE)
     text = _MARKDOWN_MARKER_RE.sub("", text)
     return _WHITESPACE_RE.sub(_SPACE, text).strip()
 

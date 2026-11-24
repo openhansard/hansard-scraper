@@ -8,9 +8,8 @@ from database.report import Report
 from utils.markdown_header import SITTING_NUMBER_FIELD, get_header_number
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.names import CLOSING_PARENTHESIS, OPENING_PARENTHESIS
-from utils.text import fix_mojibake
+from utils.text import HTML_TAG_PATTERN, fix_mojibake
 
-_HTML_TAG_PATTERN = r"<[^>]+>"
 _SPACE = " "
 _LINE_SEPARATOR = "\n"
 _TITLE_PART_SEPARATOR = ","
@@ -66,7 +65,7 @@ def _split_title_parts(title: str) -> list[str]:
 
 def build_report_header(raw_title: str) -> ReportHeader:
     raw_title = re.sub(
-        _HTML_TAG_PATTERN, _SPACE, raw_title.replace(_LINE_SEPARATOR, _SPACE)
+        HTML_TAG_PATTERN, _SPACE, raw_title.replace(_LINE_SEPARATOR, _SPACE)
     ).strip()
     part_headers = [_split_off_subtitle(part) for part in _split_title_parts(raw_title)]
     part_titles = {part_header.title for part_header in part_headers}
