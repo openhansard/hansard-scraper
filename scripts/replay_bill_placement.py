@@ -184,7 +184,7 @@ def _place_replayed_reports(
         )
 
 
-def _get_difference_kind(
+def _classify_difference_kind(
     report_id: int,
     stored_bills: _StoredBills,
     replayed_report_ids: frozenset[int],
@@ -240,7 +240,7 @@ def _build_differences(
             | kept_report_ids
         )
         for report_row in placed_bill.report_rows:
-            kind = _get_difference_kind(
+            kind = _classify_difference_kind(
                 report_row.id,
                 stored_bills,
                 replayed_report_ids,

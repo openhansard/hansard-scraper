@@ -172,7 +172,7 @@ def _get_sprs_report_id_to_type_row(
     }
 
 
-def _iter_report_id_to_speech_parse_rows(
+def _get_report_id_to_speech_parse_rows(
     session: Session, report_ids: list[int]
 ) -> Iterator[dict[int, list[SpeechParseRow]]]:
     for start in range(0, len(report_ids), _REPORT_BATCH):
@@ -202,7 +202,7 @@ def _get_count_source_candidates(
     sprs_report_id_to_type_row = _get_sprs_report_id_to_type_row(session, divisions)
     report_ids = sorted(type_row.id for type_row in sprs_report_id_to_type_row.values())
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_speech_parse_rows in _iter_report_id_to_speech_parse_rows(
+    for report_id_to_speech_parse_rows in _get_report_id_to_speech_parse_rows(
         session, report_ids
     ):
         for division in divisions:
@@ -245,7 +245,7 @@ def _get_merge_candidates(session: Session) -> list[DivisionCheckCandidate]:
         type_row.id: type_row for type_row in sprs_report_id_to_type_row.values()
     }
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_speech_parse_rows in _iter_report_id_to_speech_parse_rows(
+    for report_id_to_speech_parse_rows in _get_report_id_to_speech_parse_rows(
         session, sorted(report_id_to_type_row)
     ):
         for report_id, speech_parse_rows in report_id_to_speech_parse_rows.items():
