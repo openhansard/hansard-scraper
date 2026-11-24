@@ -255,6 +255,8 @@ class FakeParliament:
             url=settings.minutes_index_url,
             status_code=self.minutes_index_status,
             content=self.minutes_index_page.encode("utf-8"),
+            waf_action=None,
+            cache_status=None,
         )
 
     def get_minutes_file_response(self, file_url: str) -> MinutesResponse:

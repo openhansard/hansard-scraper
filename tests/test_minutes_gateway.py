@@ -62,7 +62,11 @@ def test_index_response_carries_status_and_bytes(
     monkeypatch.setattr(requests, "get", fake_get)
 
     assert get_minutes_index_response() == MinutesResponse(
-        url=settings.minutes_index_url, status_code=_OK_STATUS, content=_INDEX_BODY
+        url=settings.minutes_index_url,
+        status_code=_OK_STATUS,
+        content=_INDEX_BODY,
+        waf_action=None,
+        cache_status=None,
     )
 
 

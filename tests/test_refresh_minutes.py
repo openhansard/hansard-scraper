@@ -230,7 +230,11 @@ def _answer_file(
 ) -> None:
     file_url = _build_file_url(sitting_date)
     fake_parliament.file_url_to_response[file_url] = MinutesResponse(
-        url=file_url, status_code=200, content=content
+        url=file_url,
+        status_code=200,
+        content=content,
+        waf_action=None,
+        cache_status=None,
     )
 
 

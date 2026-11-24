@@ -142,7 +142,11 @@ def _answer_file(
     status_code: int = 200,
 ) -> None:
     fake_parliament.file_url_to_response[file_url] = MinutesResponse(
-        url=file_url, status_code=status_code, content=content
+        url=file_url,
+        status_code=status_code,
+        content=content,
+        waf_action=None,
+        cache_status=None,
     )
 
 
@@ -440,7 +444,11 @@ def test_index_page_failures_raise_typed_errors(
         minutes_step,
         "get_minutes_index_response",
         lambda: MinutesResponse(
-            url=settings.minutes_index_url, status_code=200, content=b"\xff\xfe"
+            url=settings.minutes_index_url,
+            status_code=200,
+            content=b"\xff\xfe",
+            waf_action=None,
+            cache_status=None,
         ),
     )
     with pytest.raises(HansardMinutesIndexError, match="not UTF-8"):
