@@ -14,12 +14,12 @@ def _replace_person_name_spellings(
     session: Session, person_name_spellings: list[PersonNameSpelling]
 ) -> int:
     stored_rows = [
-        stored.model_dump(exclude={"id"})
-        for stored in CRUDPersonNameSpelling(session).get_all()
+        person_name_spelling.model_dump(exclude={"id"})
+        for person_name_spelling in CRUDPersonNameSpelling(session).get_all()
     ]
     planned_rows = [
-        planned.model_dump(exclude={"id"})
-        for planned in sorted(
+        planned_person_name_spelling.model_dump(exclude={"id"})
+        for planned_person_name_spelling in sorted(
             person_name_spellings,
             key=lambda spelling: (spelling.person_id, spelling.ordinal),
         )

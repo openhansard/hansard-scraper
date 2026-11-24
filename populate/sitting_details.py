@@ -59,16 +59,16 @@ async def _fetch_all_report_responses(
 
 
 def _fill_null_fields(
-    stored: Union[HansardSittingDateResponse, Sitting],
+    stored_row: Union[HansardSittingDateResponse, Sitting],
     built_values: dict[str, object],
     sitting_date: str,
 ) -> None:
     for field, built_value in built_values.items():
         if built_value is None:
             continue
-        stored_value = getattr(stored, field)
+        stored_value = getattr(stored_row, field)
         if stored_value is None:
-            setattr(stored, field, built_value)
+            setattr(stored_row, field, built_value)
             continue
         if stored_value != built_value:
             logger.warning(

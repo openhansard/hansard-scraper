@@ -628,13 +628,13 @@ def get_paired_divisions_at_risk(
     }
     if not paired_division_ids:
         return []
-    match = get_division_match(session, plan)
+    division_match = get_division_match(session, plan)
     at_risk_divisions: list[PairedDivisionAtRisk] = []
     sprs_report_id_and_number_of_added_divisions = {
         (added_division.sprs_report_id, added_division.report_division_number)
-        for added_division in match.divisions_to_add
+        for added_division in division_match.divisions_to_add
     }
-    for division_id in match.division_ids_to_delete:
+    for division_id in division_match.division_ids_to_delete:
         if division_id in paired_division_ids:
             stored_division = division_id_to_stored_division[division_id]
             at_risk_divisions.append(
@@ -647,7 +647,7 @@ def get_paired_divisions_at_risk(
                     not in sprs_report_id_and_number_of_added_divisions,
                 )
             )
-    for division_update in match.division_updates:
+    for division_update in division_match.division_updates:
         if division_update.id not in paired_division_ids:
             continue
         stored_division = division_id_to_stored_division[division_update.id]
@@ -663,7 +663,10 @@ def get_paired_divisions_at_risk(
             at_risk_divisions.append(
                 _build_paired_division_at_risk(stored_division, is_line_gone=False)
             )
-    return sorted(at_risk_divisions, key=lambda at_risk: at_risk.division_id)
+    return sorted(
+        at_risk_divisions,
+        key=lambda paired_division_at_risk: paired_division_at_risk.division_id,
+    )
 
 
 def _delete_party_counts(session: Session, division_ids: list[int]) -> None:
@@ -680,7 +683,10 @@ def _delete_party_counts(session: Session, division_ids: list[int]) -> None:
 def _detach_paired_divisions(
     session: Session, at_risk_divisions: list[PairedDivisionAtRisk]
 ) -> None:
-    division_ids = [at_risk.division_id for at_risk in at_risk_divisions]
+    division_ids = [
+        paired_division_at_risk.division_id
+        for paired_division_at_risk in at_risk_divisions
+    ]
     division_detachments = [
         DivisionDetachment(
             division_id=minutes_division_row.division_id,
@@ -728,40 +734,41 @@ def write_division_plan(
     session: Session, plan: DivisionPlan, *, is_detaching_paired: bool = False
 ) -> None:
     at_risk_divisions = get_paired_divisions_at_risk(session, plan)
-    for at_risk in at_risk_divisions:
-        if not at_risk.is_line_gone:
+    for paired_division_at_risk in at_risk_divisions:
+        if not paired_division_at_risk.is_line_gone:
             raise HansardWriteCheckError(
-                f"Division {at_risk.division_id} of report {at_risk.sprs_report_id} ({at_risk.printed_counts}) is paired with a minutes division and the plan would change its counts"
+                f"Division {paired_division_at_risk.division_id} of report {paired_division_at_risk.sprs_report_id} ({paired_division_at_risk.printed_counts}) is paired with a minutes division and the plan would change its counts"
             )
         if not is_detaching_paired:
             raise HansardWriteCheckError(
-                f"Division {at_risk.division_id} of report {at_risk.sprs_report_id} ({at_risk.printed_counts}) is paired with a minutes division and its line has gone; rerun with --detach-paired to rewrite it to a minutes-only division"
+                f"Division {paired_division_at_risk.division_id} of report {paired_division_at_risk.sprs_report_id} ({paired_division_at_risk.printed_counts}) is paired with a minutes division and its line has gone; rerun with --detach-paired to rewrite it to a minutes-only division"
             )
     if at_risk_divisions:
         _detach_paired_divisions(session, at_risk_divisions)
-    match = get_division_match(session, plan)
+    division_match = get_division_match(session, plan)
     CRUDDivisionVote(session).delete_by_division_ids_and_list_source(
-        sorted(match.division_id_to_votes) + match.division_ids_to_delete,
+        sorted(division_match.division_id_to_votes)
+        + division_match.division_ids_to_delete,
         DivisionVoteListSource.HANSARD,
     )
-    if match.division_ids_to_delete:
-        _delete_party_counts(session, match.division_ids_to_delete)
+    if division_match.division_ids_to_delete:
+        _delete_party_counts(session, division_match.division_ids_to_delete)
         deleted_count = CRUDDivision(session).delete_by_ids(
-            match.division_ids_to_delete
+            division_match.division_ids_to_delete
         )
-        if deleted_count != len(match.division_ids_to_delete):
+        if deleted_count != len(division_match.division_ids_to_delete):
             raise HansardWriteCheckError(
-                f"Deleted {deleted_count} divisions, planned {len(match.division_ids_to_delete)}"
+                f"Deleted {deleted_count} divisions, planned {len(division_match.division_ids_to_delete)}"
             )
-    CRUDDivision(session).update_many(match.division_updates)
-    CRUDDivision(session).add_many(match.divisions_to_add)
+    CRUDDivision(session).update_many(division_match.division_updates)
+    CRUDDivision(session).add_many(division_match.divisions_to_add)
     CRUDDivisionVote(session).add_many(
         [
             division_vote
-            for division_id, planned_votes in match.division_id_to_votes.items()
+            for division_id, planned_votes in division_match.division_id_to_votes.items()
             for division_vote in _build_division_votes(division_id, planned_votes)
         ]
-        + _get_added_division_votes(plan, match.divisions_to_add)
+        + _get_added_division_votes(plan, division_match.divisions_to_add)
     )
     _validate_can_commit_divisions(session, plan)
 

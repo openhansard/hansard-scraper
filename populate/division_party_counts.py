@@ -148,14 +148,14 @@ def _insert_party_counts(session: Session, plan: DivisionPartyCountPlan) -> None
     CRUDDivisionPartyCount(session).add_many(
         [
             DivisionPartyCount(
-                member_count=planned.member_count,
-                uncertain_member_count=planned.uncertain_member_count,
-                party=planned.party,
-                list_source=planned.list_source,
-                vote_choice=planned.vote_choice,
-                division_id=planned.division_id,
+                member_count=planned_party_count.member_count,
+                uncertain_member_count=planned_party_count.uncertain_member_count,
+                party=planned_party_count.party,
+                list_source=planned_party_count.list_source,
+                vote_choice=planned_party_count.vote_choice,
+                division_id=planned_party_count.division_id,
             )
-            for planned in plan.party_counts
+            for planned_party_count in plan.party_counts
         ]
     )
     _validate_can_commit_division_party_counts(session, plan)

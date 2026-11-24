@@ -50,7 +50,7 @@ class _ExtractedFile:
 
 @dataclass(frozen=True)
 class _WinningFile:
-    record: MinutesFetchRecord
+    fetch_record: MinutesFetchRecord
     extracted_file: _ExtractedFile
 
 
@@ -103,16 +103,20 @@ def _read_file_content(files_directory: Path, file_name: str) -> bytes:
 
 
 def _get_winning_file(
-    files_directory: Path, file_url: str, records: list[MinutesFetchRecord]
+    files_directory: Path, file_url: str, fetch_records: list[MinutesFetchRecord]
 ) -> Optional[_WinningFile]:
-    passing_records = [record for record in records if record.is_signature_passed]
-    if not passing_records:
+    passing_fetch_records = [
+        fetch_record
+        for fetch_record in fetch_records
+        if fetch_record.is_signature_passed
+    ]
+    if not passing_fetch_records:
         return None
-    if len(passing_records) > 1:
+    if len(passing_fetch_records) > 1:
         raise HansardMinutesFileError(
-            f"{file_url} has {len(passing_records)} records that passed the signature test"
+            f"{file_url} has {len(passing_fetch_records)} records that passed the signature test"
         )
-    winner = passing_records[0]
+    winner = passing_fetch_records[0]
     if winner.file_name is None:
         raise HansardMinutesFileError(
             f"{file_url} has a passing record with no file name"
@@ -166,12 +170,12 @@ def _build_planned_file(
         status=status,
         status_note=status_note,
         index_source=index_source,
-        file_name=winning_file.record.file_name,
+        file_name=winning_file.fetch_record.file_name,
         file_format=winning_file.extracted_file.file_format,
-        archive_timestamp=winning_file.record.archive_timestamp,
-        sha256=winning_file.record.sha256,
-        size_bytes=winning_file.record.size_bytes,
-        fetched_at=winning_file.record.fetched_at,
+        archive_timestamp=winning_file.fetch_record.archive_timestamp,
+        sha256=winning_file.fetch_record.sha256,
+        size_bytes=winning_file.fetch_record.size_bytes,
+        fetched_at=winning_file.fetch_record.fetched_at,
         extracted_character_count=_get_character_count(extracted_text),
         extracted_text_sha256=_get_text_sha256(extracted_text),
     )
@@ -259,14 +263,16 @@ def _read_fetch_records(files_directory: Path) -> dict[str, list[MinutesFetchRec
     fetch_records = MinutesFetchRecords.model_validate_json(
         (files_directory / FETCH_RECORDS_FILE).read_text(encoding="utf8")
     ).root
-    file_url_to_records: dict[str, list[MinutesFetchRecord]] = {}
+    file_url_to_fetch_records: dict[str, list[MinutesFetchRecord]] = {}
     for fetch_record in fetch_records:
-        file_url_to_records.setdefault(fetch_record.file_url, []).append(fetch_record)
-    return file_url_to_records
+        file_url_to_fetch_records.setdefault(fetch_record.file_url, []).append(
+            fetch_record
+        )
+    return file_url_to_fetch_records
 
 
 def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFilesPlan:
-    file_url_to_records = _read_fetch_records(files_directory)
+    file_url_to_fetch_records = _read_fetch_records(files_directory)
     stored_minutes_rows = CRUDMinutes(session).get_by_statuses(list(MinutesStatus))
     address_to_stored_minutes: dict[str, list[Minutes]] = {}
     for stored_minutes in stored_minutes_rows:
@@ -284,21 +290,23 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
         defaultdict(list)
     )
     already_stored_count = 0
-    for file_url, records in file_url_to_records.items():
-        winning_file = _get_winning_file(files_directory, file_url, records)
-        stored_rows = address_to_stored_minutes.get(
+    for file_url, fetch_records in file_url_to_fetch_records.items():
+        winning_file = _get_winning_file(files_directory, file_url, fetch_records)
+        address_stored_minutes = address_to_stored_minutes.get(
             _get_address_without_query(file_url), []
         )
-        if len(stored_rows) > 1:
+        if len(address_stored_minutes) > 1:
             flagged_files.append(
                 FlaggedMinutesFile(file_url=file_url, reason=_TWO_STORED_ROWS_REASON)
             )
             continue
-        if stored_rows:
-            if stored_rows[0].status != MinutesStatus.LISTED:
+        if address_stored_minutes:
+            if address_stored_minutes[0].status != MinutesStatus.LISTED:
                 already_stored_count += 1
                 continue
-            planned_files.append(_get_index_file_plan(stored_rows[0], winning_file))
+            planned_files.append(
+                _get_index_file_plan(address_stored_minutes[0], winning_file)
+            )
             continue
         listing_file_plan = _get_listing_file_plan(
             file_url, winning_file, sitting_date_to_stored_minutes

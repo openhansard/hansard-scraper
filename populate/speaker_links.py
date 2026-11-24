@@ -110,11 +110,11 @@ def _get_role_context_speaker_ids_for_report_ids(
     speech_id_to_speaker_id: dict[int, int] = {}
     total = 0
     for start in range(0, len(report_ids), REPORT_BATCH):
-        batch = report_ids[start : start + REPORT_BATCH]
-        report_batch = _get_report_batch(session, batch)
+        batch_report_ids = report_ids[start : start + REPORT_BATCH]
+        report_batch = _get_report_batch(session, batch_report_ids)
         for report_id, speech_rows in report_batch.report_id_to_speech_rows.items():
             report = report_batch.report_id_to_report[report_id]
-            unlinked = {
+            unlinked_speech_ids = {
                 speech_row.id
                 for speech_row in speech_rows
                 if speech_row.speaker_id is None
@@ -127,7 +127,7 @@ def _get_role_context_speaker_ids_for_report_ids(
                 get_head_of_state_names(report.title, report.sitting_date, speech_rows)
             )
             for speech_id, name in speech_id_to_name.items():
-                if speech_id not in unlinked:
+                if speech_id not in unlinked_speech_ids:
                     continue
                 total += 1
                 key = (name, report.parliament_number, report.sitting_date)
@@ -183,8 +183,8 @@ def _get_deputy_speaker_ids_for_report_ids(
     text_key_to_speaker_ids: dict[object, set[int]] = {}
 
     for start in range(0, len(report_ids), REPORT_BATCH):
-        batch = report_ids[start : start + REPORT_BATCH]
-        report_batch = _get_report_batch(session, batch)
+        batch_report_ids = report_ids[start : start + REPORT_BATCH]
+        report_batch = _get_report_batch(session, batch_report_ids)
         pending_reports = []
         for report_id, speech_rows in report_batch.report_id_to_speech_rows.items():
             report = report_batch.report_id_to_report[report_id]
@@ -253,7 +253,7 @@ def _get_deputy_speaker_ids_for_report_ids(
             for speech_row in bare_deputy_rows:
                 deputy_name = deputy_names.speech_id_to_deputy_name.get(speech_row.id)
                 if deputy_name is not None:
-                    found = (
+                    found_speaker_ids = (
                         get_speaker_ids_for_names(
                             [deputy_name],
                             parliament_number,
@@ -262,7 +262,9 @@ def _get_deputy_speaker_ids_for_report_ids(
                         )
                         & valid_holder_ids
                     )
-                    candidate_id = next(iter(found)) if found else None
+                    candidate_id = (
+                        next(iter(found_speaker_ids)) if found_speaker_ids else None
+                    )
                 else:
                     candidate_id = (
                         next(iter(labelled_ids)) if len(labelled_ids) == 1 else None
@@ -370,8 +372,8 @@ def _get_sitting_deputy_speaker_ids_for_report_ids(
     total = 0
 
     for start in range(0, len(report_ids), REPORT_BATCH):
-        batch = report_ids[start : start + REPORT_BATCH]
-        report_batch = _get_report_batch(session, batch)
+        batch_report_ids = report_ids[start : start + REPORT_BATCH]
+        report_batch = _get_report_batch(session, batch_report_ids)
         sitting_date_keys = list(
             {
                 get_sitting_date_key(report.sitting_date)
@@ -442,7 +444,7 @@ def _get_sitting_deputy_speaker_ids_for_report_ids(
                 deputy_name = speech_id_to_deputy_name.get(speech_row.id)
                 if deputy_name is None:
                     continue
-                found = (
+                found_speaker_ids = (
                     get_speaker_ids_for_names(
                         [deputy_name],
                         report.parliament_number,
@@ -451,8 +453,10 @@ def _get_sitting_deputy_speaker_ids_for_report_ids(
                     )
                     & male_holder_ids
                 )
-                if len(found) == 1:
-                    speech_id_to_speaker_id[speech_row.id] = next(iter(found))
+                if len(found_speaker_ids) == 1:
+                    speech_id_to_speaker_id[speech_row.id] = next(
+                        iter(found_speaker_ids)
+                    )
     logger.info(
         f"Sitting-level deputy speaker: {len(speech_id_to_speaker_id)}/{total} bare records resolved"
     )

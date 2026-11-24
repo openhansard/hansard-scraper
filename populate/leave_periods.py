@@ -349,10 +349,12 @@ def _validate_can_commit_leave_periods(
 ) -> None:
     stored_format_counts = Counter(
         {
-            (count.entry_format, count.name_source, count.year_source): (
-                count.printing_count
-            )
-            for count in CRUDLeavePeriodPrinting(
+            (
+                entry_format_count.entry_format,
+                entry_format_count.name_source,
+                entry_format_count.year_source,
+            ): (entry_format_count.printing_count)
+            for entry_format_count in CRUDLeavePeriodPrinting(
                 session
             ).get_entry_format_and_name_source_and_year_source_counts()
         }

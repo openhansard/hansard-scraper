@@ -290,7 +290,7 @@ def _plan_minutes_batch(
         )
     minutes_ids: list[int] = []
     minutes_to_review: list[PlannedMinutesReview] = []
-    parsed_minutes_list: list[_ParsedMinutes] = []
+    batch_parsed_minutes: list[_ParsedMinutes] = []
     for minutes in batch_minutes:
         minutes_id = minutes.id
         extracted_text = minutes.extracted_text
@@ -325,7 +325,7 @@ def _plan_minutes_batch(
             )
             continue
         parliament_number = next(iter(parliament_numbers))
-        parsed_minutes_list.append(
+        batch_parsed_minutes.append(
             _ParsedMinutes(
                 minutes_id,
                 minutes.sitting_date,
@@ -343,7 +343,7 @@ def _plan_minutes_batch(
         get_pairable_hansard_divisions(
             session,
             sorted(
-                {parsed_minutes.sitting_date for parsed_minutes in parsed_minutes_list}
+                {parsed_minutes.sitting_date for parsed_minutes in batch_parsed_minutes}
             ),
         ),
         [
@@ -354,7 +354,7 @@ def _plan_minutes_batch(
                 parsed_division.noes,
                 parsed_division.abstentions,
             )
-            for parsed_minutes in parsed_minutes_list
+            for parsed_minutes in batch_parsed_minutes
             for parsed_division in parsed_minutes.divisions
         ],
     )
@@ -368,7 +368,7 @@ def _plan_minutes_batch(
     linked_speaker_ids = sorted(
         {
             resolved_name.vote_speaker_match.speaker_id
-            for parsed_minutes in parsed_minutes_list
+            for parsed_minutes in batch_parsed_minutes
             for resolved_names in parsed_minutes.ordinal_to_resolved_names.values()
             for resolved_name in resolved_names
             if resolved_name.vote_speaker_match is not None
@@ -396,7 +396,7 @@ def _plan_minutes_batch(
                 name_lookups,
                 speaker_id_to_party_affiliations,
             )
-            for parsed_minutes in parsed_minutes_list
+            for parsed_minutes in batch_parsed_minutes
             for parsed_division in parsed_minutes.divisions
         ],
     )
@@ -465,13 +465,15 @@ def _validate_can_commit_minutes_divisions(
 ) -> None:
     stored_rows = CRUDMinutesDivision(session).get_rows_by_minutes_ids(plan.minutes_ids)
     if Counter(stored_row.list_status for stored_row in stored_rows) != Counter(
-        planned.list_status for planned in plan.minutes_divisions
+        planned_minutes_division.list_status
+        for planned_minutes_division in plan.minutes_divisions
     ):
         raise HansardWriteCheckError(
             "The stored minutes divisions by list status differ from the plan"
         )
     if Counter(stored_row.pairing for stored_row in stored_rows) != Counter(
-        planned.pairing for planned in plan.minutes_divisions
+        planned_minutes_division.pairing
+        for planned_minutes_division in plan.minutes_divisions
     ):
         raise HansardWriteCheckError(
             "The stored minutes divisions by pairing differ from the plan"
@@ -488,8 +490,8 @@ def _validate_can_commit_minutes_divisions(
     )
     planned_vote_counts = Counter(
         (vote.vote_choice, vote.speaker_id is not None)
-        for planned in plan.minutes_divisions
-        for vote in planned.votes
+        for planned_minutes_division in plan.minutes_divisions
+        for vote in planned_minutes_division.votes
     )
     if stored_vote_counts != planned_vote_counts:
         raise HansardWriteCheckError(
@@ -499,43 +501,46 @@ def _validate_can_commit_minutes_divisions(
 
 def _insert_minutes_divisions(session: Session, plan: MinutesDivisionPlan) -> int:
     planned_with_new_division = [
-        planned
-        for planned in plan.minutes_divisions
-        if planned.new_division is not None
+        planned_minutes_division
+        for planned_minutes_division in plan.minutes_divisions
+        if planned_minutes_division.new_division is not None
     ]
     new_divisions = [
-        _build_minutes_only_division(planned.new_division)
-        for planned in planned_with_new_division
-        if planned.new_division is not None
+        _build_minutes_only_division(planned_minutes_division.new_division)
+        for planned_minutes_division in planned_with_new_division
+        if planned_minutes_division.new_division is not None
     ]
     CRUDDivision(session).add_many(new_divisions)
     minutes_id_and_ordinal_to_new_division_id = {
-        (planned.minutes_id, planned.ordinal): _get_division_id(new_division)
-        for planned, new_division in zip(
+        (
+            planned_minutes_division.minutes_id,
+            planned_minutes_division.ordinal,
+        ): _get_division_id(new_division)
+        for planned_minutes_division, new_division in zip(
             planned_with_new_division, new_divisions, strict=True
         )
     }
     minutes_divisions: list[MinutesDivision] = []
     division_votes: list[DivisionVote] = []
-    for planned in plan.minutes_divisions:
+    for planned_minutes_division in plan.minutes_divisions:
         division_id = (
-            planned.division_id
-            if planned.division_id is not None
+            planned_minutes_division.division_id
+            if planned_minutes_division.division_id is not None
             else minutes_id_and_ordinal_to_new_division_id[
-                (planned.minutes_id, planned.ordinal)
+                (planned_minutes_division.minutes_id, planned_minutes_division.ordinal)
             ]
         )
         minutes_divisions.append(
             MinutesDivision(
-                ordinal=planned.ordinal,
-                printed_counts=planned.printed_counts,
-                ayes=planned.ayes,
-                noes=planned.noes,
-                abstentions=planned.abstentions,
-                printed_list=planned.printed_list,
-                list_status=planned.list_status,
-                pairing=planned.pairing,
-                minutes_id=planned.minutes_id,
+                ordinal=planned_minutes_division.ordinal,
+                printed_counts=planned_minutes_division.printed_counts,
+                ayes=planned_minutes_division.ayes,
+                noes=planned_minutes_division.noes,
+                abstentions=planned_minutes_division.abstentions,
+                printed_list=planned_minutes_division.printed_list,
+                list_status=planned_minutes_division.list_status,
+                pairing=planned_minutes_division.pairing,
+                minutes_id=planned_minutes_division.minutes_id,
                 division_id=division_id,
             )
         )
@@ -551,7 +556,7 @@ def _insert_minutes_divisions(session: Session, plan: MinutesDivisionPlan) -> in
                 division_id=division_id,
                 speaker_id=vote.speaker_id,
             )
-            for vote in planned.votes
+            for vote in planned_minutes_division.votes
         )
     CRUDMinutesDivision(session).add_many(minutes_divisions)
     CRUDDivisionVote(session).add_many(division_votes)
@@ -624,7 +629,10 @@ def _move_minutes_statuses(session: Session, plan: MinutesDivisionPlan) -> None:
                 minutes_review.status_note,
             )
     for minutes_id in sorted(
-        {planned.minutes_id for planned in plan.minutes_divisions}
+        {
+            planned_minutes_division.minutes_id
+            for planned_minutes_division in plan.minutes_divisions
+        }
     ):
         stored_minutes = minutes_id_to_stored_minutes[minutes_id]
         if (
