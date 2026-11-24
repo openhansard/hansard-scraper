@@ -310,7 +310,7 @@ def test_the_second_and_fourth_seat_plants_misspell_the_division_only() -> None:
     assert len(group_draw.plants) == _PLANTS_AT_FIFTY
     for plant_index, plant in enumerate(group_draw.plants):
         is_misspelt = f"division: {_ITEM.division_key};" not in plant.item.other_says
-        assert is_misspelt == (plant_index in (1, 3))
+        assert is_misspelt == (plant_index in _MISSPELT_PLANT_INDEXES)
         if not is_misspelt:
             continue
         misspelt_key = plant.item.other_says.removeprefix("division: ").split(";")[0]

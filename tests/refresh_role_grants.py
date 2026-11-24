@@ -19,6 +19,16 @@ _UPDATE_PATTERN = re.compile(r"^update (\w+) set (.*?)(?: where | returning |$)"
 _SET_COLUMN_PATTERN = re.compile(r"(?:^|,\s*)(\w+)\s*=")
 _VACUUM_PATTERN = re.compile(r"^vacuum \(analyze\) (\w+)")
 _TABLE_TO_SEQUENCE = {"attendance": "sittingattendance_id_seq"}
+_DELETE_KEYWORD = "delete"
+_TRUNCATE_KEYWORD = "truncate"
+_RETURNING_KEYWORD = "returning"
+_WHERE_KEYWORD = " where "
+_FOR_UPDATE_KEYWORD = "for update"
+_INSERT_PRIVILEGE = "INSERT {table}"
+_SELECT_PRIVILEGE = "SELECT {table}"
+_UPDATE_PRIVILEGE = "UPDATE {table}"
+_UPDATE_COLUMN_PRIVILEGE = "UPDATE {table}.{column}"
+_MAINTAIN_PRIVILEGE = "MAINTAIN {table}"
 
 
 @dataclass(frozen=True)
@@ -64,8 +74,8 @@ def get_role_grants(sql_block: str) -> RoleGrants:
 
 
 def _has_update_privilege(table: str, role_grants: RoleGrants) -> bool:
-    return f"UPDATE {table}" in role_grants.table_privileges or any(
-        column_privilege.startswith(f"UPDATE {table}.")
+    return _UPDATE_PRIVILEGE.format(table=table) in role_grants.table_privileges or any(
+        column_privilege.startswith(f"{_UPDATE_PRIVILEGE.format(table=table)}.")
         for column_privilege in role_grants.column_privileges
     )
 
@@ -73,20 +83,21 @@ def _has_update_privilege(table: str, role_grants: RoleGrants) -> bool:
 def _get_statement_violations(
     statement: str, table_names: frozenset[str], role_grants: RoleGrants
 ) -> list[str]:
-    if statement.startswith("delete") or statement.startswith("truncate"):
+    if statement.startswith(_DELETE_KEYWORD) or statement.startswith(_TRUNCATE_KEYWORD):
         return [f"the role has no DELETE or TRUNCATE: {statement}"]
     violations: list[str] = []
     insert_match = _INSERT_PATTERN.match(statement)
     if insert_match is not None:
         table = insert_match[1]
-        if f"INSERT {table}" not in role_grants.table_privileges:
+        if _INSERT_PRIVILEGE.format(table=table) not in role_grants.table_privileges:
             violations.append(f"INSERT on {table}")
         sequence = _TABLE_TO_SEQUENCE.get(table, f"{table}_id_seq")
         if sequence not in role_grants.sequence_usages:
             violations.append(f"USAGE on {sequence}")
         if (
-            "returning" in statement
-            and f"SELECT {table}" not in role_grants.table_privileges
+            _RETURNING_KEYWORD in statement
+            and _SELECT_PRIVILEGE.format(table=table)
+            not in role_grants.table_privileges
         ):
             violations.append(f"SELECT on {table} for RETURNING")
     update_match = _UPDATE_PATTERN.match(statement)
@@ -94,27 +105,33 @@ def _get_statement_violations(
         table = update_match[1]
         for column in _SET_COLUMN_PATTERN.findall(update_match[2]):
             if (
-                f"UPDATE {table}.{column}" not in role_grants.column_privileges
-                and f"UPDATE {table}" not in role_grants.table_privileges
+                _UPDATE_COLUMN_PRIVILEGE.format(table=table, column=column)
+                not in role_grants.column_privileges
+                and _UPDATE_PRIVILEGE.format(table=table)
+                not in role_grants.table_privileges
             ):
                 violations.append(f"UPDATE on {table}.{column}")
         if (
-            " where " in statement
-            and f"SELECT {table}" not in role_grants.table_privileges
+            _WHERE_KEYWORD in statement
+            and _SELECT_PRIVILEGE.format(table=table)
+            not in role_grants.table_privileges
         ):
             violations.append(f"SELECT on {table} for WHERE")
     vacuum_match = _VACUUM_PATTERN.match(statement)
     if (
         vacuum_match is not None
-        and f"MAINTAIN {vacuum_match[1]}" not in role_grants.table_privileges
+        and _MAINTAIN_PRIVILEGE.format(table=vacuum_match[1])
+        not in role_grants.table_privileges
     ):
         violations.append(f"MAINTAIN on {vacuum_match[1]}")
     for table in _FROM_OR_JOIN_PATTERN.findall(statement):
         if table not in table_names:
             continue
-        if f"SELECT {table}" not in role_grants.table_privileges:
+        if _SELECT_PRIVILEGE.format(table=table) not in role_grants.table_privileges:
             violations.append(f"SELECT on {table}")
-        if "for update" in statement and not _has_update_privilege(table, role_grants):
+        if _FOR_UPDATE_KEYWORD in statement and not _has_update_privilege(
+            table, role_grants
+        ):
             violations.append(f"UPDATE on {table} for FOR UPDATE")
     return violations
 

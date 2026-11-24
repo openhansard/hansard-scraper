@@ -44,6 +44,7 @@ _FILE_URL = f"{settings.minutes_media_url}/{_FILE_ID}/{_FILE_NAME}"
 _OTHER_FILE_URL = f"{settings.minutes_media_url}/{_OTHER_FILE_ID}/{_OTHER_FILE_NAME}"
 _FILE_NUMBER = 57
 _BLANK_PAGE_SIZE = 200
+_HTTP_OK = 200
 _HTTP_NOT_FOUND = 404
 _HTTP_FORBIDDEN = 403
 _MOVED_DATE = date(2018, 1, 10)
@@ -139,7 +140,7 @@ def _answer_file(
     fake_parliament: FakeParliament,
     file_url: str,
     content: bytes,
-    status_code: int = 200,
+    status_code: int = _HTTP_OK,
 ) -> None:
     fake_parliament.file_url_to_response[file_url] = MinutesResponse(
         url=file_url,
@@ -447,14 +448,14 @@ def test_index_page_failures_raise_typed_errors(
     fake_parliament.minutes_index_status = _HTTP_NOT_FOUND
     with pytest.raises(HansardMinutesIndexUnavailableError, match="answered 404"):
         minutes_step.populate_minutes(scratch_session, set())
-    fake_parliament.minutes_index_status = 200
+    fake_parliament.minutes_index_status = _HTTP_OK
 
     monkeypatch.setattr(
         minutes_step,
         "get_minutes_index_response",
         lambda: MinutesResponse(
             url=settings.minutes_index_url,
-            status_code=200,
+            status_code=_HTTP_OK,
             content=b"\xff\xfe",
             waf_action=None,
             cache_status=None,

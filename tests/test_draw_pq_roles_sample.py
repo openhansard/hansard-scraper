@@ -20,6 +20,7 @@ _LAST_SEED = 20_261_214
 _BASE_SIZE = 200
 _FIRST_RAISED_SIZE = 201
 _ABSENT_FILER_FRAME_COUNT = 555
+_MAX_WEIGHT_SPREAD = Fraction(3, 100)
 
 
 def _build_report_frame_row(
@@ -126,9 +127,12 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
     assert (
         sample.raise_reason is not None and f"to {sample_size}" in sample.raise_reason
     )
-    assert draw_pq_roles_sample_script.get_weight_spread(
-        group_to_frame_count, group_to_allocation
-    ) <= Fraction(3, 100)
+    assert (
+        draw_pq_roles_sample_script.get_weight_spread(
+            group_to_frame_count, group_to_allocation
+        )
+        <= _MAX_WEIGHT_SPREAD
+    )
     previous_allocation = draw_pq_roles_sample_script.get_group_to_allocation(
         group_to_frame_count, sample_size - 1
     )
@@ -138,7 +142,7 @@ def test_a_frame_whose_weights_spread_too_far_at_200_raises_n_until_they_do_not(
         or draw_pq_roles_sample_script.get_weight_spread(
             group_to_frame_count, previous_allocation
         )
-        > Fraction(3, 100)
+        > _MAX_WEIGHT_SPREAD
     )
 
 
