@@ -56,7 +56,7 @@ if config.config_file_name is not None:
 
 target_metadata = SQLModel.metadata
 
-# VARCHAR and TEXT are both variable-length strings in Postgres — treat as identical.
+# NOTE: autogenerate would otherwise emit a type change between VARCHAR, TEXT and AutoString, which Postgres stores alike
 _TEXT_LIKE = (sa.TEXT, sa.VARCHAR, sqlmodel.sql.sqltypes.AutoString)
 
 
