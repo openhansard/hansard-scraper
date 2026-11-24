@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 import sqlalchemy
-from sqlalchemy import delete, update
-from sqlmodel import Session, col, func, select
+from sqlalchemy import update
+from sqlmodel import Session, col, delete, func, select
 
 from database.report_picture import ReportPicture
 from enums import PictureKind
