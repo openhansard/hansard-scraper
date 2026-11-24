@@ -36,6 +36,7 @@ def test_speeches_match_golden_fixture(fixture_path: Path) -> None:
     assert [
         [speech.speaker, speech.transcript, speech.kind] for speech in speeches
     ] == fixture["expected_rows"]
-    expected_language_notes = fixture.get("expected_language_notes")
-    if expected_language_notes is not None:
-        assert [speech.language_note for speech in speeches] == expected_language_notes
+    if "expected_language_notes" in fixture:
+        assert [speech.language_note for speech in speeches] == fixture[
+            "expected_language_notes"
+        ]
