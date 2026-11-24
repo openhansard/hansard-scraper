@@ -186,12 +186,14 @@ def _get_read_markers(markers: tuple[PrintedColumnMarker, ...]) -> list[ColumnMa
     # NOTE: a marker printed twice in a row is one column, so neighbours are compared run by run.
     runs = [list(run) for _, run in groupby(markers, key=lambda marker: marker.column)]
     read_markers = []
-    for i, run in enumerate(runs):
+    for run_index, run in enumerate(runs):
         suggested_column = (
             None
-            if i == 0 or i == len(runs) - 1
+            if run_index == 0 or run_index == len(runs) - 1
             else _get_misprint_suggestion(
-                runs[i - 1][0].column, run[0].column, runs[i + 1][0].column
+                runs[run_index - 1][0].column,
+                run[0].column,
+                runs[run_index + 1][0].column,
             )
         )
         for marker in run:
@@ -612,8 +614,8 @@ def get_speech_columns(
         label_floor = search_offset
     found_index = next(
         (
-            i
-            for i, speech_column in enumerate(speech_columns)
+            speech_column_index
+            for speech_column_index, speech_column in enumerate(speech_columns)
             if speech_column.missing_column_reason != MissingColumnReason.TEXT_NOT_FOUND
         ),
         len(speech_columns),
