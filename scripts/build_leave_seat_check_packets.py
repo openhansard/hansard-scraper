@@ -867,7 +867,6 @@ def _has_older_format_item(items: list[CheckItem]) -> bool:
 
 def get_left_out_groups(
     group_to_items: dict[str, list[CheckItem]],
-    *,
     is_older_formats_only: bool,
     group_names: tuple[str, ...],
 ) -> list[str]:
@@ -887,7 +886,6 @@ def get_left_out_groups(
 def draw_groups(
     seed: int,
     group_to_items: dict[str, list[CheckItem]],
-    *,
     is_older_formats_only: bool,
     group_names: tuple[str, ...],
 ) -> list[GroupDraw]:
@@ -995,7 +993,6 @@ def get_summary_lines(
     seed: int,
     read_at: datetime,
     left_out_group_to_frame_count: dict[str, int],
-    *,
     is_older_formats_only: bool,
 ) -> list[str]:
     older_formats_lines = [
@@ -1177,7 +1174,6 @@ def _get_seat_item_key_to_source_text(
 def build_leave_seat_check_packets(
     seed: int,
     output_directory: Path,
-    *,
     is_older_formats_only: bool,
     group_names: tuple[str, ...],
 ) -> None:
