@@ -18,6 +18,7 @@ _EMPTY_ITALIC_LINE = "__"
 _ONE_COLUMN_TABLE_SEPARATOR_LINE = "---|---"
 _PERIOD = "."
 _LINE_SEPARATOR = "\n"
+_SPACE = " "
 _NBSP_ENTITY_NAME = "nbsp"
 _NUMERIC_ENTITY_MARK = "#"
 _SPLIT_BOLD_TWO_LINE_COUNT = 2
@@ -157,15 +158,15 @@ class _SourceCharacterConverter(html2text.HTML2Text):
             self.preceding_data = self.preceding_data.translate(ASCII_FOLDED_CHARACTERS)
 
     def handle(self, data: str) -> str:
-        return super().handle(data).replace(_NO_BREAK_SPACE, " ")
+        return super().handle(data).replace(_NO_BREAK_SPACE, _SPACE)
 
 
 def _replace_nbsp_only_emphasis_with_space(html: str) -> str:
-    return re.sub(_NBSP_ONLY_EMPHASIS_PATTERN, " ", html, flags=re.IGNORECASE)
+    return re.sub(_NBSP_ONLY_EMPHASIS_PATTERN, _SPACE, html, flags=re.IGNORECASE)
 
 
 def _replace_nbsp_with_space(html: str) -> str:
-    return html.replace(_NBSP_ENTITY, " ")
+    return html.replace(_NBSP_ENTITY, _SPACE)
 
 
 def _glue_footnote_hash_markers(html: str) -> str:
@@ -283,7 +284,7 @@ def _escape_stray_head_tags(html: str) -> str:
 
 
 def _prepare_newer_system_html(html: str) -> str:
-    html = re.sub(_EMPTY_EMPHASIS_PATTERN, " ", html)
+    html = re.sub(_EMPTY_EMPHASIS_PATTERN, _SPACE, html)
     html = _keep_proc_text_blocks(html)
     html = re.sub(_DATA_IMAGE_PATTERN, "", html)
     return html.replace(BYTE_ORDER_MARK, "")
@@ -302,7 +303,7 @@ def _remove_page_text(html: str) -> str:
 
 
 def _strip_page_break_artifacts(markdown: str) -> str:
-    markdown = re.sub(_PAGE_BREAK_ARTIFACT_PATTERN, " ", markdown)
+    markdown = re.sub(_PAGE_BREAK_ARTIFACT_PATTERN, _SPACE, markdown)
     return re.sub(
         _TWO_SPACE_PAGE_BREAK_ARTIFACT_PATTERN, r"\1 ", markdown, flags=re.MULTILINE
     )
@@ -363,12 +364,12 @@ def _should_join_across_page_break(before: str, after: str) -> bool:
 def _get_page_break_separator(before: str, after: str) -> str:
     if re.search(_HYPHENATED_FRAGMENT_PATTERN, before) and after[:1].islower():
         return ""
-    return " "
+    return _SPACE
 
 
 def _join_across_emphasis_pair(before: str, after: str) -> str:
     left = before[:-_EMPHASIS_MARKER_LENGTH]
-    separator = "" if left[-1:].isspace() or left.endswith(_HYPHEN) else " "
+    separator = "" if left[-1:].isspace() or left.endswith(_HYPHEN) else _SPACE
     return left + separator + after[_EMPHASIS_MARKER_LENGTH:].lstrip()
 
 
@@ -520,11 +521,11 @@ def _merge_consecutive_bold_only_lines(markdown: str) -> str:
             )
             continue
         if pending_bold_lines:
-            lines.append(f"{BOLD_MARKER}{' '.join(pending_bold_lines)}{BOLD_MARKER}")
+            lines.append(f"{BOLD_MARKER}{_SPACE.join(pending_bold_lines)}{BOLD_MARKER}")
             pending_bold_lines = []
         lines.append(line)
     if pending_bold_lines:
-        lines.append(f"{BOLD_MARKER}{' '.join(pending_bold_lines)}{BOLD_MARKER}")
+        lines.append(f"{BOLD_MARKER}{_SPACE.join(pending_bold_lines)}{BOLD_MARKER}")
 
     return _LINE_SEPARATOR.join(lines)
 
@@ -538,8 +539,10 @@ def _join_emphasised_lines(before: str, after: str) -> str:
     before = before.rstrip()
     after = after.lstrip()
     if before.endswith(EMPHASIS_MARK) and after.startswith(EMPHASIS_MARK):
-        return before[:-_EMPHASIS_MARKER_LENGTH] + " " + after[_EMPHASIS_MARKER_LENGTH:]
-    return before + " " + after
+        return (
+            before[:-_EMPHASIS_MARKER_LENGTH] + _SPACE + after[_EMPHASIS_MARKER_LENGTH:]
+        )
+    return before + _SPACE + after
 
 
 def _is_split_direction_open(line: str, next_line: str) -> bool:
@@ -547,7 +550,7 @@ def _is_split_direction_open(line: str, next_line: str) -> bool:
         return True
     return (
         bool(re.search(_TIME_ABBREVIATION_END_PATTERN, line, re.IGNORECASE))
-        and next_line.lstrip(EMPHASIS_MARK + " ")[:1].islower()
+        and next_line.lstrip(EMPHASIS_MARK + _SPACE)[:1].islower()
     )
 
 
@@ -746,7 +749,7 @@ def _merge_sitting_adjournment_lines(markdown: str) -> str:
             ):
                 line_index += 1
                 merges += 1
-                line = line.rstrip() + " " + lines[line_index].lstrip()
+                line = line.rstrip() + _SPACE + lines[line_index].lstrip()
         merged_lines.append(line)
         line_index += 1
     return _LINE_SEPARATOR.join(merged_lines)

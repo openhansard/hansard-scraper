@@ -14,6 +14,7 @@ from utils.names import (
 _THE_PREFIX = "The "
 _BARE_PRIME_MINISTER_LABEL = "Prime Minister"
 _HEADER_NAME_SEPARATOR = ", "
+_SPACE = " "
 _HEADER_NAME_TRAILING_CHARACTERS = " ,"
 _APOSTROPHE_VARIANT = "’"
 _APOSTROPHE = "'"
@@ -97,7 +98,7 @@ def _parse_brackets(text: str) -> list[_Bracket]:
 def _remove_brackets(text: str, brackets: list[_Bracket]) -> str:
     for bracket in reversed(brackets):
         text = text[: bracket.start] + text[bracket.end :]
-    return _WHITESPACE_RUN_PATTERN.sub(" ", text).strip()
+    return _WHITESPACE_RUN_PATTERN.sub(_SPACE, text).strip()
 
 
 def _is_name_bracket(bracket: _Bracket) -> bool:
@@ -236,7 +237,7 @@ def get_header_entries(header: str) -> list[HeaderEntry]:
 
 
 def _normalize_office_text(office_printed: str) -> str:
-    text = _LOST_SPACE_PATTERN.sub(" ", office_printed).lower()
+    text = _LOST_SPACE_PATTERN.sub(_SPACE, office_printed).lower()
     text = text.replace(_APOSTROPHE_VARIANT, _APOSTROPHE)
     text = _SERVED_MINISTER_PATTERN.sub(r"\1", text)
     return _NON_OFFICE_PHRASE_PATTERN.sub("", text)

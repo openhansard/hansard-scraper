@@ -149,5 +149,5 @@ def invert_to_natural(speaker_name: str) -> Optional[str]:
         len(parts) >= _MIN_INVERTED_TITLE_SUFFIX_PART_COUNT
         and parts[-1] in _INVERTED_TITLE_SUFFIXES
     ):
-        return strip_title(f"{' '.join(parts[1:-1])} {parts[0]}").strip()
+        return strip_title(f"{_SPACE.join(parts[1:-1])} {parts[0]}").strip()
     return strip_title(f"{INVERTED_NAME_SEPARATOR.join(parts[1:])} {parts[0]}").strip()

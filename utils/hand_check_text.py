@@ -37,11 +37,11 @@ class RowContext:
 
 def normalize_hand_check_text(text: str) -> str:
     # NOTE: tags go before references are decoded, so an escaped "&lt;b&gt;" stays text.
-    text = _LINE_BREAK_TAG_RE.sub(" ", text)
+    text = _LINE_BREAK_TAG_RE.sub(_SPACE, text)
     text = _TAG_RE.sub("", text)
     text = html.unescape(text)
     text = _MARKDOWN_MARKER_RE.sub("", text)
-    return _WHITESPACE_RE.sub(" ", text).strip()
+    return _WHITESPACE_RE.sub(_SPACE, text).strip()
 
 
 def _is_printed_before_label(
