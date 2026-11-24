@@ -11,9 +11,9 @@ from pydantic import (
     model_validator,
 )
 
-_FIRST_DAY_SUFFIX = "-01"
-
 from enums import DatePrecision
+
+_FIRST_DAY_SUFFIX = "-01"
 
 
 class PartyAffiliationSpan(BaseModel):
