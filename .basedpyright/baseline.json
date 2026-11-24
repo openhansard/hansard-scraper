@@ -3206,8 +3206,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 64,
-                    "endColumn": 87,
+                    "startColumn": 8,
+                    "endColumn": 38,
                     "lineCount": 1
                 }
             },
@@ -3838,8 +3838,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 72,
-                    "endColumn": 86,
+                    "startColumn": 16,
+                    "endColumn": 30,
                     "lineCount": 1
                 }
             },
