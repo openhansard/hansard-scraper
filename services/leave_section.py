@@ -1247,7 +1247,7 @@ def _parse_table_entries(
         return []
     first_cell = (
         printed_line.strip(_TABLE_CELL_STRIP_CHARACTERS)
-        .split(_TABLE_CELL_SEPARATOR, 1)[0]
+        .split(_TABLE_CELL_SEPARATOR, maxsplit=1)[0]
         .strip()
     )
     title_free_cell = first_cell.lstrip(_EMPHASIS_MARKS)

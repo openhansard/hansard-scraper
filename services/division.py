@@ -450,7 +450,7 @@ def get_report_divisions(speech_parse_rows: list[SpeechParseRow]) -> ReportDivis
                 count_line.position
             ),
         )
-        for number, count_line in enumerate(unmerged_count_lines, 1)
+        for number, count_line in enumerate(unmerged_count_lines, start=1)
     ]
     return ReportDivisions(
         divisions, sorted(unread_rows, key=lambda unread: unread.speech_ordinal)

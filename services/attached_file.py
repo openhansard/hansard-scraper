@@ -65,7 +65,7 @@ def get_vernacular_entries(vernaculars: Optional[str]) -> list[HansardVernacular
 
 
 def _get_download_value(file_path: str) -> Optional[str]:
-    download_value = file_path.split(LIST_PATH_MARKER, 1)[1]
+    download_value = file_path.split(LIST_PATH_MARKER, maxsplit=1)[1]
     if _PLACEHOLDER_VALUE_RE.match(download_value):
         return None
     return download_value

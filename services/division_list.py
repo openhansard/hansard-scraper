@@ -370,7 +370,7 @@ def _get_list_state() -> _ListState:
 def _get_parsed_names(state: _ListState) -> list[ParsedVoteName]:
     return [
         ParsedVoteName(ordinal, name.printed_name, name.vote_choice)
-        for ordinal, name in enumerate(state.names, 1)
+        for ordinal, name in enumerate(state.names, start=1)
     ]
 
 
@@ -419,7 +419,7 @@ def _get_column_starts(name_lines: list[str]) -> list[_ColumnStart]:
     if all(is_blank_at):
         return []
     position = is_blank_at.index(False)
-    column_starts = [_ColumnStart(position, 0)]
+    column_starts = [_ColumnStart(position, gutter_width=0)]
     for is_blank, run in groupby(is_blank_at[position:]):
         run_width = len(list(run))
         position += run_width
@@ -708,7 +708,7 @@ def _read_runs(runs: list[str]) -> _ListReading:
     state = _get_list_state()
     read_runs: list[str] = []
     for run in runs:
-        _add_cell(state, 0, run, is_run=True, is_indented=False)
+        _add_cell(state, column=0, cell=run, is_run=True, is_indented=False)
         if state.is_ended:
             break
         read_runs.append(run)

@@ -120,7 +120,7 @@ def get_minutes_pdf_text(content: bytes) -> str:
         raise HansardMinutesFileError("The PDF cannot be read") from error
     if not page_texts:
         raise HansardMinutesFileError("The PDF holds no pages")
-    for number, page_text in enumerate(page_texts, 1):
+    for number, page_text in enumerate(page_texts, start=1):
         if not page_text.strip():
             raise HansardMinutesFileError(f"PDF page {number} holds no text")
     return _PAGE_SEPARATOR.join(page_texts)
@@ -248,7 +248,7 @@ def _read_stream(container: _Ole2Container, name: str) -> bytes:
         stream = _read_chain(
             container.content, container.fat, entry.start_sector, container.sector_size
         )
-        return _read_exact(stream, 0, entry.size)
+        return _read_exact(stream, start=0, length=entry.size)
     root_entry = container.directory[_ROOT_ENTRY_NAME]
     mini_stream = _read_chain(
         container.content, container.fat, root_entry.start_sector, container.sector_size
@@ -262,7 +262,7 @@ def _read_stream(container: _Ole2Container, name: str) -> bytes:
         )
         for sector in chain
     )
-    return _read_exact(stream, 0, entry.size)
+    return _read_exact(stream, start=0, length=entry.size)
 
 
 def _get_piece_table(clx: bytes) -> bytes:

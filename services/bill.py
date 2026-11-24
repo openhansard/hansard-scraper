@@ -251,7 +251,7 @@ def _get_max_days_after_first_reading(publication_date: date) -> int:
 
 def is_publication_date_misprinted(bill_number: str, publication_date: date) -> bool:
     year = int(bill_number.split("/")[1])
-    if publication_date < date(year, 1, 1):
+    if publication_date < date(year, month=1, day=1):
         return True
     return publication_date > date(
         year + 1, _PUBLICATION_GRACE_MONTH, _PUBLICATION_GRACE_DAY
