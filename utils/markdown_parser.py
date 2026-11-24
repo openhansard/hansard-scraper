@@ -486,12 +486,9 @@ def _join_preformatted_block(match: re.Match) -> str:
     joined_lines = []
     pending_blank_lines = []
     for index, line in enumerate(lines):
-        if index in line_index_to_separator:
-            joined_lines[-1] = (
-                joined_lines[-1].rstrip()
-                + line_index_to_separator[index]
-                + line.lstrip()
-            )
+        separator = line_index_to_separator.get(index)
+        if separator is not None:
+            joined_lines[-1] = joined_lines[-1].rstrip() + separator + line.lstrip()
             pending_blank_lines = []
             continue
         if not line.strip():
