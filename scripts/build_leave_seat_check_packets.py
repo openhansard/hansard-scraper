@@ -606,7 +606,7 @@ def _get_next_year(day: date) -> date:
         return date(day.year + 1, _FEBRUARY, _LAST_DAY_OF_FEBRUARY)
 
 
-def _get_moved_year_plant(item: CheckItem) -> Optional[Plant]:
+def _build_moved_year_plant(item: CheckItem) -> Optional[Plant]:
     if item.start_date is None:
         return None
     moved_start_date = _get_next_year(item.start_date)
@@ -645,7 +645,7 @@ def _get_misspelt_division_keys(
     return misspelt_division_keys
 
 
-def _get_misspelt_division_plant(
+def _build_misspelt_division_plant(
     item: CheckItem,
     stored_division_keys: frozenset[str],
     generator: random.Random,
@@ -672,7 +672,7 @@ def _get_misspelt_division_plant(
     )
 
 
-def _get_plant(
+def _build_plant(
     item: CheckItem,
     group: str,
     group_items: list[CheckItem],
@@ -724,7 +724,7 @@ def _get_plant(
             replace(item, office=office),
             f"replaced the office {_get_shown_text(item.office)} with {office}",
         )
-    return _get_moved_year_plant(item)
+    return _build_moved_year_plant(item)
 
 
 def _get_item_key(item: CheckItem) -> tuple[str, int]:
@@ -744,7 +744,7 @@ def draw_group_sample(
     return GroupSample(group, sorted_items, sample, generator)
 
 
-def _get_blanked_dated_plant(item: CheckItem) -> Plant:
+def _build_blanked_dated_plant(item: CheckItem) -> Plant:
     return Plant(
         replace(
             item,
@@ -760,7 +760,7 @@ def _get_blanked_dated_plant(item: CheckItem) -> Plant:
     )
 
 
-def _get_group_plant(
+def _build_group_plant(
     plant_base: CheckItem,
     plant_index: int,
     group: str,
@@ -772,8 +772,10 @@ def _get_group_plant(
         _get_family(group) == _SEAT_FAMILY
         and plant_index in _MISSPELT_DIVISION_PLANT_INDEXES
     ):
-        return _get_misspelt_division_plant(plant_base, stored_division_keys, generator)
-    return _get_plant(plant_base, group, donor_items, generator)
+        return _build_misspelt_division_plant(
+            plant_base, stored_division_keys, generator
+        )
+    return _build_plant(plant_base, group, donor_items, generator)
 
 
 def draw_group_plants(
@@ -799,7 +801,7 @@ def draw_group_plants(
     plants = []
     skipped_plant_count = 0
     for plant_index, plant_base in enumerate(plant_bases):
-        plant = _get_group_plant(
+        plant = _build_group_plant(
             plant_base,
             plant_index,
             group,
@@ -829,9 +831,9 @@ def draw_group_plants(
     skipped_plant_count += shortfall - len(outside_bases)
     for outside_index, outside_base in enumerate(outside_bases, start=len(plant_bases)):
         plant = (
-            _get_blanked_dated_plant(outside_base)
+            _build_blanked_dated_plant(outside_base)
             if _get_family(group) == _FORMAT_FAMILY
-            else _get_group_plant(
+            else _build_group_plant(
                 outside_base,
                 outside_index,
                 group,

@@ -31,7 +31,7 @@ def _validate_can_write_collected_flags(output_path: Path) -> None:
         raise HansardAttachedFileError(f"{output_path} already exists")
 
 
-def _get_pointer_to_flags(
+def _read_pointer_to_flags(
     round_flags_paths: list[Path],
 ) -> dict[tuple[str, int], list[AttachedFileCheckFlag]]:
     pointer_to_flags: defaultdict[tuple[str, int], list[AttachedFileCheckFlag]] = (
@@ -69,7 +69,7 @@ def collect_attached_file_flags(
     output_path: Path,
 ) -> None:
     _validate_can_write_collected_flags(output_path)
-    pointer_to_flags = _get_pointer_to_flags(round_flags_paths)
+    pointer_to_flags = _read_pointer_to_flags(round_flags_paths)
     if address_results_path is None:
         logger.info("The address check gave no results")
         address_results = []

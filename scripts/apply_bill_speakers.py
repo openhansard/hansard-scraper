@@ -37,7 +37,7 @@ class _TableDifference:
     involved_ids: list[str]
 
 
-def _get_table_difference(
+def _build_table_difference(
     stored_key_to_value: _KEY_TO_VALUE, planned_key_to_value: _KEY_TO_VALUE
 ) -> _TableDifference:
     added_keys = planned_key_to_value.keys() - stored_key_to_value.keys()
@@ -144,21 +144,21 @@ def _apply_corpus_plan(session: Session, is_commit: bool) -> None:
     )
     _log_table_difference(
         "Bill keys",
-        _get_table_difference(
+        _build_table_difference(
             _get_bill_key_map(CRUDBillKey(session).get_rows()),
             _get_bill_key_map(plan.bill_keys),
         ),
     )
     _log_table_difference(
         "Bill report speakers",
-        _get_table_difference(
+        _build_table_difference(
             _get_bill_report_speaker_map(CRUDBillReportSpeaker(session).get_rows()),
             _get_bill_report_speaker_map(plan.bill_report_speakers),
         ),
     )
     _log_table_difference(
         "Bill stage lines",
-        _get_table_difference(
+        _build_table_difference(
             _get_bill_stage_line_map(CRUDBillStageLine(session).get_rows()),
             _get_bill_stage_line_map(plan.bill_stage_lines),
         ),
@@ -197,7 +197,7 @@ def _apply_report_plan(
     )
     _log_table_difference(
         "Bill report speakers",
-        _get_table_difference(
+        _build_table_difference(
             _get_bill_report_speaker_map(
                 CRUDBillReportSpeaker(session).get_rows_by_sprs_report_ids(
                     plan.sprs_report_ids
@@ -208,7 +208,7 @@ def _apply_report_plan(
     )
     _log_table_difference(
         "Bill stage lines",
-        _get_table_difference(
+        _build_table_difference(
             _get_bill_stage_line_map(
                 CRUDBillStageLine(session).get_rows_by_sprs_report_ids(
                     plan.sprs_report_ids

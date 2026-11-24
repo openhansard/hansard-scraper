@@ -61,7 +61,7 @@ def _get_stored_digest(
     return hashlib.sha256(json.dumps(stored_state).encode("utf-8")).hexdigest()
 
 
-def _get_report_plan(
+def _build_report_plan(
     report: Report,
     markdown: str,
     speech_parse_rows: list[SpeechParseRow],
@@ -200,7 +200,7 @@ def _get_plan(
                 if speech_parse_rows:
                     unparsed_report_ids_with_rows.append(report.id)
                 continue
-            report_plan = _get_report_plan(
+            report_plan = _build_report_plan(
                 report, markdown, speech_parse_rows, parsed_speeches
             )
             if _is_report_plan_empty(report_plan) and not _is_kind_changed(
@@ -245,7 +245,7 @@ def _log_plan(plan: FreshParsePlan) -> None:
     )
 
 
-def _get_speech_updates(
+def _build_speech_updates(
     report_plan: ReportFreshParsePlan, speech_parse_rows: list[SpeechParseRow]
 ) -> list[SpeechUpdate]:
     id_to_speaker_id = {
@@ -283,7 +283,7 @@ def _write_report_plans(session: Session, plan: FreshParsePlan) -> None:
     speech_updates = [
         speech_update
         for report_plan in plan.report_plans
-        for speech_update in _get_speech_updates(
+        for speech_update in _build_speech_updates(
             report_plan, report_id_to_speech_parse_rows[report_plan.report_id]
         )
     ]

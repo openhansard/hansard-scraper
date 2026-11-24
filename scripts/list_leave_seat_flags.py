@@ -33,7 +33,7 @@ def _validate_can_open_key(key_bytes: bytes, committed_sha256: str) -> None:
         )
 
 
-def _get_verdict_line(
+def _parse_verdict_line(
     path: Path, line_number: int, line: str
 ) -> LeaveSeatCheckVerdictLine:
     try:
@@ -44,7 +44,7 @@ def _get_verdict_line(
         ) from error
 
 
-def _get_packet_id_to_verdict_line(
+def _read_packet_id_to_verdict_line(
     reader_name: str, verdicts_directory: Path, packet_ids: set[str]
 ) -> dict[str, LeaveSeatCheckVerdictLine]:
     verdict_lines = []
@@ -52,7 +52,7 @@ def _get_packet_id_to_verdict_line(
         for line_number, line in enumerate(
             path.read_text(encoding="utf-8").splitlines(), start=1
         ):
-            verdict_lines.append(_get_verdict_line(path, line_number, line))
+            verdict_lines.append(_parse_verdict_line(path, line_number, line))
     packet_id_to_line_count = Counter(
         verdict_line.packet_id for verdict_line in verdict_lines
     )
@@ -118,10 +118,10 @@ def list_leave_seat_flags(
     packet_ids = {packet.packet_id for packet in packets}
     if packet_ids != set(packet_id_to_key_entry):
         raise HansardHandCheckError("The packets and the key do not name the same ids")
-    packet_id_to_sonnet_line = _get_packet_id_to_verdict_line(
+    packet_id_to_sonnet_line = _read_packet_id_to_verdict_line(
         "Sonnet", sonnet_verdicts_directory, packet_ids
     )
-    packet_id_to_opus_line = _get_packet_id_to_verdict_line(
+    packet_id_to_opus_line = _read_packet_id_to_verdict_line(
         "Opus", opus_verdicts_directory, packet_ids
     )
     flags = []

@@ -627,7 +627,7 @@ class _NearestSupplyBill:
     day_gap: int
 
 
-def _get_nearest_supply_bill(
+def _build_nearest_supply_bill(
     sitting_date: date, review_bills: list[_ReviewBill]
 ) -> Optional[_NearestSupplyBill]:
     near_supply_bills = [
@@ -676,7 +676,7 @@ def _build_budget_report_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
             continue
         if bill_indexes:
             continue
-        nearest = _get_nearest_supply_bill(
+        nearest = _build_nearest_supply_bill(
             report_row.sitting_date.date(), inputs.review_bills
         )
         if nearest is None:

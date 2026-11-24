@@ -356,7 +356,7 @@ def _draw_plant_check_rows(
     return _PlantCheckRows(paragraph_check_rows, file_check_rows)
 
 
-def _get_checked_ties(
+def _build_checked_ties(
     sample_check_rows: list[AttachedFilePointerCheckRow],
     plant_check_rows: _PlantCheckRows,
     report_id_to_speech_rows: dict[int, list[SpeechRow]],
@@ -469,7 +469,7 @@ def build_attached_file_check(round_number: int, output_directory: Path) -> None
             )
         }
 
-    checked_ties = _get_checked_ties(
+    checked_ties = _build_checked_ties(
         sample_check_rows,
         plant_check_rows,
         report_id_to_speech_rows,

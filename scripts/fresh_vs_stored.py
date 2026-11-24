@@ -151,7 +151,7 @@ def _build_fresh_compared_rows(
     ]
 
 
-def _get_fresh_parse(
+def _build_fresh_parse(
     report: Report, unlabelled_range: Optional[UnlabelledSpeechRange]
 ) -> _FreshParse:
     if report.content is None:
@@ -193,7 +193,7 @@ def _compare_report(
         for speech_parse_row in speech_parse_rows
     ]
     try:
-        fresh_parse = _get_fresh_parse(report, unlabelled_range)
+        fresh_parse = _build_fresh_parse(report, unlabelled_range)
     except Exception:  # noqa: BLE001 a corpus survey must record every failing report, not stop at the first
         return FreshVsStoredReport(
             id=report.id,

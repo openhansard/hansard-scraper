@@ -32,7 +32,7 @@ class FlagChange:
     is_legislative_assembly_after: bool
 
 
-def _get_flag_changes(
+def _build_flag_changes(
     speakers: list[Speaker], overrides: list[LegislativeAssemblyOverride]
 ) -> list[FlagChange]:
     key_to_speaker = {
@@ -82,7 +82,7 @@ def _write_flags(
             f"Updated {updated_count} speaker rows, planned {len(flag_changes)}"
         )
     session.expire_all()
-    if _get_flag_changes(CRUDSpeaker(session).get_all(), overrides):
+    if _build_flag_changes(CRUDSpeaker(session).get_all(), overrides):
         raise HansardWriteCheckError("Overrides not applied after the update")
 
 
@@ -111,7 +111,7 @@ def apply_speaker_overrides(is_commit: bool, plan_path: Optional[Path]) -> None:
     colonial_members = get_colonial_members()
     with Session(engine) as session:
         speakers = CRUDSpeaker(session).get_all()
-        flag_changes = _get_flag_changes(
+        flag_changes = _build_flag_changes(
             speakers, speaker_overrides.legislative_assembly_overrides
         )
         party_changes = get_party_changes(

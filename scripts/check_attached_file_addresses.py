@@ -72,7 +72,7 @@ class _KnownBadAnswers:
     section_file: SprsFileResponse
 
 
-def _get_compared_answer(sprs_file_response: SprsFileResponse) -> _ComparedAnswer:
+def _build_compared_answer(sprs_file_response: SprsFileResponse) -> _ComparedAnswer:
     content_disposition = sprs_file_response.content_disposition
     return _ComparedAnswer(
         status_code=sprs_file_response.status_code,
@@ -111,7 +111,7 @@ def _get_first_value(values: list[str], description: str) -> str:
         ) from error
 
 
-def _get_known_bad_values(
+def _build_known_bad_values(
     value_to_group: dict[str, AttachedFileAddressGroup],
 ) -> _KnownBadValues:
     sorted_values = sorted(value_to_group)
@@ -163,14 +163,14 @@ def _validate_can_compare_with_known_good(
     known_bad_value: str,
     known_bad_answer: SprsFileResponse,
 ) -> None:
-    compared_known_bad_answer = _get_compared_answer(known_bad_answer)
-    if compared_known_bad_answer == _get_compared_answer(known_good_answer):
+    compared_known_bad_answer = _build_compared_answer(known_bad_answer)
+    if compared_known_bad_answer == _build_compared_answer(known_good_answer):
         raise HansardAttachedFileError(
             f"SPRS answers the made-up address {known_bad_value} as it answers the real one, {compared_known_bad_answer}"
         )
 
 
-def _get_known_bad_answers(
+def _build_known_bad_answers(
     known_bad_values: _KnownBadValues, known_good_answer: SprsFileResponse
 ) -> _KnownBadAnswers:
     known_bad_answers = []
@@ -229,7 +229,7 @@ def _get_finding(
 ) -> AttachedFileAddressFinding:
     if answer.status_code >= _MINIMUM_ERROR_STATUS or answer.is_body_empty:
         return AttachedFileAddressFinding.FAILED
-    if _get_compared_answer(answer) == _get_compared_answer(known_bad_answer):
+    if _build_compared_answer(answer) == _build_compared_answer(known_bad_answer):
         if group == AttachedFileAddressGroup.PDFS_HTM:
             return AttachedFileAddressFinding.UNPROVEN
         return AttachedFileAddressFinding.FAILED
@@ -263,13 +263,13 @@ def check_attached_file_addresses(output_path: Path) -> None:
     }
 
     known_good_answer = get_sprs_file_response(_KNOWN_GOOD_VALUE)
-    no_real_answer_text = f"SPRS gave no real answer for the known-good address {_KNOWN_GOOD_VALUE}: {_get_compared_answer(known_good_answer)}"
+    no_real_answer_text = f"SPRS gave no real answer for the known-good address {_KNOWN_GOOD_VALUE}: {_build_compared_answer(known_good_answer)}"
     if known_good_answer.status_code >= _MINIMUM_ERROR_STATUS:
         raise HansardAttachedFileError(no_real_answer_text)
     if known_good_answer.is_body_empty:
         raise HansardAttachedFileError(no_real_answer_text)
-    known_bad_answers = _get_known_bad_answers(
-        _get_known_bad_values(value_to_group), known_good_answer
+    known_bad_answers = _build_known_bad_answers(
+        _build_known_bad_values(value_to_group), known_good_answer
     )
 
     sampled_value_to_group = _get_sampled_values(

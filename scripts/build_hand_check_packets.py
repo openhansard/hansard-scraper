@@ -285,7 +285,7 @@ def _get_turn_label_keys(paragraphs: list[SourceParagraph]) -> list[str]:
     return turn_label_keys
 
 
-def _get_exact_runs(
+def _build_exact_runs(
     row_text: str, body_texts: list[str], full_texts: list[str]
 ) -> list[SourceRun]:
     exact_runs = []
@@ -306,7 +306,7 @@ def _is_word_run_in(probe: str, text: str) -> bool:
     return f" {probe} " in f" {text} "
 
 
-def _get_closest_run(
+def _build_closest_run(
     row_text: str,
     body_texts: list[str],
     full_texts: list[str],
@@ -423,7 +423,7 @@ def get_source_match(
     ]
     turn_label_keys = _get_turn_label_keys(paragraphs)
     row_label_key = _get_label_key(speaker)
-    exact_runs = _get_exact_runs(row_text, body_texts, full_texts)
+    exact_runs = _build_exact_runs(row_text, body_texts, full_texts)
     next_row_text = (
         None if next_transcript is None else normalize_hand_check_text(next_transcript)
     )
@@ -439,7 +439,7 @@ def get_source_match(
     best_exact_run = max(exact_runs, key=get_placement, default=None)
     if best_exact_run is not None and any(get_placement(best_exact_run)):
         return SourceMatch(HandCheckMatchStatus.EXACT, best_exact_run)
-    closest_run = _get_closest_run(
+    closest_run = _build_closest_run(
         row_text, body_texts, full_texts, turn_label_keys, row_label_key
     )
     # NOTE: a reply repeated under another label can be the only exact copy when the row's own paragraph also holds a line the parser cut into the next row, so a run under the row's own label wins over it
@@ -842,7 +842,7 @@ def get_earlier_reports(sitting_reports: list[Report], report: Report) -> list[R
     )
 
 
-def _get_packet_word_differences(
+def _build_packet_word_differences(
     source_match: SourceMatch,
     matched_source_html: str,
     context_paragraphs: list[str],
@@ -870,7 +870,7 @@ def _get_packet_word_differences(
     ]
 
 
-def _get_row_role_section(
+def _build_row_role_section(
     snapshot_row: HandCheckSnapshotRow,
     paragraphs: list[SourceParagraph],
     source_match: SourceMatch,
@@ -937,7 +937,7 @@ def build_packet(
         matched_source_html=matched_source_html,
         context_paragraphs=context_paragraphs,
         after_paragraph=get_after_paragraph(paragraphs, source_match),
-        word_differences=_get_packet_word_differences(
+        word_differences=_build_packet_word_differences(
             source_match, matched_source_html, context_paragraphs, snapshot_row
         ),
         gap_check=(
@@ -947,7 +947,7 @@ def build_packet(
                 paragraphs, source_match.run.last_index, snapshot_row.next_transcript
             )
         ),
-        role_section=_get_row_role_section(
+        role_section=_build_row_role_section(
             snapshot_row, paragraphs, source_match, office_holders, earlier_chair_lines
         ),
         live_check_status=None if live_check is None else live_check.status,

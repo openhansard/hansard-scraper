@@ -30,7 +30,7 @@ class TitleChange:
     subtitle_after: Optional[str]
 
 
-def _get_title_changes(title_rows: list[ReportTitleRow]) -> list[TitleChange]:
+def _build_title_changes(title_rows: list[ReportTitleRow]) -> list[TitleChange]:
     title_changes = []
     for title_row in title_rows:
         report_header = build_report_header(fix_mojibake(title_row.original_title))
@@ -70,7 +70,7 @@ def _write_titles(session: Session, title_changes: list[TitleChange]) -> None:
             report.subtitle = title_change.subtitle_after
             CRUDReport(session).update(report)
         session.expunge_all()
-    if _get_title_changes(CRUDReport(session).get_title_rows()):
+    if _build_title_changes(CRUDReport(session).get_title_rows()):
         raise HansardWriteCheckError("Titles the rule rewrites remain after the update")
 
 
@@ -78,7 +78,7 @@ def apply_report_titles(is_commit: bool, plan_path: Optional[Path]) -> None:
     if is_commit:
         validate_can_write(settings.database_url)
     with Session(engine) as session:
-        title_changes = _get_title_changes(CRUDReport(session).get_title_rows())
+        title_changes = _build_title_changes(CRUDReport(session).get_title_rows())
         for title_change in title_changes:
             logger.info(
                 f"Report {title_change.id}: {title_change.title_before!r} {title_change.subtitle_before!r} -> {title_change.title_after!r} {title_change.subtitle_after!r}"

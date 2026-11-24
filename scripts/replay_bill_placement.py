@@ -184,7 +184,7 @@ def _place_replayed_reports(
         )
 
 
-def _get_differences(
+def _build_differences(
     bill_placement: BillPlacement,
     bill_id_to_kept_report_ids: dict[int, frozenset[int]],
     stored_bills: _StoredBills,
@@ -303,7 +303,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
         bill_rows_before_replay,
         bill_id_to_bill_key,
     )
-    differences = _get_differences(
+    differences = _build_differences(
         bill_placement,
         bill_id_to_kept_report_ids,
         stored_bills,

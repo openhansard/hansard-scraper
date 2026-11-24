@@ -122,7 +122,7 @@ def _is_verdict_flagging(verdict: AttachedFileCheckVerdict) -> bool:
     )
 
 
-def _get_plant_groups(plants: list[AttachedFileCheckPlant]) -> list[_PlantGroup]:
+def _build_plant_groups(plants: list[AttachedFileCheckPlant]) -> list[_PlantGroup]:
     return [
         _PlantGroup(
             "file plants",
@@ -172,7 +172,7 @@ def _get_recall_lines(
     return lines
 
 
-def _get_flags(
+def _build_flags(
     packets: list[AttachedFileCheckPacket],
     plant_packet_ids: set[str],
     round_number: int,
@@ -239,7 +239,7 @@ def list_attached_file_flags(
         raise HansardAttachedFileError(
             f"{len(unknown_plant_packet_ids)} planted packets are not in the packets file, first {unknown_plant_packet_ids[:_LISTED_PACKET_ID_COUNT]}"
         )
-    flags = _get_flags(
+    flags = _build_flags(
         packets,
         plant_packet_ids,
         key.round_number,
@@ -247,7 +247,7 @@ def list_attached_file_flags(
         packet_id_to_opus_verdict,
     )
 
-    plant_groups = _get_plant_groups(key.plants)
+    plant_groups = _build_plant_groups(key.plants)
     tie_rule_to_flag_count = Counter(flag.paragraph_tie_rule for flag in flags)
     summary_lines = [
         f"Attached file check flags, round {key.round_number}",

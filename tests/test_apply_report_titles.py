@@ -103,7 +103,7 @@ def test_commit_refuses_after_a_planned_row_changes(
     scratch_session.commit()
     monkeypatch.setattr(
         apply_report_titles_script,
-        "_get_title_changes",
+        "_build_title_changes",
         lambda title_rows: stale_changes,
     )
 

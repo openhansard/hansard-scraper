@@ -230,7 +230,7 @@ def _get_group_seed(seed: int, group: str) -> str:
     return f"{seed}:{group}"
 
 
-def _get_group_draw(
+def _build_group_draw(
     group: str, links: list[PlannedReportLink], generator: random.Random
 ) -> _GroupDraw:
     sampled = generator.sample(links, min(_SAMPLE_PER_GROUP, len(links)))
@@ -378,7 +378,7 @@ def _get_same_title_report_rows(
     return generator.sample(same_title_report_rows, len(same_title_report_rows))
 
 
-def _get_drawn_links(
+def _build_drawn_links(
     group_draws: list[_GroupDraw],
     plants: list[_Plant],
     lookups: _ReportLookups,
@@ -571,7 +571,7 @@ def _claim_batch_for_packet(
     return new_batch
 
 
-def _get_batches(
+def _build_batches(
     packets: list[ReportLinkCheckPacket], seed: int, reader_name: str
 ) -> list[_Batch]:
     generator = random.Random(f"{seed}:{reader_name}")
@@ -630,7 +630,7 @@ def _write_check_files(
         hash_file.write(f"{hashlib.sha256(key_bytes).hexdigest()}\n")
     for reader_name in _READER_NAMES:
         for batch_number, batch in enumerate(
-            _get_batches(packets, seed, reader_name), start=1
+            _build_batches(packets, seed, reader_name), start=1
         ):
             batch_directory = (
                 output_directory / "batches" / reader_name / f"batch-{batch_number:02d}"
@@ -642,7 +642,7 @@ def _write_check_files(
                 batch_file.write("\n\n".join(batch.markdowns) + "\n")
 
 
-def _get_group_pool(group_draw: _GroupDraw) -> list[_PoolEntry]:
+def _build_group_pool(group_draw: _GroupDraw) -> list[_PoolEntry]:
     return [
         _PoolEntry(group_draw.group, planned_link)
         for planned_link in group_draw.plant_pool
@@ -660,7 +660,7 @@ def _draw_stage_plants(
             plant
             for group_draw in group_draws
             for plant in _draw_plants(
-                _get_group_pool(group_draw),
+                _build_group_pool(group_draw),
                 _PLANTS_PER_GROUP,
                 group_draw.group,
                 lookups,
@@ -670,7 +670,7 @@ def _draw_stage_plants(
     round_robin_pool = [
         pool_entry
         for pool_entries in zip_longest(
-            *(_get_group_pool(group_draw) for group_draw in group_draws)
+            *(_build_group_pool(group_draw) for group_draw in group_draws)
         )
         for pool_entry in pool_entries
         if pool_entry is not None
@@ -697,11 +697,13 @@ def build_report_link_check(
             for group in group_to_links
         }
         group_draws = [
-            _get_group_draw(group, group_to_links[group], group_to_generator[group])
+            _build_group_draw(group, group_to_links[group], group_to_generator[group])
             for group in sorted(group_to_links)
         ]
         plants = _draw_stage_plants(group_draws, rule, lookups, group_to_generator)
-        drawn_links = _get_drawn_links(group_draws, plants, lookups, group_to_generator)
+        drawn_links = _build_drawn_links(
+            group_draws, plants, lookups, group_to_generator
+        )
         packet_draws = _build_packet_draws(
             drawn_links,
             lookups,

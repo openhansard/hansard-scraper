@@ -280,7 +280,9 @@ def _get_index_capture_id(minutes: Minutes) -> int:
     return minutes.index_capture_id
 
 
-def _get_capture_index_rows(content: str, is_live_page: bool) -> list[MinutesIndexRow]:
+def _parse_capture_index_rows(
+    content: str, is_live_page: bool
+) -> list[MinutesIndexRow]:
     if is_live_page:
         return parse_live_index_page(content, settings.minutes_media_url)
     return parse_archive_index_page(content, settings.minutes_index_url)
@@ -317,7 +319,7 @@ def _get_index_row_candidates(
     }
     capture_ids = sorted(capture_id_to_is_live_page)
     capture_id_to_index_rows = {
-        content_row.id: _get_capture_index_rows(
+        content_row.id: _parse_capture_index_rows(
             content_row.content, capture_id_to_is_live_page[content_row.id]
         )
         for start in range(0, len(capture_ids), _REPORT_BATCH)
@@ -345,7 +347,7 @@ def _get_index_row_candidates(
     return candidates
 
 
-def _get_file_head_date_candidates(
+def _build_file_head_date_candidates(
     stored_minutes: list[Minutes],
 ) -> list[DivisionCheckCandidate]:
     return [
@@ -689,7 +691,7 @@ def get_division_check_candidates(
     if rule == DivisionCheckRule.INDEX_ROW:
         return _get_index_row_candidates(session, stored_minutes)
     if rule == DivisionCheckRule.FILE_HEAD_DATE:
-        return _get_file_head_date_candidates(stored_minutes)
+        return _build_file_head_date_candidates(stored_minutes)
     if rule == DivisionCheckRule.MINUTES_DIVISION_AND_SIDE:
         return _get_minutes_side_candidates(session, stored_minutes)
     if rule == DivisionCheckRule.PAIRING:
@@ -927,7 +929,7 @@ def build_plant_claim(
     raise HansardDivisionCheckError(f"No plant is built for {kind}")
 
 
-def _get_usable_plants(
+def _build_usable_plants(
     kind: DivisionCheckPlantKind,
     pool: list[DivisionCheckCandidate],
     claim_candidates: list[DivisionCheckCandidate],
@@ -947,7 +949,7 @@ def _draw_copy_plants(
     seed: int,
     copy_count: int,
 ) -> list[PlantedCandidate]:
-    copy_plants = _get_usable_plants(
+    copy_plants = _build_usable_plants(
         kind,
         sorted(drawn_candidates, key=lambda candidate: candidate.database_key),
         candidates,
@@ -975,10 +977,10 @@ def draw_plants(
     )
     planted_candidates: list[PlantedCandidate] = []
     for kind in kinds:
-        usable_plants = _get_usable_plants(kind, outside_candidates, candidates)
+        usable_plants = _build_usable_plants(kind, outside_candidates, candidates)
         if len(usable_plants) < _PLANT_COUNT_PER_KIND:
             sibling_candidates = load_sibling_candidates()
-            usable_plants = usable_plants + _get_usable_plants(
+            usable_plants = usable_plants + _build_usable_plants(
                 kind,
                 sorted(
                     sibling_candidates, key=lambda candidate: candidate.database_key
