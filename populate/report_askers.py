@@ -74,7 +74,7 @@ def _resolve_candidate(
     )
 
 
-def _add_report(
+def add_report(
     counts: ReportAskerCounts,
     report_askers: Sequence[Union[ReportAsker, ReportAskerRow]],
 ) -> None:
@@ -134,7 +134,7 @@ def get_report_asker_plan(session: Session, report_ids: list[int]) -> ReportAske
                     )
                 ],
             )
-            _add_report(
+            add_report(
                 plan.group_to_counts[get_group(report_row.parliament_number)],
                 report_askers,
             )
@@ -165,7 +165,7 @@ def _get_stored_counts(
         ).get_asker_report_rows_by_ids_and_report_types(
             batch_report_ids, REPORT_ASKER_REPORT_TYPES
         ):
-            _add_report(
+            add_report(
                 group_to_counts[get_group(report_row.parliament_number)],
                 report_id_to_report_asker_rows[report_row.id],
             )

@@ -1,6 +1,6 @@
 from database.report_asker import ReportAsker
 from enums import ReportAskerSource
-from populate.report_askers import ReportAskerCounts, _add_report
+from populate.report_askers import ReportAskerCounts, add_report
 
 
 def _build_report_asker(
@@ -22,7 +22,7 @@ def test_rows_with_a_reader_count_every_source_and_stood_rows_without_one_are_co
 ):
     counts = ReportAskerCounts()
 
-    _add_report(
+    add_report(
         counts,
         [
             _build_report_asker(ReportAskerSource.ASKED_LINE, "Mr Choo Wee Khiang"),
