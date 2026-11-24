@@ -131,7 +131,7 @@ def test_the_allocation_sums_to_the_sample_size_by_largest_remainder() -> None:
         "fifth": 620,
     }
 
-    group_to_allocation = draw_hand_check_sample_script.get_allocation(
+    group_to_allocation = draw_hand_check_sample_script.get_group_to_allocation(
         group_to_frame_count, 1_000
     )
 
@@ -145,7 +145,7 @@ def test_the_allocation_sums_to_the_sample_size_by_largest_remainder() -> None:
 
 
 def test_equal_remainders_go_to_the_group_listed_first() -> None:
-    group_to_allocation = draw_hand_check_sample_script.get_allocation(
+    group_to_allocation = draw_hand_check_sample_script.get_group_to_allocation(
         {"first": 1, "second": 1, "third": 1}, 2
     )
 

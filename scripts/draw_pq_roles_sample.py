@@ -20,8 +20,8 @@ from schemas.parliamentary_question_roles_round_one_row import (
     ParliamentaryQuestionRolesRoundOneRow,
 )
 from scripts.draw_hand_check_sample import (
-    get_allocation,
     get_group_positions,
+    get_group_to_allocation,
     get_group_to_start,
     get_weight_spread,
     validate_can_write_draw,
@@ -193,13 +193,13 @@ def get_sample_size(group_to_frame_count: dict[str, int]) -> SampleSize:
     frame_count = sum(group_to_frame_count.values())
     if frame_count <= _BASE_SAMPLE_SIZE:
         return SampleSize(sample_size=frame_count, raise_reason=None)
-    base_allocation = get_allocation(group_to_frame_count, _BASE_SAMPLE_SIZE)
+    base_allocation = get_group_to_allocation(group_to_frame_count, _BASE_SAMPLE_SIZE)
     base_spread = _get_allocation_spread(group_to_frame_count, base_allocation)
     if base_spread is not None and base_spread <= _MAX_WEIGHT_SPREAD:
         return SampleSize(sample_size=_BASE_SAMPLE_SIZE, raise_reason=None)
     # NOTE: at the frame count every group's allocation is its own count, so the weights are equal and the search always ends
     for sample_size in range(_BASE_SAMPLE_SIZE + 1, frame_count + 1):
-        group_to_allocation = get_allocation(group_to_frame_count, sample_size)
+        group_to_allocation = get_group_to_allocation(group_to_frame_count, sample_size)
         spread = _get_allocation_spread(group_to_frame_count, group_to_allocation)
         if spread is not None and spread <= _MAX_WEIGHT_SPREAD:
             reason = (
@@ -272,7 +272,9 @@ def draw_frame(frame: Frame) -> FrameDraw:
         for group, frame_rows in frame.group_to_frame_rows.items()
     }
     sample = get_sample_size(group_to_frame_count)
-    group_to_allocation = get_allocation(group_to_frame_count, sample.sample_size)
+    group_to_allocation = get_group_to_allocation(
+        group_to_frame_count, sample.sample_size
+    )
     if sample.sample_size == len(frame.frame_rows):
         group_offset = 0
         picks = []

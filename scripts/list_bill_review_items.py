@@ -177,7 +177,7 @@ def _is_exact_title(review_bill: _ReviewBill, title_key: str) -> bool:
     return review_bill.bill_group.title_key == f"{THE_KEY_PREFIX}{title_key}"
 
 
-def _is_loose_or_similar_title(review_bill: _ReviewBill, title_key: str) -> bool:
+def _is_title_match(review_bill: _ReviewBill, title_key: str) -> bool:
     if get_loose_title_key(review_bill.bill_group.title_key) == get_loose_title_key(
         title_key
     ):
@@ -341,7 +341,7 @@ def _build_supplement_entry_items(
     loose_bills = [
         review_bill
         for review_bill in inputs.review_bills
-        if _is_loose_or_similar_title(review_bill, candidate.title_key)
+        if _is_title_match(review_bill, candidate.title_key)
         and _is_read_in_window(review_bill, candidate)
     ]
     if loose_bills:

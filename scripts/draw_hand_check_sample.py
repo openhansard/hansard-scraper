@@ -68,7 +68,7 @@ def read_frame(frame_rows: Iterable[SpeechFrameRow]) -> Frame:
     )
 
 
-def get_allocation(
+def get_group_to_allocation(
     group_to_frame_count: dict[str, int], sample_size: int
 ) -> dict[str, int]:
     frame_count = sum(group_to_frame_count.values())
@@ -276,7 +276,7 @@ def draw_hand_check_sample(
             group: len(speech_ids)
             for group, speech_ids in frame.group_to_speech_ids.items()
         }
-        group_to_allocation = get_allocation(group_to_frame_count, sample_size)
+        group_to_allocation = get_group_to_allocation(group_to_frame_count, sample_size)
         weight_spread = get_weight_spread(group_to_frame_count, group_to_allocation)
         validate_can_write_draw(
             group_to_allocation, sample_size, weight_spread, is_pilot

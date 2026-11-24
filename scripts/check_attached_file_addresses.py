@@ -191,7 +191,7 @@ def _build_known_bad_answers(
     return _KnownBadAnswers(*known_bad_answers)
 
 
-def _get_sampled_values(
+def _get_sampled_value_to_group(
     value_to_group: dict[str, AttachedFileAddressGroup],
     value_to_extension: dict[str, str],
     generator: random.Random,
@@ -277,7 +277,7 @@ def check_attached_file_addresses(output_path: Path) -> None:
         _build_known_bad_values(value_to_group), known_good_answer
     )
 
-    sampled_value_to_group = _get_sampled_values(
+    sampled_value_to_group = _get_sampled_value_to_group(
         value_to_group, value_to_extension, random.Random(_SAMPLE_SEED)
     )
     sampled_value_to_group[_PLACEHOLDER_VALUE] = AttachedFileAddressGroup.PLACEHOLDER

@@ -153,7 +153,7 @@ def _format_counts(division: Division) -> str:
     return f"Ayes {division.ayes}, Noes {division.noes}, Abstentions {division.abstentions}, Absent {division.absent}, Paired {division.paired}"
 
 
-def _get_report_type_rows(
+def _get_sprs_report_id_to_type_row(
     session: Session, divisions: list[Division]
 ) -> dict[str, ReportTypeRow]:
     sprs_report_ids = sorted(
@@ -172,7 +172,7 @@ def _get_report_type_rows(
     }
 
 
-def _get_report_speech_parse_rows(
+def _iter_report_id_to_speech_parse_rows(
     session: Session, report_ids: list[int]
 ) -> Iterator[dict[int, list[SpeechParseRow]]]:
     for start in range(0, len(report_ids), _REPORT_BATCH):
@@ -199,10 +199,10 @@ def _get_count_source_candidates(
     session: Session, rule: DivisionCheckRule, count_source: DivisionCountSource
 ) -> list[DivisionCheckCandidate]:
     divisions = CRUDDivision(session).get_by_count_source(count_source)
-    sprs_report_id_to_type_row = _get_report_type_rows(session, divisions)
+    sprs_report_id_to_type_row = _get_sprs_report_id_to_type_row(session, divisions)
     report_ids = sorted(type_row.id for type_row in sprs_report_id_to_type_row.values())
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_speech_parse_rows in _get_report_speech_parse_rows(
+    for report_id_to_speech_parse_rows in _iter_report_id_to_speech_parse_rows(
         session, report_ids
     ):
         for division in divisions:
@@ -240,12 +240,12 @@ def _get_merge_candidates(session: Session) -> list[DivisionCheckCandidate]:
         (division.sprs_report_id, division.report_division_number): division
         for division in divisions
     }
-    sprs_report_id_to_type_row = _get_report_type_rows(session, divisions)
+    sprs_report_id_to_type_row = _get_sprs_report_id_to_type_row(session, divisions)
     report_id_to_type_row = {
         type_row.id: type_row for type_row in sprs_report_id_to_type_row.values()
     }
     candidates: list[DivisionCheckCandidate] = []
-    for report_id_to_speech_parse_rows in _get_report_speech_parse_rows(
+    for report_id_to_speech_parse_rows in _iter_report_id_to_speech_parse_rows(
         session, sorted(report_id_to_type_row)
     ):
         for report_id, speech_parse_rows in report_id_to_speech_parse_rows.items():
@@ -567,7 +567,7 @@ def _get_layout_era_candidates(session: Session) -> list[DivisionCheckCandidate]
             DivisionListStatus.LAYOUT_UNREADABLE,
         ]
     )
-    sprs_report_id_to_type_row = _get_report_type_rows(session, divisions)
+    sprs_report_id_to_type_row = _get_sprs_report_id_to_type_row(session, divisions)
     report_id_to_content = {
         content_row.id: content_row.content
         for start in range(0, len(sprs_report_id_to_type_row), _REPORT_BATCH)

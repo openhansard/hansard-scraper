@@ -29,7 +29,7 @@ from utils.write_target import validate_can_write
 
 
 # NOTE: stage 8 writes each pass before the next one reads, so a row an earlier pass links keeps that pass's speaker here too.
-def _get_speech_plan(
+def _get_speech_id_to_speaker_id(
     session: Session,
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
@@ -101,7 +101,7 @@ def _get_plan(session: Session) -> SpeakerLinkPlan:
         if speaker.id is not None
     }
     lookups = build_speaker_lookups(speakers)
-    speech_id_to_speaker_id = _get_speech_plan(
+    speech_id_to_speaker_id = _get_speech_id_to_speaker_id(
         session, lookups, name_parliament_number_to_speaker_id
     )
     resolved_attendance_speaker_ids = resolve_attendance_rows(
