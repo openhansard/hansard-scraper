@@ -735,7 +735,7 @@ def test_the_plan_counts_the_minutes_division_and_vote_rows(
 
 
 class _InfoRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

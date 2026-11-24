@@ -41,7 +41,7 @@ _FILE_PATH_TO_TEXT = {
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

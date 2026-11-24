@@ -31,7 +31,7 @@ def _no_bill_title_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

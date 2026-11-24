@@ -48,7 +48,7 @@ _DIVISION_VOTE_TABLE_NAME = "division_vote"
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:
@@ -56,7 +56,7 @@ class _LogRecorder:
 
 
 class _VacuumRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.table_names: list[list[str]] = []
 
     def __call__(self, session: Session, table_names: list[str]) -> None:

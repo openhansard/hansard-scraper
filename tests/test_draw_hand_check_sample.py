@@ -31,7 +31,7 @@ _FRAME_ORDER_BY = (
 
 
 class _FakeSession:
-    def __init__(self) -> None:
+    def __init__(self):
         self.statement: Optional[ClauseElement] = None
 
     def exec(self, statement: ClauseElement) -> Iterator[tuple[int, int]]:

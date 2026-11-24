@@ -38,7 +38,7 @@ _UNPROTECTED_DATABASE_URL = "postgresql://user:password@localhost:5435/hansard_l
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

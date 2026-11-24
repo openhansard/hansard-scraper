@@ -47,7 +47,7 @@ _KEPT_CV_TEXT = "WEDNESDAY, 10 JANUARY 2018 keith chua cv"
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

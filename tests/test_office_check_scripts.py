@@ -397,7 +397,7 @@ def _all_right() -> dict[str, OfficeCheckVerdictKind]:
 
 
 class _Inputs:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path):
         self.records_path = tmp_path / "records.json"
         self.records_path.write_text(
             OfficeCheckPackets(_build_packets()).model_dump_json()

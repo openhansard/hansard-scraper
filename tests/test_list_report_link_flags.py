@@ -29,7 +29,7 @@ _SITTING_DATE = date(2020, 3, 3)
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:
@@ -87,7 +87,7 @@ def _get_all_right() -> dict[str, ReportLinkVerdict]:
 
 
 class _Inputs:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path):
         self.packets_path = tmp_path / "packets.json"
         self.key_path = tmp_path / "plant-key.json"
         self.key_hash_path = tmp_path / "plant-key.sha256"

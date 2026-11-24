@@ -28,7 +28,7 @@ _PLAN_LOG = "Plan: delete 1 rows, update 1 rows; unlinked rows 2 before, 0 after
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:

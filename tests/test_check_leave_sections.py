@@ -29,7 +29,7 @@ _DEBATE_MARKDOWN = "Mr Lim: Sir, with your permission, I beg leave to withdraw."
 
 
 class _LogRecorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self.messages: list[str] = []
 
     def info(self, message: str) -> None:
