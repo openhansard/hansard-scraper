@@ -429,7 +429,13 @@ def test_a_hand_kept_bill_listing_a_report_that_is_not_stored_raises() -> None:
 
 
 @pytest.mark.parametrize(
-    ("title", "is_first_reading", "is_second_reading", "is_third_reading", "expected"),
+    (
+        "title",
+        "is_first_reading",
+        "is_second_reading",
+        "is_third_reading",
+        "is_other_type_bill_reading_expected",
+    ),
     [
         ("INSURANCE (AMENDMENT) BILL", True, False, False, True),
         ("TRADE (AMENDMENT) BILL, 1960", False, True, False, True),
@@ -451,13 +457,13 @@ def test_another_type_joins_the_grouping_when_its_title_ends_in_bill_and_it_hold
     is_first_reading: bool,
     is_second_reading: bool,
     is_third_reading: bool,
-    expected: bool,
+    is_other_type_bill_reading_expected: bool,
 ) -> None:
     assert (
         is_other_type_bill_reading(
             title, is_first_reading, is_second_reading, is_third_reading
         )
-        is expected
+        is is_other_type_bill_reading_expected
     )
 
 

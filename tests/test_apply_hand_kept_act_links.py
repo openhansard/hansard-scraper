@@ -418,7 +418,7 @@ def test_set_bill_link_sources_bulk_updates_only_the_given_ids_and_returns_the_c
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

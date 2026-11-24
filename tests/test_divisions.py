@@ -400,7 +400,7 @@ def test_populate_divisions_inserts_only_and_returns_report_ids_with_unread_open
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

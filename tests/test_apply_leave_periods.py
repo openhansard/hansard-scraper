@@ -325,7 +325,7 @@ def _get_statements_of_apply_leave_periods(
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 
@@ -384,7 +384,7 @@ def test_populate_inserts_against_an_existing_period_and_issues_no_delete_or_upd
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

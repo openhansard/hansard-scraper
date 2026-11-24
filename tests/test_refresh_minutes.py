@@ -149,7 +149,7 @@ class _StatementRecorder:
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         self.statements.append(statement)
 

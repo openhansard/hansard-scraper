@@ -212,7 +212,7 @@ def test_populate_inserts_and_widens_and_issues_no_delete(
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 
@@ -290,7 +290,7 @@ def _get_statements_of_apply_seat_holdings(
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

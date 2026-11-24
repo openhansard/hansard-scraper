@@ -939,12 +939,12 @@ def test_office_class_of_a_chair_whip_or_non_ministerial_office_is_other(
 
 
 @pytest.mark.parametrize(
-    ("office_printed", "expected_is_government"), _GOVERNMENT_OFFICE_CASES
+    ("office_printed", "is_government_expected"), _GOVERNMENT_OFFICE_CASES
 )
 def test_government_office_names_a_minister_secretary_or_law_officer(
-    office_printed: str, expected_is_government: bool
+    office_printed: str, is_government_expected: bool
 ) -> None:
-    assert is_government_office(office_printed) is expected_is_government
+    assert is_government_office(office_printed) is is_government_expected
 
 
 _REPORT_23607_SQUASHED_OFFICE = "SeniorMinister of State, Ministry of Information, Communications and the Arts andMinistry of Health"

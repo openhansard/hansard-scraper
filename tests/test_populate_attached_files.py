@@ -198,7 +198,7 @@ def _record_statements(engine: Engine) -> Iterator[list[str]]:
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

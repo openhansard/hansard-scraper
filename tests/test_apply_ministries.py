@@ -279,7 +279,7 @@ def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete
         statement: str,
         parameters: object,
         context: object,
-        executemany: bool,
+        is_many: bool,
     ) -> None:
         statements.append(statement)
 

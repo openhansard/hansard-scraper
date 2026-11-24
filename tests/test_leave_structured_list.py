@@ -26,14 +26,14 @@ def _build_entry(
     mp_name: Optional[str],
     printed_from: Optional[str],
     printed_to: Optional[str],
-    end_dt_flag: bool = False,
+    is_end_date_flagged: bool = False,
     end_dt_text: Optional[str] = None,
 ) -> dict:
     return {
         "mpName": mp_name,
         "from": printed_from,
         "to": printed_to,
-        "endDtFlag": end_dt_flag,
+        "endDtFlag": is_end_date_flagged,
         "endDtText": end_dt_text,
     }
 
@@ -118,7 +118,7 @@ def test_till_further_notice_stores_to_and_the_text_and_reads_no_end_date() -> N
 
 
 @pytest.mark.parametrize(
-    ("printed_from", "sitting_date", "expected_start_date", "is_expected_covering"),
+    ("printed_from", "sitting_date", "expected_start_date", "is_covering_expected"),
     [
         ("12 Aug", date(2024, 2, 12), date(2023, 8, 12), True),
         ("20 Nov", date(2024, 10, 20), date(2024, 11, 20), False),
@@ -129,7 +129,7 @@ def test_an_open_period_takes_no_year_more_than_31_days_after_the_sitting(
     printed_from: str,
     sitting_date: date,
     expected_start_date: date,
-    is_expected_covering: bool,
+    is_covering_expected: bool,
 ) -> None:
     permission_list = _build_permission_list(
         _build_entry("Mr Lee", printed_from, "16 Jan", True, "Till further notice")
@@ -142,7 +142,7 @@ def test_an_open_period_takes_no_year_more_than_31_days_after_the_sitting(
     assert leave_entries[0].leave_dates == LeaveDates(expected_start_date, None)
     assert (
         is_covering_sitting(expected_start_date, None, sitting_date)
-        is is_expected_covering
+        is is_covering_expected
     )
 
 
@@ -232,7 +232,7 @@ def test_get_leave_period_key_for_a_row_with_no_dates_is_unmerged() -> None:
 
 
 @pytest.mark.parametrize(
-    ("start_date", "end_date", "sitting_date", "expected"),
+    ("start_date", "end_date", "sitting_date", "is_covering_expected"),
     [
         (date(2020, 3, 5), date(2020, 3, 7), date(2020, 3, 6), True),
         (date(2020, 3, 5), date(2020, 3, 7), date(2020, 3, 8), False),
@@ -245,6 +245,8 @@ def test_is_covering_sitting(
     start_date: Optional[date],
     end_date: Optional[date],
     sitting_date: date,
-    expected: Optional[bool],
+    is_covering_expected: Optional[bool],
 ) -> None:
-    assert is_covering_sitting(start_date, end_date, sitting_date) is expected
+    assert (
+        is_covering_sitting(start_date, end_date, sitting_date) is is_covering_expected
+    )
