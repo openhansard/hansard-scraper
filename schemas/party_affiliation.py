@@ -11,6 +11,8 @@ from pydantic import (
     model_validator,
 )
 
+_FIRST_DAY_SUFFIX = "-01"
+
 from enums import DatePrecision
 
 
@@ -30,7 +32,7 @@ class PartyAffiliationSpan(BaseModel):
     @classmethod
     def _expand_month_date(cls, started_on: object, info: ValidationInfo) -> object:
         if info.data.get("started_on_precision") == DatePrecision.MONTH:
-            return f"{started_on}-01"
+            return f"{started_on}{_FIRST_DAY_SUFFIX}"
         return started_on
 
     @model_validator(mode="after")
