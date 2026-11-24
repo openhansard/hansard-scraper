@@ -82,7 +82,7 @@ def _build_compared_answer(sprs_file_response: SprsFileResponse) -> _ComparedAns
         content_type=sprs_file_response.content_type,
         disposition_type=None
         if content_disposition is None
-        else content_disposition.split(_DISPOSITION_TYPE_SEPARATOR, 1)[0]
+        else content_disposition.split(_DISPOSITION_TYPE_SEPARATOR, maxsplit=1)[0]
         .strip()
         .lower(),
         has_file_name=content_disposition is not None
@@ -154,7 +154,7 @@ def _build_known_bad_values(
         "a section file",
     )
     return _KnownBadValues(
-        dated_annex=f"{dated_annex_value.split(_ADDRESS_SEPARATOR, 1)[0]}{_ADDRESS_SEPARATOR}{_ANNEX_FILE_NAME_PREFIX}{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
+        dated_annex=f"{dated_annex_value.split(_ADDRESS_SEPARATOR, maxsplit=1)[0]}{_ADDRESS_SEPARATOR}{_ANNEX_FILE_NAME_PREFIX}{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
         pdf=f"{PurePosixPath(pdf_value).parent}{_ADDRESS_SEPARATOR}{_KNOWN_BAD_FILE_NAME_STEM}{_PDF_EXTENSION}",
         htm=f"{PurePosixPath(htm_value).parent}{_ADDRESS_SEPARATOR}{_KNOWN_BAD_FILE_NAME_STEM}{_HTM_EXTENSION}",
         section_file=_KNOWN_BAD_SECTION_FILE_TEMPLATE.format(date=section_file_date),

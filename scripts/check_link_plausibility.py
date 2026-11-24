@@ -132,7 +132,9 @@ def _get_status(
 
 
 def _get_first_line(transcript: str) -> str:
-    return transcript.strip().split(_LINE_SEPARATOR, 1)[0][:_FIRST_LINE_MAX_LENGTH]
+    return transcript.strip().split(_LINE_SEPARATOR, maxsplit=1)[0][
+        :_FIRST_LINE_MAX_LENGTH
+    ]
 
 
 def _get_sitting_date_to_person_id_to_is_present(
@@ -282,10 +284,10 @@ def _check_presence(
                 speaker.person_id,
                 speaker.name,
                 status,
-                1,
-                link_row.ordinal,
-                _get_first_line(link_row.transcript),
-                sitting_date in short_dates,
+                row_count=1,
+                first_ordinal=link_row.ordinal,
+                first_transcript_line=_get_first_line(link_row.transcript),
+                is_short_list_sitting=sitting_date in short_dates,
             )
             continue
         pair.row_count += 1

@@ -783,7 +783,7 @@ def get_sibling_candidates(
 def _swap_sides(data_claim: str) -> Optional[str]:
     claim_lines = data_claim.split(_LINE_SEPARATOR)
     choice_and_name_lines = [
-        claim_line.split(_CLAIM_CHOICE_SEPARATOR, 1)
+        claim_line.split(_CLAIM_CHOICE_SEPARATOR, maxsplit=1)
         for claim_line in claim_lines
         if _CLAIM_CHOICE_SEPARATOR in claim_line
     ]

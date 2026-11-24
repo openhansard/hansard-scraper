@@ -97,7 +97,7 @@ def find_unmatched(is_verbose: bool = False) -> dict[UnmatchedCategory, Counter[
     }
     total = len(sittings)
 
-    for sitting_number, sitting in enumerate(sittings, 1):
+    for sitting_number, sitting in enumerate(sittings, start=1):
         if is_verbose and sitting_number % _PROGRESS_INTERVAL == 0:
             logger.info(f"  {sitting_number}/{total} sittings processed…")
         parliament_number = infer_parliament(sitting.parlement_no, sitting.volume_no)

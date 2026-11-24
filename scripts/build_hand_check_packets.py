@@ -1048,7 +1048,7 @@ def _get_word_difference_lines(packet: HandCheckPacket) -> list[str]:
         "### Word differences",
         *(
             f'{number}. {word_difference.operation}: source "{word_difference.source_words}", snapshot "{word_difference.row_words}"'
-            for number, word_difference in enumerate(packet.word_differences, 1)
+            for number, word_difference in enumerate(packet.word_differences, start=1)
         ),
     ]
 
@@ -1182,7 +1182,7 @@ def write_hand_check_packets(
         batches = get_batches(
             [render_packet(packet, is_for_sonnet) for packet in shuffled_packets]
         )
-        for batch_number, batch in enumerate(batches, 1):
+        for batch_number, batch in enumerate(batches, start=1):
             batch_directory = (
                 output_directory
                 / _BATCHES_DIRECTORY_NAME

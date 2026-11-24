@@ -578,7 +578,7 @@ def _claim_batch_for_packet(
     for batch in batches:
         if _is_packet_allowed_in_batch(batch, markdown, citation_key):
             return batch
-    new_batch = _Batch([], 0, set())
+    new_batch = _Batch(markdowns=[], character_count=0, citation_keys=set())
     batches.append(new_batch)
     return new_batch
 
