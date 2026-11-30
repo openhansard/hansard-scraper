@@ -12,6 +12,12 @@ _REVISION = "e1a5c7b9d3f2"
 _CREATE_TABLE = "CREATE TABLE"
 _TABLE_COUNT = 3
 _INDEX_COUNT = 3
+_OLD_STAGE_NAMES = (
+    "FIRST_READING",
+    "SECOND_READING_ORDER",
+    "SECOND_READING_AGREED",
+    "THIRD_READING",
+)
 
 
 def _get_upgrade_sql() -> str:
@@ -26,7 +32,7 @@ def _get_upgrade_sql() -> str:
 
 def test_upgrade_creates_only_the_three_bill_speaker_tables() -> None:
     upgrade_sql = _get_upgrade_sql()
-    stage_list = ", ".join(f"'{stage.value}'" for stage in BillStage)
+    stage_list = ", ".join(f"'{stage_name}'" for stage_name in _OLD_STAGE_NAMES)
 
     assert upgrade_sql.count(_CREATE_TABLE) == _TABLE_COUNT
     assert f"{_CREATE_TABLE} billkey" in upgrade_sql
@@ -68,6 +74,7 @@ def test_the_enum_values_equal_their_names() -> None:
         "SECOND_READING_ORDER",
         "SECOND_READING_AGREED",
         "THIRD_READING",
+        "THIRD_READING_ORDER",
     ]
 
 

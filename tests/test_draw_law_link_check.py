@@ -66,7 +66,7 @@ _GROUP_SAMPLE_SIZE = 50
 _OVER_SAMPLE_SIZE = 120
 _RULE_ROW_COUNT = 60
 _PLANTS_PER_RULE = 5
-_EXPECTED_PLANT_COUNT = 45
+_EXPECTED_PLANT_COUNT = 50
 _PACKET_ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 _SHORT_PACKET_COUNT = 51
 _LONG_PACKET_LENGTH = 50_000
@@ -238,6 +238,7 @@ def _build_large_inputs() -> LawLinkCheckInputs:
         BillStage.SECOND_READING_ORDER,
         BillStage.SECOND_READING_AGREED,
         BillStage.THIRD_READING,
+        BillStage.THIRD_READING_ORDER,
     )
     return _build_report_inputs(
         act_history_entry_id_to_entry_row=act_history_entry_id_to_entry_row,
@@ -450,6 +451,7 @@ def test_each_stage_has_its_own_rule() -> None:
             2: _build_stage_row(2, BillStage.SECOND_READING_ORDER),
             3: _build_stage_row(3, BillStage.SECOND_READING_AGREED),
             4: _build_stage_row(4, BillStage.THIRD_READING),
+            5: _build_stage_row(5, BillStage.THIRD_READING_ORDER),
         }
     )
 
@@ -458,6 +460,7 @@ def test_each_stage_has_its_own_rule() -> None:
         LawLinkCheckRule.STAGE_SECOND_READING_ORDER,
         LawLinkCheckRule.STAGE_SECOND_READING_AGREED,
         LawLinkCheckRule.STAGE_THIRD_READING,
+        LawLinkCheckRule.STAGE_THIRD_READING_ORDER,
     ]
 
 

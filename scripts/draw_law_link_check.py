@@ -67,6 +67,7 @@ _RULE_TO_RULE_TEXT = {
     LawLinkCheckRule.STAGE_SECOND_READING_ORDER: "A procedural or unclassified line that prints 'Order for Second Reading read' proves the order for the second reading.",
     LawLinkCheckRule.STAGE_SECOND_READING_AGREED: "A procedural or unclassified line that prints 'Bill accordingly read a Second time' proves the House agreed the second reading.",
     LawLinkCheckRule.STAGE_THIRD_READING: "A procedural or unclassified line that prints 'Bill' and then 'read a Third time', and is not a motion to read it, proves the third reading.",
+    LawLinkCheckRule.STAGE_THIRD_READING_ORDER: "A procedural or unclassified line that opens with 'Order for Third Reading read' proves the order for the third reading.",
 }
 _LINE_SEPARATOR = "\n"
 _PARAGRAPH_SEPARATOR = "\n\n"
@@ -221,6 +222,8 @@ def _get_stage_rule(stage: BillStage) -> LawLinkCheckRule:
         return LawLinkCheckRule.STAGE_SECOND_READING_AGREED
     if stage == BillStage.THIRD_READING:
         return LawLinkCheckRule.STAGE_THIRD_READING
+    if stage == BillStage.THIRD_READING_ORDER:
+        return LawLinkCheckRule.STAGE_THIRD_READING_ORDER
     raise HansardLawLinkCheckError(f"No law link check rule is named for stage {stage}")
 
 
