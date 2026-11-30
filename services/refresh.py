@@ -19,6 +19,7 @@ _FIRST_ALERT_WINDOW_DAYS = 1
 MAX_NEW_HITS_WITHOUT_TEXT = 5
 _LIST_SEPARATOR = ", "
 _CAPPED_LIST_SEPARATOR = "; "
+_SENTENCE_SEPARATOR = " "
 _SITTING_NOUN = "sitting"
 _REPORT_NOUN = "report"
 _ROW_NOUN = "row"
@@ -277,6 +278,30 @@ def build_minutes_to_review_message(sitting_date: date, status_note: str) -> str
 
 def build_minutes_run_failure_message(reason: str) -> str:
     return f"Hansard minutes run failed. {reason}"
+
+
+def build_select_committee_list_skipped_message(reason: str) -> str:
+    return f"Select Committee list not read: {reason}. The run did not fail, and the next run reads the list again."
+
+
+def build_select_committee_changes_message(
+    link_texts: list[str], unlinked_report_texts: list[str]
+) -> str:
+    sentences = []
+    if link_texts:
+        sentences.append(
+            f"Select Committee reports linked: {_get_capped_list_text(link_texts)}."
+        )
+    if unlinked_report_texts:
+        sentences.append(
+            f"Select Committee reports stored with no Bill: {_get_capped_list_text(unlinked_report_texts)}. "
+            "Add each to data/hand_kept_select_committee_reports.json if it belongs to a Bill."
+        )
+    return _SENTENCE_SEPARATOR.join(sentences)
+
+
+def build_select_committee_run_failure_message(reason: str) -> str:
+    return f"Select Committee report run failed. {reason}"
 
 
 def build_held_report_message(report_id: str, sitting_date: str) -> str:
