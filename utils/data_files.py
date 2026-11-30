@@ -15,6 +15,10 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLink, HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
+from schemas.hand_kept_select_committee_report import (
+    HandKeptSelectCommitteeReport,
+    HandKeptSelectCommitteeReports,
+)
 from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprint, LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYear, LeaveHeadingYears
@@ -55,6 +59,9 @@ _UNSCRAPED_MEMBERS_FILE = _DATA_DIRECTORY / "unscraped_members.json"
 _SPEAKER_OVERRIDES_FILE = _DATA_DIRECTORY / "speaker_overrides.json"
 _HAND_KEPT_ACT_LINKS_FILE = _DATA_DIRECTORY / "hand_kept_act_links.json"
 _HAND_KEPT_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_bills.json"
+_HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
+    _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
+)
 _HEADS_OF_STATE_FILE = _DATA_DIRECTORY / "heads_of_state.json"
 _UNLABELLED_SPEECH_FILE = _DATA_DIRECTORY / "unlabelled_speech.json"
 _PARTY_AFFILIATIONS_FILE = _DATA_DIRECTORY / "party_affiliations.json"
@@ -139,6 +146,12 @@ def get_bill_title_corrections() -> list[BillTitleCorrection]:
 
 def get_hand_kept_bills() -> list[HandKeptBill]:
     return _read_data_file(_HAND_KEPT_BILLS_FILE, HandKeptBills).root
+
+
+def get_hand_kept_select_committee_reports() -> list[HandKeptSelectCommitteeReport]:
+    return _read_data_file(
+        _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE, HandKeptSelectCommitteeReports
+    ).root
 
 
 def get_hand_kept_act_links() -> list[HandKeptActLink]:
