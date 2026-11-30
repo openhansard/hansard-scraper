@@ -101,7 +101,9 @@ def get_select_committee_report_plan(
         bill_id_to_sprs_report_id_set[bill_report_row.bill_id].add(
             bill_report_row.sprs_report_id
         )
-    new_parliament_report_ids = {search_row.report_id for search_row in search_rows_to_insert}
+    new_parliament_report_ids = {
+        search_row.report_id for search_row in search_rows_to_insert
+    }
     hand_kept_select_committee_reports = get_hand_kept_select_committee_reports()
     validate_can_find_hand_kept_select_committee_reports(
         hand_kept_select_committee_reports,
