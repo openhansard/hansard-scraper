@@ -10,6 +10,7 @@ from services.bill import (
     NOT_THIRD_READING_PATTERNS,
     SECOND_READING_AGREED_PATTERN,
     SECOND_READING_PATTERN,
+    THIRD_READING_ORDER_PATTERN,
     THIRD_READING_PATTERN,
 )
 from tests.bill_seed import seed_bill_report, seed_speech
@@ -140,3 +141,22 @@ def test_a_speech_line_never_proves_a_stage(scratch_session: Session) -> None:
     )
 
     assert ordinal_transcript_rows == []
+
+
+def test_the_third_reading_order_pattern_keeps_only_the_line_that_opens_with_the_order(
+    scratch_session: Session,
+) -> None:
+    order_line = "Order for Third Reading read."
+    underscore_order_line = "_Order for Third Reading read."
+    lines = [
+        order_line,
+        underscore_order_line,
+        "The Select Committee asked why the Order for Third Reading read on that day was delayed.",
+        "Bill read a Third time and passed.",
+    ]
+
+    matched_texts = _get_matched_texts(
+        scratch_session, lines, THIRD_READING_ORDER_PATTERN, ()
+    )
+
+    assert matched_texts == [order_line, underscore_order_line]

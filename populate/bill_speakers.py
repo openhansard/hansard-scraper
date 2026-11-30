@@ -26,6 +26,7 @@ from services.bill import (
     NOT_THIRD_READING_PATTERNS,
     SECOND_READING_AGREED_PATTERN,
     SECOND_READING_PATTERN,
+    THIRD_READING_ORDER_PATTERN,
     THIRD_READING_PATTERN,
     BillPlacement,
     get_bill_class,
@@ -107,6 +108,11 @@ def _build_stage_lines(
     ).get_ordinal_transcript_rows_by_report_ids_and_kinds_and_transcript_regex_and_transcript_not_regexes(
         report_ids, _STAGE_LINE_KINDS, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
     )
+    third_reading_order_rows = CRUDSpeech(
+        session
+    ).get_ordinal_transcript_rows_by_report_ids_and_kinds_and_transcript_regex_and_transcript_not_regexes(
+        report_ids, _STAGE_LINE_KINDS, THIRD_READING_ORDER_PATTERN, ()
+    )
     return [
         *build_bill_stage_lines(
             BillStage.FIRST_READING, first_reading_rows, report_id_to_sprs_report_id
@@ -123,6 +129,11 @@ def _build_stage_lines(
         ),
         *build_bill_stage_lines(
             BillStage.THIRD_READING, third_reading_rows, report_id_to_sprs_report_id
+        ),
+        *build_bill_stage_lines(
+            BillStage.THIRD_READING_ORDER,
+            third_reading_order_rows,
+            report_id_to_sprs_report_id,
         ),
     ]
 
