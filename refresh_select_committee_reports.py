@@ -72,7 +72,7 @@ def _log_plan(plan: SelectCommitteeReportPlan) -> None:
     logger.info(
         f"Parliament's list: {plan.listed_report_count:,} reports, {plan.stored_report_count:,} stored"
     )
-    logger.info(f"Reports to insert: {len(plan.rows_to_insert):,}")
+    logger.info(f"Reports to insert: {len(plan.search_rows_to_insert):,}")
     rule_to_link_count = Counter(link.rule for link in plan.links)
     for rule, link_count in sorted(rule_to_link_count.items()):
         logger.info(f"Links by {rule.value}: {link_count:,}")

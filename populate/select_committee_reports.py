@@ -42,7 +42,7 @@ class UnlinkedSelectCommitteeReport:
 class SelectCommitteeReportPlan:
     listed_report_count: int
     stored_report_count: int
-    rows_to_insert: list[SelectCommitteeSearchRow]
+    search_rows_to_insert: list[SelectCommitteeSearchRow]
     links: list[SelectCommitteeLink]
     linked_reports: list[LinkedSelectCommitteeReport]
     unlinked_reports: list[UnlinkedSelectCommitteeReport]
@@ -57,7 +57,7 @@ def get_select_committee_report_plan(
         stored_report_row.parliament_report_id
         for stored_report_row in stored_report_rows
     }
-    rows_to_insert = [
+    search_rows_to_insert = [
         search_row
         for search_row in search_rows
         if search_row.report_id not in stored_parliament_report_ids
@@ -84,7 +84,7 @@ def get_select_committee_report_plan(
         SelectCommitteeReportToLink(
             search_row.report_id, search_row.report_title, search_row.presentation_date
         )
-        for search_row in rows_to_insert
+        for search_row in search_rows_to_insert
     ]
     candidate_bills = [
         CandidateBill(
@@ -101,7 +101,7 @@ def get_select_committee_report_plan(
         bill_id_to_sprs_report_id_set[bill_report_row.bill_id].add(
             bill_report_row.sprs_report_id
         )
-    new_parliament_report_ids = {search_row.report_id for search_row in rows_to_insert}
+    new_parliament_report_ids = {search_row.report_id for search_row in search_rows_to_insert}
     hand_kept_select_committee_reports = get_hand_kept_select_committee_reports()
     validate_can_find_hand_kept_select_committee_reports(
         hand_kept_select_committee_reports,
@@ -131,7 +131,7 @@ def get_select_committee_report_plan(
     return SelectCommitteeReportPlan(
         listed_report_count=len(search_rows),
         stored_report_count=len(stored_report_rows),
-        rows_to_insert=rows_to_insert,
+        search_rows_to_insert=search_rows_to_insert,
         links=links_to_insert,
         linked_reports=[
             LinkedSelectCommitteeReport(
@@ -159,7 +159,7 @@ def write_select_committee_report_plan(
     CRUDSelectCommitteeReport(session).add_many(
         [
             build_select_committee_report(search_row)
-            for search_row in plan.rows_to_insert
+            for search_row in plan.search_rows_to_insert
         ]
     )
     parliament_report_id_to_id = {
