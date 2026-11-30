@@ -94,6 +94,24 @@ To switch the run on, from the main checkout:
 
 A user timer runs while nobody is logged in only when the user has linger on (`loginctl enable-linger`).
 
+## The home Select Committee run
+
+The home Select Committee run is `refresh_select_committee_reports.py`, which `systemd/hansard-select-committee.timer` starts each Monday at 05:45 Singapore time from the desktop at home. The scheduled job does not run it, because Parliament's firewall answers requests from DigitalOcean addresses with `202` and a challenge.
+
+It posts to `https://sprs.parl.gov.sg/selectcommittee/search` for the committee type "Select Committee on Bills", 20 reports a page, through the crawl pacer (see "Crawl rate"). It inserts a `select_committee_report` row for each report whose Parliament id is not stored and each missing `select_committee_report_bill` link its matching rules produce. It never updates or deletes a row and never downloads a PDF.
+
+With `--commit`, it sends one alert when the run made a link or inserted a report with no Bill, naming each. A run with nothing new sends nothing. A list that cannot be reached, or that answers other than 200, sends the "Select Committee list not read" alert and exits 0; the next Monday reads it again. Any other failure sends `Select Committee report run failed. {error}` and exits 1.
+
+Correcting a stored link needs the old row deleted by hand with the owner role, because the run only inserts and `hansard_refresh` has no DELETE.
+
+```bash
+set -a; . ~/.config/hansard/.env; set +a
+DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python refresh_select_committee_reports.py          # a dry run
+DATABASE_URL="$PRODUCTION_REFRESH_DATABASE_URL" python refresh_select_committee_reports.py --commit  # the run the timer starts
+```
+
+The service pings its own healthchecks.io check, `HEALTHCHECKS_SELECT_COMMITTEE_PING_URL`, with the script's exit code. To switch it on: add that variable to `~/.config/hansard/.env`, run the dry run from the `hansard-scraper-wt-minutes` worktree, then `cp systemd/hansard-select-committee.service systemd/hansard-select-committee.timer ~/.config/systemd/user/`, `systemctl --user daemon-reload` and `systemctl --user enable --now hansard-select-committee.timer`.
+
 ## Crawl rate
 
 Every request to SPRS goes through the crawl pacer in `gateway/http.py`. It sends one request at a time, at least 2 seconds apart, retries included, with the user agent `hansard-scraper (+contact@openhansard.sg)`.
@@ -118,6 +136,7 @@ The home minutes run sends two more kinds through the same pacer: one request fo
 | `TELEGRAM_CHAT_ID` | The chat the bot posts to |
 | `HEALTHCHECKS_PING_URL` | The ping URL of the healthchecks.io check |
 | `HEALTHCHECKS_MINUTES_PING_URL` | The ping URL of the home minutes run's own check, read by its systemd service (see "The home minutes run") |
+| `HEALTHCHECKS_SELECT_COMMITTEE_PING_URL` | The ping URL of the home Select Committee run's own check, read by its systemd service (see "The home Select Committee run") |
 
 Each alert target does nothing while its variables are unset. The Telegram alert needs both the token and the chat id.
 
@@ -278,6 +297,9 @@ GRANT USAGE ON SEQUENCE bill_id_seq, billreport_id_seq, billkey_id_seq, billrepo
 GRANT SELECT, INSERT ON attached_file, attached_file_pointer TO hansard_refresh;
 GRANT UPDATE (attached_file_id) ON attached_file_pointer TO hansard_refresh;
 GRANT USAGE ON SEQUENCE attached_file_id_seq, attached_file_pointer_id_seq TO hansard_refresh;
+GRANT SELECT, INSERT ON select_committee_report, select_committee_report_bill TO hansard_refresh;
+GRANT USAGE ON SEQUENCE select_committee_report_id_seq, select_committee_report_bill_id_seq TO hansard_refresh;
+GRANT SELECT ON select_committee_report, select_committee_report_bill TO <the API's read-only role>;
 GRANT SELECT, INSERT ON leave_period, leave_period_printing, seat_holding TO hansard_refresh;
 GRANT UPDATE (first_sitting_date, last_sitting_date, sitting_count) ON seat_holding TO hansard_refresh;
 GRANT USAGE ON SEQUENCE leave_period_id_seq, leave_period_printing_id_seq, seat_holding_id_seq TO hansard_refresh;
@@ -293,22 +315,24 @@ The office migration and these grants come before any push of the daily job, bec
 
 Production order for attached files: the outstanding migrations, then migration `81ba3804b972`, then the three grants above, then the push to `master`, then the backfill (`python -m scripts.apply_attached_files --commit`). A push before the tables and grants fails every run, because a push deploys the job, and the setting that hides an unreleased endpoint does not cover the job. The backfill comes after the push, or runs again after the first daily run on the new code, because the daily path sees only its own run's rows.
 
+Production order for Select Committee reports: migration `f5d2b8a7c316`, then the three Select Committee grants above, then the push to `master`. A push deploys the job, and the job would write `THIRD_READING_ORDER` stage lines that the production `billstage` type lacks.
+
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
 
 A push to `master` deploys this stage, and every run fails until the tables and these grants exist, so the migrations and the grants come first. The maintainers run this after the grants and before the push. Every row must be true. The build never runs it.
 
 ```sql
 SELECT table_name AS object, 'SELECT' AS privilege, has_table_privilege('hansard_refresh', table_name, 'SELECT') AS is_granted
-FROM unnest(ARRAY['bill', 'billreport', 'billkey', 'billreportspeaker', 'billstageline']) AS table_name
+FROM unnest(ARRAY['bill', 'billreport', 'billkey', 'billreportspeaker', 'billstageline', 'select_committee_report', 'select_committee_report_bill']) AS table_name
 UNION ALL
 SELECT table_name, 'INSERT', has_table_privilege('hansard_refresh', table_name, 'INSERT')
-FROM unnest(ARRAY['bill', 'billreport', 'billkey', 'billreportspeaker', 'billstageline']) AS table_name
+FROM unnest(ARRAY['bill', 'billreport', 'billkey', 'billreportspeaker', 'billstageline', 'select_committee_report', 'select_committee_report_bill']) AS table_name
 UNION ALL
 SELECT 'bill.' || column_name, 'UPDATE', has_column_privilege('hansard_refresh', 'bill', column_name, 'UPDATE')
 FROM unnest(ARRAY['title', 'last_sitting_date', 'is_passed']) AS column_name
 UNION ALL
 SELECT sequence_name, 'USAGE', has_sequence_privilege('hansard_refresh', sequence_name, 'USAGE')
-FROM unnest(ARRAY['bill_id_seq', 'billreport_id_seq', 'billkey_id_seq', 'billreportspeaker_id_seq', 'billstageline_id_seq']) AS sequence_name;
+FROM unnest(ARRAY['bill_id_seq', 'billreport_id_seq', 'billkey_id_seq', 'billreportspeaker_id_seq', 'billstageline_id_seq', 'select_committee_report_id_seq', 'select_committee_report_bill_id_seq']) AS sequence_name;
 ```
 
 The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansardwebsiteresponse`, `hansardsittingdateresponse`, or `speaker`, `UPDATE` on three columns of `bill` only (`title`, `last_sitting_date`, and `is_passed`), `UPDATE` on `minutes` limited to the columns above (every column but `id` and `sitting_date`), and no `CREATE`, so it cannot run migrations. Migrations stay supervised, with the owner role. `SELECT ... FOR UPDATE` on `refresh_run` needs the `UPDATE` grant the role has. `MAINTAIN` lets the role run `VACUUM` and `ANALYZE` on the three tables, and also `REINDEX` and `CLUSTER`, which the refresh never runs. The grant is in place on production, made as `doadmin`, the tables' owner. The figures pass reads every report and speech row, which the `SELECT` grants cover.

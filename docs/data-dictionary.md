@@ -423,10 +423,32 @@ One row per printed line and stage that proves a stage of a bill's passage, uniq
 
 | Field | Type | Meaning |
 |---|---|---|
-| `stage` | BillStage | `BillStage`, Postgres type `billstage`: `FIRST_READING`, `SECOND_READING_ORDER`, `SECOND_READING_AGREED`, or `THIRD_READING`. |
+| `stage` | BillStage | `BillStage`, Postgres type `billstage`: `FIRST_READING`, `SECOND_READING_ORDER`, `SECOND_READING_AGREED`, `THIRD_READING`, or `THIRD_READING_ORDER` (a line that opens "Order for Third Reading read", the order that opens a Bill's return from a Select Committee or the third reading itself). |
 | `printed_text` | str | The printed line. |
 | `ordinal` | int | The `speech.ordinal` of the row that prints the line. |
 | `sprs_report_id` | str | Indexed FK → `Report.report_id`. |
+
+### SelectCommitteeReport
+
+One row per report in Parliament's list of reports under "Select Committee on Bills" (`https://sprs.parl.gov.sg/selectcommittee/`), stored as the list prints it. `refresh_select_committee_reports.py` inserts a row for each report whose Parliament id is not stored and never updates a stored row. The PDF, its size and its path are not stored.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `parliament_report_id` | int | Parliament's id of the report (`reportId` in the list). Unique. |
+| `printed_title` | str | The title as the list prints it, in capitals. |
+| `presentation_date` | date | The date the list gives, which is often not a sitting day, because the Clerk of Parliament receives papers outside sittings. |
+| `printed_parliament` | str | The Parliament as the list prints it, such as "Eighth Parliament" or "Singapore Legislative Assembly". |
+| `printed_session` | str | The session as the list prints it. |
+
+### SelectCommitteeReportBill
+
+One row per Select Committee report and Bill it names, unique on `select_committee_report_id` and `bill_id`. A report on several Bills has several rows. Report 199, an evidence volume, has none (`docs/data-loss-register.md`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rule` | SelectCommitteeLinkRule | `SelectCommitteeLinkRule`, Postgres type `selectcommitteelinkrule`: `BILL_NUMBER` when every Bill number the printed title carries resolves to one stored `bill.bill_number` whose window holds the presentation date, `TITLE_DATE` when the cleaned title equals one Bill's title inside that window, and `HAND_KEPT` for an entry of `data/hand_kept_select_committee_reports.json`. The window runs from 30 days before the Bill's first sitting to 400 days after its last. |
+| `select_committee_report_id` | int | FK → `SelectCommitteeReport.id`. |
+| `bill_id` | int | Indexed FK → `Bill.id`. `apply_act_links.py` deletes the rows of a Bill it removes, and the next `refresh_select_committee_reports.py --commit` links the report again. |
 
 ### Act
 

@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -5,6 +6,7 @@ from typing import Optional
 
 import pytest
 from loguru import logger
+from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, func, select
 
@@ -24,6 +26,11 @@ from schemas.hand_kept_select_committee_report import HandKeptSelectCommitteeRep
 from schemas.select_committee_search_response import SelectCommitteeSearchRow
 from settings import settings
 from tests.bill_seed import seed_bill_report, seed_stored_bill
+from tests.refresh_role_grants import (
+    get_grant_violations,
+    get_role_grants,
+    get_write_role_blocks,
+)
 
 _NOW = datetime(2026, 11, 30, 1, 0, tzinfo=timezone.utc)
 _BOT_TOKEN = "test-bot-token"
@@ -49,6 +56,15 @@ _EVIDENCE_REPORT_TITLE = (
 _NEW_UNLINKED_REPORT_ID = 400
 _NEW_UNLINKED_REPORT_TITLE = "REPORT OF THE SELECT COMMITTEE ON THE HARBOUR BOARD BILL"
 _SKIPPED_MESSAGE_START = "Select Committee list not read:"
+_TABLE_NAMES = frozenset(table.name for table in SQLModel.metadata.sorted_tables)
+_WRITE_STATEMENT_STARTS = (
+    "INSERT INTO select_committee_report ",
+    "INSERT INTO select_committee_report_bill ",
+)
+_STATEMENT_VERB_PATTERN = re.compile(
+    r"^\s*(SELECT|INSERT|UPDATE|DELETE|TRUNCATE|GRANT)\b", re.IGNORECASE
+)
+_FORBIDDEN_VERBS = frozenset({"DELETE", "TRUNCATE", "GRANT"})
 
 
 @dataclass(frozen=True)
@@ -57,6 +73,22 @@ class _AlertRecorder:
 
     def send_telegram_message(self, bot_token: str, chat_id: str, text: str) -> None:
         self.messages.append(text)
+
+
+class _StatementRecorder:
+    def __init__(self):
+        self.statements: list[str] = []
+
+    def record_statement(
+        self,
+        connection: object,
+        cursor: object,
+        statement: str,
+        parameters: object,
+        context: object,
+        is_many: bool,
+    ) -> None:
+        self.statements.append(statement)
 
 
 @dataclass
@@ -394,3 +426,37 @@ def test_a_report_that_lost_one_of_two_links_gets_only_the_missing_link_back(
     )
     assert f"to {_CUSTOMS_TITLE} by HAND_KEPT" in alerts.messages[0]
     assert f"to {_LUXURY_TAX_TITLE} by" not in alerts.messages[0]
+
+
+def test_the_commit_run_statements_pass_the_grants(
+    scratch_engine: Engine, scratch_session: Session, fake_list: _FakeList
+) -> None:
+    _seed_bill(scratch_session, _LUXURY_TAX_TITLE, _LUXURY_TAX_SPRS_REPORT_ID)
+    fake_list.search_rows = [
+        _build_search_row(_LUXURY_TAX_REPORT_ID, _LUXURY_TAX_REPORT_TITLE)
+    ]
+    recorder = _StatementRecorder()
+    event.listen(scratch_engine, "before_cursor_execute", recorder.record_statement)
+    try:
+        refresh_select_committee_reports.refresh_select_committee_reports(_NOW, True)
+    finally:
+        event.remove(scratch_engine, "before_cursor_execute", recorder.record_statement)
+
+    for statement_start in _WRITE_STATEMENT_STARTS:
+        assert any(
+            statement.startswith(statement_start) for statement in recorder.statements
+        ), statement_start
+    assert (
+        get_grant_violations(
+            recorder.statements,
+            _TABLE_NAMES,
+            get_role_grants(get_write_role_blocks()[0]),
+        )
+        == []
+    )
+    statement_verbs = {
+        verb_match.group(1).upper()
+        for statement in recorder.statements
+        if (verb_match := _STATEMENT_VERB_PATTERN.match(statement)) is not None
+    }
+    assert not statement_verbs & _FORBIDDEN_VERBS
