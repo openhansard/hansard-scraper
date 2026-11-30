@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, delete, select
 
 from database.select_committee_report_bill import SelectCommitteeReportBill
 from enums import SelectCommitteeLinkRule
@@ -38,3 +38,10 @@ class CRUDSelectCommitteeReportBill:
             SelectCommitteeReportBillRow(*row)
             for row in self.session.exec(statement).all()
         ]
+
+    def delete_by_bill_ids(self, bill_ids: list[int]) -> int:
+        statement = delete(SelectCommitteeReportBill).where(
+            col(SelectCommitteeReportBill.bill_id).in_(bill_ids)
+        )
+
+        return self.session.exec(statement).rowcount

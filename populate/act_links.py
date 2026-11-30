@@ -16,6 +16,7 @@ from crud.bills_supplement_entry import CRUDBillsSupplementEntry
 from crud.egazette_supplement import CRUDEgazetteSupplement, EgazetteSupplementRow
 from crud.repealed_act_entry import CRUDRepealedActEntry
 from crud.report import CRUDReport, ReportSittingDateTitleRow
+from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from crud.speech import CRUDSpeech
 from database.act import Act, ActHistoryEntry
 from database.bill import Bill, BillReport
@@ -712,4 +713,7 @@ def write_act_link_plan(
     CRUDBillReport(session).delete_by_ids(act_link_write.budget_report_ids_to_delete)
     CRUDBillKey(session).delete_by_bill_ids(act_link_write.bill_ids_to_delete)
     CRUDBillReport(session).delete_by_bill_ids(act_link_write.bill_ids_to_delete)
+    CRUDSelectCommitteeReportBill(session).delete_by_bill_ids(
+        act_link_write.bill_ids_to_delete
+    )
     CRUDBill(session).delete_by_ids(act_link_write.bill_ids_to_delete)
