@@ -442,6 +442,12 @@ class BillStage(StrEnum):
     THIRD_READING_ORDER = "THIRD_READING_ORDER"
 
 
+class SelectCommitteeLinkRule(StrEnum):
+    BILL_NUMBER = "BILL_NUMBER"
+    TITLE_DATE = "TITLE_DATE"
+    HAND_KEPT = "HAND_KEPT"
+
+
 class BillLeftOutReason(StrEnum):
     NO_BILL_WORD_IN_TITLE = "NO_BILL_WORD_IN_TITLE"
     DATED_BEFORE_OPEN_BILL = "DATED_BEFORE_OPEN_BILL"

@@ -43,6 +43,8 @@ import database.report_picture  # noqa: F401 registers the table on the metadata
 import database.report_put_to  # noqa: F401 registers the table on the metadata
 import database.report_question_state  # noqa: F401 registers the table on the metadata
 import database.seat_holding  # noqa: F401 registers the table on the metadata
+import database.select_committee_report  # noqa: F401 registers the table on the metadata
+import database.select_committee_report_bill  # noqa: F401 registers the table on the metadata
 import database.sitting  # noqa: F401 registers the table on the metadata
 import database.speaker  # noqa: F401 registers the table on the metadata
 import database.speech  # noqa: F401 registers the table on the metadata
