@@ -118,6 +118,10 @@ class HansardMinutesIndexUnavailableError(HansardMinutesIndexError):
     pass
 
 
+class HansardSelectCommitteeListUnavailableError(HansardError):
+    pass
+
+
 class HansardMinutesFileError(HansardError):
     pass
 
