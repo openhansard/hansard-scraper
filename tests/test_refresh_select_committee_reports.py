@@ -1,7 +1,10 @@
 import re
+import subprocess
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 import pytest
@@ -33,6 +36,8 @@ from tests.refresh_role_grants import (
 )
 
 _NOW = datetime(2026, 11, 30, 1, 0, tzinfo=timezone.utc)
+_REPOSITORY_ROOT = Path(__file__).parent.parent
+_CONFIGURE_COMMAND_MAPPERS = "import refresh_select_committee_reports; from sqlalchemy.orm import configure_mappers; configure_mappers()"
 _BOT_TOKEN = "test-bot-token"
 _CHAT_ID = "test-chat"
 _FIRST_SITTING = datetime(1989, 3, 1)
@@ -460,3 +465,15 @@ def test_the_commit_run_statements_pass_the_grants(
         if (verb_match := _STATEMENT_VERB_PATTERN.match(statement)) is not None
     }
     assert not statement_verbs & _FORBIDDEN_VERBS
+
+
+def test_the_command_sets_up_its_table_mappers_when_run_alone() -> None:
+    completed_process = subprocess.run(
+        [sys.executable, "-c", _CONFIGURE_COMMAND_MAPPERS],
+        cwd=_REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed_process.returncode == 0, completed_process.stderr

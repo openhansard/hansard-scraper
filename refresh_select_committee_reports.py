@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session
 
+import database.speech  # noqa: F401 registers Speech so the Report relationship resolves
 from database.init import build_read_only_engine, engine
 from exceptions import (
     HansardGatewayError,
