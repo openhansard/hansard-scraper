@@ -266,6 +266,8 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("masagos zulkifli b m m", 13): "Masagos Zulkifli Bin Masagos Mohamad",
     ("masagos zulkifli b m m", 14): "Masagos Zulkifli Bin Masagos Mohamad",
     ("masagos zulkifli b m m", 15): "Masagos Zulkifli Bin Masagos Mohamad",
+    ("mohd maliki bin osman", 11): "Mohamad Maliki Bin Osman",
+    ("quay, irene", 13): "Irene Quay Siew Ching",
     ("kenneth tiong boon kiat", 15): "Kenneth Tiong",
     ("lim chun leng, michael", 8): "Lim Chun Leng, Michael, Dr",
     ("lim chun leng, michael", 9): "Lim Chun Leng, Michael, Dr",

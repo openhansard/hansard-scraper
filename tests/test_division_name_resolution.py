@@ -96,6 +96,22 @@ def test_hand_list_misprint_links_with_rule_hand_list() -> None:
     )
 
 
+def test_hand_list_shortened_given_name_links_with_rule_hand_list() -> None:
+    speakers = [_build_speaker(1, "Mohamad Maliki Bin Osman", 11)]
+
+    assert _resolve("Mohd Maliki Bin Osman", 11, speakers) == (
+        VoteSpeakerMatch(1, DivisionVoteNameRule.HAND_LIST)
+    )
+
+
+def test_hand_list_surname_first_short_name_links_with_rule_hand_list() -> None:
+    speakers = [_build_speaker(1, "Irene Quay Siew Ching", 13)]
+
+    assert _resolve("Quay, Irene", 13, speakers) == (
+        VoteSpeakerMatch(1, DivisionVoteNameRule.HAND_LIST)
+    )
+
+
 def test_subset_name_does_not_link() -> None:
     speakers = [_build_speaker(1, "Eugene Tan K Boon", _PARLIAMENT_NUMBER)]
 
