@@ -12,13 +12,17 @@ from sqlmodel import Session, SQLModel, func, select
 
 import populate.minutes as minutes_step
 import refresh_minutes
+from database.attendance import Attendance
 from database.division import Division
 from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
 from database.minutes import Minutes, MinutesIndexCapture
+from database.minutes_attendance_office import MinutesAttendanceOffice
 from database.minutes_division import MinutesDivision
 from database.refresh_run import RefreshRun
 from database.report import Report
+from database.sitting import Sitting
+from database.speaker import Speaker
 from enums import (
     DivisionCountSource,
     DivisionListStatus,
@@ -36,7 +40,10 @@ from exceptions import (
 )
 from populate.minutes_divisions import MinutesStatusNote
 from schemas.minutes_response import MinutesResponse
-from services.refresh import SINGAPORE_TIMEZONE
+from services.refresh import (
+    SINGAPORE_TIMEZONE,
+    build_unplaced_office_titles_message,
+)
 from settings import settings
 from tests.division_seed import add_division_report
 from tests.refresh_fixtures import (
@@ -54,6 +61,11 @@ from tests.refresh_role_grants import (
 _FIXTURE_DIRECTORY = Path(__file__).parent / "division_fixtures"
 _PDF_FIXTURE = _FIXTURE_DIRECTORY / "minutes" / "vp-10jan18-first-pages.pdf"
 _DIVISION_TEXT_FIXTURE = _FIXTURE_DIRECTORY / "minutes_2021_10_04.txt"
+_ATTENDANCE_TEXT_FIXTURE = _FIXTURE_DIRECTORY / "minutes_2021_10_04_attendance_list.txt"
+_ATTENDANCE_SITTING_DATE_PRINTED = "10-1-2018"
+_ATTENDANCE_SPEAKER_NAME = "Lee Hsien Loong"
+_ATTENDANCE_LOCATION_NAME = "Ang Mo Kio"
+_ATTENDANCE_OFFICE_PRINTED = "Prime Minister"
 _TODAY = date(2018, 2, 1)
 _NOW = datetime(
     _TODAY.year, _TODAY.month, _TODAY.day, 5, 30, tzinfo=SINGAPORE_TIMEZONE
@@ -73,6 +85,7 @@ _MINUTES_WRITE_STATEMENT_STARTS = (
     "INSERT INTO minutes_division ",
     "INSERT INTO division_vote ",
     "INSERT INTO division_party_count ",
+    "INSERT INTO minutes_attendance_office ",
     "UPDATE minutes SET",
 )
 _INDEX_SKIPPED_MESSAGE_END = (
@@ -99,6 +112,15 @@ _MINUTES_STEP_ALLOWED_STATEMENTS = frozenset(
         ("SELECT", "speaker"),
         ("SELECT", "partyaffiliation"),
         ("UPDATE", "minutes"),
+        ("SELECT", "sitting"),
+        ("SELECT", "attendance"),
+        ("SELECT", "attendance_office"),
+        ("INSERT", "minutes_attendance_office"),
+        ("SELECT", "minutes_attendance_office"),
+        ("SELECT", "office_title_ministry"),
+        ("SELECT", "ministry"),
+        ("SELECT", "report_participant"),
+        ("SELECT", "report_put_to"),
     }
 )
 _MINUTES_STEP_UPDATE_COLUMNS = frozenset(
@@ -242,11 +264,12 @@ def _seed_division_scenario(
     session: Session,
     fake_parliament: FakeParliament,
     monkeypatch: pytest.MonkeyPatch,
+    text_fixture: Path = _DIVISION_TEXT_FIXTURE,
 ) -> Report:
     monkeypatch.setattr(
         minutes_step,
         "get_minutes_pdf_text",
-        lambda content: _DIVISION_TEXT_FIXTURE.read_text(encoding="utf-8"),
+        lambda content: text_fixture.read_text(encoding="utf-8"),
     )
     seed_stored_sitting(session)
     report = add_division_report(session, "MINUTES-REPORT", datetime(2018, 1, 10))
@@ -254,6 +277,34 @@ def _seed_division_scenario(
     session.commit()
     _list_dates(fake_parliament, [_FIRST_DATE])
     _answer_file(fake_parliament, _FIRST_DATE, _PDF_FIXTURE.read_bytes())
+    return report
+
+
+def _seed_attendance_office_scenario(
+    session: Session,
+    fake_parliament: FakeParliament,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Report:
+    report = _seed_division_scenario(
+        session, fake_parliament, monkeypatch, text_fixture=_ATTENDANCE_TEXT_FIXTURE
+    )
+    speaker = session.exec(
+        select(Speaker).where(Speaker.name == _ATTENDANCE_SPEAKER_NAME)
+    ).one()
+    sitting = Sitting(sitting_date=_ATTENDANCE_SITTING_DATE_PRINTED)
+    session.add(sitting)
+    session.flush()
+    assert sitting.id is not None
+    session.add(
+        Attendance(
+            sitting_id=sitting.id,
+            speaker_name=_ATTENDANCE_SPEAKER_NAME,
+            is_present=True,
+            location_name=_ATTENDANCE_LOCATION_NAME,
+            speaker_id=speaker.id,
+        )
+    )
+    session.commit()
     return report
 
 
@@ -557,7 +608,7 @@ def test_the_commit_run_statements_pass_the_grants_and_the_statement_check(
     fake_parliament: FakeParliament,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _seed_division_scenario(scratch_session, fake_parliament, monkeypatch)
+    _seed_attendance_office_scenario(scratch_session, fake_parliament, monkeypatch)
     recorder = _StatementRecorder()
     event.listen(scratch_engine, "before_cursor_execute", recorder.record_statement)
     try:
@@ -606,6 +657,52 @@ def test_the_commit_run_statements_pass_the_grants_and_the_statement_check(
         assert set_match is not None
         assert _SET_COLUMN_PATTERN.findall(set_match.group(1))
     assert not {verb for verb, _ in observed_effects} & {"DELETE", "TRUNCATE", "GRANT"}
+
+
+def test_a_stored_file_adds_its_titled_attendance_entries_in_its_own_commit(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _seed_attendance_office_scenario(scratch_session, fake_parliament, monkeypatch)
+    speaker_id = scratch_session.exec(
+        select(Speaker.id).where(Speaker.name == _ATTENDANCE_SPEAKER_NAME)
+    ).one()
+
+    refresh_minutes.refresh_minutes(_NOW, True)
+
+    scratch_session.expire_all()
+    assert [
+        (
+            minutes_attendance_office.minutes_id,
+            minutes_attendance_office.speaker_id,
+            minutes_attendance_office.office_printed,
+        )
+        for minutes_attendance_office in scratch_session.exec(
+            select(MinutesAttendanceOffice)
+        ).all()
+    ] == [
+        (
+            _get_minutes(scratch_session, _FIRST_DATE).id,
+            speaker_id,
+            _ATTENDANCE_OFFICE_PRINTED,
+        )
+    ]
+
+
+def test_a_new_minutes_title_with_no_ministry_sends_the_unplaced_titles_alert(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _seed_attendance_office_scenario(scratch_session, fake_parliament, monkeypatch)
+
+    refresh_minutes.refresh_minutes(_NOW, True)
+
+    assert alerts.messages == [
+        build_unplaced_office_titles_message([_ATTENDANCE_OFFICE_PRINTED])
+    ]
 
 
 def test_statement_check_flags_an_update_of_a_column_outside_the_grant() -> None:

@@ -17,6 +17,7 @@ from services.refresh import (
     build_minutes_not_fetched_message,
     build_minutes_run_failure_message,
     build_minutes_to_review_message,
+    build_unplaced_office_titles_message,
     get_alert_error_text,
     get_dates_between,
     get_recheck_start_date,
@@ -122,6 +123,12 @@ def refresh_minutes(now: datetime, is_commit: bool) -> None:
                     minutes_not_fetched.sitting_date: minutes_not_fetched.reason
                     for minutes_not_fetched in minutes_step_result.minutes_not_fetched
                 }
+            )
+        )
+    if minutes_step_result.unplaced_office_titles:
+        _send_alert(
+            build_unplaced_office_titles_message(
+                minutes_step_result.unplaced_office_titles
             )
         )
 
