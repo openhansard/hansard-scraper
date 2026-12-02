@@ -356,7 +356,9 @@ def get_minutes_attendance_office_plan(
     speaker_id_to_name: dict[int, str] = {}
     sorted_minutes_ids = sorted(minutes_ids)
     for start in range(0, len(sorted_minutes_ids), _MINUTES_BATCH):
-        minutes_text_rows = CRUDMinutes(session).get_text_rows_by_ids(
+        minutes_text_rows = CRUDMinutes(
+            session
+        ).get_text_rows_by_ids_and_extracted_text_not_null(
             sorted_minutes_ids[start : start + _MINUTES_BATCH]
         )
         sitting_id_to_member_rows = _get_sitting_id_to_member_rows(

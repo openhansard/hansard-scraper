@@ -349,10 +349,10 @@ def _get_name_key(name: str) -> _NameKey:
 def _is_same_name(entry_name_key: _NameKey, speaker_name: Optional[str]) -> bool:
     if speaker_name is None:
         return False
-    row_name_key = _get_name_key(speaker_name)
+    speaker_name_key = _get_name_key(speaker_name)
     return (
-        row_name_key.words == entry_name_key.words
-        or row_name_key.letters == entry_name_key.letters
+        speaker_name_key.words == entry_name_key.words
+        or speaker_name_key.letters == entry_name_key.letters
     )
 
 
@@ -373,25 +373,29 @@ def get_matched_speaker_id(
         minutes_attendance_entry.printed_constituency
     )
     constituency_rows = [
-        row
-        for row in attendance_member_rows
-        if _get_constituency_key(row.location_name) == constituency_key
+        attendance_member_row
+        for attendance_member_row in attendance_member_rows
+        if _get_constituency_key(attendance_member_row.location_name)
+        == constituency_key
     ]
     same_name_speaker_id = _get_sole_speaker_id(
         [
-            row
-            for row in constituency_rows
-            if _is_same_name(entry_name_key, row.speaker_name)
+            attendance_member_row
+            for attendance_member_row in constituency_rows
+            if _is_same_name(entry_name_key, attendance_member_row.speaker_name)
         ]
     )
     if same_name_speaker_id is not None:
         return same_name_speaker_id
     shared_words_speaker_id = _get_sole_speaker_id(
         [
-            row
-            for row in constituency_rows
-            if row.speaker_name is not None
-            and len(entry_name_key.words & _get_name_key(row.speaker_name).words)
+            attendance_member_row
+            for attendance_member_row in constituency_rows
+            if attendance_member_row.speaker_name is not None
+            and len(
+                entry_name_key.words
+                & _get_name_key(attendance_member_row.speaker_name).words
+            )
             >= _MIN_SHARED_NAME_WORDS
         ]
     )
@@ -399,8 +403,8 @@ def get_matched_speaker_id(
         return shared_words_speaker_id
     return _get_sole_speaker_id(
         [
-            row
-            for row in attendance_member_rows
-            if _is_same_name(entry_name_key, row.speaker_name)
+            attendance_member_row
+            for attendance_member_row in attendance_member_rows
+            if _is_same_name(entry_name_key, attendance_member_row.speaker_name)
         ]
     )

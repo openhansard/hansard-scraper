@@ -48,7 +48,9 @@ class CRUDMinutes:
         )
         return list(self.session.exec(statement).all())
 
-    def get_text_rows_by_ids(self, minutes_ids: list[int]) -> list[MinutesTextRow]:
+    def get_text_rows_by_ids_and_extracted_text_not_null(
+        self, minutes_ids: list[int]
+    ) -> list[MinutesTextRow]:
         statement = (
             select(Minutes.id, Minutes.sitting_date, Minutes.extracted_text)
             .where(col(Minutes.id).in_(minutes_ids))
