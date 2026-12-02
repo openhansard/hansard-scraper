@@ -307,6 +307,9 @@ GRANT SELECT, INSERT ON division TO hansard_refresh;
 GRANT USAGE ON SEQUENCE division_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_id_seq, minutes_index_capture_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_division_id_seq, division_vote_id_seq, division_party_count_id_seq TO hansard_refresh;
+GRANT SELECT, INSERT ON minutes_attendance_office TO hansard_refresh;
+GRANT USAGE ON SEQUENCE minutes_attendance_office_id_seq TO hansard_refresh;
+GRANT SELECT ON minutes_attendance_office TO <the API's read-only role>;
 GRANT SELECT (id, website_responses_added, sitting_date_responses_added, sittings_added, reports_added, speeches_added, speeches_linked, speeches_named_unlinked, attendances_added, attendances_linked, reports_held_without_text, reports_without_speech_rows, reports_rechecked, reports_changed, latest_sitting_date_with_text, figures, started_at, finished_at, status) ON refresh_run TO <the API's read-only role>;
 GRANT SELECT (id, link_type, printed_citation, source_report_id, target_report_id) ON report_link TO <the API's read-only role>;
 ```

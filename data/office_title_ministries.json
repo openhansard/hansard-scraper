@@ -1193,5 +1193,60 @@
       "National Development"
     ],
     "reason": "The rule does not read to Minister without the, and National Development is the only ministry printed."
+  },
+  {
+    "office_printed": "Minister for National Development and Minister -in-charge of Social Services Integration",
+    "ministry_names": [
+      "National Development",
+      "Social Services Integration"
+    ],
+    "reason": "Misprint: space before the hyphen of in-charge"
+  },
+  {
+    "office_printed": "Minister for the Environment and Water Resources and Minister in-charge of Muslim Affairs",
+    "ministry_names": [
+      "Environment and Water Resources",
+      "Muslim Affairs"
+    ],
+    "reason": "Misprint: Minister in-charge without its first hyphen"
+  },
+  {
+    "office_printed": "Minister, Prime Minister's Office, Second",
+    "ministry_names": [
+      "Prime Minister's Office"
+    ],
+    "reason": "Misprint: the minutes of 16 February 2024 print the title cut and reordered"
+  },
+  {
+    "office_printed": "Parliamentary Secretary, Ministry of Communications and Information Ministry and of Health",
+    "ministry_names": [
+      "Communications and Information",
+      "Health"
+    ],
+    "reason": "Misprint: words out of order in the minutes of 6 July 2021"
+  },
+  {
+    "office_printed": "Senior Minister of State, Ministry of Manpower and Ministry of Sustainability and Environment",
+    "ministry_names": [
+      "Manpower",
+      "Sustainability and the Environment"
+    ],
+    "reason": "Misprint: Sustainability and Environment without the"
+  },
+  {
+    "office_printed": "Senior Minister of State, Ministry of Manpower and Ministry of the Sustainability and Environment",
+    "ministry_names": [
+      "Manpower",
+      "Sustainability and the Environment"
+    ],
+    "reason": "Misprint: the before Sustainability"
+  },
+  {
+    "office_printed": "Senior Parliamentary Secretary, Ministry of Sustainability and Environment and Ministry of Transport",
+    "ministry_names": [
+      "Sustainability and the Environment",
+      "Transport"
+    ],
+    "reason": "Misprint: Sustainability and Environment without the"
   }
 ]

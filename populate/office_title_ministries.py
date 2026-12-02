@@ -7,6 +7,7 @@ from sqlmodel import Session
 from crud.attendance_office import CRUDAttendanceOffice
 from crud.ministry import CRUDMinistry
 from crud.ministry_see_also import CRUDMinistrySeeAlso
+from crud.minutes_attendance_office import CRUDMinutesAttendanceOffice
 from crud.office_title_ministry import CRUDOfficeTitleMinistry
 from crud.report import CRUDReport
 from crud.report_participant import CRUDReportParticipant
@@ -86,6 +87,7 @@ def get_ministry_plan(session: Session) -> MinistryPlan:
         set(CRUDAttendanceOffice(session).get_distinct_office_printed())
         | set(CRUDReportPutTo(session).get_distinct_office_printed())
         | set(CRUDReportParticipant(session).get_distinct_office_printed())
+        | set(CRUDMinutesAttendanceOffice(session).get_distinct_office_printed())
     )
     placed_office_titles: list[PlacedOfficeTitle] = []
     role_only_titles: list[str] = []
@@ -272,7 +274,10 @@ def _get_placed_ministry_ids(
 
 # NOTE: inserts only, because the refresh role has no DELETE grant and Postgres checks it per statement
 def populate_office_title_ministries(
-    session: Session, sitting_ids: list[int], report_ids: list[int]
+    session: Session,
+    sitting_ids: list[int],
+    report_ids: list[int],
+    minutes_ids: list[int],
 ) -> list[str]:
     sprs_report_ids = [
         put_to_report_row.report_id
@@ -297,6 +302,11 @@ def populate_office_title_ministries(
             CRUDReportPutTo(session).get_distinct_office_printed_by_sprs_report_ids(
                 sprs_report_ids
             )
+        )
+        | set(
+            CRUDMinutesAttendanceOffice(
+                session
+            ).get_distinct_office_printed_by_minutes_ids(minutes_ids)
         )
     )
     new_office_printed_values = sorted(

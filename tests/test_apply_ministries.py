@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -11,18 +11,24 @@ import scripts.apply_ministries as apply_ministries_script
 from crud.ministry_see_also import CRUDMinistrySeeAlso
 from database.ministry import Ministry
 from database.ministry_see_also import MinistrySeeAlso
+from database.minutes import Minutes
+from database.minutes_attendance_office import MinutesAttendanceOffice
 from database.office_title_ministry import OfficeTitleMinistry
 from database.report import Report
 from database.report_put_to import ReportPutTo
 from enums import (
     MinistrySeeAlsoKind,
+    MinutesStatus,
     OfficeTitleMinistrySource,
     ReportPutToSource,
     ReportType,
     ReportVersion,
 )
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
-from populate.office_title_ministries import populate_office_title_ministries
+from populate.office_title_ministries import (
+    get_ministry_plan,
+    populate_office_title_ministries,
+)
 from schemas.ministry_list import MinistrySeeAlsoEntry
 from scripts.apply_ministries import apply_ministries
 from utils.data_files import get_ministry_names, get_ministry_see_also
@@ -35,6 +41,9 @@ _ROLE_ONLY_TITLE = "Minister"
 _UNKNOWN_TITLE = "Minister for Nonsense"
 _HALF_PLACED_TITLE = "Minister for Health and Minister for Nonsense"
 _EDUCATION_TITLE = "Minister for Education"
+_TRANSPORT_TITLE = "Minister for Transport"
+_MINUTES_ONLY_TITLE = "Senior Parliamentary Secretary, Ministry of Sustainability and Environment and Ministry of Transport"
+_MINUTES_DATE = date(2021, 7, 6)
 _REMOVED_MINISTRY_NAME = "Defence"
 _SEED_TITLES = (
     _HEALTH_TITLE,
@@ -102,6 +111,23 @@ def _seed_put_to(session: Session, sprs_report_id: str, office_printed: str) -> 
     )
     session.commit()
     return report
+
+
+def _seed_minutes_attendance_office(session: Session, office_printed: str) -> int:
+    minutes = Minutes(sitting_date=_MINUTES_DATE, status=MinutesStatus.TEXT_STORED)
+    session.add(minutes)
+    session.flush()
+    assert minutes.id is not None
+    session.add(
+        MinutesAttendanceOffice(
+            office_printed=office_printed,
+            entry_line_printed=f"Mr TAN (Tampines), {office_printed}",
+            extracted_at=datetime.now(timezone.utc),
+            minutes_id=minutes.id,
+        )
+    )
+    session.commit()
+    return minutes.id
 
 
 def _seed_reports(session: Session) -> list[Report]:
@@ -327,6 +353,7 @@ def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete
     education_report = _seed_put_to(
         scratch_session, "report-education", _EDUCATION_TITLE
     )
+    minutes_id = _seed_minutes_attendance_office(scratch_session, _TRANSPORT_TITLE)
     report_ids = [
         report.id
         for report in [*seeded_reports, education_report]
@@ -347,7 +374,7 @@ def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete
     event.listen(scratch_engine, "before_cursor_execute", record_statement)
     try:
         unplaced_titles = populate_office_title_ministries(
-            scratch_session, [], report_ids
+            scratch_session, [], report_ids, [minutes_id]
         )
         scratch_session.commit()
     finally:
@@ -371,7 +398,34 @@ def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete
             "Education",
             OfficeTitleMinistrySource.CLOSED_LIST_RULE,
         ),
-        *_get_seed_placements(),
+        _get_seed_placements()[0],
+        (
+            _TRANSPORT_TITLE,
+            1,
+            "Transport",
+            OfficeTitleMinistrySource.CLOSED_LIST_RULE,
+        ),
+        _get_seed_placements()[1],
+    ]
+
+
+def test_the_ministry_plan_files_a_title_printed_only_in_the_minutes(
+    scratch_session: Session,
+) -> None:
+    _seed_minutes_attendance_office(scratch_session, _MINUTES_ONLY_TITLE)
+
+    plan = get_ministry_plan(scratch_session)
+
+    assert [
+        (placed_office_title.ministry_name, placed_office_title.source)
+        for placed_office_title in plan.placed_office_titles
+        if placed_office_title.office_printed == _MINUTES_ONLY_TITLE
+    ] == [
+        (
+            "Sustainability and the Environment",
+            OfficeTitleMinistrySource.HAND_KEPT_TITLE,
+        ),
+        ("Transport", OfficeTitleMinistrySource.HAND_KEPT_TITLE),
     ]
 
 
@@ -391,7 +445,7 @@ def test_populate_returns_a_title_whose_ministry_is_missing_from_the_table(
     assert education_report.id is not None
 
     unplaced_titles = populate_office_title_ministries(
-        scratch_session, [], [education_report.id]
+        scratch_session, [], [education_report.id], []
     )
     scratch_session.commit()
 

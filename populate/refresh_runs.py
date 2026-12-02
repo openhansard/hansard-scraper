@@ -778,7 +778,7 @@ def _write_window_rows(
     populate_attendance_offices(session, sitting_ids)
     populate_report_put_tos(session, report_ids)
     window_result.unplaced_office_titles = populate_office_title_ministries(
-        session, sitting_ids, report_ids
+        session, sitting_ids, report_ids, []
     )
     window_result.late_sitting_dates = populate_office_printed_ranges(
         session, sitting_ids
