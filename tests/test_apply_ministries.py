@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 import populate.office_title_ministries as office_title_ministries_module
 import scripts.apply_ministries as apply_ministries_script
+from crud.ministry_see_also import CRUDMinistrySeeAlso
 from database.ministry import Ministry
 from database.ministry_see_also import MinistrySeeAlso
 from database.office_title_ministry import OfficeTitleMinistry
@@ -292,6 +293,30 @@ def test_commit_stores_the_kind_date_and_source_title_of_each_see_also_link(
     assert ministry_see_also.kind == MinistrySeeAlsoKind.FORMED_FROM
     assert ministry_see_also.effective_date_printed == "1959"
     assert ministry_see_also.source_title == "Example, Source"
+
+
+def test_commit_refuses_see_also_rows_that_differ_from_the_plan(
+    scratch_session: Session,
+    log_recorder: _LogRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    add_many = CRUDMinistrySeeAlso.add_many
+
+    def add_many_without_source_titles(
+        crud_ministry_see_also: CRUDMinistrySeeAlso,
+        ministry_see_alsos: list[MinistrySeeAlso],
+    ) -> None:
+        for ministry_see_also in ministry_see_alsos:
+            ministry_see_also.source_title = ""
+        add_many(crud_ministry_see_also, ministry_see_alsos)
+
+    monkeypatch.setattr(CRUDMinistrySeeAlso, "add_many", add_many_without_source_titles)
+
+    with pytest.raises(HansardWriteCheckError, match="see-also"):
+        apply_ministries(is_commit=True)
+
+    scratch_session.rollback()
+    assert scratch_session.exec(select(MinistrySeeAlso)).all() == []
 
 
 def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete(

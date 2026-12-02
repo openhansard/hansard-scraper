@@ -138,6 +138,34 @@ def _validate_can_commit_ministries(session: Session, plan: MinistryPlan) -> Non
         raise HansardWriteCheckError(
             f"Stored office title placements differ from the plan: {sum((stored_placement_to_count - planned_placement_to_count).values())} stored rows not in the plan, {sum((planned_placement_to_count - stored_placement_to_count).values())} planned rows not stored"
         )
+    stored_see_also_to_count = Counter(
+        (
+            ministry_id_to_name[ministry_see_also.ministry_id],
+            ministry_id_to_name[ministry_see_also.see_also_ministry_id],
+            ministry_see_also.kind,
+            ministry_see_also.effective_date_printed,
+            ministry_see_also.source_title,
+            ministry_see_also.note,
+            ministry_see_also.source_url,
+        )
+        for ministry_see_also in CRUDMinistrySeeAlso(session).get_all()
+    )
+    planned_see_also_to_count = Counter(
+        (
+            ministry_see_also_entry.ministry_name,
+            ministry_see_also_entry.see_also_ministry_name,
+            ministry_see_also_entry.kind,
+            ministry_see_also_entry.effective_date_printed,
+            ministry_see_also_entry.source_title,
+            ministry_see_also_entry.note,
+            ministry_see_also_entry.source_url,
+        )
+        for ministry_see_also_entry in plan.ministry_see_also_entries
+    )
+    if stored_see_also_to_count != planned_see_also_to_count:
+        raise HansardWriteCheckError(
+            f"Stored ministry see-also links differ from the plan: {sum((stored_see_also_to_count - planned_see_also_to_count).values())} stored rows not in the plan, {sum((planned_see_also_to_count - stored_see_also_to_count).values())} planned rows not stored"
+        )
 
 
 def _get_ministry_id(ministry_name_to_id: dict[str, int], ministry_name: str) -> int:
