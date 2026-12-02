@@ -310,8 +310,11 @@ One row per sourced link between two ministries, unique on the pair.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `note` | str | Link note. |
+| `note` | str | The source's words, quoted. |
 | `source_url` | str | Source address. |
+| `source_title` | str | The source's title, as "Agency, page title". |
+| `effective_date_printed` | str | The date the source gives, as ISO at its own precision: `1959`, `2004-09`, `2012-11-01`. |
+| `kind` | MinistrySeeAlsoKind | `RENAMED` or `FORMED_FROM`. Postgres type `ministryseealsokind`. |
 | `ministry_id` | int | FK → `Ministry.id`. |
 | `see_also_ministry_id` | int | FK → `Ministry.id`. |
 
@@ -715,6 +718,18 @@ One row per division a minutes file prints, from 1 October 2008. Each is paired 
 | `pairing` | MinutesDivisionPairing | See above. Postgres type `minutesdivisionpairing`. Set by `services/division_pairing.py`. |
 | `minutes_id` | int | FK → `Minutes.id`. |
 | `division_id` | int | FK → `Division.id`: the paired Hansard division, or the minutes-only division the row owns. |
+
+### MinutesAttendanceOffice
+
+One row per entry of a minutes attendance list (PRESENT and ABSENT) that prints a title, unique on `minutes_id` and `speaker_id`. `services/minutes_attendance_office.py` reads the entries and matches each to the sitting's attendance rows.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `office_printed` | str | The title as the entry prints it, without page headers. |
+| `entry_line_printed` | str | The entry from the name to the end of its title. |
+| `extracted_at` | datetime | When the row was written. |
+| `minutes_id` | int | FK → `Minutes.id`. |
+| `speaker_id` | int | FK → `Speaker.id`. NULL when no single Member fits. |
 
 ### DivisionVote
 
