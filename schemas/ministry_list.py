@@ -1,6 +1,9 @@
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
+from enums import MinistrySeeAlsoKind
+
 _HTTPS_URL_PATTERN = r"^https://"
+_EFFECTIVE_DATE_PATTERN = r"^\d{4}(-\d{2}(-\d{2})?)?$"
 
 
 class MinistryNames(RootModel[list[str]]):
@@ -26,6 +29,9 @@ class MinistrySeeAlsoEntry(BaseModel):
     see_also_ministry_name: str
     note: str
     source_url: str = Field(pattern=_HTTPS_URL_PATTERN)
+    source_title: str
+    effective_date_printed: str = Field(pattern=_EFFECTIVE_DATE_PATTERN)
+    kind: MinistrySeeAlsoKind
 
 
 class MinistrySeeAlsoEntries(RootModel[list[MinistrySeeAlsoEntry]]):

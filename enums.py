@@ -646,3 +646,8 @@ class AttributionCategory(StrEnum):
     ADR_EXCLUDED = "adr_excluded"
     NO_SPEAKER = "no_speaker"
     CREDITED = "credited"
+
+
+class MinistrySeeAlsoKind(StrEnum):
+    RENAMED = "RENAMED"
+    FORMED_FROM = "FORMED_FROM"

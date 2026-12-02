@@ -213,6 +213,9 @@ def write_ministry_plan(session: Session, plan: MinistryPlan) -> None:
             MinistrySeeAlso(
                 note=ministry_see_also_entry.note,
                 source_url=ministry_see_also_entry.source_url,
+                source_title=ministry_see_also_entry.source_title,
+                effective_date_printed=ministry_see_also_entry.effective_date_printed,
+                kind=ministry_see_also_entry.kind,
                 ministry_id=_get_ministry_id(
                     ministry_name_to_id, ministry_see_also_entry.ministry_name
                 ),

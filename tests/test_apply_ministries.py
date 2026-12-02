@@ -14,6 +14,7 @@ from database.office_title_ministry import OfficeTitleMinistry
 from database.report import Report
 from database.report_put_to import ReportPutTo
 from enums import (
+    MinistrySeeAlsoKind,
     OfficeTitleMinistrySource,
     ReportPutToSource,
     ReportType,
@@ -48,6 +49,18 @@ _PLAN_LOG = (
 _UNPLACED_LOG = "Unplaced title: Minister for Nonsense"
 _COMMIT_RUN_COUNT = 2
 _PROTECTED_DATABASE_URL = "postgresql://user:password@localhost:5432/hansard"
+_SEE_ALSO_ENTRY_COUNT = 21
+_FORMED_FROM_SEE_ALSO_ENTRY = MinistrySeeAlsoEntry(
+    ministry_name="Labour and Welfare",
+    see_also_ministry_name="Labour",
+    note='"In 1961, the Ministry\'s name was changed to "Ministry of Labour"."',
+    source_url="https://example.org/source",
+    source_title="Example, Source",
+    effective_date_printed="1959",
+    kind=MinistrySeeAlsoKind.FORMED_FROM,
+)
+_SEE_ALSO_NOTE_OUR_WORDS = ("The record prints", 'Appointments "')
+_SEE_ALSO_NOTE_PARAPHRASE_OPENINGS = ("The page states", "The press release states")
 
 
 class _LogRecorder:
@@ -247,6 +260,9 @@ def test_commit_refuses_a_see_also_entry_naming_an_unknown_ministry(
                 see_also_ministry_name="Ministry Of Nowhere",
                 note="Renamed",
                 source_url="https://example.org/source",
+                source_title="Example, Source",
+                effective_date_printed="2001",
+                kind=MinistrySeeAlsoKind.RENAMED,
             )
         ],
     )
@@ -256,6 +272,26 @@ def test_commit_refuses_a_see_also_entry_naming_an_unknown_ministry(
 
     scratch_session.rollback()
     assert scratch_session.exec(select(MinistrySeeAlso)).all() == []
+
+
+def test_commit_stores_the_kind_date_and_source_title_of_each_see_also_link(
+    scratch_session: Session,
+    log_recorder: _LogRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        office_title_ministries_module,
+        "get_ministry_see_also",
+        lambda: [_FORMED_FROM_SEE_ALSO_ENTRY],
+    )
+
+    apply_ministries(is_commit=True)
+
+    scratch_session.expire_all()
+    ministry_see_also = scratch_session.exec(select(MinistrySeeAlso)).one()
+    assert ministry_see_also.kind == MinistrySeeAlsoKind.FORMED_FROM
+    assert ministry_see_also.effective_date_printed == "1959"
+    assert ministry_see_also.source_title == "Example, Source"
 
 
 def test_populate_inserts_only_the_new_titles_of_the_window_and_issues_no_delete(
@@ -354,3 +390,33 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
         apply_ministries(is_commit=True)
 
     assert _get_ministry_name_to_id(scratch_session) == {}
+
+
+def test_the_see_also_file_loads_21_links_with_known_ministries() -> None:
+    ministry_see_also_entries = get_ministry_see_also()
+    ministry_names = set(get_ministry_names())
+
+    assert len(ministry_see_also_entries) == _SEE_ALSO_ENTRY_COUNT
+    assert all(
+        ministry_see_also_entry.ministry_name in ministry_names
+        and ministry_see_also_entry.see_also_ministry_name in ministry_names
+        for ministry_see_also_entry in ministry_see_also_entries
+    )
+    assert len(
+        {
+            (
+                ministry_see_also_entry.ministry_name,
+                ministry_see_also_entry.see_also_ministry_name,
+            )
+            for ministry_see_also_entry in ministry_see_also_entries
+        }
+    ) == len(ministry_see_also_entries)
+    assert not [
+        ministry_see_also_entry.note
+        for ministry_see_also_entry in ministry_see_also_entries
+        if any(
+            our_words in ministry_see_also_entry.note
+            for our_words in _SEE_ALSO_NOTE_OUR_WORDS
+        )
+        or ministry_see_also_entry.note.startswith(_SEE_ALSO_NOTE_PARAPHRASE_OPENINGS)
+    ]
