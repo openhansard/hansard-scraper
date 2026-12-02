@@ -40,6 +40,14 @@ class AttendanceNameRow:
 
 
 @dataclass(frozen=True)
+class AttendanceMemberRow:
+    sitting_id: int
+    speaker_id: int
+    speaker_name: Optional[str]
+    location_name: Optional[str]
+
+
+@dataclass(frozen=True)
 class AttendanceLocationRow:
     id: int
     speaker_name: Optional[str]
@@ -180,6 +188,22 @@ class CRUDAttendance:
             .where(col(Attendance.speaker_id).is_not(None))
         )
         return [AttendanceNameRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_member_rows_by_sitting_ids_and_speaker_id_not_null(
+        self, sitting_ids: list[int]
+    ) -> list[AttendanceMemberRow]:
+        statement = (
+            select(
+                Attendance.sitting_id,
+                Attendance.speaker_id,
+                Attendance.speaker_name,
+                Attendance.location_name,
+            )
+            .where(col(Attendance.sitting_id).in_(sitting_ids))
+            .where(col(Attendance.speaker_id).is_not(None))
+            .order_by(col(Attendance.id))
+        )
+        return [AttendanceMemberRow(*row) for row in self.session.exec(statement).all()]
 
     def get_id_name_rows_by_sitting_ids(
         self, sitting_ids: list[int]

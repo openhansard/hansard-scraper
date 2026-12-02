@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Optional
 
@@ -7,6 +8,19 @@ from sqlmodel import Session, col, func, select
 from database.minutes import Minutes
 from enums import MinutesFileFormat, MinutesIndexSource, MinutesStatus
 from exceptions import HansardWriteCheckError
+
+
+@dataclass(frozen=True)
+class MinutesTextRow:
+    id: int
+    sitting_date: date
+    extracted_text: str
+
+
+@dataclass(frozen=True)
+class MinutesDateRow:
+    id: int
+    sitting_date: date
 
 
 class CRUDMinutes:
@@ -33,6 +47,23 @@ class CRUDMinutes:
             .execution_options(populate_existing=True)
         )
         return list(self.session.exec(statement).all())
+
+    def get_text_rows_by_ids(self, minutes_ids: list[int]) -> list[MinutesTextRow]:
+        statement = (
+            select(Minutes.id, Minutes.sitting_date, Minutes.extracted_text)
+            .where(col(Minutes.id).in_(minutes_ids))
+            .where(col(Minutes.extracted_text).is_not(None))
+            .order_by(col(Minutes.sitting_date))
+        )
+        return [MinutesTextRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_date_rows_by_extracted_text_not_null(self) -> list[MinutesDateRow]:
+        statement = (
+            select(Minutes.id, Minutes.sitting_date)
+            .where(col(Minutes.extracted_text).is_not(None))
+            .order_by(col(Minutes.sitting_date))
+        )
+        return [MinutesDateRow(*row) for row in self.session.exec(statement).all()]
 
     def get_by_sitting_date_from_and_extracted_text_not_null(
         self, sitting_date_from: date
