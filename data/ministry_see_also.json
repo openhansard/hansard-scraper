@@ -64,11 +64,20 @@
   },
   {
     "ministry_name": "Labour and Welfare",
-    "see_also_ministry_name": "Labour",
-    "note": "\"In June 1959, the PAP swept to power and Singapore attained full internal self-government. The MOLW's name was changed to the \"Ministry of Labour and Law\", due to the convention of naming ministries according to the portfolios its minister was to cover.\" \"In 1961, the Ministry's name was changed to \"Ministry of Labour\", reflecting its strong focus on labour issues.\"",
+    "see_also_ministry_name": "Labour and Law",
+    "note": "\"In June 1959, the PAP swept to power and Singapore attained full internal self-government. The MOLW's name was changed to the \"Ministry of Labour and Law\", due to the convention of naming ministries according to the portfolios its minister was to cover.\"",
     "source_url": "https://www.mom.gov.sg/-/media/mom/documents/about-us/mom70/mom-70th-anniversary-book.pdf",
     "source_title": "Ministry of Manpower: 70th Anniversary Book (PDF)",
     "effective_date_printed": "1959",
+    "kind": "RENAMED"
+  },
+  {
+    "ministry_name": "Labour and Law",
+    "see_also_ministry_name": "Labour",
+    "note": "\"In 1961, the Ministry's name was changed to \"Ministry of Labour\", reflecting its strong focus on labour issues.\"",
+    "source_url": "https://www.mom.gov.sg/-/media/mom/documents/about-us/mom70/mom-70th-anniversary-book.pdf",
+    "source_title": "Ministry of Manpower: 70th Anniversary Book (PDF)",
+    "effective_date_printed": "1961",
     "kind": "RENAMED"
   },
   {

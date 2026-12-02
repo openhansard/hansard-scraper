@@ -1248,5 +1248,21 @@
       "Transport"
     ],
     "reason": "Misprint: Sustainability and Environment without the"
+  },
+  {
+    "office_printed": "Minister for Labour and Law",
+    "ministry_names": [
+      "Labour and Law",
+      "Law"
+    ],
+    "reason": "Labour and Law was one ministry from 1959 to 1961 (MOM, 70th Anniversary Book); its Minister also held the law portfolio, so the title files under Law too"
+  },
+  {
+    "office_printed": "Parliamentary Secretary to the Minister for Labour and Law",
+    "ministry_names": [
+      "Labour and Law",
+      "Law"
+    ],
+    "reason": "Labour and Law was one ministry from 1959 to 1961 (MOM, 70th Anniversary Book); its Minister also held the law portfolio, so the title files under Law too"
   }
 ]

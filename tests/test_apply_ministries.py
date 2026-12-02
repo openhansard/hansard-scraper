@@ -59,7 +59,7 @@ _PLAN_LOG = (
 _UNPLACED_LOG = "Unplaced title: Minister for Nonsense"
 _COMMIT_RUN_COUNT = 2
 _PROTECTED_DATABASE_URL = "postgresql://user:password@localhost:5432/hansard"
-_SEE_ALSO_ENTRY_COUNT = 21
+_SEE_ALSO_ENTRY_COUNT = 22
 _FORMED_FROM_SEE_ALSO_ENTRY = MinistrySeeAlsoEntry(
     ministry_name="Labour and Welfare",
     see_also_ministry_name="Labour",
@@ -471,7 +471,7 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     assert _get_ministry_name_to_id(scratch_session) == {}
 
 
-def test_the_see_also_file_loads_21_links_with_known_ministries() -> None:
+def test_the_see_also_file_loads_22_links_with_known_ministries() -> None:
     ministry_see_also_entries = get_ministry_see_also()
     ministry_names = set(get_ministry_names())
 
