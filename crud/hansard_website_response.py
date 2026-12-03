@@ -1,7 +1,18 @@
+from dataclasses import dataclass
+from typing import Optional
+
 from sqlalchemy import update
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from database.hansard_website_response import HansardWebsiteResponse
+
+
+@dataclass(frozen=True)
+class TopicRow:
+    report_id: str
+    html_file_name: Optional[str]
+    report_version: str
+    sitting_date: str
 
 
 class CRUDHansardWebsiteResponse:
@@ -33,6 +44,23 @@ class CRUDHansardWebsiteResponse:
             col(HansardWebsiteResponse.report_id).in_(report_ids)
         )
         return list(self.session.exec(statement).all())
+
+    # NOTE: octet_length reads the length from the TOAST pointer, while a test of content reads every stored text
+    def get_topic_rows_by_content_not_empty(self) -> list[TopicRow]:
+        statement = (
+            select(
+                HansardWebsiteResponse.report_id,
+                HansardWebsiteResponse.html_file_name,
+                HansardWebsiteResponse.report_version,
+                HansardWebsiteResponse.sitting_date,
+            )
+            .where(func.octet_length(HansardWebsiteResponse.content) > 0)
+            .distinct(col(HansardWebsiteResponse.report_id))
+            .order_by(
+                col(HansardWebsiteResponse.report_id), col(HansardWebsiteResponse.id)
+            )
+        )
+        return [TopicRow(*row) for row in self.session.exec(statement).all()]
 
     def get_by_content_null_and_report_version(
         self, report_version: str
