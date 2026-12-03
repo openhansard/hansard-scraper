@@ -61,6 +61,7 @@ import database.party_affiliation  # noqa: F401 registers the table for create_a
 import database.person  # noqa: F401 registers the table for create_all
 import database.person_name_spelling  # noqa: F401 registers the table for create_all
 import database.person_redirect  # noqa: F401 registers the table for create_all
+import database.recheck_run  # noqa: F401 registers the table for create_all
 import database.refresh_run  # noqa: F401 registers the table for create_all
 import database.repealed_acts  # noqa: F401 registers the table for create_all
 import database.report  # noqa: F401 registers the table for create_all
@@ -70,6 +71,7 @@ import database.report_participant  # noqa: F401 registers the table for create_
 import database.report_picture  # noqa: F401 registers the table for create_all
 import database.report_put_to  # noqa: F401 registers the table for create_all
 import database.report_question_state  # noqa: F401 registers the table for create_all
+import database.report_recheck  # noqa: F401 registers the table for create_all
 import database.seat_holding  # noqa: F401 registers the table for create_all
 import database.select_committee_report  # noqa: F401 registers the table for create_all
 import database.select_committee_report_bill  # noqa: F401 registers the table for create_all
