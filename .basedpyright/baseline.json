@@ -2952,6 +2952,16 @@
                 }
             }
         ],
+        "./database/recheck_run.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 33,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/refresh_run.py": [
             {
                 "code": "reportAssignmentType",
@@ -3028,6 +3038,16 @@
                 "range": {
                     "startColumn": 20,
                     "endColumn": 43,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./database/report_recheck.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 36,
                     "lineCount": 1
                 }
             }
