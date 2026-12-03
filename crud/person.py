@@ -1,4 +1,4 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, col, delete, select
 
 from database.person import Person
 
@@ -27,4 +27,12 @@ class CRUDPerson:
         person.basis = basis
 
         self.session.add(person)
+        self.session.flush()
+
+    def delete_by_ids(self, person_ids: list[int]) -> None:
+        if not person_ids:
+            return
+
+        statement = delete(Person).where(col(Person.id).in_(person_ids))
+        self.session.execute(statement)
         self.session.flush()
