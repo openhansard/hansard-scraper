@@ -10,6 +10,7 @@ from services.refresh import (
     build_no_text_streak_reason,
     build_recheck_failure_message,
     build_recheck_halt_message,
+    build_report_field_mapping_reason,
     get_content_hash,
     get_recheck_order,
     get_recheck_outcome,
@@ -243,4 +244,11 @@ def test_many_changed_reports_reason() -> None:
         "More than 5 reports changed in one run. "
         "SPRS may serve some reports in a form that differs from the stored text. "
         "The stored text was kept."
+    )
+
+
+def test_report_field_mapping_reason_names_the_report() -> None:
+    assert build_report_field_mapping_reason(_REPORT_ID, [" htmlContent "]) == (
+        "Report oral-answer-1234: 1 fields failed the field mapping check. "
+        "First: htmlContent"
     )

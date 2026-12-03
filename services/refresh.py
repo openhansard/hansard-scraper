@@ -224,6 +224,10 @@ def build_field_mapping_reason(field_losses: list[str]) -> str:
     return f"{len(field_losses)} fields failed the field mapping check. First: {field_losses[0].strip()}"
 
 
+def build_report_field_mapping_reason(report_id: str, field_losses: list[str]) -> str:
+    return f"Report {report_id}: {build_field_mapping_reason(field_losses)}"
+
+
 def build_attached_file_list_reason(sitting_date_key: str, error_text: str) -> str:
     return f"Sitting {sitting_date_key}: {error_text}"
 

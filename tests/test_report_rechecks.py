@@ -670,6 +670,7 @@ def test_a_field_the_mapping_loses_halts(
     assert _get_report_rechecks(scratch_engine) == []
     recheck_run = _get_latest_recheck_run(scratch_engine)
     assert recheck_run.halt_reason is not None
+    assert recheck_run.halt_reason.startswith(f"Report {lossy_report_id}: ")
     assert "failed the field mapping check" in recheck_run.halt_reason
     assert alerts.messages[-1].startswith(_HALT_ALERT_START)
 
@@ -706,6 +707,40 @@ def test_six_changed_reports_halt_before_the_sixth_is_stored(
     recheck_run = _get_latest_recheck_run(scratch_engine)
     assert recheck_run.reports_changed == _CHANGED_REPORT_LIMIT
     _assert_counts_match_rows(recheck_run, stored_report_rechecks)
+
+
+def test_versions_already_alerted_do_not_count_toward_the_changed_halt(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    older_report_ids = _seed_older_reports(
+        scratch_session, fake_parliament, ReportVersion.SPRS3, 1
+    )
+    for report_id in [*_get_window_report_ids(fake_parliament), *older_report_ids]:
+        _set_topic_content(
+            fake_parliament,
+            report_id,
+            f"{_get_stored_content(fake_parliament, report_id)}{_CORRECTION}",
+        )
+    first_status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+    alerts.messages.clear()
+
+    second_status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert first_status == RefreshRunStatus.HALTED
+    assert second_status == RefreshRunStatus.SUCCEEDED
+    assert len(alerts.messages) == 1
+    assert _CHANGED_ALERT_TEXT in alerts.messages[0]
+    assert older_report_ids[0] in alerts.messages[0]
+    recheck_run = _get_latest_recheck_run(scratch_engine)
+    assert recheck_run.reports_changed == _CHANGED_REPORT_LIMIT + 1
 
 
 def test_the_crawl_stops_at_its_budget(

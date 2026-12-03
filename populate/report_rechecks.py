@@ -26,12 +26,12 @@ from services.hansard_website import get_topic_html_content, get_topic_id
 from services.refresh import (
     build_answer_status_reason,
     build_changed_report_message,
-    build_field_mapping_reason,
     build_many_changed_reports_reason,
     build_no_text_report_message,
     build_no_text_streak_reason,
     build_recheck_failure_message,
     build_recheck_halt_message,
+    build_report_field_mapping_reason,
     get_alert_error_text,
     get_content_hash,
     get_recheck_order,
@@ -255,7 +255,9 @@ def _get_fetched_content(topic_row: TopicRow) -> Optional[str]:
     )
     field_losses = get_topic_field_losses(hansard_topic_response, html_content)
     if field_losses:
-        raise HansardRecheckHaltError(build_field_mapping_reason(field_losses))
+        raise HansardRecheckHaltError(
+            build_report_field_mapping_reason(topic_row.report_id, field_losses)
+        )
     return html_content
 
 
@@ -365,6 +367,7 @@ def _recheck_reports(
     crawl_started_at = _get_utc_now()
     recheck_start_date = get_recheck_start_date(today)
     held_no_text_checks: list[HeldCheck] = []
+    new_version_count = 0
     for topic_row in topic_rows:
         if is_recheck_crawl_over(crawl_started_at, _get_utc_now()):
             break
@@ -386,12 +389,15 @@ def _recheck_reports(
             continue
         _store_held_checks(session, held_no_text_checks, recheck_result)
         held_no_text_checks = []
-        if (
+        is_new_version = (
             held_check.report_recheck.outcome == ReportRecheckOutcome.CHANGED
-            and is_changed_report_count_over_limit(recheck_result.reports_changed + 1)
-        ):
+            and held_check.alert_text is not None
+        )
+        if is_new_version and is_changed_report_count_over_limit(new_version_count + 1):
             raise HansardRecheckHaltError(build_many_changed_reports_reason())
         _store_held_checks(session, [held_check], recheck_result)
+        if is_new_version:
+            new_version_count += 1
     _store_held_checks(session, held_no_text_checks, recheck_result)
     logger.info(
         f"Rechecked {recheck_result.reports_rechecked} reports, "
