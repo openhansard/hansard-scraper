@@ -35,6 +35,7 @@ import database.office_title_ministry  # noqa: F401 registers the table on the m
 import database.party_affiliation  # noqa: F401 registers the table on the metadata
 import database.person  # noqa: F401 registers the table on the metadata
 import database.person_name_spelling  # noqa: F401 registers the table on the metadata
+import database.person_redirect  # noqa: F401 registers the table on the metadata
 import database.refresh_run  # noqa: F401 registers the table on the metadata
 import database.repealed_acts  # noqa: F401 registers the table on the metadata
 import database.report  # noqa: F401 registers the table on the metadata
