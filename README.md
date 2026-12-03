@@ -7,7 +7,7 @@ This project builds a database of Singapore's parliamentary record, from the Leg
 
 The project exists so that researchers and anyone following a member's contributions can find their speeches across the record. On SPRS, each report is one page of text, and a speaker is a printed name with no link to the member.
 
-The website built on this database is [roycehoe/hansard](https://github.com/roycehoe/hansard), live at [openhansard.sg](https://openhansard.sg).
+The website built on this database is [openhansard/hansard](https://github.com/openhansard/hansard), live at [openhansard.sg](https://openhansard.sg).
 
 ## Scope
 
@@ -140,7 +140,7 @@ Four limits affect the data:
 Requires Python 3.12+, [Poetry](https://python-poetry.org), and Docker.
 
 ```bash
-git clone https://github.com/roycehoe/hansard-scraper.git
+git clone https://github.com/openhansard/hansard-scraper.git
 cd hansard-scraper
 poetry install
 docker-compose up -d    # local PostgreSQL at the default DATABASE_URL
@@ -188,7 +188,7 @@ The fetcher sends one request at a time and waits at least 2 seconds between req
 
 ## Citation
 
-> Open Hansard (2026). *Singapore Parliamentary Record*. GitHub. https://github.com/roycehoe/hansard-scraper. Website: https://openhansard.sg
+> Open Hansard (2026). *Singapore Parliamentary Record*. GitHub. https://github.com/openhansard/hansard-scraper. Website: https://openhansard.sg
 
 Quote speeches from the Official Report on [SPRS](https://sprs.parl.gov.sg/search/), which is the authoritative record.
 

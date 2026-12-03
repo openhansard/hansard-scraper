@@ -4,7 +4,7 @@ Open an issue before you write code. A pull request that nobody discussed first 
 
 ## Reporting an error in the record
 
-A wrong credit or missing text is a data error. Report it on [openhansard.sg](https://openhansard.sg) with "Report an error", or with the [Report an error form](https://github.com/roycehoe/hansard/issues/new?template=report-an-error.yml) on the website's repository.
+A wrong credit or missing text is a data error. Report it on [openhansard.sg](https://openhansard.sg) with "Report an error", or with the [Report an error form](https://github.com/openhansard/hansard/issues/new?template=report-an-error.yml) on the website's repository.
 
 ## Proposing a change
 

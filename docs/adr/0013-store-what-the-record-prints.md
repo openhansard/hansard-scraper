@@ -1,6 +1,6 @@
 # 0013. Store what the record prints
 
-Status: accepted, 23 October 2026. The maintainers set the rule in decision 5 of the R20 column numbers decisions, which they corrected that night, and said it holds generally. The column numbers pass was its first use: commits 8d3fc92 to a6bfb6a on 24 October 2026, with migration `84f98b2550da`. This record writes it down on 27 October 2026. How the site shows these values is [hansard ADR 0006](https://github.com/roycehoe/hansard/blob/master/docs/adr/0006-display-what-the-record-prints.md).
+Status: accepted, 23 October 2026. The maintainers set the rule in decision 5 of the R20 column numbers decisions, which they corrected that night, and said it holds generally. The column numbers pass was its first use: commits 8d3fc92 to a6bfb6a on 24 October 2026, with migration `84f98b2550da`. This record writes it down on 27 October 2026. How the site shows these values is [hansard ADR 0006](https://github.com/openhansard/hansard/blob/master/docs/adr/0006-display-what-the-record-prints.md).
 
 Context. Hansard is cited by column, but the parser removes the column markers before a speech row exists (see the register row on Column and Page markers). `utils/column_numbers.py` reads them again from the raw HTML to give each older-system row the column it starts in. Sometimes the record prints a number that cannot be right. Report 21556 prints 3653 between 3562 and 3564. The marker sequence suggests 3563, so the pass has to choose between the number the record prints and the number we think it meant.
 

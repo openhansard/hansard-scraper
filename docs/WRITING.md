@@ -1,6 +1,6 @@
 # Writing guide
 
-This guide is for anyone who writes or rewrites a document in this repo, person or agent. It is adapted from the writing guide of the hansard site (`app/WRITING.md` in `roycehoe/hansard`) and keeps that guide's principle numbers, so a rule can be compared across the two repos by number. The readers here differ: they write code or study the data, so some of the site's rules are left out and others are added.
+This guide is for anyone who writes or rewrites a document in this repo, person or agent. It is adapted from the writing guide of the hansard site (`app/WRITING.md` in `openhansard/hansard`) and keeps that guide's principle numbers, so a rule can be compared across the two repos by number. The readers here differ: they write code or study the data, so some of the site's rules are left out and others are added.
 
 Work in this order. Find the document's reader, apply the nine principles, apply the mechanics, then run the checklist at the end on every document you change.
 
