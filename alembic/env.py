@@ -29,6 +29,7 @@ import database.ministry_see_also  # noqa: F401 registers the table on the metad
 import database.minutes  # noqa: F401 registers the table on the metadata
 import database.minutes_attendance_office  # noqa: F401 registers the table on the metadata
 import database.minutes_division  # noqa: F401 registers the table on the metadata
+import database.minutes_run  # noqa: F401 registers the table on the metadata
 import database.office_printed_range  # noqa: F401 registers the table on the metadata
 import database.office_title_ministry  # noqa: F401 registers the table on the metadata
 import database.party_affiliation  # noqa: F401 registers the table on the metadata

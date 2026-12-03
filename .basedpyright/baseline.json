@@ -2912,6 +2912,16 @@
                 }
             }
         ],
+        "./database/minutes_run.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 33,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/office_printed_range.py": [
             {
                 "code": "reportAssignmentType",
