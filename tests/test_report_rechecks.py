@@ -42,6 +42,8 @@ _SECOND_CORRECTION = "<p>Corrected again.</p>"
 _OLDER_SITTING_DATE = date(2020, 3, 2)
 _OLDER_SYSTEM_SITTING_DATE = date(2011, 5, 5)
 _OLDER_CONTENT = "<p>An older report.</p>"
+_FIRST_ROW_CONTENT = "<p>The first stored copy.</p>"
+_FIRST_ROW_ID = 0
 _STALE_RUN_HOURS = 13
 _LIVE_RUN_HOURS = 1
 _STALE_RUN_FAILURE_REASON = "Run ended without finishing"
@@ -971,3 +973,44 @@ def test_no_transaction_is_open_while_a_request_is_in_flight(
         _get_window_report_ids(fake_parliament)
     )
     assert not any(transaction_states_at_topic_calls)
+
+
+def test_a_report_stored_twice_is_compared_with_its_first_row(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    report_id = "older-duplicated#"
+    _seed_older_report(
+        scratch_session,
+        fake_parliament,
+        report_id,
+        ReportVersion.SPRS3,
+        _OLDER_SITTING_DATE,
+    )
+    scratch_session.add(
+        HansardWebsiteResponse(
+            id=_FIRST_ROW_ID,
+            volumeNo="1",
+            parlNo="11",
+            sittingNo="1",
+            sittingDate=_get_sitting_date_text(_OLDER_SITTING_DATE),
+            sno="1",
+            title="Older report",
+            reportId=report_id,
+            reportType=ReportType.MOTION,
+            content=_FIRST_ROW_CONTENT,
+            reportVersion=ReportVersion.SPRS3,
+        )
+    )
+    scratch_session.commit()
+    _set_topic_content(fake_parliament, report_id, _FIRST_ROW_CONTENT)
+
+    report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
+
+    assert [
+        report_recheck.outcome
+        for report_recheck in _get_report_rechecks(scratch_engine)
+        if report_recheck.report_id == report_id
+    ] == [ReportRecheckOutcome.SAME]

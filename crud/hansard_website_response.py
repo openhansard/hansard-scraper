@@ -40,8 +40,10 @@ class CRUDHansardWebsiteResponse:
         return list(self.session.exec(statement).all())
 
     def get_by_report_ids(self, report_ids: set[str]) -> list[HansardWebsiteResponse]:
-        statement = select(HansardWebsiteResponse).where(
-            col(HansardWebsiteResponse.report_id).in_(report_ids)
+        statement = (
+            select(HansardWebsiteResponse)
+            .where(col(HansardWebsiteResponse.report_id).in_(report_ids))
+            .order_by(col(HansardWebsiteResponse.id))
         )
         return list(self.session.exec(statement).all())
 
