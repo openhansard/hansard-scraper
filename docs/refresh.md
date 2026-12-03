@@ -1,52 +1,51 @@
 # Daily refresh
 
-`refresh.py` adds the sittings, reports, and speech rows SPRS has published since the last stored sitting. This document describes what the daily job adds, what it leaves alone, and when it stops. It runs once a day as a scheduled job and records each run in the `refresh_run` table. The code is `populate/refresh_runs.py`, with its rules and alert text in `services/refresh.py`.
+`refresh.py` adds the sittings, reports, and speech rows SPRS has published since the last stored sitting. This document describes what the daily job adds, what it leaves alone, and when it stops. It runs once a day as a scheduled job and records each run in the `refresh_run` table. The code is `populate/refresh_runs.py`, with its rules and alert text in `services/refresh.py`. The daily job never fetches a stored report again. A second scheduled job, the recheck job, checks stored reports against SPRS (see "The recheck job").
 
 ---
 
 ## What a run does
 
-A run only adds rows, apart from three columns of a stored Bill (`title`, `last_sitting_date`, and `is_passed`) that move when a new report joins it, the three bounds columns of a stored `seat_holding` row that step 21 widens, `attached_file_id` of a stored `attached_file_pointer` row that step 19 ties to a file, and the `refresh_run` rows (step 1 marks a stale `RUNNING` row `FAILED` and step 28 records the run's own row). It never re-parses a stored report and never rewrites any other stored row, except that step 17 extends a stored printed office range, so a fix to the parser reaches stored rows only through a supervised write. New reports go through the parser on `master` as it stood when the image was built.
+A run only adds rows, apart from three columns of a stored Bill (`title`, `last_sitting_date`, and `is_passed`) that move when a new report joins it, the three bounds columns of a stored `seat_holding` row that step 20 widens, `attached_file_id` of a stored `attached_file_pointer` row that step 18 ties to a file, and the `refresh_run` rows (step 1 marks a stale `RUNNING` row `FAILED` and step 28 records the run's own row). It never re-parses a stored report and never rewrites any other stored row, except that step 16 extends a stored printed office range, so a fix to the parser reaches stored rows only through a supervised write. New reports go through the parser on `master` as it stood when the image was built.
 
-A run has 29 steps. It starts with these five:
+A run has 28 steps. It starts with these four:
 
 1. Marks any `RUNNING` row older than 12 hours as `FAILED` ("Run ended without finishing"), then inserts its own `RUNNING` row and commits it.
 2. Fails if another `RUNNING` row started less than 12 hours ago.
-3. Reads the stored sitting dates, report ids, and the highest stored Parliament number, and the stored text of every report whose sitting falls in the last 14 days. It does not recheck a report whose raw row holds NULL or empty `content`, such as an atbp (Assent to Bills Passed) report. It then commits, so no transaction stays open during the crawl.
-4. Fetches the topic text of each stored report in the 14-day window again, and halts if any field of a re-fetched body is lost on its way to a row. It compares each re-fetched text with the stored one. A changed report gets an alert and keeps its stored text.
-5. Splits the probe range into calendar months. The range runs from the day after the last stored sitting to today, or from 14 days ago if that is earlier. Dates are Singapore dates. A rerun works out its start the same way from what is stored by then, so it does not request the months an earlier run committed again, apart from the dates after the last stored sitting.
+3. Reads the stored sitting dates, report ids, and the highest stored Parliament number. It then commits, so no transaction stays open during the crawl.
+4. Splits the probe range into calendar months. The range runs from the day after the last stored sitting to today, or from 14 days ago if that is earlier. Dates are Singapore dates. A rerun works out its start the same way from what is stored by then, so it does not request the months an earlier run committed again, apart from the dates after the last stored sitting.
 
-For each calendar month in order, the run takes steps 6 to 24:
+For each calendar month in order, the run takes steps 5 to 23:
 
-6. Searches SPRS over the month. It drops hits already stored and hits listed in `data/excluded_report_ids.json`.
-7. Halts if a new hit carries a Parliament number above the highest stored one.
-8. Fetches the topic text of each new hit, then asks for the sitting of each date in the month that has no stored sitting and either has a search hit, stored or new, or falls in the last 14 days. SPRS answers a date with no sitting with an error the gateway retries, about 34 seconds a date, so asking for every date adds that much each day of a recess against the 30-minute job timeout. A date without a new search hit (a date in the window with no hit, or one whose hit is already stored) is asked once, with no retries, about 2 seconds a date: its error is skipped either way, and the next run asks again while the date is in the window. A date with a new hit keeps the retries, and its error fails the run.
-9. Halts if any field of a fetched body is lost on its way to a row, or if a fetched sitting carries a new Parliament number.
-10. Writes the raw report rows, the reports, their speech rows, the raw sitting rows, the sittings, and their attendance rows. A hit whose topic has no text is not stored (see "Halts and how to clear each"). Before it inserts a new report, the step sets the report's `printed_place` and `printed_place_rule` from the month's fetched sitting or, for a stored sitting, from the stored one, and logs how many new reports it could not place. A report whose sitting has no stored copy yet gets `NOT_PLACED`, and the next supervised `apply_printed_places` run places it.
-11. Runs stage 8, the speaker links, on the new speech and attendance rows only.
-12. Finds the askers of the new parliamentary question reports (`oral-answer`, `written-answer`, and `written-answer-na`) and inserts one `report_asker` row for each asker. It reads the speaker links that step 11 set, and it never deletes: the role has no DELETE and a new report has no rows.
-13. Labels the participants of those reports and inserts one `report_participant` row for each person and role, and one `report_question_state` row for each state the record prints. It reads the askers that step 12 stored and raises if its asker, absent filer, and reader rows differ from them, which rolls back the month. It never deletes, for the same reason.
-14. Reads the printed office of each new attendance entry and inserts one `attendance_office` row for each. It never deletes.
-15. Reads the office each new parliamentary question report was put to and inserts one `report_put_to` row for each. It never deletes.
-16. Places each printed office title of the month's new sittings and reports under its ministries and inserts one `office_title_ministry` row for each placement. A title already placed is left alone. A title the rule and the hand-kept list cannot place, or one that names a ministry missing from the `ministry` table, gets no row and goes to the alert. It never writes `ministry` or `ministry_see_also`, and it never deletes.
-17. Adds the month's new sittings to the printed office ranges: it inserts a range for each new run of a title and extends a stored range by `UPDATE`. If a new sitting is dated earlier than the latest sitting that holds an office row, it writes no range for the month and sends the dates to the alert. It never deletes.
-18. Places the month's new Bill reports in Bills, one report at a time, with the start-a-new-Bill test that `apply_act_links` uses. It inserts a new `bill` row (with its class), `billreport` READING rows, and one `billkey` row with an Act count of 0 for a Bill it starts, and it updates only `title`, `last_sitting_date`, and `is_passed` of a Bill a report joins, adding no key row for it. It then inserts the `billreportspeaker` and `billstageline` rows of the placed reports. It leaves out, and logs, a report whose title lacks the word Bill, one dated before its open Bill's last sitting, one whose title's latest date two Bills share, and one dated on a keyed Bill's first sitting date whose SPRS id sorts below the key. It never deletes, because the role has no DELETE.
-19. Inserts the attached files of the month's new sittings and the pointers of its new reports, then ties each new pointer to its speech row and, where exactly one stored file has its address, to that file (`attached_file` and `attached_file_pointer`). It inserts rows and sets `attached_file_id`, and never deletes. It reads the speech rows of step 10, so it runs after them.
-20. Reads the permission list of each new sitting and inserts one `leave_period_printing` row for each entry, with a `leave_period` row for each period no stored row holds. The office on a printing comes from the sitting's attendance list. It never deletes and never updates a stored row.
-21. Adds the `seat_holding` rows of the Members in the new sittings' attendance rows, and widens `first_sitting_date`, `last_sitting_date`, and `sitting_count` on a stored row. Those three columns are the only ones the run updates on this table, and it never deletes.
-22. Reads the speech rows of the month's new reports and inserts one `division` row for each division it finds: a printed division line, or a spoken total with no printed line near it. It never updates or deletes: the role has neither UPDATE nor DELETE on `division`, and a new report has no rows. A report with an opening or a total it could not read is named in an alert.
-23. Halts if more than 5% of the month's new named speech rows have no registry link. A named row is one the attribution figures count as linked or named unlinked.
-24. Commits the month. A halt or a failure rolls back only the month in progress.
+5. Searches SPRS over the month. It drops hits already stored and hits listed in `data/excluded_report_ids.json`.
+6. Halts if a new hit carries a Parliament number above the highest stored one.
+7. Fetches the topic text of each new hit, then asks for the sitting of each date in the month that has no stored sitting and either has a search hit, stored or new, or falls in the last 14 days. SPRS answers a date with no sitting with an error the gateway retries, about 34 seconds a date, so asking for every date adds that much each day of a recess against the 30-minute job timeout. A date without a new search hit (a date in the window with no hit, or one whose hit is already stored) is asked once, with no retries, about 2 seconds a date: its error is skipped either way, and the next run asks again while the date is in the window. A date with a new hit keeps the retries, and its error fails the run.
+8. Halts if any field of a fetched body is lost on its way to a row, or if a fetched sitting carries a new Parliament number.
+9. Writes the raw report rows, the reports, their speech rows, the raw sitting rows, the sittings, and their attendance rows. A hit whose topic has no text is not stored (see "Halts and how to clear each"). Before it inserts a new report, the step sets the report's `printed_place` and `printed_place_rule` from the month's fetched sitting or, for a stored sitting, from the stored one, and logs how many new reports it could not place. A report whose sitting has no stored copy yet gets `NOT_PLACED`, and the next supervised `apply_printed_places` run places it.
+10. Runs stage 8, the speaker links, on the new speech and attendance rows only.
+11. Finds the askers of the new parliamentary question reports (`oral-answer`, `written-answer`, and `written-answer-na`) and inserts one `report_asker` row for each asker. It reads the speaker links that step 10 set, and it never deletes: the role has no DELETE and a new report has no rows.
+12. Labels the participants of those reports and inserts one `report_participant` row for each person and role, and one `report_question_state` row for each state the record prints. It reads the askers that step 11 stored and raises if its asker, absent filer, and reader rows differ from them, which rolls back the month. It never deletes, for the same reason.
+13. Reads the printed office of each new attendance entry and inserts one `attendance_office` row for each. It never deletes.
+14. Reads the office each new parliamentary question report was put to and inserts one `report_put_to` row for each. It never deletes.
+15. Places each printed office title of the month's new sittings and reports under its ministries and inserts one `office_title_ministry` row for each placement. A title already placed is left alone. A title the rule and the hand-kept list cannot place, or one that names a ministry missing from the `ministry` table, gets no row and goes to the alert. It never writes `ministry` or `ministry_see_also`, and it never deletes.
+16. Adds the month's new sittings to the printed office ranges: it inserts a range for each new run of a title and extends a stored range by `UPDATE`. If a new sitting is dated earlier than the latest sitting that holds an office row, it writes no range for the month and sends the dates to the alert. It never deletes.
+17. Places the month's new Bill reports in Bills, one report at a time, with the start-a-new-Bill test that `apply_act_links` uses. It inserts a new `bill` row (with its class), `billreport` READING rows, and one `billkey` row with an Act count of 0 for a Bill it starts, and it updates only `title`, `last_sitting_date`, and `is_passed` of a Bill a report joins, adding no key row for it. It then inserts the `billreportspeaker` and `billstageline` rows of the placed reports. It leaves out, and logs, a report whose title lacks the word Bill, one dated before its open Bill's last sitting, one whose title's latest date two Bills share, and one dated on a keyed Bill's first sitting date whose SPRS id sorts below the key. It never deletes, because the role has no DELETE.
+18. Inserts the attached files of the month's new sittings and the pointers of its new reports, then ties each new pointer to its speech row and, where exactly one stored file has its address, to that file (`attached_file` and `attached_file_pointer`). It inserts rows and sets `attached_file_id`, and never deletes. It reads the speech rows of step 9, so it runs after them.
+19. Reads the permission list of each new sitting and inserts one `leave_period_printing` row for each entry, with a `leave_period` row for each period no stored row holds. The office on a printing comes from the sitting's attendance list. It never deletes and never updates a stored row.
+20. Adds the `seat_holding` rows of the Members in the new sittings' attendance rows, and widens `first_sitting_date`, `last_sitting_date`, and `sitting_count` on a stored row. Those three columns are the only ones the run updates on this table, and it never deletes.
+21. Reads the speech rows of the month's new reports and inserts one `division` row for each division it finds: a printed division line, or a spoken total with no printed line near it. It never updates or deletes: the role has neither UPDATE nor DELETE on `division`, and a new report has no rows. A report with an opening or a total it could not read is named in an alert.
+22. Halts if more than 5% of the month's new named speech rows have no registry link. A named row is one the attribution figures count as linked or named unlinked.
+23. Commits the month. A halt or a failure rolls back only the month in progress.
 
-After the last month, the run takes steps 25 to 29:
+After the last month, the run takes steps 24 to 28:
 
-25. Computes the attribution figures, on every run, so a supervised write's links reach them by the next run.
-26. Runs `VACUUM (ANALYZE)` on `speech`, `report`, and `attendance`, including on a run that added no rows. VACUUM marks the pages whose rows every transaction can see, and an index-only scan reads the table for each row on a page that is not marked. It then checks that each table's `vacuum_count` in `pg_stat_user_tables` rose (see "Halts and how to clear each").
-27. Reads the whole corpus, inserts the `report_link` rows the plan has and the table lacks, and counts the stored rows that differ from the plan. It never deletes or updates, and a stale count above 0 sends an alert. The month rows are already committed, so a failure here fails the run and keeps them.
-28. Records the counts and marks the row `SUCCEEDED`.
-29. Sends the alerts, then the healthchecks.io ping: the plain URL on success, `/fail` on a halt or a failure.
+24. Computes the attribution figures, on every run, so a supervised write's links reach them by the next run.
+25. Runs `VACUUM (ANALYZE)` on `speech`, `report`, and `attendance`, including on a run that added no rows. VACUUM marks the pages whose rows every transaction can see, and an index-only scan reads the table for each row on a page that is not marked. It then checks that each table's `vacuum_count` in `pg_stat_user_tables` rose (see "Halts and how to clear each").
+26. Reads the whole corpus, inserts the `report_link` rows the plan has and the table lacks, and counts the stored rows that differ from the plan. It never deletes or updates, and a stale count above 0 sends an alert. The month rows are already committed, so a failure here fails the run and keeps them.
+27. Sends the alerts, then the healthchecks.io ping: the plain URL on success, `/fail` on a halt or a failure.
+28. Records the counts and marks the row `SUCCEEDED`. This step comes last, so a run killed before it stays `RUNNING`, and a later run marks the row `FAILED` at step 1. If the ping or this write raises, the run ends `FAILED` with the failure alert and the `/fail` ping, and the alerts of step 27 are not sent again.
 
-The report link step is the last before the run finishes, so a supervised `python -m scripts.apply_report_links --commit` is the only path that removes a `report_link` row. Production order is the migration, then these grants, then the code, because the step fails every refresh without the table and grants. The `report.printed_place` columns follow the same order: the migration reaches production before the push, because step 10 inserts both columns. The grants do not change, since the run sets the columns on insert. The `speech.language_note` column of migration `67140e6704d3` follows the same order, because step 10 inserts it with each speech row. Its grants do not change either, because `hansard_refresh` and the API's read-only role hold table-level grants on `speech`, and those cover a new column.
+The report link step is the last before the run finishes, so a supervised `python -m scripts.apply_report_links --commit` is the only path that removes a `report_link` row. Production order is the migration, then these grants, then the code, because the step fails every refresh without the table and grants. The `report.printed_place` columns follow the same order: the migration reaches production before the push, because step 9 inserts both columns. The grants do not change, since the run sets the columns on insert. The `speech.language_note` column of migration `67140e6704d3` follows the same order, because step 9 inserts it with each speech row. Its grants do not change either, because `hansard_refresh` and the API's read-only role hold table-level grants on `speech`, and those cover a new column.
 
 `refresh.py` exits 0 on success, 2 on a halt, and 1 on a failure, after the failure's error propagates.
 
@@ -112,24 +111,69 @@ DATABASE_URL="$PRODUCTION_REFRESH_DATABASE_URL" python refresh_select_committee_
 
 The service pings its own healthchecks.io check, `HEALTHCHECKS_SELECT_COMMITTEE_PING_URL`, with the script's exit code. To switch it on: add that variable to `~/.config/hansard/.env`, run the dry run from the `hansard-scraper-wt-minutes` worktree, then `cp systemd/hansard-select-committee.service systemd/hansard-select-committee.timer ~/.config/systemd/user/`, `systemctl --user daemon-reload` and `systemctl --user enable --now hansard-select-committee.timer`.
 
+## The recheck job
+
+The recheck job is `recheck.py`, which runs `populate/report_rechecks.py` daily at 02:30 Singapore time (`30 18 * * *` UTC) as a scheduled job of its own, the `recheck` job in `hansard/.do/app.yaml`. It is built from the same `Dockerfile` as the daily job, and its command is `sh recheck.sh`. It fetches stored reports from SPRS again and compares each with its stored text, which it never changes. It records each check in `report_recheck` and each run in `recheck_run` (see "`recheck_run` columns" and "`report_recheck` columns"). It logs in as `hansard_refresh`, with the recheck grants in "Write role SQL".
+
+A run reads every raw report row with text (a `hansardwebsiteresponse` row whose `content` is not empty), one per report id, and the time of each report's latest check. It then commits, so no transaction stays open during the crawl. It takes the reports in three groups, one after the other:
+
+1. Reports whose sitting falls in the last 14 days (the window reports), least recently checked first. A report never checked comes before every checked one.
+2. Older reports never checked, newest sitting first.
+3. Older reports already checked, oldest latest check first.
+
+Ties break on the report id. On the first pass through the corpus, the second group holds most reports, so the job works back from the newest sittings.
+
+The job sends one topic request per report, 5 seconds apart. Its component sets `CRAWL_GAP_SECONDS=5`, and `recheck.py` refuses to start with a smaller gap, the dry run included, by raising `HansardSettingError` before any request or row. A run takes no new report once it has crawled for 22 minutes, or while the Singapore clock is inside the quiet window from 03:45 to 04:45, so it never crawls beside the daily job at 04:00. A run that stops for either reason ends `SUCCEEDED`, and because of the order, the next run takes the window reports and then carries on where this one stopped.
+
+Each check compares the SHA-256 hash of the fetched text with that of the stored text and has one of three outcomes:
+
+- `SAME`: the fetched text is the stored text.
+- `CHANGED`: the fetched text differs. The check row keeps the fetched text, and the stored text stays as it was.
+- `NO_TEXT`: SPRS served the report with no text. The stored text stays as it was.
+
+The run commits each check as it stores it, one `report_recheck` row per check, and sends that check's alert right after the commit. A run killed partway keeps every check it stored. A `CHANGED` check alerts when its text also differs from the text the report's latest earlier check fetched, so one alert goes out per new version. A `NO_TEXT` check alerts unless the report's latest earlier check was also `NO_TEXT`, so a report alerts once while it stays without text. A `SAME` check sends nothing. The texts are in "Alerts".
+
+The run holds each `NO_TEXT` check in memory until a check with text comes after it or the crawl ends, and then stores the held checks with their alerts. A halt or a failure drops the held checks, and the next run asks for those reports again.
+
+Six checks halt a run. The job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
+
+- SPRS answers a topic request with a status other than 200 that the gateway does not retry, such as `202` with `x-amzn-waf-action: challenge`. The reason gives the status and the `x-amzn-waf-action` and `x-cache` headers.
+- SPRS answers `403` (see "Crawl rate").
+- A request fails after its retries, on the network or with a `429` or `5xx`, or SPRS answers 200 with a body the gateway cannot read.
+- A field of a fetched body is lost on its way to a row (see "Field mapping" under "Halts and how to clear each").
+- 10 answers in a row have no text. The run stores none of them, because a streak that long points to a change in SPRS's format rather than 10 withdrawn reports.
+- A 6th report in the run comes back changed. The run halts before it stores that check, because so many changes may mean SPRS serves some reports in a form that differs from the stored text.
+
+Any other error is a failure, such as a database error, another `RUNNING` row that started less than 12 hours ago, or a 200 answer with no body. The row is `FAILED`, `failure_reason` holds the error type and message, and the run sends the "Recheck failed" alert and the `/fail` ping. A run that cannot store its own row sends the alert and the ping too.
+
+`recheck.py` exits 0 on success, 2 on a halt, and 1 on a failure or a refusal to start. `recheck.sh` then pings the job's own healthchecks.io check, `HEALTHCHECKS_RECHECK_PING_URL`, with that exit code, as `refresh.sh` does for the daily job. The run itself sends the plain ping on success and `/fail` on a halt or a failure.
+
+A run that writes refuses to start while `TELEGRAM_BOT_TOKEN` or `TELEGRAM_CHAT_ID` is unset, by raising `HansardSettingError` before any request or row. Each check row stops a later run from alerting the same version again, so an alert that is not sent is never sent later. The dry run needs neither variable:
+
+```bash
+set -a; . ~/.config/hansard/.env; set +a
+CRAWL_GAP_SECONDS=5 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python recheck.py --dry-run
+```
+
+The dry run reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error.
+
 ## Crawl rate
 
 Every request to SPRS goes through the crawl pacer in `gateway/http.py`. It sends one request at a time, at least 2 seconds apart, retries included, with the user agent `hansard-scraper (+contact@openhansard.sg)`.
 
 When SPRS answers a request with `429` or a `5xx` and a `Retry-After` header, the pacer waits the number of seconds the header gives, or until the HTTP date it gives, instead of its usual backoff of 2, 4, 8 and 16 seconds. It never waits less than the gap. If the header asks for more than 120 seconds, the request is not retried and fails as it does after its last retry. A header it cannot read leaves the usual backoff in place.
 
-A `403` is never retried. `gateway/http.py` raises `HansardForbiddenError` at once, with the URL, and the run sends no further request. The scheduled job records the run as `FAILED` and sends the failure alert, `Hansard refresh failed. HansardForbiddenError: Parliament answered 403 for {url}`. Only the eGazette fetch script reads a `403` as an answer, because eGazette uses it for a file that does not exist.
+A `403` is never retried. `gateway/http.py` raises `HansardForbiddenError` at once, with the URL, and the run sends no further request. The daily job records the run as `FAILED` and sends the failure alert, `Hansard refresh failed. HansardForbiddenError: Parliament answered 403 for {url}`. The recheck job records its run as `HALTED` instead. Only the eGazette fetch script reads a `403` as an answer, because eGazette uses it for a file that does not exist.
 
-The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. The scheduled job keeps the default.
+The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. The daily job keeps the default, and the recheck job sets 5.
 
-A daily run sends four kinds of request:
+A daily run sends three kinds of request:
 
 - the search pages for its date range
 - one topic request per new hit
-- one topic request per stored report whose sitting falls in the last 14 days and whose raw row holds text
 - one sitting request per date in the range with no stored sitting that has a search hit or falls in the last 14 days, retried up to four times when SPRS has no sitting for it, but only for a date with a new search hit
 
-The home minutes run sends two more kinds through the same pacer: one request for the minutes index page, and one per listed minutes file whose sitting has stored reports.
+The recheck job sends one topic request per report it checks, 5 seconds apart. The home minutes run sends two more kinds through the same pacer: one request for the minutes index page, and one per listed minutes file whose sitting has stored reports.
 
 ## Env vars and accounts
 
@@ -140,6 +184,8 @@ The home minutes run sends two more kinds through the same pacer: one request fo
 | `TELEGRAM_CHAT_ID` | The chat the bot posts to |
 | `HEALTHCHECKS_PING_URL` | The ping URL of the healthchecks.io check |
 | `HEALTHCHECKS_MINUTES_PING_URL` | The ping URL of the home minutes run's own check, read by its systemd service (see "The home minutes run") |
+| `HEALTHCHECKS_RECHECK_PING_URL` | The ping URL of the recheck job's own check, with period 1 day and grace 2 hours, read by `recheck.sh` (see "The recheck job") |
+| `CRAWL_GAP_SECONDS` | The gap between requests to SPRS, in seconds (see "Crawl rate"). Unset on the daily job, which keeps the default of 2, and 5 on the recheck job |
 | `HEALTHCHECKS_SELECT_COMMITTEE_PING_URL` | The ping URL of the home Select Committee run's own check, read by its systemd service (see "The home Select Committee run") |
 
 Each alert target does nothing while its variables are unset. The Telegram alert needs both the token and the chat id.
@@ -162,13 +208,13 @@ Four checks can halt a run. A halt keeps the months committed before it and writ
 
 On the first supervised run, read the log's "No sitting response" lines. Each one is a probed date with no sitting, and SPRS should answer it in a shape the run reads as nothing published. If a line shows an answer that looks like a real sitting, stop and check the gateway.
 
-A failure is any other error. The row is `FAILED` and `failure_reason` holds the error type and message. A failure keeps the months committed before it, and their rows stay stored; once a month has committed rows, `failure_reason` starts with "After the data commit". The next run retries. A run also ends `FAILED` when every topic answer it fetched has no text (the new non-atbp hits plus the rechecks), and the months it committed earlier stay committed.
+A failure is any other error. The row is `FAILED` and `failure_reason` holds the error type and message. A failure keeps the months committed before it, and their rows stay stored; once a month has committed rows, `failure_reason` starts with "After the data commit". The next run retries. A run also ends `FAILED` when it fetched the topics of more than 5 new non-atbp hits and every one came back with no text. A run that fetched 5 or fewer, such as one whose only new hit is a held hit fetched again, does not fail this check. The months a failed run committed earlier stay committed.
 
 A VACUUM that fails, or that Postgres skips, is a failure too. Postgres skips a table the role cannot `MAINTAIN` with only a warning, which the run never sees, so the run compares each table's `vacuum_count` before and after, and raises `HansardRefreshRunError` naming the table when it did not rise. A skip means the `MAINTAIN` grant in "Write role SQL" is missing on that table. The new rows are committed by then and stay, and the next run vacuums again.
 
 Two cases are known and accepted:
 
-- A run swept as stale by another run keeps committing its months. Each month only adds rows, updates the three Bill columns of step 18 and widens the seat bounds of step 21, and the swept run cannot overwrite its `FAILED` status when it ends.
+- A run swept as stale by another run keeps committing its months. Each month only adds rows, updates the three Bill columns of step 17 and widens the seat bounds of step 20, and the swept run cannot overwrite its `FAILED` status when it ends.
 - A killed supervised run leaves its row `RUNNING`, which blocks the next run for 12 hours. Mark it failed by hand:
 
   ```sql
@@ -181,16 +227,17 @@ A hit whose topic has no text yet is not stored, because a raw row cannot be fil
 
 ## Alerts
 
-Every alert goes to the one Telegram chat, cut to 4,000 characters. The four minutes alerts come from the home minutes run, after its step, and the job sends none of them.
+Every alert goes to the one Telegram chat, cut to 4,000 characters. The four minutes alerts come from the home minutes run, after its step, and the job sends none of them. The four recheck alerts (Changed report, Report without text, Recheck halted, and Recheck failed) come from the recheck job.
 
 | Alert | Text | Sent |
 |---|---|---|
 | Summary | `2 sittings, 14 reports, 1,203 rows, 98.9% linked` | After a successful run, or a halted or failed run that committed rows, that stored at least one raw report row or raw sitting row. The linked share is over the new named rows, and the message leaves it off when the run added none. |
-| Changed report | `Report {report id} of {sitting date} changed on SPRS since it was stored. The stored text was kept.` | After a successful run, or a halted or failed run that committed rows, once per stored report in the 14-day window whose text changed. |
+| Changed report | `Report {report id} of {sitting date} changed on SPRS since it was stored. The stored text was kept.` | By the recheck job, right after it commits a `CHANGED` check whose text also differs from the text the report's latest earlier check fetched, so once per new version. |
+| Report without text | `Report {report id} of {sitting date} has no text on SPRS any more. The stored text was kept.` | By the recheck job, right after it commits a `NO_TEXT` check, unless the report's latest earlier check was also `NO_TEXT`. |
 | Unlinked labels | `Speaker labels with no registry match: {labels}. Add the members to the registry, then link them with scripts/apply_speaker_links.py.` | After a successful run, or a halted or failed run that committed rows, whose new rows hold labels with no registry link, at or under the 5% limit. Up to 20 labels, most rows first, then "and N more". |
 | Late sittings | `Sittings arrived after a later sitting: {dates}. Their office rows are stored and the ranges of their months were left alone. Run python -m scripts.apply_attendance_offices --commit.` | After a successful run, or a halted or failed run that committed rows, that stored a sitting dated earlier than the latest sitting with an office row. Up to 20 dates, in date order, then "and N more". |
 | Unplaced office titles | `Printed office titles with no ministry: {titles}. Add them to data/office_title_ministries.json, then run python -m scripts.apply_ministries --commit.` | After a successful run, or a halted or failed run that committed rows, whose new sittings or reports print a title with no ministry placement. Up to 20 titles in alphabetical order, then "and N more". A title that stays unplaced alerts on each run that prints it again, until it is on the hand-kept list. The home minutes run sends it too, once per run, for the titles of the files it stored. |
-| Stale report links | `{n} report links differ from the record. Rewrite them with python -m scripts.apply_report_links --commit.` | After a successful run, or a halted or failed run that committed rows, when step 27 counted at least one stored report link that differs from the plan. A run that stops before step 27 counts none. |
+| Stale report links | `{n} report links differ from the record. Rewrite them with python -m scripts.apply_report_links --commit.` | After a successful run, or a halted or failed run that committed rows, when step 26 counted at least one stored report link that differs from the plan. A run that stops before step 26 counts none. |
 | Unread division openings | `{n} new reports hold a division opening the parser could not read (report ids ...)...` | After a successful run, or a halted or failed run that committed rows, when a new report holds a printed division opening, or a spoken total, that no rule read. |
 | Held report | `Report {report id} of {sitting date} still has no text after 14 days and will not be fetched again.` | After a successful run, or a halted or failed run that committed rows, for a held hit whose sitting date is 13 or 14 days before the run's date. The two-day span keeps one missed run from losing the alert, so a hit can alert twice. |
 | Many held reports | `{n} new reports came back with no text, above the limit of 5. SPRS may have changed its format.` | After a successful run, or a halted or failed run that committed rows, that holds more than 5 new hits without text. It repeats each day while those hits stay held in the 14-day window. |
@@ -200,6 +247,8 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | Halt | `Hansard refresh halted. {reason}` | On every halt. |
 | Failure | `Hansard refresh failed. {error}` | On every failure, including a run that cannot start. For an error the code raises on purpose, `{error}` is its type and message. For any other error it is the type alone, so a database host or user name never reaches the chat. |
 | Minutes run failed | `Hansard minutes run failed. {error}` | When the home minutes run fails, for an index page that answers 200 but cannot be read or for any other error. `{error}` follows the Failure row's rule. |
+| Recheck halted | `Hansard recheck halted. {reason}` | On every halt of the recheck job. |
+| Recheck failed | `Hansard recheck failed. {error}` | On every failure of the recheck job, including a run that cannot start. `{error}` follows the Failure row's rule. |
 
 ## `refresh_run` columns
 
@@ -219,8 +268,8 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | `attendances_linked` | integer | New attendance rows linked to a speaker |
 | `reports_held_without_text` | integer | New hits not stored because their topic had no text |
 | `reports_without_speech_rows` | integer | New reports the parser built no speech row for |
-| `reports_rechecked` | integer | Stored reports with text in the 14-day window fetched again |
-| `reports_changed` | integer | Re-fetched reports whose text differs from the stored text |
+| `reports_rechecked` | integer | Always 0, because the daily job fetches no stored report again. The recheck job's count is `recheck_run.reports_rechecked` |
+| `reports_changed` | integer | Always 0, for the same reason. The recheck job's count is `recheck_run.reports_changed` |
 | `latest_sitting_date_with_text` | date, NULL | The latest sitting date of any stored report with text, after the run |
 | `figures` | jsonb, NULL | The attribution figures, on every run that reaches the end (see "For batch E") |
 | `halt_reason` | text, NULL | Why the run halted |
@@ -232,9 +281,11 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | Status | Meaning |
 |---|---|
 | `RUNNING` | The run has started and not ended. The next run marks a row still `RUNNING` after 12 hours as `FAILED` |
-| `SUCCEEDED` | The data is committed, the three tables are vacuumed, and the counts are recorded |
+| `SUCCEEDED` | The data is committed, the three tables are vacuumed, the alerts and the ping are sent, and the counts are recorded |
 | `HALTED` | A halt check stopped the run. Months committed before it stay stored |
 | `FAILED` | An error stopped the run |
+
+`reports_rechecked` and `reports_changed` stay in the table because the API's refresh endpoint still returns both.
 
 ## `minutes_run` columns
 
@@ -258,11 +309,63 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 
 No page of the site reads the table. The maintainers ruled on 3 December 2026 that the site shows nothing about the minutes run (inbox item `minutes-line`), so the API's role has no grant on it.
 
+## `recheck_run` columns
+
+`recheck_run` holds one row per run of the recheck job. A dry run writes none. Every count column is `integer NOT NULL` and counts the checks the run stored. The run writes its counts when it ends, so a halted or failed run's counts hold the checks stored before it stopped, and a killed run's counts stay 0. Count a killed run's checks by its id: `SELECT outcome, count(*) FROM report_recheck WHERE recheck_run_id = <id> GROUP BY outcome`.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | integer | Primary key |
+| `reports_rechecked` | integer | Checks stored |
+| `window_reports_rechecked` | integer | Checks stored of reports whose sitting falls in the last 14 days |
+| `reports_changed` | integer | `CHANGED` checks stored |
+| `reports_without_text` | integer | `NO_TEXT` checks stored |
+| `halt_reason` | text, NULL | Why the run halted |
+| `failure_reason` | text, NULL | The error type and message, up to 1,000 characters |
+| `started_at` | timestamptz | When the run started |
+| `finished_at` | timestamptz, NULL | When the run ended. NULL while it runs |
+| `status` | text | One of the four statuses below, held by the check `ck_recheck_run_status` |
+
+| Status | Meaning |
+|---|---|
+| `RUNNING` | The run has started and not ended. The next run marks a row still `RUNNING` after 12 hours as `FAILED` |
+| `SUCCEEDED` | The crawl ended at the end of the list, after 22 minutes, or in the quiet window from 03:45 to 04:45, then the ping was sent and the counts recorded |
+| `HALTED` | A halt check stopped the run. Checks stored before it stay stored |
+| `FAILED` | An error stopped the run. Checks stored before it stay stored |
+
+## `report_recheck` columns
+
+`report_recheck` holds one row per check the recheck job stored. The run never updates or deletes a row, and the index `ix_report_recheck_report_id_checked_at` serves the read of each report's latest check.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | integer | Primary key |
+| `report_id` | text | The SPRS report id of the report checked |
+| `fetched_content_hash` | text, NULL | The SHA-256 hash of the fetched text. NULL for `NO_TEXT` |
+| `fetched_content` | text, NULL | The fetched text, for `CHANGED` only |
+| `checked_at` | timestamptz | When the run checked the report |
+| `outcome` | text | One of the three outcomes below |
+| `recheck_run_id` | integer | The run that stored the check, a foreign key to `recheck_run.id` |
+
+| Outcome | Meaning |
+|---|---|
+| `SAME` | The fetched text is the stored text |
+| `CHANGED` | The fetched text differs from the stored text, and the row keeps it |
+| `NO_TEXT` | SPRS served the report with no text |
+
+Three check constraints hold each row to its outcome:
+
+- `ck_report_recheck_outcome` allows only the three outcomes.
+- `ck_report_recheck_fetched_content_hash` makes `fetched_content_hash` NULL for `NO_TEXT` and for no other outcome.
+- `ck_report_recheck_fetched_content` makes `fetched_content` hold text for `CHANGED` and for no other outcome.
+
+No page of the site reads either table, so the API's role has no grant on them.
+
 ## Figures and the register
 
 `CLAUDE.md` asks every write to the speech table to end with a `docs/figures/` file. A scheduled job cannot commit one, so every run stores the same figures as `scripts/attribution_text_share.py` in `refresh_run.figures`. Supervised writes still commit their file.
 
-The register (`docs/data-loss-register.md`) has rows for what the refresh keeps or skips. Their counts grow run by run in `reports_held_without_text`, `reports_without_speech_rows`, `speeches_named_unlinked`, and `reports_changed`, and a supervised update of the register reads them from there.
+The register (`docs/data-loss-register.md`) has rows for what the refresh keeps or skips. Their counts grow run by run in the `refresh_run` columns `reports_held_without_text`, `reports_without_speech_rows`, and `speeches_named_unlinked`, and in `recheck_run.reports_changed`, and a supervised update of the register reads them from there.
 
 ## Running it locally
 
@@ -273,6 +376,12 @@ DATABASE_URL=postgresql://user:password@localhost:5435/hansard_launch python ref
 ```
 
 A local run sends live requests to SPRS at the crawl rate, so start one only when that is the point. Unset `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `HEALTHCHECKS_PING_URL` first, so it sends no alert and no ping. The tests (`poetry run pytest`) send no request.
+
+The recheck job sends live requests too. A run that writes refuses to start without both Telegram variables, so locally run the dry run, with `HEALTHCHECKS_RECHECK_PING_URL` unset:
+
+```bash
+CRAWL_GAP_SECONDS=5 DATABASE_URL=postgresql://user:password@localhost:5435/hansard_launch python recheck.py --dry-run
+```
 
 ## The Parliament 15 backfill
 
