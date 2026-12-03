@@ -20,6 +20,7 @@ from schemas.hansard_report_response import (
 )
 from schemas.hansard_search_result import HansardSearchResult
 from schemas.hansard_topic_response import HansardTopicResponse
+from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from schemas.minutes_response import MinutesResponse
 from services.attendance import (
     build_constituency_lookups,
@@ -205,6 +206,7 @@ class FakeParliament:
         self.sitting_calls: list[str] = []
         self.sitting_date_to_max_retries: dict[str, int] = {}
         self.topic_calls: list[str] = []
+        self.topic_id_to_status_code: dict[str, int] = {}
         self.on_search: Optional[Callable[[], None]] = None
         self.minutes_index_page = build_live_index_page([])
         self.minutes_index_error: Optional[Exception] = None
@@ -251,6 +253,39 @@ class FakeParliament:
                 == topic_id
             ):
                 return HansardTopicResponse(**self.report_id_to_topic[report_id])
+        raise HansardGatewayError(f"no topic {topic_id}")
+
+    def get_hansard_topic_status_response(
+        self, topic_id: str
+    ) -> HansardTopicStatusResponse:
+        self.topic_calls.append(topic_id)
+        for search_result in [*self.stored_search_results, *self.new_search_results]:
+            report_id = search_result["reportId"]
+            if (
+                get_topic_id(
+                    report_id,
+                    search_result["htmlFileName"],
+                    search_result["reportVersion"],
+                )
+                != topic_id
+            ):
+                continue
+            status_code = self.topic_id_to_status_code.get(topic_id, _HTTP_OK)
+            if status_code != _HTTP_OK:
+                return HansardTopicStatusResponse(
+                    status_code=status_code,
+                    waf_action=None,
+                    cache_status=None,
+                    hansard_topic_response=None,
+                )
+            return HansardTopicStatusResponse(
+                status_code=status_code,
+                waf_action=None,
+                cache_status=None,
+                hansard_topic_response=HansardTopicResponse(
+                    **self.report_id_to_topic[report_id]
+                ),
+            )
         raise HansardGatewayError(f"no topic {topic_id}")
 
     def get_minutes_index_response(self) -> MinutesResponse:
