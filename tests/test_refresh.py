@@ -1814,7 +1814,7 @@ def test_success_ping_goes_out_while_the_run_is_still_running(
 
     def record_status_and_ping(ping_url: str) -> None:
         with Session(scratch_engine) as session:
-            statuses_at_ping.append(session.exec(select(RefreshRun.status)).one())
+            statuses_at_ping.append(session.exec(select(RefreshRun)).one().status)
         alerts.send_healthchecks_ping(ping_url)
 
     monkeypatch.setattr(refresh_runs, "send_healthchecks_ping", record_status_and_ping)
