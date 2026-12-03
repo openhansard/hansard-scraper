@@ -5,6 +5,7 @@ from enum import StrEnum
 from typing import Optional
 
 from database.person_name_spelling import PersonNameSpelling
+from database.person_redirect import PersonRedirect
 from database.speaker import Speaker
 from enums import PersonDecisionKind, PersonNameSpellingKind
 from exceptions import HansardDataFileError
@@ -42,6 +43,13 @@ class PersonCluster:
 class ClusterResult:
     clusters: list[PersonCluster] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PersonRedirectPlan:
+    person_redirects: list[PersonRedirect]
+    old_person_id_to_person_id: dict[int, int]
+    lost_person_ids: list[int]
 
 
 def normalize_person_name(name: str) -> str:
@@ -239,3 +247,38 @@ def build_person_name_spellings(
             )
         )
     return person_name_spellings
+
+
+def build_person_redirect_plan(
+    speaker_id_to_stored_person_id: dict[int, int],
+    speaker_id_to_updated_person_id: dict[int, int],
+    person_id_to_stored_canonical_name: dict[int, str],
+    stored_person_redirects: list[PersonRedirect],
+) -> PersonRedirectPlan:
+    speaker_id_to_person_id = (
+        speaker_id_to_stored_person_id | speaker_id_to_updated_person_id
+    )
+    kept_person_ids = set(speaker_id_to_person_id.values())
+    lost_person_id_to_person_id = {
+        stored_person_id: speaker_id_to_person_id[speaker_id]
+        for speaker_id, stored_person_id in speaker_id_to_stored_person_id.items()
+        if stored_person_id not in kept_person_ids
+    }
+    return PersonRedirectPlan(
+        person_redirects=[
+            PersonRedirect(
+                old_person_id=lost_person_id,
+                old_canonical_name=person_id_to_stored_canonical_name[lost_person_id],
+                person_id=person_id,
+            )
+            for lost_person_id, person_id in sorted(lost_person_id_to_person_id.items())
+        ],
+        old_person_id_to_person_id={
+            stored_person_redirect.old_person_id: lost_person_id_to_person_id[
+                stored_person_redirect.person_id
+            ]
+            for stored_person_redirect in stored_person_redirects
+            if stored_person_redirect.person_id in lost_person_id_to_person_id
+        },
+        lost_person_ids=sorted(lost_person_id_to_person_id),
+    )
