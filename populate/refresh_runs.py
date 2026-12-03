@@ -887,11 +887,7 @@ def _record_failure(
     run_result: RunResult,
     error: Exception,
     is_data_committed: bool,
-    is_run_finished: bool,
 ) -> None:
-    if is_run_finished:
-        logger.error(f"Run {refresh_run_id} failed after it was recorded as succeeded")
-        return
     error_text = f"{type(error).__name__}: {error}"
     failure_reason = (
         f"{_AFTER_DATA_COMMIT}{error_text}" if is_data_committed else error_text
@@ -913,7 +909,7 @@ def populate_refresh_runs(
     today = get_singapore_today(now)
     run_result = RunResult()
     is_data_committed = False
-    is_run_finished = False
+    is_success_alerts_sent = False
     try:
         _validate_can_run(session, refresh_run_id, now)
         stored_refresh_state = _load_stored_refresh_state(session)
@@ -977,12 +973,12 @@ def populate_refresh_runs(
         _vacuum_analyze_tables(session)
         run_result.report_links_stale = populate_report_links(session)
         session.commit()
+        _send_success_alerts(run_result)
+        is_success_alerts_sent = True
+        _send_success_ping()
         _finish_refresh_run(
             session, refresh_run_id, run_result, RefreshRunStatus.SUCCEEDED, None, None
         )
-        is_run_finished = True
-        _send_success_alerts(run_result)
-        _send_success_ping()
         return RefreshRunStatus.SUCCEEDED
     except HansardRefreshHaltError as error:
         _record_finish(
@@ -1005,14 +1001,13 @@ def populate_refresh_runs(
             run_result,
             unexpected_failure,
             is_data_committed,
-            is_run_finished,
         )
         _send_alert(
             build_failure_message(
                 _get_alert_failure_reason(unexpected_failure, is_data_committed)
             )
         )
-        if is_data_committed and not is_run_finished:
+        if is_data_committed and not is_success_alerts_sent:
             _send_success_alerts(run_result)
         _send_failure_ping()
         raise

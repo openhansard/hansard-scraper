@@ -90,6 +90,7 @@ _BOT_TOKEN = "test-bot-token"
 _CHAT_ID = "test-chat"
 _PING_URL = "https://hc-ping.test/test-check"
 _DATABASE_ERROR = "connection to server at db.example failed"
+_PING_ERROR = "ping step failed"
 _DATABASE_HOST = "db.example"
 _NEW_PARLIAMENT_NUMBER = 15
 _OTHER_PARLIAMENT_NUMBER = 16
@@ -1799,6 +1800,91 @@ def test_unset_alert_settings_send_nothing(
     assert alerts.messages == []
     assert alerts.pings == []
     assert alerts.failure_pings == []
+
+
+def test_success_ping_goes_out_while_the_run_is_still_running(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    statuses_at_ping: list[RefreshRunStatus] = []
+
+    def record_status_and_ping(ping_url: str) -> None:
+        with Session(scratch_engine) as session:
+            statuses_at_ping.append(session.exec(select(RefreshRun.status)).one())
+        alerts.send_healthchecks_ping(ping_url)
+
+    monkeypatch.setattr(refresh_runs, "send_healthchecks_ping", record_status_and_ping)
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert statuses_at_ping == [RefreshRunStatus.RUNNING]
+    assert _get_only_refresh_run(scratch_engine).status == RefreshRunStatus.SUCCEEDED
+    _assert_success_pinged(alerts)
+
+
+def test_success_ping_error_fails_the_run_after_its_alerts(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+
+    def raise_ping_error() -> None:
+        raise RuntimeError(_PING_ERROR)
+
+    monkeypatch.setattr("populate.refresh_runs._send_success_ping", raise_ping_error)
+
+    with pytest.raises(RuntimeError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    assert _get_only_refresh_run(scratch_engine).status == RefreshRunStatus.FAILED
+    assert (
+        len([message for message in alerts.messages if _SUMMARY_RE.match(message)]) == 1
+    )
+    assert alerts.messages[-1].startswith("Hansard refresh failed.")
+    _assert_failure_pinged(alerts)
+
+
+def test_succeeded_record_error_fails_the_run_without_resending_alerts(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    update_refresh_run = CRUDRefreshRun.update
+
+    def raise_on_succeeded(crud: CRUDRefreshRun, refresh_run: RefreshRun) -> None:
+        if refresh_run.status == RefreshRunStatus.SUCCEEDED:
+            raise SQLAlchemyError(_DATABASE_ERROR)
+        update_refresh_run(crud, refresh_run)
+
+    monkeypatch.setattr(CRUDRefreshRun, "update", raise_on_succeeded)
+
+    with pytest.raises(SQLAlchemyError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    assert _get_only_refresh_run(scratch_engine).status == RefreshRunStatus.FAILED
+    assert (
+        len([message for message in alerts.messages if _SUMMARY_RE.match(message)]) == 1
+    )
+    assert alerts.messages[-1].startswith("Hansard refresh failed.")
+    assert alerts.pings == [_PING_URL]
+    assert alerts.failure_pings == [_PING_URL]
 
 
 def _seed_running_run(scratch_session: Session, started_at: datetime) -> int:
