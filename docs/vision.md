@@ -71,13 +71,12 @@ The goal is to hold every bill and link each one to its debates. Holding a bill 
 
 Tests 1 to 4 come from a script; test 5 runs before the objective is called met and again after each rule change.
 
-The bill-to-Act rules are in [bill-link-gap-2026-11-08.md](report/bill-link-gap-2026-11-08.md). A bill may link to a published Act number without its text or a guarantee that it is in force. `bill.act_number` and `bill.act_number_source` (first value ACTS_SUPPLEMENT_LISTING) store this claim separately from a current Act's Legislative History link. The planned printed-table path will store Act numbers with book and page; it is not built. The printed-bill-number fallback waits for the run over all 9,905 Legislative History entries. Refreshing the Act copies past October 2024 is on hold, because the eGazette links cover those 65 bills. For 1955 to 1960 only, a bill that exists only in print counts as held by a citation to volume, Supplement number, and page; nothing is built for it yet.
+The bill-to-Act rules are in [bill-link-gap-2026-11-08.md](report/bill-link-gap-2026-11-08.md). A bill may link to a published Act number without its text or a guarantee that it is in force. `bill.act_number` and `bill.act_number_source` (first value ACTS_SUPPLEMENT_LISTING) store this claim separately from a current Act's Legislative History link. The planned printed-table path will store Act numbers with book and page; it is not built. The printed-bill-number fallback waits for the run over all 9,905 Legislative History entries. For 1955 to 1960 only, a bill that exists only in print counts as held by a citation to volume, Supplement number, and page; nothing is built for it yet.
 
 After the Act-link write, which read 526 Acts from copies fetched on 13 November 2026, production holds: 2,799 bills (2,684 passed), 5,833 reports grouped as readings, 2,936 budget reports attached to a Supply Bill, 526 Acts, and 10,258 Legislative History entries, 5,462 of them linked to a bill. Bill numbers come from the Bills Supplement listing for 2,344 bills and from the eGazette for 6, Act numbers from the Acts Supplement listing for 1,393 passed bills, and 441 passed bills link to a repealed Act's page. Current law is linked out to Singapore Statutes Online (SSO) and the eGazette, not hosted. Bills before 1961 and Acts as passed before 1985 have no free original text online, and the project will link their debates without one.
 
-Five gaps remain. Bill-link counts below were counted on production on 13 November 2026; the site and permissions gap was counted on 6 November 2026:
+Four gaps remain. Bill-link counts below were counted on production on 13 November 2026:
 
-- The site shows none of this yet. The `hansard` app reads none of the new tables, and `hansard_api` has no SELECT on them.
 - 20 of the 67 passed bills last debated after 14 October 2024 have no Act history link. 11 of them, the 4 Supply Bills among them, link to their eGazette Acts Supplement, and the 9 passed from 4 August 2026 on have neither.
 - 599 earlier passed bills have no Act history link, and 190 of them have no Act number, repealed Act page, or class either.
 - The bills have not been compared with Parliament's count of 781 for 2006 to 2026.
@@ -93,7 +92,7 @@ The current bill tests were counted after the Act-link write, in the review summ
 
 The project is not done. Tests 1 to 9 pass, test 7 with a listed residue and test 9 on being public only. Serving the whole corpus is unchecked, and takedowns are excluded by design. Test 10 is not met at 11 of 14 scheduled successes, counted on production on 2 November 2026; its deliberate-failure alert test passes.
 
-Rerun the checks below before claiming any objective is met, and replace the current figures when they move. Move replaced figures and write history to [figures-history.md](report/figures-history.md). The corpus holds 41,801 reports.
+Rerun the checks below before claiming any objective is met, and replace the current figures when they move. Move replaced figures and write history to [figures-history.md](report/figures-history.md). The corpus held 41,801 reports when this section was written on 17 October 2026, and 46,963 on 3 December 2026.
 
 Tier A errors corrupt the speaker index: wrong speaker, lost, duplicated, or reordered text, a chamber event credited to a speaker, or a first reading credited to its presenter ([tier definitions](speech-fidelity-stopping-rule.md#tiers)). Tier B errors break word and phrase search; Tier C errors include markup residue, headings, and time stamps.
 
