@@ -19,7 +19,7 @@ The project collects the record and sorts it for browsing, such as what a member
 
 ## Getting the data
 
-The database is not published for download because Parliament's terms of use require written permission to reproduce its content, and the maintainers have not yet settled whether they allow a download. To ask about access, email contact@openhansard.sg.
+The database is not published for download because Parliament's terms of use require written permission to reproduce its content. The project has asked Parliament for that permission, and on 3 December 2026 the request was still pending. To ask about access, email contact@openhansard.sg.
 
 You can build your own copy with the steps under [Setup](#setup). A full crawl sends more than 50,000 requests, 2 seconds apart, so it takes more than a day.
 
