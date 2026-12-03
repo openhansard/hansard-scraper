@@ -943,3 +943,31 @@ def test_a_changed_report_alerts_before_the_next_request(
     report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
 
     assert alert_counts_at_topic_calls[:2] == [0, 1]
+
+
+def test_no_transaction_is_open_while_a_request_is_in_flight(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    transaction_states_at_topic_calls: list[bool] = []
+
+    def get_transaction_checked_topic_status_response(
+        topic_id: str,
+    ) -> HansardTopicStatusResponse:
+        transaction_states_at_topic_calls.append(scratch_session.in_transaction())
+        return fake_parliament.get_hansard_topic_status_response(topic_id)
+
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_topic_status_response",
+        get_transaction_checked_topic_status_response,
+    )
+
+    report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
+
+    assert len(transaction_states_at_topic_calls) == len(
+        _get_window_report_ids(fake_parliament)
+    )
+    assert not any(transaction_states_at_topic_calls)

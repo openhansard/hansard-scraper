@@ -338,16 +338,18 @@ def _build_held_check(
 def _store_held_checks(
     session: Session, held_checks: list[HeldCheck], recheck_result: RecheckResult
 ) -> None:
+    # NOTE: read before the commit expires the rows; a read after it opens a transaction that stays open through the next request
+    outcomes = [held_check.report_recheck.outcome for held_check in held_checks]
     CRUDReportRecheck(session).create_many(
         [held_check.report_recheck for held_check in held_checks]
     )
-    for held_check in held_checks:
+    for held_check, outcome in zip(held_checks, outcomes, strict=True):
         recheck_result.reports_rechecked += 1
         if held_check.is_window_report:
             recheck_result.window_reports_rechecked += 1
-        if held_check.report_recheck.outcome == ReportRecheckOutcome.CHANGED:
+        if outcome == ReportRecheckOutcome.CHANGED:
             recheck_result.reports_changed += 1
-        if held_check.report_recheck.outcome == ReportRecheckOutcome.NO_TEXT:
+        if outcome == ReportRecheckOutcome.NO_TEXT:
             recheck_result.reports_without_text += 1
         if held_check.alert_text is not None:
             _send_alert(held_check.alert_text)
