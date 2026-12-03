@@ -21,5 +21,6 @@ COPY . .
 
 # A broken import fails the build, so the old image stays live
 RUN python -c "import refresh"
+RUN python -c "import recheck"
 
 CMD ["python", "refresh.py"]
