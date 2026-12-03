@@ -1,0 +1,5 @@
+# 0023. Recheck every stored report
+
+Status: accepted, 3 December 2026.
+
+Parliament sometimes corrects a report after the daily refresh has stored it, and the refresh adds rows only, so a stored report never changes. A scheduled job of its own, `recheck`, fetches stored reports from SPRS again, 5 seconds apart. Each run takes the reports of the last 14 days first and then older reports in rotation, newest sittings first on the first pass, and records each check in `report_recheck`. A changed report keeps its stored text, the changed text goes in the check row, and one alert goes out per new version. A report that comes back with no text keeps its text and alerts once. The job runs apart from the nightly so the nightly's run time does not grow with the window, and it is slow and stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the nightly too. Raising the nightly's 30-minute limit was rejected because DigitalOcean does not document it for scheduled jobs, and rewriting a stored report when it changes was rejected because it would break the add-only rule.
