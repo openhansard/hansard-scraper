@@ -78,7 +78,9 @@ def test_build_person_redirect_plan_redirects_an_id_a_merge_loses() -> None:
     assert person_redirect_plan.lost_person_ids == [9]
 
 
-def test_build_person_redirect_plan_repoints_a_stored_redirect_to_the_new_target() -> None:
+def test_build_person_redirect_plan_repoints_a_stored_redirect_to_the_new_target() -> (
+    None
+):
     person_redirect_plan = build_person_redirect_plan(
         {1: 8, 2: 9},
         {2: 8},
@@ -109,7 +111,9 @@ def test_build_person_redirect_plan_leaves_a_person_no_speaker_held() -> None:
     assert person_redirect_plan.lost_person_ids == []
 
 
-def test_validate_can_assign_person_ids_refuses_two_clusters_that_claim_one_stored_person() -> None:
+def test_validate_can_assign_person_ids_refuses_two_clusters_that_claim_one_stored_person() -> (
+    None
+):
     speakers = [
         _build_speaker(1, "Terence Ho Wee San", 9, person_id=7),
         _build_speaker(2, "Terence Ho", 10, person_id=7),
