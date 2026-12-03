@@ -349,7 +349,7 @@ One row per party a Membership sat for. The `Speaker` row keeps the ballot party
 
 ### Person
 
-One row per individual, grouping the per-parliament `Speaker` rows. Derived and rebuildable: rows join on identical names, then on names equal after title and inversion normalisation, subject to the hand decisions in `data/person_decisions.json` (`merge`, `distinct`, and `name` entries with a cited source). A person holds at most one speaker row per parliament.
+One row per individual, grouping the per-parliament `Speaker` rows. Derived and rebuildable: rows join on identical names, then on names equal after title and inversion normalisation, subject to the hand decisions in `data/person_decisions.json` (`merge`, `distinct`, and `name` entries with a cited source). A person holds at most one speaker row per parliament. A merge across stored persons deletes the losing row and records its id in `PersonRedirect`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -368,6 +368,17 @@ One row per person and spelling in a spelling note, loaded by stage 9 from `data
 | `kind` | PersonNameSpellingKind | `CANONICAL` for the row that equals `person.canonical_name`, `OTHER_SPELLING`, `TRANSLITERATION`, or `OTHER_NAME` for a printed name that is not a spelling of it. Postgres type `personnamespellingkind`. |
 | `note` | str | The sentence the person page shows. Each source is a `[name](link)` link to an https address or a `/reports/` page. |
 | `person_id` | int | FK → `Person.id`. |
+
+### PersonRedirect
+
+One row per person id that a stage 9 merge deleted, written in the merge's transaction. The site answers `/people/{old_person_id}` with a 301 to the kept person's page. Rows are one hop: when a kept person later loses a merge, stage 9 moves the rows that named it. Only stage 9 writes the table, and only `script.py` runs stage 9, as the owner role; `hansard_refresh` has no grant on it. The site's API reads `old_person_id` and `person_id` through a column grant.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `old_person_id` | int | Primary key. The deleted person's id. No foreign key, because that row is gone. |
+| `old_canonical_name` | str | The deleted person's `canonical_name` at the merge. |
+| `created_at` | datetime | When stage 9 wrote the row. |
+| `person_id` | int | FK → `Person.id`. The person the old id now opens. |
 
 ### Bill
 
