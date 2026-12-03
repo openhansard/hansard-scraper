@@ -2942,6 +2942,16 @@
                 }
             }
         ],
+        "./database/person_redirect.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 37,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/refresh_run.py": [
             {
                 "code": "reportAssignmentType",
