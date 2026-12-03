@@ -56,7 +56,7 @@ _WAF_ACTION_HEADER = "x-amzn-waf-action"
 _CACHE_STATUS_HEADER = "x-cache"
 
 
-def _get_hansard_topic_body(
+def _build_hansard_topic_response(
     response: requests.Response,
 ) -> Optional[HansardTopicResponse]:
     if response.status_code != _HTTP_OK:
@@ -79,7 +79,7 @@ def get_hansard_topic_status_response(report_id: str) -> HansardTopicStatusRespo
             status_code=response.status_code,
             waf_action=response.headers.get(_WAF_ACTION_HEADER),
             cache_status=response.headers.get(_CACHE_STATUS_HEADER),
-            hansard_topic_response=_get_hansard_topic_body(response),
+            hansard_topic_response=_build_hansard_topic_response(response),
         )
     except requests.exceptions.RequestException as error:
         raise HansardGatewayError(f"Topic request failed for {report_id}") from error

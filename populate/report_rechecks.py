@@ -268,7 +268,7 @@ def _get_latest_report_recheck(
         return None
 
 
-def _build_held_check(
+def _get_held_check(
     session: Session,
     recheck_run_id: int,
     topic_row: TopicRow,
@@ -369,7 +369,7 @@ def _recheck_reports(
         if is_recheck_crawl_over(crawl_started_at, _get_utc_now()):
             break
         fetched_content = _get_fetched_content(topic_row)
-        held_check = _build_held_check(
+        held_check = _get_held_check(
             session, recheck_run_id, topic_row, fetched_content, recheck_start_date
         )
         logger.info(
