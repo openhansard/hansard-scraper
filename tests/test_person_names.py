@@ -9,6 +9,7 @@ from sqlmodel import Session
 import database.speech  # noqa: F401 registers Speech so the Report relationship resolves
 from crud.person import CRUDPerson
 from crud.person_name_spelling import CRUDPersonNameSpelling
+from crud.person_redirect import CRUDPersonRedirect
 from crud.speaker import CRUDSpeaker
 from database.person import Person
 from database.speaker import Speaker
@@ -444,6 +445,7 @@ def test_populate_persons_renames_a_reused_person_and_leaves_an_unchanged_one(
         populate_persons_module, "get_person_name_spellings", lambda: []
     )
     monkeypatch.setattr(CRUDPersonNameSpelling, "get_all", lambda self: [])
+    monkeypatch.setattr(CRUDPersonRedirect, "get_all", lambda self: [])
     monkeypatch.setattr(CRUDSpeaker, "get_all", lambda self: speakers)
     monkeypatch.setattr(
         CRUDSpeaker, "set_person_ids_bulk", lambda self, updates: linked.append(updates)
@@ -485,6 +487,7 @@ def test_populate_persons_recomputes_the_basis_of_a_reused_person(
         populate_persons_module, "get_person_name_spellings", lambda: []
     )
     monkeypatch.setattr(CRUDPersonNameSpelling, "get_all", lambda self: [])
+    monkeypatch.setattr(CRUDPersonRedirect, "get_all", lambda self: [])
     monkeypatch.setattr(CRUDSpeaker, "get_all", lambda self: speakers)
     monkeypatch.setattr(
         CRUDSpeaker, "set_person_ids_bulk", lambda self, updates: linked.append(updates)
