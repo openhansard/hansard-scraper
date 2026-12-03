@@ -1000,6 +1000,7 @@ def test_a_report_stored_twice_is_compared_with_its_first_row(
             title="Older report",
             reportId=report_id,
             reportType=ReportType.MOTION,
+            htmlFileName=None,
             content=_FIRST_ROW_CONTENT,
             reportVersion=ReportVersion.SPRS3,
         )
