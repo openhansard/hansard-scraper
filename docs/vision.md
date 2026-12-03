@@ -2,7 +2,7 @@
 
 A complete, queryable record of Singapore's parliamentary proceedings, from the colonial Legislative Assembly through the present, for researchers studying political history at scale. The site built on it, openhansard.sg, is for people who read Hansard: someone who wants to find what an MP said and send it on, look up their own MP, quote a paragraph in an article, or question the name above it (hansard `docs/user-testing.md`).
 
-The at-scale part of that goal needs the database published, and Parliament's terms of use require written permission to reproduce the content. The project will not ask for permission; it waits for a takedown request and acts on one. The site's `docs/corrections.md` and `docs/takedown.md` promise to take a report off the site within 2 working days of such a request. The unpublished database leaves the bulk-researcher goal unmet and outside the done tests.
+The at-scale part of that goal needs the database published, and Parliament's terms of use require written permission to reproduce the content. The project has asked Parliament for that permission, and on 3 December 2026 the request was still pending. The site's `docs/corrections.md` and `docs/takedown.md` promise to take a report off the site within 2 working days of a takedown request. The unpublished database leaves the bulk-researcher goal unmet and outside the done tests.
 
 ## Scope
 
