@@ -125,6 +125,8 @@ Ties break on the report id. On the first pass through the corpus, the second gr
 
 The job sends one topic request per report, 5 seconds apart. Its component sets `CRAWL_GAP_SECONDS=5`, and `recheck.py` refuses to start with a smaller gap, the dry run included, by raising `HansardSettingError` before any request or row. A run takes no new report once it has crawled for 22 minutes, or while the Singapore clock is inside the quiet window from 03:45 to 04:45, so it never crawls beside the daily job at 04:00. A run that stops for either reason ends `SUCCEEDED`, and because of the order, the next run takes the window reports and then carries on where this one stopped.
 
+The budget is checked before each request, not during one. If SPRS stalls the last request through its retries, the run can pass DigitalOcean's 30-minute limit and be killed. The row then stays `RUNNING` and no alert goes out. The healthchecks.io check goes down about 2 hours later, the next run marks the row `FAILED` as stale, and DigitalOcean's job log shows the last report the run checked.
+
 Each check compares the SHA-256 hash of the fetched text with that of the stored text and has one of three outcomes:
 
 - `SAME`: the fetched text is the stored text.
@@ -142,7 +144,7 @@ Six checks halt a run. The job stops at the first answer other than 200 so that 
 - A request fails after its retries, on the network or with a `429` or `5xx`, or SPRS answers 200 with a body the gateway cannot read.
 - A field of a fetched body is lost on its way to a row (see "Field mapping" under "Halts and how to clear each").
 - 10 answers in a row have no text. The run stores none of them, because a streak that long points to a change in SPRS's format rather than 10 withdrawn reports.
-- A 6th report in the run comes back changed. The run halts before it stores that check, because so many changes may mean SPRS serves some reports in a form that differs from the stored text.
+- A 6th report in the run comes back in a new version, one whose check would alert. A report whose changed version already alerted on an earlier run does not count. The run halts before it stores that check, because so many new versions may mean SPRS serves some reports in a form that differs from the stored text.
 
 Any other error is a failure, such as a database error, another `RUNNING` row that started less than 12 hours ago, or a 200 answer with no body. The row is `FAILED`, `failure_reason` holds the error type and message, and the run sends the "Recheck failed" alert and the `/fail` ping. A run that cannot store its own row sends the alert and the ping too.
 
@@ -224,6 +226,8 @@ Two cases are known and accepted:
   The write role's `UPDATE` grant on `refresh_run` covers it.
 
 A hit whose topic has no text yet is not stored, because a raw row cannot be filled in later. Each run fetches it again while its sitting is within the 14-day window. An atbp report is the exception. SPRS serves no text for one, so the run stores it without text, as stage 2 does.
+
+The recheck job's halts are listed in "The recheck job". A halt there stores no check for the report it stopped at, so the next run reaches that report first again in its group, and a report SPRS answers the same wrong way every time halts every run. Each such halt names the report. Ask SPRS for that report by hand from the home desktop to see its answer. A window report clears once its sitting is more than 14 days old. An older report keeps halting the job until a way to skip it is added, and the job has none yet. A halt on a 6th new version clears by itself, because the next run does not count a version it has already alerted.
 
 ## Alerts
 
