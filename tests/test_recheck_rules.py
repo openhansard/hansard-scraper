@@ -1,0 +1,246 @@
+from datetime import date, datetime, timedelta, timezone
+
+from crud.hansard_website_response import TopicRow
+from enums import ReportRecheckOutcome, ReportVersion
+from services.refresh import (
+    SINGAPORE_TIMEZONE,
+    build_answer_status_reason,
+    build_many_changed_reports_reason,
+    build_no_text_report_message,
+    build_no_text_streak_reason,
+    build_recheck_failure_message,
+    build_recheck_halt_message,
+    get_content_hash,
+    get_recheck_order,
+    get_recheck_outcome,
+    get_recheck_start_date,
+    is_changed_report_alert_due,
+    is_changed_report_count_over_limit,
+    is_no_text_alert_due,
+    is_no_text_streak_over_limit,
+    is_recheck_crawl_over,
+)
+from utils.sitting_dates import get_sitting_date_key
+
+_TODAY = date(2026, 12, 4)
+_EARLY_CHECKED_AT = datetime(2026, 11, 1, tzinfo=timezone.utc)
+_LATE_CHECKED_AT = datetime(2026, 11, 20, tzinfo=timezone.utc)
+_CONTENT = "<p>The Minister replied.</p>"
+_CHANGED_CONTENT = "<p>The Minister replies.</p>"
+_REPORT_ID = "oral-answer-1234"
+_SITTING_DATE_TEXT = "3-11-2026"
+_BUDGET_SECONDS = 1_320
+_DAYTIME_START = datetime(2026, 12, 4, 10, 0, tzinfo=SINGAPORE_TIMEZONE)
+_NO_TEXT_STREAK_LIMIT = 10
+_CHANGED_REPORT_LIMIT = 5
+_ACCEPTED_STATUS = 202
+
+
+def _build_topic_row(report_id: str, sitting_date: date) -> TopicRow:
+    return TopicRow(
+        report_id=report_id,
+        html_file_name=None,
+        report_version=ReportVersion.SPRS3,
+        sitting_date=get_sitting_date_key(sitting_date),
+    )
+
+
+def _get_report_ids(topic_rows: list[TopicRow]) -> list[str]:
+    return [topic_row.report_id for topic_row in topic_rows]
+
+
+def test_window_rows_come_first_never_checked_before_checked() -> None:
+    window_date = _TODAY - timedelta(days=3)
+    older_date = _TODAY - timedelta(days=100)
+    topic_rows = [
+        _build_topic_row("older", older_date),
+        _build_topic_row("window-late", window_date),
+        _build_topic_row("window-never", window_date),
+        _build_topic_row("window-early", window_date),
+    ]
+    report_id_to_checked_at = {
+        "window-late": _LATE_CHECKED_AT,
+        "window-early": _EARLY_CHECKED_AT,
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "window-never",
+        "window-early",
+        "window-late",
+        "older",
+    ]
+
+
+def test_window_ties_break_on_report_id() -> None:
+    window_date = _TODAY - timedelta(days=1)
+    topic_rows = [
+        _build_topic_row("window-b", window_date),
+        _build_topic_row("window-a", window_date),
+    ]
+
+    recheck_order = get_recheck_order(topic_rows, {}, _TODAY)
+
+    assert _get_report_ids(recheck_order) == ["window-a", "window-b"]
+
+
+def test_older_never_checked_rows_go_newest_sitting_first() -> None:
+    topic_rows = [
+        _build_topic_row("oldest", date(1960, 3, 1)),
+        _build_topic_row("newer-b", date(2010, 5, 4)),
+        _build_topic_row("newer-a", date(2010, 5, 4)),
+        _build_topic_row("middle", date(1990, 7, 2)),
+    ]
+
+    recheck_order = get_recheck_order(topic_rows, {}, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "newer-a",
+        "newer-b",
+        "middle",
+        "oldest",
+    ]
+
+
+def test_older_checked_rows_follow_every_never_checked_row_oldest_check_first() -> None:
+    topic_rows = [
+        _build_topic_row("checked-late", date(2010, 5, 4)),
+        _build_topic_row("checked-early", date(1970, 1, 6)),
+        _build_topic_row("never", date(1960, 3, 1)),
+    ]
+    report_id_to_checked_at = {
+        "checked-late": _LATE_CHECKED_AT,
+        "checked-early": _EARLY_CHECKED_AT,
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "never",
+        "checked-early",
+        "checked-late",
+    ]
+
+
+def test_row_dated_on_the_window_start_is_a_window_row() -> None:
+    recheck_start_date = get_recheck_start_date(_TODAY)
+    topic_rows = [
+        _build_topic_row("before-window", recheck_start_date - timedelta(days=1)),
+        _build_topic_row("window-start", recheck_start_date),
+    ]
+    report_id_to_checked_at = {"window-start": _LATE_CHECKED_AT}
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert recheck_start_date == _TODAY - timedelta(days=14)
+    assert _get_report_ids(recheck_order) == ["window-start", "before-window"]
+
+
+def test_recheck_outcome_is_no_text_for_a_missing_or_empty_answer() -> None:
+    assert get_recheck_outcome(_CONTENT, None) == ReportRecheckOutcome.NO_TEXT
+    assert get_recheck_outcome(_CONTENT, "") == ReportRecheckOutcome.NO_TEXT
+
+
+def test_recheck_outcome_compares_the_text() -> None:
+    assert get_recheck_outcome(_CONTENT, _CONTENT) == ReportRecheckOutcome.SAME
+    assert (
+        get_recheck_outcome(_CONTENT, _CHANGED_CONTENT) == ReportRecheckOutcome.CHANGED
+    )
+
+
+def test_changed_report_alert_is_due_for_a_version_not_seen_last_time() -> None:
+    changed_hash = get_content_hash(_CHANGED_CONTENT)
+
+    assert is_changed_report_alert_due(changed_hash, None)
+    assert is_changed_report_alert_due(changed_hash, get_content_hash(_CONTENT))
+    assert is_changed_report_alert_due(
+        changed_hash, get_content_hash("<p>Another version.</p>")
+    )
+    assert not is_changed_report_alert_due(changed_hash, changed_hash)
+
+
+def test_no_text_alert_is_due_unless_the_last_check_had_no_text() -> None:
+    assert is_no_text_alert_due(None)
+    assert is_no_text_alert_due(ReportRecheckOutcome.SAME)
+    assert is_no_text_alert_due(ReportRecheckOutcome.CHANGED)
+    assert not is_no_text_alert_due(ReportRecheckOutcome.NO_TEXT)
+
+
+def test_crawl_is_over_at_the_budget() -> None:
+    assert not is_recheck_crawl_over(
+        _DAYTIME_START, _DAYTIME_START + timedelta(seconds=_BUDGET_SECONDS - 1)
+    )
+    assert is_recheck_crawl_over(
+        _DAYTIME_START, _DAYTIME_START + timedelta(seconds=_BUDGET_SECONDS)
+    )
+    assert not is_recheck_crawl_over(
+        _DAYTIME_START, _DAYTIME_START + timedelta(seconds=1)
+    )
+
+
+def test_crawl_is_over_inside_the_nightly_quiet_window() -> None:
+    quiet_start = datetime(2026, 12, 4, 3, 45, tzinfo=SINGAPORE_TIMEZONE)
+    quiet_last_second = datetime(2026, 12, 4, 4, 44, 59, tzinfo=SINGAPORE_TIMEZONE)
+    before_quiet = datetime(2026, 12, 4, 3, 44, 59, tzinfo=SINGAPORE_TIMEZONE)
+    quiet_end = datetime(2026, 12, 4, 4, 45, tzinfo=SINGAPORE_TIMEZONE)
+    one_second = timedelta(seconds=1)
+
+    assert is_recheck_crawl_over(quiet_start - one_second, quiet_start)
+    assert is_recheck_crawl_over(quiet_last_second - one_second, quiet_last_second)
+    assert not is_recheck_crawl_over(before_quiet - one_second, before_quiet)
+    assert not is_recheck_crawl_over(quiet_end - one_second, quiet_end)
+
+
+def test_crawl_quiet_window_reads_the_singapore_clock_from_utc() -> None:
+    quiet_start_utc = datetime(2026, 12, 3, 19, 45, tzinfo=timezone.utc)
+
+    assert is_recheck_crawl_over(
+        quiet_start_utc - timedelta(seconds=1), quiet_start_utc
+    )
+
+
+def test_no_text_streak_limit() -> None:
+    assert not is_no_text_streak_over_limit(_NO_TEXT_STREAK_LIMIT - 1)
+    assert is_no_text_streak_over_limit(_NO_TEXT_STREAK_LIMIT)
+
+
+def test_changed_report_count_limit() -> None:
+    assert not is_changed_report_count_over_limit(_CHANGED_REPORT_LIMIT)
+    assert is_changed_report_count_over_limit(_CHANGED_REPORT_LIMIT + 1)
+
+
+def test_recheck_halt_and_failure_messages_name_the_recheck_job() -> None:
+    assert build_recheck_halt_message("Reason.") == "Hansard recheck halted. Reason."
+    assert build_recheck_failure_message("Reason.") == "Hansard recheck failed. Reason."
+
+
+def test_no_text_report_message() -> None:
+    assert build_no_text_report_message(_REPORT_ID, _SITTING_DATE_TEXT) == (
+        "Report oral-answer-1234 of 3-11-2026 has no text on SPRS any more. "
+        "The stored text was kept."
+    )
+
+
+def test_answer_status_reason_names_the_status_and_both_headers() -> None:
+    assert build_answer_status_reason(
+        _REPORT_ID, _ACCEPTED_STATUS, "challenge", None
+    ) == (
+        "SPRS answered 202 for report oral-answer-1234 "
+        "(x-amzn-waf-action: challenge, x-cache: None). The next run asks again."
+    )
+
+
+def test_no_text_streak_reason() -> None:
+    assert build_no_text_streak_reason(_NO_TEXT_STREAK_LIMIT) == (
+        "10 reports in a row came back with no text, so none of them was stored. "
+        "SPRS may have changed its format."
+    )
+
+
+def test_many_changed_reports_reason() -> None:
+    assert build_many_changed_reports_reason() == (
+        "More than 5 reports changed in one run. "
+        "SPRS may serve some reports in a form that differs from the stored text. "
+        "The stored text was kept."
+    )

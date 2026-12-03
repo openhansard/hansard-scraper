@@ -1,12 +1,15 @@
 import hashlib
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional, Union
 
+from crud.hansard_website_response import TopicRow
+from enums import ReportRecheckOutcome
 from exceptions import HansardError
 from schemas.hansard_report_response import (
     HansardReportNewResponse,
     HansardReportOldResponse,
 )
+from utils.sitting_dates import parse_sitting_date
 
 RECHECK_WINDOW_DAYS = 14
 _UNLINKED_HALT_SHARE = 0.05
@@ -24,6 +27,12 @@ _SITTING_NOUN = "sitting"
 _REPORT_NOUN = "report"
 _ROW_NOUN = "row"
 _MINUTES_DATE_FORMAT = "%d %B %Y"
+_RECHECK_CRAWL_BUDGET_SECONDS = 1_320
+_NIGHTLY_QUIET_START = time(3, 45)
+_NIGHTLY_QUIET_END = time(4, 45)
+_MAX_NO_TEXT_ANSWERS_IN_A_ROW = 10
+_MAX_CHANGED_REPORTS_PER_RUN = 5
+_NEVER_CHECKED_AT = datetime.min.replace(tzinfo=timezone.utc)
 
 
 def get_singapore_today(now: datetime) -> date:
@@ -77,6 +86,84 @@ def is_held_report_alert_due(sitting_date: date, today: date) -> bool:
 
 def get_content_hash(content: str) -> str:
     return hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
+
+
+def get_recheck_order(
+    topic_rows: list[TopicRow],
+    report_id_to_checked_at: dict[str, datetime],
+    today: date,
+) -> list[TopicRow]:
+    recheck_start_date = get_recheck_start_date(today)
+    window_topic_rows = []
+    never_checked_topic_rows = []
+    checked_topic_rows = []
+    report_id_to_sitting_date = {}
+    for topic_row in topic_rows:
+        sitting_date = parse_sitting_date(topic_row.sitting_date).date()
+        if sitting_date >= recheck_start_date:
+            window_topic_rows.append(topic_row)
+            continue
+        if report_id_to_checked_at.get(topic_row.report_id) is None:
+            report_id_to_sitting_date[topic_row.report_id] = sitting_date
+            never_checked_topic_rows.append(topic_row)
+            continue
+        checked_topic_rows.append(topic_row)
+    window_topic_rows.sort(
+        key=lambda topic_row: (
+            report_id_to_checked_at.get(topic_row.report_id, _NEVER_CHECKED_AT),
+            topic_row.report_id,
+        )
+    )
+    never_checked_topic_rows.sort(
+        key=lambda topic_row: (
+            -report_id_to_sitting_date[topic_row.report_id].toordinal(),
+            topic_row.report_id,
+        )
+    )
+    checked_topic_rows.sort(
+        key=lambda topic_row: (
+            report_id_to_checked_at[topic_row.report_id],
+            topic_row.report_id,
+        )
+    )
+    return window_topic_rows + never_checked_topic_rows + checked_topic_rows
+
+
+def get_recheck_outcome(
+    stored_content: str, fetched_content: Optional[str]
+) -> ReportRecheckOutcome:
+    if fetched_content is None or fetched_content == "":
+        return ReportRecheckOutcome.NO_TEXT
+    if get_content_hash(stored_content) == get_content_hash(fetched_content):
+        return ReportRecheckOutcome.SAME
+    return ReportRecheckOutcome.CHANGED
+
+
+def is_changed_report_alert_due(
+    fetched_content_hash: str, latest_fetched_content_hash: Optional[str]
+) -> bool:
+    return fetched_content_hash != latest_fetched_content_hash
+
+
+def is_no_text_alert_due(latest_outcome: Optional[ReportRecheckOutcome]) -> bool:
+    return latest_outcome != ReportRecheckOutcome.NO_TEXT
+
+
+def is_recheck_crawl_over(crawl_started_at: datetime, now: datetime) -> bool:
+    if now - crawl_started_at >= timedelta(seconds=_RECHECK_CRAWL_BUDGET_SECONDS):
+        return True
+    singapore_time = now.astimezone(SINGAPORE_TIMEZONE).time()
+    return (
+        _NIGHTLY_QUIET_START <= singapore_time and singapore_time < _NIGHTLY_QUIET_END
+    )
+
+
+def is_no_text_streak_over_limit(no_text_count: int) -> bool:
+    return no_text_count >= _MAX_NO_TEXT_ANSWERS_IN_A_ROW
+
+
+def is_changed_report_count_over_limit(changed_count: int) -> bool:
+    return changed_count > _MAX_CHANGED_REPORTS_PER_RUN
 
 
 def get_unlinked_share(
@@ -213,6 +300,35 @@ def build_many_held_reports_message(held_report_count: int) -> str:
 
 def build_changed_report_message(report_id: str, sitting_date: str) -> str:
     return f"Report {report_id} of {sitting_date} changed on SPRS since it was stored. The stored text was kept."
+
+
+def build_recheck_halt_message(reason: str) -> str:
+    return f"Hansard recheck halted. {reason}"
+
+
+def build_recheck_failure_message(reason: str) -> str:
+    return f"Hansard recheck failed. {reason}"
+
+
+def build_no_text_report_message(report_id: str, sitting_date: str) -> str:
+    return f"Report {report_id} of {sitting_date} has no text on SPRS any more. The stored text was kept."
+
+
+def build_answer_status_reason(
+    report_id: str,
+    status_code: int,
+    waf_action: Optional[str],
+    cache_status: Optional[str],
+) -> str:
+    return f"SPRS answered {status_code} for report {report_id} (x-amzn-waf-action: {waf_action}, x-cache: {cache_status}). The next run asks again."
+
+
+def build_no_text_streak_reason(no_text_count: int) -> str:
+    return f"{no_text_count} reports in a row came back with no text, so none of them was stored. SPRS may have changed its format."
+
+
+def build_many_changed_reports_reason() -> str:
+    return f"More than {_MAX_CHANGED_REPORTS_PER_RUN} reports changed in one run. SPRS may serve some reports in a form that differs from the stored text. The stored text was kept."
 
 
 def build_unlinked_labels_message(label_to_row_count: dict[str, int]) -> str:
