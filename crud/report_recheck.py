@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Optional
 
 from sqlmodel import Session, col, func, select
 
@@ -20,13 +21,16 @@ class CRUDReportRecheck:
         self.session.add_all(report_rechecks)
         self.session.commit()
 
-    def get_by_report_id(self, report_id: str) -> list[ReportRecheck]:
+    def get_latest_by_report_id(self, report_id: str) -> Optional[ReportRecheck]:
         statement = (
             select(ReportRecheck)
             .where(ReportRecheck.report_id == report_id)
-            .order_by(col(ReportRecheck.checked_at), col(ReportRecheck.id))
+            .order_by(
+                col(ReportRecheck.checked_at).desc(), col(ReportRecheck.id).desc()
+            )
+            .limit(1)
         )
-        return list(self.session.exec(statement).all())
+        return self.session.exec(statement).first()
 
     def get_max_checked_at_rows(self) -> list[ReportCheckedAtRow]:
         statement = select(

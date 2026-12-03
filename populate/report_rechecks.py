@@ -261,15 +261,6 @@ def _get_fetched_content(topic_row: TopicRow) -> Optional[str]:
     return html_content
 
 
-def _get_latest_report_recheck(
-    session: Session, report_id: str
-) -> Optional[ReportRecheck]:
-    try:
-        return CRUDReportRecheck(session).get_by_report_id(report_id)[-1]
-    except IndexError:
-        return None
-
-
 def _get_held_check(
     session: Session,
     recheck_run_id: int,
@@ -277,7 +268,9 @@ def _get_held_check(
     fetched_content: Optional[str],
     recheck_start_date: date,
 ) -> HeldCheck:
-    latest_report_recheck = _get_latest_report_recheck(session, topic_row.report_id)
+    latest_report_recheck = CRUDReportRecheck(session).get_latest_by_report_id(
+        topic_row.report_id
+    )
     outcome = get_recheck_outcome(
         _get_stored_content(session, topic_row.report_id), fetched_content
     )
