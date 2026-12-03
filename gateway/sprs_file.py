@@ -5,8 +5,8 @@ import requests
 from exceptions import HansardGatewayError
 from gateway.http import CRAWL_HEADERS, paced_request
 from schemas.sprs_file_response import SprsFileResponse
+from settings import settings
 
-_SPRS_DOWNLOAD_URL = "https://sprs.parl.gov.sg/search/search/download?value="
 _FIRST_KILOBYTE_RANGE = "bytes=0-1023"
 _FIRST_CHUNK_BYTES = 1_024
 _PATH_SAFE_CHARACTERS = "/"
@@ -17,7 +17,7 @@ _CONTENT_DISPOSITION_HEADER = "content-disposition"
 
 
 def get_sprs_file_response(download_value: str) -> SprsFileResponse:
-    url = f"{_SPRS_DOWNLOAD_URL}{quote(download_value, safe=_PATH_SAFE_CHARACTERS)}"
+    url = f"{settings.hansard_download_url}{quote(download_value, safe=_PATH_SAFE_CHARACTERS)}"
     try:
         with (
             paced_request(),
