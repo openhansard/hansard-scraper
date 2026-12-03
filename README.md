@@ -100,13 +100,8 @@ From [docs/benchmark.md](docs/benchmark.md), surveyed 18 October 2026.
 | Unit of text | One speech | One page per report | One report | One turn per printed speaker | One paragraph |
 | Speech linked to a member | Yes | No, a printed name only | Not stated | Yes, to a member page | By cleaned name match |
 | Procedural lines | Kept apart, with no speaker | Printed in the text | Not stated | Folded into the last speaker's turn | Not stated |
-| Words credited to the right person | 99.4% | Not applicable | Not measured | 95.5% | Not measured |
 | Published accuracy | Figures after every rebuild, and an audit | None | Click rank only | None | None |
 | API or download | Not yet | Undocumented JSON endpoints | None public | None | BigQuery, access required |
-
-The 99.4% and 95.5% come from a check of 191 reports ([comparison](docs/report/sgparliament-comparison-2026-10-18.md)). AI models judged the sample under rules the maintainers set for this project. They saw the two sites as "Site A" and "Site B", so they couldn't tell which was which. The [checks](docs/report/sgparliament-comparison-2026-10-18.md#method-1) say how the verdicts were tested. Most of sgparliament.com's errors are presiding officers and heads of state it leaves unlinked, which this project links to the holder of the day.
-
-The 99.4% and 95.5% credit each Addendum to the President's Address to the minister who signs it. Read as nobody's words, the figures are 98.5% and 96.8%.
 
 ## Known limits
 
