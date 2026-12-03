@@ -21,7 +21,7 @@ def refresh(now: datetime, allowed_parliament_number: Optional[int]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Add new sittings, reports and speech rows from SPRS, and re-check the last 14 days"
+        description="Add new sittings, reports and speech rows from SPRS"
     )
     parser.add_argument(
         "--allow-parliament",

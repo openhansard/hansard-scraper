@@ -112,9 +112,6 @@ def test_max_and_sitting_date_from_reads(scratch_session: Session) -> None:
         ).get_max_sitting_date_by_content_not_null_and_content_not_empty()
         == _TEXT_SITTING_DATE
     )
-    assert CRUDReport(scratch_session).get_report_ids_by_sitting_date_from(
-        _EMPTY_TEXT_SITTING_DATE
-    ) == {"empty-text", "null-text"}
 
 
 def test_attendance_count_reads_the_database(scratch_session: Session) -> None:

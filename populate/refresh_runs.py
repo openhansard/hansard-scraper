@@ -1,7 +1,7 @@
 import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional, Union
 
 import httpx
@@ -80,7 +80,6 @@ from services.hansard_website import (
 from services.printed_place import PlaceableReport, get_printed_places
 from services.refresh import (
     build_attached_file_list_reason,
-    build_changed_report_message,
     build_error_bodies_reason,
     build_failure_message,
     build_field_mapping_reason,
@@ -96,7 +95,6 @@ from services.refresh import (
     build_unplaced_office_titles_message,
     build_unread_division_openings_message,
     get_alert_error_text,
-    get_content_hash,
     get_dates_between,
     get_probe_start_date,
     get_recheck_start_date,
@@ -153,9 +151,6 @@ class StoredRefreshState:
     stored_report_ids: set[str]
     excluded_report_ids: set[str]
     stored_parliament_maximum: Optional[int]
-    recheck_topic_requests: list[TopicRequest]
-    report_id_to_stored_content: dict[str, str]
-    report_id_to_stored_sitting_date: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -184,12 +179,6 @@ class NewRowCounts:
 
 
 @dataclass(frozen=True)
-class ChangedReport:
-    report_id: str
-    sitting_date: str
-
-
-@dataclass(frozen=True)
 class HeldReport:
     report_id: str
     sitting_date: str
@@ -210,12 +199,9 @@ class RunResult:
     topics_fetched: int = 0
     topics_with_error_body: int = 0
     reports_without_speech_rows: int = 0
-    reports_rechecked: int = 0
-    reports_changed: int = 0
     report_links_stale: int = 0
     latest_sitting_date_with_text: Optional[date] = None
     figures: Optional[dict[str, object]] = None
-    changed_reports: list[ChangedReport] = field(default_factory=list)
     held_reports_to_alert: list[HeldReport] = field(default_factory=list)
     report_ids_with_unread_division_openings: list[int] = field(default_factory=list)
     label_to_row_count: dict[str, int] = field(default_factory=dict)
@@ -384,7 +370,7 @@ def _validate_can_accept_parliament_numbers(
         )
 
 
-def _load_stored_refresh_state(session: Session, today: date) -> StoredRefreshState:
+def _load_stored_refresh_state(session: Session) -> StoredRefreshState:
     stored_sitting_dates = {
         parse_sitting_date(sitting_date_key).date()
         for sitting_date_key in CRUDHansardSittingDateResponse(
@@ -398,31 +384,6 @@ def _load_stored_refresh_state(session: Session, today: date) -> StoredRefreshSt
         excluded_report_id.report_id for excluded_report_id in get_excluded_report_ids()
     }
     stored_parliament_maximum = _get_stored_parliament_maximum(session)
-    recheck_report_ids = CRUDReport(session).get_report_ids_by_sitting_date_from(
-        datetime.combine(get_recheck_start_date(today), time.min)
-    )
-    recheck_topic_requests = []
-    report_id_to_stored_content: dict[str, str] = {}
-    report_id_to_stored_sitting_date: dict[str, str] = {}
-    for hansard_website_response in CRUDHansardWebsiteResponse(
-        session
-    ).get_by_report_ids(recheck_report_ids):
-        stored_content = hansard_website_response.content
-        if stored_content is None or stored_content == "":
-            continue
-        if hansard_website_response.report_id in report_id_to_stored_content:
-            continue
-        recheck_topic_requests.append(
-            TopicRequest(
-                hansard_website_response.report_id,
-                hansard_website_response.html_file_name,
-                hansard_website_response.report_version,
-            )
-        )
-        report_id_to_stored_content[hansard_website_response.report_id] = stored_content
-        report_id_to_stored_sitting_date[hansard_website_response.report_id] = (
-            hansard_website_response.sitting_date
-        )
     # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the crawl
     session.commit()
     return StoredRefreshState(
@@ -430,56 +391,7 @@ def _load_stored_refresh_state(session: Session, today: date) -> StoredRefreshSt
         stored_report_ids,
         excluded_report_ids,
         stored_parliament_maximum,
-        recheck_topic_requests,
-        report_id_to_stored_content,
-        report_id_to_stored_sitting_date,
     )
-
-
-def _build_changed_reports(
-    report_id_to_rechecked_topic: dict[str, FetchedTopic],
-    stored_refresh_state: StoredRefreshState,
-) -> list[ChangedReport]:
-    changed_reports = []
-    for report_id, rechecked_topic in report_id_to_rechecked_topic.items():
-        html_content = rechecked_topic.html_content
-        if html_content is None or html_content == "":
-            logger.info(f"Re-check of {report_id} returned no text")
-            continue
-        if get_content_hash(
-            stored_refresh_state.report_id_to_stored_content[report_id]
-        ) != get_content_hash(html_content):
-            changed_reports.append(
-                ChangedReport(
-                    report_id,
-                    stored_refresh_state.report_id_to_stored_sitting_date[report_id],
-                )
-            )
-    return changed_reports
-
-
-def _fetch_changed_reports(
-    stored_refresh_state: StoredRefreshState, run_result: RunResult
-) -> list[ChangedReport]:
-    report_id_to_rechecked_topic = asyncio.run(
-        _fetch_topics(stored_refresh_state.recheck_topic_requests)
-    )
-    run_result.topics_fetched += len(report_id_to_rechecked_topic)
-    run_result.topics_with_error_body += sum(
-        1
-        for rechecked_topic in report_id_to_rechecked_topic.values()
-        if rechecked_topic.html_content is None
-    )
-    field_losses = []
-    for rechecked_topic in report_id_to_rechecked_topic.values():
-        field_losses.extend(
-            get_topic_field_losses(
-                rechecked_topic.hansard_topic_response, rechecked_topic.html_content
-            )
-        )
-    if field_losses:
-        raise HansardRefreshHaltError(build_field_mapping_reason(field_losses))
-    return _build_changed_reports(report_id_to_rechecked_topic, stored_refresh_state)
 
 
 def _fetch_window(
@@ -873,8 +785,6 @@ def _finish_refresh_run(
     stored_run.attendances_linked = run_result.attendances_linked
     stored_run.reports_held_without_text = run_result.reports_held_without_text
     stored_run.reports_without_speech_rows = run_result.reports_without_speech_rows
-    stored_run.reports_rechecked = run_result.reports_rechecked
-    stored_run.reports_changed = run_result.reports_changed
     stored_run.latest_sitting_date_with_text = run_result.latest_sitting_date_with_text
     stored_run.figures = run_result.figures
     stored_run.status = status
@@ -932,12 +842,6 @@ def _add_window_result(run_result: RunResult, window_result: RunResult) -> None:
 
 
 def _send_success_alerts(run_result: RunResult) -> None:
-    for changed_report in run_result.changed_reports:
-        _send_alert(
-            build_changed_report_message(
-                changed_report.report_id, changed_report.sitting_date
-            )
-        )
     if run_result.label_to_row_count:
         _send_alert(build_unlinked_labels_message(run_result.label_to_row_count))
     if run_result.report_links_stale > 0:
@@ -1012,12 +916,7 @@ def populate_refresh_runs(
     is_run_finished = False
     try:
         _validate_can_run(session, refresh_run_id, now)
-        stored_refresh_state = _load_stored_refresh_state(session, today)
-        run_result.changed_reports = _fetch_changed_reports(
-            stored_refresh_state, run_result
-        )
-        run_result.reports_changed = len(run_result.changed_reports)
-        run_result.reports_rechecked = len(stored_refresh_state.recheck_topic_requests)
+        stored_refresh_state = _load_stored_refresh_state(session)
         probe_start_date = get_probe_start_date(
             max(stored_refresh_state.stored_sitting_dates), today
         )

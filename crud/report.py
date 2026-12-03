@@ -297,14 +297,6 @@ class CRUDReport:
         statement = select(func.max(Report.parliament_number))
         return self.session.exec(statement).one()
 
-    def get_report_ids_by_sitting_date_from(
-        self, first_sitting_date: datetime
-    ) -> set[str]:
-        statement = select(Report.report_id).where(
-            col(Report.sitting_date) >= first_sitting_date
-        )
-        return set(self.session.exec(statement).all())
-
     def get_max_sitting_date_by_content_not_null_and_content_not_empty(
         self,
     ) -> Optional[datetime]:

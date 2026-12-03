@@ -280,7 +280,7 @@ def build_summary_message(
 
 
 def is_every_topic_an_error_body(topic_count: int, error_body_count: int) -> bool:
-    return topic_count > 0 and error_body_count == topic_count
+    return topic_count > MAX_NEW_HITS_WITHOUT_TEXT and error_body_count == topic_count
 
 
 def build_error_bodies_reason(topic_count: int) -> str:

@@ -6,6 +6,7 @@ from schemas.hansard_report_response import (
     HansardReportOldResponse,
 )
 from services.refresh import (
+    MAX_NEW_HITS_WITHOUT_TEXT,
     RECHECK_WINDOW_DAYS,
     build_attached_file_list_reason,
     build_changed_report_message,
@@ -31,6 +32,7 @@ from services.refresh import (
     get_telegram_text,
     get_unexpected_parliament_numbers,
     get_unlinked_share,
+    is_every_topic_an_error_body,
     is_held_report_alert_due,
     is_published_sitting_response,
     is_unlinked_share_over_limit,
@@ -191,6 +193,18 @@ def test_unlinked_share_is_none_with_no_named_rows() -> None:
 def test_unlinked_share_halts_only_above_five_percent() -> None:
     assert not is_unlinked_share_over_limit(_SHARE_AT_LIMIT)
     assert is_unlinked_share_over_limit(_SHARE_OVER_LIMIT)
+
+
+def test_run_fails_on_error_bodies_only_above_five_topics() -> None:
+    assert not is_every_topic_an_error_body(
+        MAX_NEW_HITS_WITHOUT_TEXT, MAX_NEW_HITS_WITHOUT_TEXT
+    )
+    assert is_every_topic_an_error_body(
+        MAX_NEW_HITS_WITHOUT_TEXT + 1, MAX_NEW_HITS_WITHOUT_TEXT + 1
+    )
+    assert not is_every_topic_an_error_body(
+        MAX_NEW_HITS_WITHOUT_TEXT + 1, MAX_NEW_HITS_WITHOUT_TEXT
+    )
 
 
 def test_unexpected_parliament_numbers() -> None:

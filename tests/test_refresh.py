@@ -1385,23 +1385,19 @@ def test_missing_member_is_stored_unlinked(
     _assert_success_pinged(alerts)
 
 
-def test_changed_report_in_window_alerts_and_keeps_text(
+def test_run_sends_no_recheck_request_for_stored_reports(
     scratch_engine: Engine,
     scratch_session: Session,
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     stored_report_id = fake_parliament.stored_search_results[0]["reportId"]
     with Session(scratch_engine) as session:
         stored_content = session.exec(
             select(HansardWebsiteResponse.content).where(
                 HansardWebsiteResponse.report_id == stored_report_id
             )
-        ).one()
-        stored_markdown = session.exec(
-            select(Report.markdown_content).where(Report.report_id == stored_report_id)
         ).one()
     assert stored_content is not None
     assert _FIRST_WORD_RE.search(stored_content)
@@ -1415,31 +1411,12 @@ def test_changed_report_in_window_alerts_and_keeps_text(
 
     assert status == RefreshRunStatus.SUCCEEDED
     refresh_run = _get_only_refresh_run(scratch_engine)
-    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
-    assert refresh_run.reports_changed == 1
-    assert refresh_run.reports_rechecked == len(fake_parliament.stored_search_results)
-    assert any(
-        message.startswith(f"Report {stored_report_id} of")
-        and "changed on SPRS" in message
-        for message in alerts.messages
+    assert refresh_run.reports_rechecked == 0
+    assert refresh_run.reports_changed == 0
+    assert not any("changed on SPRS" in message for message in alerts.messages)
+    assert sorted(fake_parliament.topic_calls) == sorted(
+        _get_new_topic_ids(fake_parliament)
     )
-    with Session(scratch_engine) as session:
-        assert (
-            session.exec(
-                select(HansardWebsiteResponse.content).where(
-                    HansardWebsiteResponse.report_id == stored_report_id
-                )
-            ).one()
-            == stored_content
-        )
-        assert (
-            session.exec(
-                select(Report.markdown_content).where(
-                    Report.report_id == stored_report_id
-                )
-            ).one()
-            == stored_markdown
-        )
     _assert_success_pinged(alerts)
 
 
@@ -1502,8 +1479,8 @@ def test_run_where_every_topic_is_an_error_body_fails(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    for report_id in fake_parliament.report_id_to_topic:
-        fake_parliament.report_id_to_topic[report_id] = {
+    for search_result in fake_parliament.new_search_results:
+        fake_parliament.report_id_to_topic[search_result["reportId"]] = {
             "errorMessage": "Internal error"
         }
 
