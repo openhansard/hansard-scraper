@@ -66,7 +66,7 @@ The step reads the live Votes and Proceedings index page (10 rows) and adds a `m
 
 A network failure or a non-200 answer on a file leaves the row `LISTED` for the next run and goes to one alert for the run. A file that is unreadable, a scan, not a PDF, or whose head prints another date becomes `NEEDS_REVIEW` with an alert. Parliament lists minutes weeks after a sitting and the page keeps 10 rows, so a run that cannot read the page loses nothing the next run's read cannot recover.
 
-It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "For batch E"). The site reads the minutes run's own row from `minutes_run` instead (see "`minutes_run` columns").
+It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "For batch E"). It records each run in `minutes_run` instead (see "`minutes_run` columns").
 
 The run leaves out the file of every sitting from 14 days before its Singapore date to that date. The job fetches a held hit (a new report that came back with no text, which is never stored) again on every run while its sitting is in that window, and the step pairs a file's divisions with the Hansard divisions of the reports already stored. A held hit is never stored, so the run cannot name its date and leaves out the whole window instead. Parliament lists a file weeks after its sitting, so this rarely delays one.
 
@@ -252,7 +252,7 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | `HALTED` | The index page could not be reached or answered other than 200, so the run stored nothing |
 | `FAILED` | An error stopped the run. Files committed before it stay stored |
 
-The site reads `finished_at` of the latest `SUCCEEDED` row as the day the minutes were last checked, so a halted or failed run leaves that day where it was. The API's grant leaves out `halt_reason` and `failure_reason`, as on `refresh_run`.
+No page of the site reads the table. The maintainers ruled on 3 December 2026 that the site shows nothing about the minutes run (inbox item `minutes-line`), so the API's role has no grant on it.
 
 ## Figures and the register
 
@@ -335,7 +335,6 @@ GRANT SELECT ON minutes_attendance_office TO <the API's read-only role>;
 GRANT SELECT, INSERT ON minutes_run TO hansard_refresh;
 GRANT UPDATE (status, halt_reason, failure_reason, finished_at) ON minutes_run TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_run_id_seq TO hansard_refresh;
-GRANT SELECT (id, started_at, finished_at, status) ON minutes_run TO <the API's read-only role>;
 GRANT SELECT (id, website_responses_added, sitting_date_responses_added, sittings_added, reports_added, speeches_added, speeches_linked, speeches_named_unlinked, attendances_added, attendances_linked, reports_held_without_text, reports_without_speech_rows, reports_rechecked, reports_changed, latest_sitting_date_with_text, figures, started_at, finished_at, status) ON refresh_run TO <the API's read-only role>;
 GRANT SELECT (id, link_type, printed_citation, source_report_id, target_report_id) ON report_link TO <the API's read-only role>;
 ```
@@ -348,7 +347,7 @@ Production order for Select Committee reports: migration `f5d2b8a7c316`, then th
 
 Production order for minutes titles: migration `c7e2a9d4f1b6`, then the three minutes attendance office grants above, then `apply_minutes_attendance_offices` and `apply_ministries`, then the push to `master`. A push before the table and grants fails the home minutes run on its next stored file, and `apply_ministries` before the migration fails on the see-also columns.
 
-Production order for the minutes run row: migration `4e3d2c747f49`, then the four minutes run grants above, then the push to `master`. The desktop timer runs `origin/master`, so a push before the table and grants stops every home minutes run before its first request. The job writes no `minutes_run` row and is not affected. The site answers as if the table were empty until the API's grant is in place.
+Production order for the minutes run row: migration `4e3d2c747f49`, then the four minutes run grants above, then the push to `master`. The desktop timer runs `origin/master`, so a push before the table and grants stops every home minutes run before its first request. The job writes no `minutes_run` row and is not affected.
 
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
 
@@ -393,7 +392,7 @@ The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansar
 
 The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`.
 
-The API's role gets column grants on `refresh_run` and `minutes_run` that leave out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
+The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
 
 ## For batch E
 
