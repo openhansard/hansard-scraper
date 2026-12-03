@@ -339,6 +339,9 @@ GRANT SELECT ON minutes_attendance_office TO <the API's read-only role>;
 GRANT SELECT, INSERT ON minutes_run TO hansard_refresh;
 GRANT UPDATE (status, halt_reason, failure_reason, finished_at) ON minutes_run TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_run_id_seq TO hansard_refresh;
+GRANT SELECT, INSERT ON recheck_run, report_recheck TO hansard_refresh;
+GRANT UPDATE (reports_rechecked, window_reports_rechecked, reports_changed, reports_without_text, status, halt_reason, failure_reason, finished_at) ON recheck_run TO hansard_refresh;
+GRANT USAGE ON SEQUENCE recheck_run_id_seq, report_recheck_id_seq TO hansard_refresh;
 GRANT SELECT (id, website_responses_added, sitting_date_responses_added, sittings_added, reports_added, speeches_added, speeches_linked, speeches_named_unlinked, attendances_added, attendances_linked, reports_held_without_text, reports_without_speech_rows, reports_rechecked, reports_changed, latest_sitting_date_with_text, figures, started_at, finished_at, status) ON refresh_run TO <the API's read-only role>;
 GRANT SELECT (id, link_type, printed_citation, source_report_id, target_report_id) ON report_link TO <the API's read-only role>;
 ```
@@ -352,6 +355,8 @@ Production order for Select Committee reports: migration `f5d2b8a7c316`, then th
 Production order for minutes titles: migration `c7e2a9d4f1b6`, then the three minutes attendance office grants above, then `apply_minutes_attendance_offices` and `apply_ministries`, then the push to `master`. A push before the table and grants fails the home minutes run on its next stored file, and `apply_ministries` before the migration fails on the see-also columns.
 
 Production order for the minutes run row: migration `4e3d2c747f49`, then the four minutes run grants above, then the push to `master`. The desktop timer runs `origin/master`, so a push before the table and grants stops every home minutes run before its first request. The job writes no `minutes_run` row and is not affected.
+
+Production order for the recheck job: migration `e3c3159b49d8`, which adds `recheck_run` and `report_recheck` (with any earlier migration still pending), then the three recheck grants above, then the recheck check below, then the push to `master`, then the hansard push that adds the `recheck` job to the app spec. The nightly job reads neither table, so a push before the tables does not stop it, but the recheck job's first run fails without them. The site's role, `hansard_api`, gets no grant on either table, because no page reads them. Its grants are explicit, so leaving it out needs no SQL. Default privileges give `hansard_readonly` and `hansard_backup` `SELECT` on both tables.
 
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
 
@@ -392,9 +397,25 @@ UNION ALL
 SELECT 'minutes_run_id_seq', 'USAGE', has_sequence_privilege('hansard_refresh', 'minutes_run_id_seq', 'USAGE');
 ```
 
-The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansardwebsiteresponse`, `hansardsittingdateresponse`, or `speaker`, `UPDATE` on three columns of `bill` only (`title`, `last_sitting_date`, and `is_passed`), `UPDATE` on `minutes` limited to the columns above (every column but `id` and `sitting_date`), `UPDATE` on the four columns of `minutes_run` a run ends with, and no `CREATE`, so it cannot run migrations. Migrations stay supervised, with the owner role. `SELECT ... FOR UPDATE` on `refresh_run` needs the `UPDATE` grant the role has. `MAINTAIN` lets the role run `VACUUM` and `ANALYZE` on the three tables, and also `REINDEX` and `CLUSTER`, which the refresh never runs. The grant is in place on production, made as `doadmin`, the tables' owner. The figures pass reads every report and speech row, which the `SELECT` grants cover.
+The maintainers run this check after the three recheck grants, the same way. Every row must be true, including the last two, which confirm that `hansard_api` cannot read either table.
 
-The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`.
+```sql
+SELECT table_name AS object, privilege, has_table_privilege('hansard_refresh', table_name, privilege) AS is_granted
+FROM unnest(ARRAY['recheck_run', 'report_recheck']) AS table_name, unnest(ARRAY['SELECT', 'INSERT']) AS privilege
+UNION ALL
+SELECT 'recheck_run.' || column_name, 'UPDATE', has_column_privilege('hansard_refresh', 'recheck_run', column_name, 'UPDATE')
+FROM unnest(ARRAY['reports_rechecked', 'window_reports_rechecked', 'reports_changed', 'reports_without_text', 'status', 'halt_reason', 'failure_reason', 'finished_at']) AS column_name
+UNION ALL
+SELECT sequence_name, 'USAGE', has_sequence_privilege('hansard_refresh', sequence_name, 'USAGE')
+FROM unnest(ARRAY['recheck_run_id_seq', 'report_recheck_id_seq']) AS sequence_name
+UNION ALL
+SELECT table_name || ', hansard_api', 'no SELECT', NOT has_table_privilege('hansard_api', table_name, 'SELECT')
+FROM unnest(ARRAY['recheck_run', 'report_recheck']) AS table_name;
+```
+
+The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansardwebsiteresponse`, `hansardsittingdateresponse`, or `speaker`, `UPDATE` on three columns of `bill` only (`title`, `last_sitting_date`, and `is_passed`), `UPDATE` on `minutes` limited to the columns above (every column but `id` and `sitting_date`), `UPDATE` on the four columns of `minutes_run` a run ends with, `UPDATE` on the eight columns of `recheck_run` a run ends with, no `UPDATE` on `report_recheck`, and no `CREATE`, so it cannot run migrations. Migrations stay supervised, with the owner role. `SELECT ... FOR UPDATE` on `refresh_run` needs the `UPDATE` grant the role has, and on `recheck_run` the column `UPDATE` grant it has. `MAINTAIN` lets the role run `VACUUM` and `ANALYZE` on the three tables, and also `REINDEX` and `CLUSTER`, which the refresh never runs. The grant is in place on production, made as `doadmin`, the tables' owner. The figures pass reads every report and speech row, which the `SELECT` grants cover.
+
+The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`. The recheck job logs in with this role as well, and the grants on `recheck_run` and `report_recheck` are for it alone.
 
 The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
 
