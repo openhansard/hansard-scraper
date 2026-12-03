@@ -8,7 +8,7 @@ from database.person_name_spelling import PersonNameSpelling
 from database.person_redirect import PersonRedirect
 from database.speaker import Speaker
 from enums import PersonDecisionKind, PersonNameSpellingKind
-from exceptions import HansardDataFileError
+from exceptions import HansardDataFileError, HansardPersonSplitError
 from schemas.person_decision import PersonDecision, PersonDecisionMember
 from schemas.person_name_spelling import PersonNameSpellingEntry
 from utils.names import (
@@ -212,6 +212,28 @@ def cluster_speakers(
             )
         )
     return cluster_result
+
+
+def validate_can_assign_person_ids(person_clusters: list[PersonCluster]) -> None:
+    stored_person_id_to_canonical_name: dict[int, str] = {}
+    for person_cluster in person_clusters:
+        for stored_person_id in sorted(
+            {
+                speaker.person_id
+                for speaker in person_cluster.memberships
+                if speaker.person_id is not None
+            }
+        ):
+            claimed_canonical_name = stored_person_id_to_canonical_name.get(
+                stored_person_id
+            )
+            if claimed_canonical_name is not None:
+                raise HansardPersonSplitError(
+                    f"Stored person {stored_person_id} is claimed by clusters {claimed_canonical_name!r} and {person_cluster.canonical_name!r}"
+                )
+            stored_person_id_to_canonical_name[stored_person_id] = (
+                person_cluster.canonical_name
+            )
 
 
 def build_person_name_spellings(

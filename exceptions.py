@@ -141,3 +141,7 @@ class HansardLeaveSectionCheckError(HansardError):
 
 class HansardSettingError(HansardError):
     pass
+
+
+class HansardPersonSplitError(HansardError):
+    pass
