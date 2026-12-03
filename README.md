@@ -29,7 +29,7 @@ The record runs from the Legislative Assembly before independence, through the 1
 
 ## How accurate the speaker links are
 
-About 98% of the text sits in a speech linked to a member ([figures](docs/figures/2026-10-19-backfill-15.txt)). Most of the rest is text no member spoke, such as "Question put, and agreed to." In a sample of 1,000 paragraphs checked on 2 November 2026, no more than 0.47% of credited paragraphs named the wrong person ([methods page](https://openhansard.sg/coverage/methods)).
+About 98% of the text sits in a speech linked to a member ([figures](docs/figures/2026-10-19-backfill-15.txt)). Most of the rest is text no member spoke, such as "Question put, and agreed to." Random checks of paragraphs looked for words credited to the wrong person, text lost or repeated, and events in the chamber shown as someone's words. These checks found mistakes in 0.07% of paragraphs in reports from 1955 to 2011 and 0.02% in reports from 2011 to 2025. They found none in the paragraphs checked from the current Parliament. The checks cover only part of the archive, so they can miss mistakes ([coverage page](https://openhansard.sg/about/coverage#attribution)).
 
 ## How it was built
 
