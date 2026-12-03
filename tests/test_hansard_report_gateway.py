@@ -24,6 +24,7 @@ class _FakeResponse:
 class _FakeNoSittingResponse:
     status_code = _HTTP_INTERNAL_SERVER_ERROR
     text = _NO_SITTING_TEXT
+    headers: dict[str, str] = {}
 
     def raise_for_status(self) -> None:
         raise requests.HTTPError(f"{self.status_code} Server Error")

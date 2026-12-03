@@ -1,14 +1,18 @@
 import asyncio
+import math
 import random
 import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from typing import Optional, Union
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from typing import NoReturn, Optional, Union
 
 import httpx
 import requests
 
+from exceptions import HansardForbiddenError
 from settings import settings
 
 CRAWL_USER_AGENT = "hansard-scraper (+contact@openhansard.sg)"
@@ -17,11 +21,13 @@ CRAWL_HEADERS = {"User-Agent": CRAWL_USER_AGENT}
 MAX_RETRIES = 4
 _BASE_DELAY = 2.0
 _BACKOFF_BASE = 2
+_HTTP_FORBIDDEN = 403
 _HTTP_TOO_MANY_REQUESTS = 429
 _HTTP_BAD_REQUEST = 400
 _HTTP_SERVER_ERROR_FLOOR = 500
 _TRANSIENT_BAD_REQUEST_TEXT = "System error occured"
 NO_RESULTS_TEXT = "No Results Found"
+_MAX_RETRY_AFTER_SECONDS = 120.0
 
 
 # NOTE: the sync and async locks are separate because no code path sends sync and async Parliament requests at once
@@ -98,6 +104,43 @@ def _get_backoff_seconds(attempt: int) -> float:
     return _BASE_DELAY * (_BACKOFF_BASE**attempt) + random.uniform(0, 1)
 
 
+def _parse_retry_after_seconds(
+    response: Union[httpx.Response, requests.Response],
+) -> Optional[float]:
+    header_text = response.headers.get("Retry-After")
+    if header_text is None:
+        return None
+    try:
+        seconds = float(header_text)
+    except ValueError:
+        seconds = None
+    if seconds is not None:
+        return max(0.0, seconds) if math.isfinite(seconds) else None
+    try:
+        retry_at = parsedate_to_datetime(header_text)
+    except (TypeError, ValueError):
+        return None
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+
+
+# NOTE: a Retry-After longer than the cap is not waited for or retried early, so the request fails as it does after its last attempt
+def _get_retry_wait_seconds(
+    response: Union[httpx.Response, requests.Response], attempt: int
+) -> float:
+    retry_after_seconds = _parse_retry_after_seconds(response)
+    if retry_after_seconds is None:
+        return _get_backoff_seconds(attempt)
+    if retry_after_seconds > _MAX_RETRY_AFTER_SECONDS:
+        response.raise_for_status()
+    return max(retry_after_seconds, settings.crawl_gap_seconds)
+
+
+def _raise_forbidden(url: object) -> NoReturn:
+    raise HansardForbiddenError(f"Parliament answered 403 for {url}")
+
+
 async def async_post_with_retry(
     client: httpx.AsyncClient, url: str, json: Optional[dict] = None
 ) -> httpx.Response:
@@ -110,15 +153,19 @@ async def async_post_with_retry(
                 raise
             await CRAWL_PACER.async_sleep(_get_backoff_seconds(attempt))
             continue
+        if response.status_code == _HTTP_FORBIDDEN:
+            _raise_forbidden(url)
         if not _is_transient_failure(response):
             return response
         if attempt == MAX_RETRIES:
             response.raise_for_status()
-        await CRAWL_PACER.async_sleep(_get_backoff_seconds(attempt))
+        await CRAWL_PACER.async_sleep(_get_retry_wait_seconds(response, attempt))
 
 
 def send_with_retry(
-    send_request: Callable[[], requests.Response], max_retries: int = MAX_RETRIES
+    send_request: Callable[[], requests.Response],
+    max_retries: int = MAX_RETRIES,
+    allow_forbidden: bool = False,
 ) -> requests.Response:
     for attempt in range(max_retries + 1):
         try:
@@ -134,8 +181,10 @@ def send_with_retry(
                 raise
             CRAWL_PACER.sleep(_get_backoff_seconds(attempt))
             continue
+        if response.status_code == _HTTP_FORBIDDEN and not allow_forbidden:
+            _raise_forbidden(response.url)
         if not _is_transient_failure(response):
             return response
         if attempt == max_retries:
             response.raise_for_status()
-        CRAWL_PACER.sleep(_get_backoff_seconds(attempt))
+        CRAWL_PACER.sleep(_get_retry_wait_seconds(response, attempt))

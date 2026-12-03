@@ -6,6 +6,11 @@ class HansardGatewayError(HansardError):
     pass
 
 
+# NOTE: not a HansardGatewayError, so the callers that skip or retry a gateway failure let a 403 end the run
+class HansardForbiddenError(HansardError):
+    pass
+
+
 class HansardSearchRangeError(HansardError):
     pass
 

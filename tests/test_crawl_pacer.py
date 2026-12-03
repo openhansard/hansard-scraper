@@ -1,6 +1,8 @@
 import asyncio
+import time
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
+from email.utils import formatdate
 from itertools import pairwise
 from pathlib import Path
 from typing import Optional
@@ -10,7 +12,7 @@ import pytest
 import requests
 
 import gateway.http
-from exceptions import HansardGatewayError
+from exceptions import HansardForbiddenError, HansardGatewayError
 from gateway.hansard_report import get_hansard_report_response
 from gateway.hansard_search import get_hansard_search_results
 from gateway.hansard_topic import get_hansard_topic_response
@@ -467,3 +469,221 @@ def test_crawl_gap_defaults_to_the_gap_the_letter_promises() -> None:
         AppSettings.model_fields["crawl_gap_seconds"].default
         == _LETTER_CRAWL_GAP_SECONDS
     )
+
+
+_HTTP_FORBIDDEN = 403
+_RETRIED_REQUEST_COUNT = 2
+_RETRY_AFTER_SECONDS = 30
+_RETRY_AFTER_TOO_LONG_SECONDS = 121
+_RETRY_AFTER_BELOW_GAP_SECONDS = 1
+_RETRY_AFTER_DATE_TOLERANCE_SECONDS = 2
+_RETRY_AFTER_HEADER = "Retry-After"
+_FORBIDDEN_URL = "https://sprs.test/blocked"
+_BACKOFF_SECONDS_AFTER_FIRST_FAILURE = 2.0 * 1 + _FIXED_JITTER_SECONDS
+
+
+def _build_retry_after_response(
+    status_code: int, retry_after: str
+) -> requests.Response:
+    retry_after_response = _build_sync_response(status_code, "")
+    retry_after_response.headers[_RETRY_AFTER_HEADER] = retry_after
+    return retry_after_response
+
+
+def _get_wait_before_second_request(
+    fake_clock: _FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    first_response: requests.Response,
+) -> float:
+    monkeypatch.setattr(gateway.http.random, "uniform", _get_fixed_jitter)
+    recorded_requests: list[_RecordedRequest] = []
+    send_request = _get_sync_sender(
+        fake_clock,
+        recorded_requests,
+        [first_response, _build_sync_response(_HTTP_OK, "")],
+    )
+
+    send_with_retry(send_request)
+
+    assert len(recorded_requests) == _RETRIED_REQUEST_COUNT
+    return recorded_requests[1].started_at - recorded_requests[0].ended_at
+
+
+@pytest.mark.parametrize(
+    "status_code", [_HTTP_TOO_MANY_REQUESTS, _HTTP_SERVICE_UNAVAILABLE]
+)
+def test_sync_retry_after_seconds_replaces_the_backoff(
+    status_code: int, fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wait_seconds = _get_wait_before_second_request(
+        fake_clock,
+        monkeypatch,
+        _build_retry_after_response(status_code, str(_RETRY_AFTER_SECONDS)),
+    )
+
+    assert wait_seconds == _RETRY_AFTER_SECONDS
+
+
+def test_sync_retry_after_date_replaces_the_backoff(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    retry_at = formatdate(time.time() + _RETRY_AFTER_SECONDS, usegmt=True)
+
+    wait_seconds = _get_wait_before_second_request(
+        fake_clock,
+        monkeypatch,
+        _build_retry_after_response(_HTTP_TOO_MANY_REQUESTS, retry_at),
+    )
+
+    assert wait_seconds == pytest.approx(
+        _RETRY_AFTER_SECONDS, abs=_RETRY_AFTER_DATE_TOLERANCE_SECONDS
+    )
+
+
+def test_sync_retry_after_below_the_gap_waits_the_gap(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wait_seconds = _get_wait_before_second_request(
+        fake_clock,
+        monkeypatch,
+        _build_retry_after_response(
+            _HTTP_TOO_MANY_REQUESTS, str(_RETRY_AFTER_BELOW_GAP_SECONDS)
+        ),
+    )
+
+    assert wait_seconds == settings.crawl_gap_seconds
+
+
+@pytest.mark.parametrize("malformed", ["soon", "", "nan", "inf"])
+def test_sync_malformed_retry_after_keeps_the_backoff(
+    malformed: str, fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wait_seconds = _get_wait_before_second_request(
+        fake_clock,
+        monkeypatch,
+        _build_retry_after_response(_HTTP_TOO_MANY_REQUESTS, malformed),
+    )
+
+    assert wait_seconds == _BACKOFF_SECONDS_AFTER_FIRST_FAILURE
+
+
+def test_sync_retry_after_over_the_cap_fails_without_a_retry(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+    too_long_response = _build_retry_after_response(
+        _HTTP_TOO_MANY_REQUESTS, str(_RETRY_AFTER_TOO_LONG_SECONDS)
+    )
+
+    with pytest.raises(requests.HTTPError):
+        send_with_retry(
+            _get_sync_sender(fake_clock, recorded_requests, [too_long_response])
+        )
+
+    assert len(recorded_requests) == 1
+
+
+def test_async_retry_after_replaces_the_backoff(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gateway.http.random, "uniform", _get_fixed_jitter)
+    recorded_requests: list[_RecordedRequest] = []
+    retry_after_headers = {_RETRY_AFTER_HEADER: str(_RETRY_AFTER_SECONDS)}
+
+    async def handle_request(request: httpx.Request) -> httpx.Response:
+        started_at = fake_clock.now
+        fake_clock.sleep(_REQUEST_SECONDS)
+        recorded_requests.append(_RecordedRequest(started_at, fake_clock.now, None))
+        if len(recorded_requests) == 1:
+            return httpx.Response(_HTTP_TOO_MANY_REQUESTS, headers=retry_after_headers)
+        return httpx.Response(_HTTP_OK)
+
+    asyncio.run(_post_one_request(handle_request))
+
+    assert recorded_requests[1].started_at - recorded_requests[0].ended_at == (
+        _RETRY_AFTER_SECONDS
+    )
+
+
+def test_async_retry_after_over_the_cap_fails_without_a_retry(
+    fake_clock: _FakeClock,
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+    too_long_headers = {_RETRY_AFTER_HEADER: str(_RETRY_AFTER_TOO_LONG_SECONDS)}
+
+    async def handle_request(request: httpx.Request) -> httpx.Response:
+        recorded_requests.append(_RecordedRequest(0.0, 0.0, None))
+        return httpx.Response(
+            _HTTP_TOO_MANY_REQUESTS, headers=too_long_headers, request=request
+        )
+
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(_post_one_request(handle_request))
+
+    assert len(recorded_requests) == 1
+
+
+def test_sync_forbidden_is_raised_at_once_without_a_retry(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+    forbidden_response = _build_sync_response(_HTTP_FORBIDDEN, "")
+    forbidden_response.url = _FORBIDDEN_URL
+
+    with pytest.raises(HansardForbiddenError, match=f"403 for {_FORBIDDEN_URL}"):
+        send_with_retry(
+            _get_sync_sender(fake_clock, recorded_requests, [forbidden_response])
+        )
+
+    assert len(recorded_requests) == 1
+
+
+def test_forbidden_is_not_swallowed_as_a_gateway_error(
+    fake_clock: _FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+    monkeypatch.setattr(
+        requests,
+        "post",
+        _get_sync_sender(
+            fake_clock,
+            recorded_requests,
+            [_build_sync_response(_HTTP_FORBIDDEN, "")],
+        ),
+    )
+
+    with pytest.raises(HansardForbiddenError):
+        get_hansard_topic_response(_REPORT_ID)
+
+    assert not issubclass(HansardForbiddenError, HansardGatewayError)
+
+
+def test_sync_forbidden_is_returned_when_the_caller_reads_it_as_an_answer(
+    fake_clock: _FakeClock,
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+    forbidden_response = _build_sync_response(_HTTP_FORBIDDEN, "")
+
+    assert (
+        send_with_retry(
+            _get_sync_sender(fake_clock, recorded_requests, [forbidden_response]),
+            allow_forbidden=True,
+        )
+        is forbidden_response
+    )
+    assert len(recorded_requests) == 1
+
+
+def test_async_forbidden_is_raised_at_once_without_a_retry(
+    fake_clock: _FakeClock,
+) -> None:
+    recorded_requests: list[_RecordedRequest] = []
+
+    with pytest.raises(HansardForbiddenError, match=f"403 for {_URL}"):
+        asyncio.run(
+            _post_one_request(
+                _get_async_handler(fake_clock, recorded_requests, [_HTTP_FORBIDDEN])
+            )
+        )
+
+    assert len(recorded_requests) == 1

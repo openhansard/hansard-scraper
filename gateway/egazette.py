@@ -37,7 +37,8 @@ def get_egazette_supplement_response(
                 url=url,
                 headers=CRAWL_HEADERS,
                 timeout=_REQUEST_TIMEOUT_SECONDS,
-            )
+            ),
+            allow_forbidden=True,
         )
         return EgazetteSupplementResponse(
             url=url, status_code=response.status_code, content=response.content

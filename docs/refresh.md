@@ -116,6 +116,10 @@ The service pings its own healthchecks.io check, `HEALTHCHECKS_SELECT_COMMITTEE_
 
 Every request to SPRS goes through the crawl pacer in `gateway/http.py`. It sends one request at a time, at least 2 seconds apart, retries included, with the user agent `hansard-scraper (+contact@openhansard.sg)`.
 
+When SPRS answers a request with `429` or a `5xx` and a `Retry-After` header, the pacer waits the number of seconds the header gives, or until the HTTP date it gives, instead of its usual backoff of 2, 4, 8 and 16 seconds. It never waits less than the gap. If the header asks for more than 120 seconds, the request is not retried and fails as it does after its last retry. A header it cannot read leaves the usual backoff in place.
+
+A `403` is never retried. `gateway/http.py` raises `HansardForbiddenError` at once, with the URL, and the run sends no further request. The scheduled job records the run as `FAILED` and sends the failure alert, `Hansard refresh failed. HansardForbiddenError: Parliament answered 403 for {url}`. Only the eGazette fetch script reads a `403` as an answer, because eGazette uses it for a file that does not exist.
+
 The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. The scheduled job keeps the default.
 
 A daily run sends four kinds of request:
