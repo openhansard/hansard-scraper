@@ -66,11 +66,11 @@ The step reads the live Votes and Proceedings index page (10 rows) and adds a `m
 
 A network failure or a non-200 answer on a file leaves the row `LISTED` for the next run and goes to one alert for the run. A file that is unreadable, a scan, not a PDF, or whose head prints another date becomes `NEEDS_REVIEW` with an alert. Parliament lists minutes weeks after a sitting and the page keeps 10 rows, so a run that cannot read the page loses nothing the next run's read cannot recover.
 
-It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "For batch E").
+It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "For batch E"). The site reads the minutes run's own row from `minutes_run` instead (see "`minutes_run` columns").
 
 The run leaves out the file of every sitting from 14 days before its Singapore date to that date. The job fetches a held hit (a new report that came back with no text, which is never stored) again on every run while its sitting is in that window, and the step pairs a file's divisions with the Hansard divisions of the reports already stored. A held hit is never stored, so the run cannot name its date and leaves out the whole window instead. Parliament lists a file weeks after its sitting, so this rarely delays one.
 
-Without `--commit`, the script reads the index page once, reads the database through a read-only connection, logs the rows it would add or move and the files it would fetch, and writes nothing. With `--commit`, it runs the step and sends the alerts. A failure, such as an index page that answers 200 but cannot be read, sends one more alert, `Hansard minutes run failed. {error}`, and exits 1. An index page that cannot be reached, or that answers other than 200, sends the "Minutes index not read" alert and exits 0.
+Without `--commit`, the script reads the index page once, reads the database through a read-only connection, logs the rows it would add or move and the files it would fetch, and writes nothing. With `--commit`, it stores a `minutes_run` row as `RUNNING` before its first request, runs the step and sends the alerts. A run ends its row `SUCCEEDED`. A failure, such as an index page that answers 200 but cannot be read, ends the row `FAILED`, sends one more alert, `Hansard minutes run failed. {error}`, and exits 1. An index page that cannot be reached, or that answers other than 200, ends the row `HALTED`, sends the "Minutes index not read" alert and exits 0. A row the run cannot store, as when the table or a grant is missing, sends the failure alert and stops the run before any request.
 
 ```bash
 set -a; . ~/.config/hansard/.env; set +a
@@ -232,6 +232,28 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | `HALTED` | A halt check stopped the run. Months committed before it stay stored |
 | `FAILED` | An error stopped the run |
 
+## `minutes_run` columns
+
+`minutes_run` holds one row per commit run of the home minutes run. A dry run writes none.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | integer | Primary key |
+| `halt_reason` | text, NULL | Why the index page was not read: the network error, or the status and the two bot filter headers |
+| `failure_reason` | text, NULL | The error type and message, up to 1,000 characters |
+| `started_at` | timestamptz | When the run started |
+| `finished_at` | timestamptz, NULL | When the run ended. NULL while it runs |
+| `status` | text | One of the four statuses below |
+
+| Status | Meaning |
+|---|---|
+| `RUNNING` | The run has started and not ended. A run that systemd stops at its 30-minute limit stays `RUNNING`, and no later run changes it |
+| `SUCCEEDED` | The run read the index page and the step ended. A file left `LISTED` or set to `NEEDS_REVIEW` does not stop it |
+| `HALTED` | The index page could not be reached or answered other than 200, so the run stored nothing |
+| `FAILED` | An error stopped the run. Files committed before it stay stored |
+
+The site reads `finished_at` of the latest `SUCCEEDED` row as the day the minutes were last checked, so a halted or failed run leaves that day where it was. The API's grant leaves out `halt_reason` and `failure_reason`, as on `refresh_run`.
+
 ## Figures and the register
 
 `CLAUDE.md` asks every write to the speech table to end with a `docs/figures/` file. A scheduled job cannot commit one, so every run stores the same figures as `scripts/attribution_text_share.py` in `refresh_run.figures`. Supervised writes still commit their file.
@@ -310,6 +332,10 @@ GRANT USAGE ON SEQUENCE minutes_division_id_seq, division_vote_id_seq, division_
 GRANT SELECT, INSERT ON minutes_attendance_office TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_attendance_office_id_seq TO hansard_refresh;
 GRANT SELECT ON minutes_attendance_office TO <the API's read-only role>;
+GRANT SELECT, INSERT ON minutes_run TO hansard_refresh;
+GRANT UPDATE (status, halt_reason, failure_reason, finished_at) ON minutes_run TO hansard_refresh;
+GRANT USAGE ON SEQUENCE minutes_run_id_seq TO hansard_refresh;
+GRANT SELECT (id, started_at, finished_at, status) ON minutes_run TO <the API's read-only role>;
 GRANT SELECT (id, website_responses_added, sitting_date_responses_added, sittings_added, reports_added, speeches_added, speeches_linked, speeches_named_unlinked, attendances_added, attendances_linked, reports_held_without_text, reports_without_speech_rows, reports_rechecked, reports_changed, latest_sitting_date_with_text, figures, started_at, finished_at, status) ON refresh_run TO <the API's read-only role>;
 GRANT SELECT (id, link_type, printed_citation, source_report_id, target_report_id) ON report_link TO <the API's read-only role>;
 ```
@@ -321,6 +347,8 @@ Production order for attached files: the outstanding migrations, then migration 
 Production order for Select Committee reports: migration `f5d2b8a7c316`, then the three Select Committee grants above, then the push to `master`. A push deploys the job, and the job would write `THIRD_READING_ORDER` stage lines that the production `billstage` type lacks.
 
 Production order for minutes titles: migration `c7e2a9d4f1b6`, then the three minutes attendance office grants above, then `apply_minutes_attendance_offices` and `apply_ministries`, then the push to `master`. A push before the table and grants fails the home minutes run on its next stored file, and `apply_ministries` before the migration fails on the see-also columns.
+
+Production order for the minutes run row: migration `4e3d2c747f49`, then the four minutes run grants above, then the push to `master`. The desktop timer runs `origin/master`, so a push before the table and grants stops every home minutes run before its first request. The job writes no `minutes_run` row and is not affected. The site answers as if the table were empty until the API's grant is in place.
 
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
 
@@ -349,11 +377,23 @@ UNION ALL
 SELECT 'minutes_attendance_office_id_seq', 'USAGE', has_sequence_privilege('hansard_refresh', 'minutes_attendance_office_id_seq', 'USAGE');
 ```
 
-The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansardwebsiteresponse`, `hansardsittingdateresponse`, or `speaker`, `UPDATE` on three columns of `bill` only (`title`, `last_sitting_date`, and `is_passed`), `UPDATE` on `minutes` limited to the columns above (every column but `id` and `sitting_date`), and no `CREATE`, so it cannot run migrations. Migrations stay supervised, with the owner role. `SELECT ... FOR UPDATE` on `refresh_run` needs the `UPDATE` grant the role has. `MAINTAIN` lets the role run `VACUUM` and `ANALYZE` on the three tables, and also `REINDEX` and `CLUSTER`, which the refresh never runs. The grant is in place on production, made as `doadmin`, the tables' owner. The figures pass reads every report and speech row, which the `SELECT` grants cover.
+The maintainers run this check after the four minutes run grants, the same way. Every row must be true.
 
-The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`.
+```sql
+SELECT 'minutes_run' AS object, privilege, has_table_privilege('hansard_refresh', 'minutes_run', privilege) AS is_granted
+FROM unnest(ARRAY['SELECT', 'INSERT']) AS privilege
+UNION ALL
+SELECT 'minutes_run.' || column_name, 'UPDATE', has_column_privilege('hansard_refresh', 'minutes_run', column_name, 'UPDATE')
+FROM unnest(ARRAY['status', 'halt_reason', 'failure_reason', 'finished_at']) AS column_name
+UNION ALL
+SELECT 'minutes_run_id_seq', 'USAGE', has_sequence_privilege('hansard_refresh', 'minutes_run_id_seq', 'USAGE');
+```
 
-The API's role gets a column grant that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
+The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansardwebsiteresponse`, `hansardsittingdateresponse`, or `speaker`, `UPDATE` on three columns of `bill` only (`title`, `last_sitting_date`, and `is_passed`), `UPDATE` on `minutes` limited to the columns above (every column but `id` and `sitting_date`), `UPDATE` on the four columns of `minutes_run` a run ends with, and no `CREATE`, so it cannot run migrations. Migrations stay supervised, with the owner role. `SELECT ... FOR UPDATE` on `refresh_run` needs the `UPDATE` grant the role has. `MAINTAIN` lets the role run `VACUUM` and `ANALYZE` on the three tables, and also `REINDEX` and `CLUSTER`, which the refresh never runs. The grant is in place on production, made as `doadmin`, the tables' owner. The figures pass reads every report and speech row, which the `SELECT` grants cover.
+
+The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`.
+
+The API's role gets column grants on `refresh_run` and `minutes_run` that leave out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
 
 ## For batch E
 

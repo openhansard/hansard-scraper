@@ -8,6 +8,7 @@ import pytest
 from loguru import logger
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import ProgrammingError
 from sqlmodel import Session, SQLModel, func, select
 
 import populate.minutes as minutes_step
@@ -19,6 +20,7 @@ from database.division_vote import DivisionVote
 from database.minutes import Minutes, MinutesIndexCapture
 from database.minutes_attendance_office import MinutesAttendanceOffice
 from database.minutes_division import MinutesDivision
+from database.minutes_run import MinutesRun
 from database.refresh_run import RefreshRun
 from database.report import Report
 from database.sitting import Sitting
@@ -31,6 +33,7 @@ from enums import (
     MinutesFileFormat,
     MinutesIndexSource,
     MinutesStatus,
+    RefreshRunStatus,
 )
 from exceptions import (
     HansardGatewayError,
@@ -87,6 +90,8 @@ _MINUTES_WRITE_STATEMENT_STARTS = (
     "INSERT INTO division_party_count ",
     "INSERT INTO minutes_attendance_office ",
     "UPDATE minutes SET",
+    "INSERT INTO minutes_run ",
+    "UPDATE minutes_run SET",
 )
 _INDEX_SKIPPED_MESSAGE_END = (
     ". The run did not fail, and the next run reads the page again."
@@ -121,6 +126,9 @@ _MINUTES_STEP_ALLOWED_STATEMENTS = frozenset(
         ("SELECT", "ministry"),
         ("SELECT", "report_participant"),
         ("SELECT", "report_put_to"),
+        ("INSERT", "minutes_run"),
+        ("UPDATE", "minutes_run"),
+        ("SELECT", "minutes_run"),
     }
 )
 _MINUTES_STEP_UPDATE_COLUMNS = frozenset(
@@ -313,6 +321,11 @@ def _get_row_count(session: Session, table: type[SQLModel]) -> int:
     return session.exec(select(func.count()).select_from(table)).one()
 
 
+def _get_minutes_runs(session: Session) -> list[MinutesRun]:
+    session.expire_all()
+    return list(session.exec(select(MinutesRun)).all())
+
+
 def _get_minutes(session: Session, sitting_date: date) -> Minutes:
     session.expire_all()
     return session.exec(
@@ -376,6 +389,7 @@ def test_dry_run_writes_nothing_fetches_nothing_and_sends_no_alert(
     assert _get_row_count(scratch_session, Minutes) == 0
     assert _get_row_count(scratch_session, MinutesIndexCapture) == 0
     assert _get_row_count(scratch_session, RefreshRun) == 0
+    assert _get_row_count(scratch_session, MinutesRun) == 0
     assert fake_parliament.minutes_file_calls == []
     assert alerts.messages == []
     assert logged_messages[-1] == "Dry run: nothing written"
@@ -397,7 +411,7 @@ def test_dry_run_with_an_unreadable_index_page_raises_and_sends_no_alert(
     assert alerts.messages == []
 
 
-def test_commit_run_stores_the_text_and_a_not_yet_listed_row_and_no_refresh_run(
+def test_commit_run_stores_the_text_a_not_yet_listed_row_and_a_succeeded_minutes_run(
     scratch_session: Session,
     fake_parliament: FakeParliament,
     alerts: _AlertRecorder,
@@ -417,6 +431,12 @@ def test_commit_run_stores_the_text_and_a_not_yet_listed_row_and_no_refresh_run(
     assert _get_row_count(scratch_session, MinutesIndexCapture) == 1
     assert _get_row_count(scratch_session, RefreshRun) == 0
     assert alerts.messages == []
+    [minutes_run] = _get_minutes_runs(scratch_session)
+    assert minutes_run.status == RefreshRunStatus.SUCCEEDED
+    assert minutes_run.started_at == _NOW
+    assert minutes_run.finished_at is not None
+    assert minutes_run.halt_reason is None
+    assert minutes_run.failure_reason is None
 
 
 def test_files_dated_inside_the_recheck_window_are_not_fetched(
@@ -458,6 +478,13 @@ def test_index_answer_of_202_sends_the_jobs_skip_text_and_raises_nothing(
         "(x-amzn-waf-action: challenge, x-cache: Error from cloudfront)"
         f"{_INDEX_SKIPPED_MESSAGE_END}"
     ]
+    [minutes_run] = _get_minutes_runs(scratch_session)
+    assert minutes_run.status == RefreshRunStatus.HALTED
+    assert minutes_run.halt_reason == (
+        "The minutes index page answered 202 "
+        "(x-amzn-waf-action: challenge, x-cache: Error from cloudfront)"
+    )
+    assert minutes_run.finished_at is not None
 
 
 def test_index_answer_of_404_sends_the_skip_alert_and_raises_nothing(
@@ -484,6 +511,9 @@ def test_index_network_failure_sends_the_skip_alert_and_raises_nothing(
     assert alerts.messages == [
         f"Minutes index page not read: index down{_INDEX_SKIPPED_MESSAGE_END}"
     ]
+    [minutes_run] = _get_minutes_runs(scratch_session)
+    assert minutes_run.status == RefreshRunStatus.HALTED
+    assert minutes_run.halt_reason == "index down"
 
 
 def test_review_and_not_fetched_alerts_carry_the_jobs_texts_in_its_order(
@@ -542,6 +572,12 @@ def test_unreadable_index_page_sends_the_failure_alert_and_raises(
         "Hansard minutes run failed. HansardMinutesIndexError: "
         "The live index page holds no initialMPs rows"
     ]
+    [minutes_run] = _get_minutes_runs(scratch_session)
+    assert minutes_run.status == RefreshRunStatus.FAILED
+    assert minutes_run.failure_reason == (
+        "HansardMinutesIndexError: The live index page holds no initialMPs rows"
+    )
+    assert minutes_run.finished_at is not None
 
 
 def test_a_non_hansard_error_alerts_its_type_only_and_propagates(
@@ -561,6 +597,35 @@ def test_a_non_hansard_error_alerts_its_type_only_and_propagates(
         refresh_minutes.refresh_minutes(_NOW, True)
 
     assert alerts.messages == ["Hansard minutes run failed. RuntimeError"]
+    [minutes_run] = _get_minutes_runs(scratch_session)
+    assert minutes_run.status == RefreshRunStatus.FAILED
+    assert minutes_run.failure_reason == (
+        "RuntimeError: connection to db.example.test failed"
+    )
+
+
+def test_a_run_whose_row_cannot_be_stored_alerts_and_stores_nothing(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_without_the_table(crud: object, minutes_run: MinutesRun) -> None:
+        raise ProgrammingError("INSERT INTO minutes_run", {}, Exception("no table"))
+
+    monkeypatch.setattr(
+        refresh_minutes.CRUDMinutesRun, "create", fail_without_the_table
+    )
+    _add_report(scratch_session, _FIRST_DATE, "R1")
+    _list_dates(fake_parliament, [_FIRST_DATE])
+
+    with pytest.raises(ProgrammingError):
+        refresh_minutes.refresh_minutes(_NOW, True)
+
+    assert alerts.messages == ["Hansard minutes run failed. ProgrammingError"]
+    assert _get_row_count(scratch_session, MinutesIndexCapture) == 0
+    assert _get_row_count(scratch_session, Minutes) == 0
+    assert fake_parliament.minutes_file_calls == []
 
 
 @pytest.mark.parametrize("unset_setting", ["telegram_bot_token", "telegram_chat_id"])
@@ -581,6 +646,7 @@ def test_a_commit_run_refuses_while_a_telegram_setting_is_unset(
 
     assert _get_row_count(scratch_session, Minutes) == 0
     assert _get_row_count(scratch_session, MinutesIndexCapture) == 0
+    assert _get_row_count(scratch_session, MinutesRun) == 0
     assert fake_parliament.minutes_file_calls == []
     assert alerts.messages == []
 
@@ -642,6 +708,8 @@ def test_the_commit_run_statements_pass_the_grants_and_the_statement_check(
         ("INSERT", "division_vote"),
         ("INSERT", "division_party_count"),
         ("UPDATE", "minutes"),
+        ("INSERT", "minutes_run"),
+        ("UPDATE", "minutes_run"),
         ("SELECT", "report"),
         ("SELECT", "speaker"),
         ("SELECT", "division_party_count"),

@@ -1,9 +1,14 @@
 import argparse
 from datetime import date, datetime, timezone
+from typing import Optional
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
+from crud.minutes_run import CRUDMinutesRun
 from database.init import build_read_only_engine, engine
+from database.minutes_run import MinutesRun
+from enums import RefreshRunStatus
 from exceptions import (
     HansardGatewayError,
     HansardMinutesIndexUnavailableError,
@@ -27,6 +32,7 @@ from services.refresh import (
 from settings import settings
 
 _NONE_TEXT = "none"
+_MAX_FAILURE_REASON_LENGTH = 1_000
 
 
 def _send_alert(text: str) -> None:
@@ -83,6 +89,44 @@ def _validate_can_store_minutes() -> None:
         )
 
 
+def _start_minutes_run(session: Session, now: datetime) -> MinutesRun:
+    minutes_run = MinutesRun(started_at=now)
+    try:
+        CRUDMinutesRun(session).create(minutes_run)
+    except Exception as error:  # noqa: BLE001 a run that cannot start still alerts before the error propagates
+        _send_alert(build_minutes_run_failure_message(get_alert_error_text(error)))
+        raise
+    return minutes_run
+
+
+def _finish_minutes_run(
+    session: Session,
+    minutes_run: MinutesRun,
+    status: RefreshRunStatus,
+    halt_reason: Optional[str],
+    failure_reason: Optional[str],
+) -> None:
+    minutes_run.status = status
+    minutes_run.halt_reason = halt_reason
+    minutes_run.failure_reason = failure_reason
+    minutes_run.finished_at = datetime.now(timezone.utc)
+    CRUDMinutesRun(session).update(minutes_run)
+
+
+def _record_minutes_run_finish(
+    session: Session,
+    minutes_run: MinutesRun,
+    status: RefreshRunStatus,
+    halt_reason: Optional[str],
+    failure_reason: Optional[str],
+) -> None:
+    try:
+        session.rollback()
+        _finish_minutes_run(session, minutes_run, status, halt_reason, failure_reason)
+    except SQLAlchemyError as error:
+        logger.error(f"Minutes run not recorded: {type(error).__name__}")
+
+
 def refresh_minutes(now: datetime, is_commit: bool) -> None:
     today = get_singapore_today(now)
     recheck_window_dates = set(get_dates_between(get_recheck_start_date(today), today))
@@ -95,19 +139,47 @@ def refresh_minutes(now: datetime, is_commit: bool) -> None:
 
     _validate_can_store_minutes()
     with Session(engine) as session:
+        minutes_run = _start_minutes_run(session, now)
         try:
             minutes_step_result = populate_minutes(session, recheck_window_dates)
+            _finish_minutes_run(
+                session, minutes_run, RefreshRunStatus.SUCCEEDED, None, None
+            )
         except HansardGatewayError as error:
+            _record_minutes_run_finish(
+                session,
+                minutes_run,
+                RefreshRunStatus.HALTED,
+                str(error),
+                None,
+            )
             _send_alert(build_minutes_index_skipped_message(str(error)))
             return
         except HansardMinutesIndexUnavailableError as error:
+            _record_minutes_run_finish(
+                session,
+                minutes_run,
+                RefreshRunStatus.HALTED,
+                str(error),
+                None,
+            )
             _send_alert(build_minutes_index_skipped_message(str(error)))
             return
-        except Exception as unexpected_failure:  # noqa: BLE001 a failed run alerts before the error propagates
+        except Exception as unexpected_failure:  # noqa: BLE001 a failed run alerts and records its row before the error propagates
             _send_alert(
                 build_minutes_run_failure_message(
                     get_alert_error_text(unexpected_failure)
                 )
+            )
+            failure_reason = (
+                f"{type(unexpected_failure).__name__}: {unexpected_failure}"
+            )
+            _record_minutes_run_finish(
+                session,
+                minutes_run,
+                RefreshRunStatus.FAILED,
+                None,
+                failure_reason[:_MAX_FAILURE_REASON_LENGTH],
             )
             raise
     for minutes_to_review in minutes_step_result.minutes_to_review:
