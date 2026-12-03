@@ -55,6 +55,14 @@ class HansardRefreshRunError(HansardError):
     pass
 
 
+class HansardRecheckHaltError(HansardError):
+    pass
+
+
+class HansardRecheckRunError(HansardError):
+    pass
+
+
 class HansardTestGuardError(HansardError):
     pass
 

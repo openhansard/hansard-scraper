@@ -36,6 +36,7 @@ class AppSettings(BaseSettings):
     telegram_bot_token: Optional[str] = None
     telegram_chat_id: Optional[str] = None
     healthchecks_ping_url: Optional[str] = None
+    healthchecks_recheck_ping_url: Optional[str] = None
 
 
 settings = AppSettings()
