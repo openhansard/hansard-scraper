@@ -1017,21 +1017,14 @@ def _build_during_months_printings(
         _get_month(match.group("start_month")),
         day=1,
     )
-    if match.group("end") is None:
-        return [
-            _build_month_printing(
-                entry_parts,
-                match,
-                LeaveDates(
-                    start_date,
-                    _get_month_last_date(start_date.year, start_date.month),
-                ),
-            )
-        ]
-    end_month_date = date(
-        int(match.group("end_year")), _get_month(match.group("end_month")), day=1
+    end_month_date = (
+        start_date
+        if match.group("end") is None
+        else date(
+            int(match.group("end_year")), _get_month(match.group("end_month")), day=1
+        )
     )
-    if _add_calendar_months(start_date, 1) != end_month_date:
+    if end_month_date not in (start_date, _add_calendar_months(start_date, 1)):
         return [_UNREAD_PRINTING]
     return [
         _build_month_printing(
@@ -1387,9 +1380,7 @@ def _build_bare_days_printing(
     reading_line: str,
     last_read_entry: Optional[LeaveEntry],
 ) -> _PrintingDates:
-    if last_read_entry is None:
-        return _UNREAD_PRINTING
-    if last_read_entry.leave_dates is None:
+    if last_read_entry is None or last_read_entry.leave_dates is None:
         return _UNREAD_PRINTING
     above_start_date = last_read_entry.leave_dates.start_date
     start_day = int(bare_days_match.group("from"))
