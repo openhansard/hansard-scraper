@@ -96,6 +96,23 @@ def _log_plan(plan: ActLinkPlan) -> None:
     logger.info(
         f"Acts: {len(plan.acts):,} read, {len(plan.unfetched_sso_codes):,} not fetched, {act_without_history_count:,} with no Legislative History; {len(entries):,} entries"
     )
+    acts_without_history = [
+        planned_act
+        for planned_act in plan.acts
+        if len(planned_act.entries) == 0
+        and planned_act.sso_code not in unparsed_sso_codes
+    ]
+    logger.info(
+        f"Acts with no Legislative History linked to a bill by title and third reading year: {sum(planned_act.bill_index is not None for planned_act in acts_without_history):,} of {len(acts_without_history):,}"
+    )
+    for planned_act in acts_without_history:
+        if planned_act.bill_index is None:
+            logger.info(f"Act {planned_act.sso_code} ({planned_act.title}): no bill")
+            continue
+        planned_bill = plan.bills[planned_act.bill_index]
+        logger.info(
+            f"Act {planned_act.sso_code} ({planned_act.title}): bill {planned_act.bill_index} ({planned_bill.title}), {planned_bill.first_sitting_date.date()} to {planned_bill.last_sitting_date.date()}, reports {planned_bill.report_ids}"
+        )
     logger.info(
         f"Entries by kind: {format_row_counts(Counter(entry.kind.value for entry in entries))}"
     )
@@ -176,6 +193,10 @@ def _validate_can_commit_act_links(session: Session, plan: ActLinkPlan) -> None:
             len(plan.egazette_links),
         ),
         "acts": (CRUDAct(session).get_count(), len(plan.acts)),
+        "acts linked to a bill": (
+            CRUDAct(session).get_count_by_bill_id_not_null(),
+            sum(planned_act.bill_index is not None for planned_act in plan.acts),
+        ),
         "act history entries": (CRUDActHistoryEntry(session).get_count(), len(entries)),
         "linked act history entries": (
             CRUDActHistoryEntry(session).get_count_by_bill_id_not_null(),

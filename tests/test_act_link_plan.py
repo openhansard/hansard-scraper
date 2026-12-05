@@ -337,3 +337,45 @@ def test_plan_groups_a_report_of_another_type_only_when_it_holds_a_reading_line(
         for planned_bill in plan.bills
         for report_id in planned_bill.report_ids
     )
+
+
+def _seed_water_bill(session: Session, year: int) -> list[int]:
+    return [
+        seed_bill_report(
+            session,
+            f"water-first-{year}",
+            ReportType.BILL,
+            datetime(year, 1, 10),
+            "WATER BILL",
+            ["Bill read a First time."],
+        ),
+        seed_bill_report(
+            session,
+            f"water-third-{year}",
+            ReportType.BILL,
+            datetime(year, 3, 1),
+            "WATER BILL",
+            [_PASSING_LINE],
+        ),
+    ]
+
+
+def test_plan_links_an_act_with_no_history_to_the_bill_passed_in_its_year(
+    scratch_session: Session, tmp_path: Path
+) -> None:
+    earlier_report_ids = _seed_water_bill(scratch_session, 2024)
+    report_ids = _seed_water_bill(scratch_session, 2025)
+    write_harvest(tmp_path)
+
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+
+    estate_duty_act, water_act = plan.acts
+    assert [planned_bill.report_ids for planned_bill in plan.bills] == [
+        earlier_report_ids,
+        report_ids,
+    ]
+    assert (water_act.bill_index, water_act.bill_link_source) == (
+        1,
+        BillLinkSource.ACT_TITLE_THIRD_READING_YEAR,
+    )
+    assert estate_duty_act.bill_index is None

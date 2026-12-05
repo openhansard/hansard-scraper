@@ -53,6 +53,7 @@ from services.act_link import (
     BillLookups,
     LinkableBill,
     build_bill_lookups,
+    get_act_title_bill_link,
     get_bill_link,
     get_bill_number_link_index,
     get_hand_kept_bill_link,
@@ -81,7 +82,7 @@ from services.bill import (
     is_other_type_bill_reading,
     is_publication_date_misprinted,
 )
-from utils.act_link_update import ActHistoryEntryUpdate
+from utils.act_link_update import ActHistoryEntryUpdate, ActUpdate
 from utils.egazette_supplement_update import EgazetteLinkUpdate
 
 _BILL_REPORT_TYPES = (ReportType.BILL, ReportType.BILL_INTRODUCTION)
@@ -175,10 +176,30 @@ def _build_planned_entry(
     )
 
 
+def _build_planned_act_without_history(
+    harvested_act: HarvestedAct,
+    bill_lookups: BillLookups,
+    bill_third_reading_years: list[frozenset[int]],
+) -> PlannedAct:
+    bill_link = get_act_title_bill_link(
+        harvested_act.title,
+        bill_lookups.title_key_to_linkable_bills,
+        bill_third_reading_years,
+    )
+    return PlannedAct(
+        sso_code=harvested_act.sso_code,
+        title=harvested_act.title,
+        entries=[],
+        bill_index=None if bill_link is None else bill_link.bill_index,
+        bill_link_source=None if bill_link is None else bill_link.source,
+    )
+
+
 def _build_planned_act(
     harvested_act: HarvestedAct,
     text: str,
     bill_lookups: BillLookups,
+    bill_third_reading_years: list[frozenset[int]],
     hand_kept_act_links: list[HandKeptActLink],
     bill_report_ids: list[list[int]],
     unparsed_entries: list[UnparsedEntry],
@@ -191,7 +212,15 @@ def _build_planned_act(
             UnparsedEntry(sso_code=harvested_act.sso_code, message=str(error))
         )
         return PlannedAct(
-            sso_code=harvested_act.sso_code, title=harvested_act.title, entries=entries
+            sso_code=harvested_act.sso_code,
+            title=harvested_act.title,
+            entries=entries,
+            bill_index=None,
+            bill_link_source=None,
+        )
+    if not blocks:
+        return _build_planned_act_without_history(
+            harvested_act, bill_lookups, bill_third_reading_years
         )
     for block in blocks:
         try:
@@ -211,7 +240,11 @@ def _build_planned_act(
             )
         )
     return PlannedAct(
-        sso_code=harvested_act.sso_code, title=harvested_act.title, entries=entries
+        sso_code=harvested_act.sso_code,
+        title=harvested_act.title,
+        entries=entries,
+        bill_index=None,
+        bill_link_source=None,
     )
 
 
@@ -484,6 +517,14 @@ def get_act_link_plan(
     )
     bill_grouping = context.bill_grouping
     bill_lookups = build_bill_lookups_from_context(context)
+    bill_third_reading_years = [
+        frozenset(
+            context.report_id_to_sitting_date[report_id].year
+            for report_id in bill_group.report_ids
+            if report_id in context.third_reading_report_ids
+        )
+        for bill_group in bill_grouping.bill_groups
+    ]
     harvested_acts = HarvestedActs.model_validate_json(
         (harvest_directory / _HARVEST_LISTING_FILE).read_text(encoding="utf8")
     )
@@ -504,6 +545,7 @@ def get_act_link_plan(
                 harvested_act,
                 text,
                 bill_lookups,
+                bill_third_reading_years,
                 hand_kept_act_links,
                 [bill_group.report_ids for bill_group in bill_grouping.bill_groups],
                 unparsed_entries,
@@ -631,11 +673,28 @@ def write_act_link_plan(
     )
 
     new_acts = [
-        Act(sso_code=planned_act.sso_code, title=planned_act.title)
+        Act(
+            sso_code=planned_act.sso_code,
+            title=planned_act.title,
+            bill_link_source=planned_act.bill_link_source,
+            bill_id=_get_bill_id(bill_index_to_id, planned_act.bill_index),
+        )
         for planned_act in act_link_write.acts_to_insert
     ]
     CRUDAct(session).add_many(new_acts)
-    CRUDAct(session).update_many(act_link_write.act_updates)
+    CRUDAct(session).update_many(
+        [
+            ActUpdate(
+                id=act_update.id,
+                title=act_update.planned_act.title,
+                bill_link_source=act_update.planned_act.bill_link_source,
+                bill_id=_get_bill_id(
+                    bill_index_to_id, act_update.planned_act.bill_index
+                ),
+            )
+            for act_update in act_link_write.act_updates
+        ]
+    )
     sso_code_to_act_id = dict(act_link_write.kept_sso_code_to_act_id)
     for new_act in new_acts:
         if new_act.id is not None:

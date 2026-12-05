@@ -416,7 +416,7 @@ One row per bill, giving its lasting key because `bill.id` does not survive a re
 | Field | Type | Meaning |
 |---|---|---|
 | `bill_key` | str | The SPRS `report_id` of the bill's first `READING` report, ordered by sitting date and then by SPRS id in byte order. A `BUDGET_DEBATE` report never gives it. Unique, an FK → `Report.report_id`. |
-| `act_count` | int | Number of distinct Acts with a linked Legislative History entry on the bill, 0 meaning none. The daily job inserts a new bill's row with 0, and a bill the daily job joins a report to without a row gets none. |
+| `act_count` | int | Number of distinct Acts with a linked Legislative History entry on the bill or whose own `bill_id` is the bill, 0 meaning none. The daily job inserts a new bill's row with 0, and a bill the daily job joins a report to without a row gets none. |
 | `bill_id` | int | Unique, an FK → `Bill.id`. |
 
 ### BillReportSpeaker
@@ -472,6 +472,8 @@ One row per current Act of the SSO harvest. The Act's text is not stored (`docs/
 |---|---|---|
 | `sso_code` | str | Unique SSO code. |
 | `title` | str | Title as the SSO browse page prints it. |
+| `bill_link_source` | BillLinkSource | `ACT_TITLE_THIRD_READING_YEAR` when `bill_id` is set, otherwise NULL. |
+| `bill_id` | int | Indexed FK → `Bill.id`. Set only for an Act with no Legislative History whose title ends in "Act YYYY": the one bill whose title key is the Act's title with "Act YYYY" read as "Bill" and which has a third reading report dated in year YYYY. It says only that the bill's title and the year of its third reading match the Act. An Act with history entries links its bills through them and keeps this NULL. |
 
 ### ActHistoryEntry
 
@@ -491,7 +493,7 @@ One row per entry of an Act's Legislative History, unique on `act_id` and `ordin
 | `commencement_date` | date | Commencement date, NULL where the source prints no usable date. |
 | `kind` | ActHistoryEntryKind | `ActHistoryEntryKind`, Postgres type `acthistoryentrykind`. |
 | `bill_id` | int | FK → `Bill.id`, NULL when no bill matches. |
-| `bill_link_source` | BillLinkSource | `BillLinkSource`, Postgres type `billlinksource`, saying which reading date, the looser title rule, or a hand-kept link matched. `SIMILAR_TITLE_READING_DATES` stays a value of the type for rows stored before the similarity rule was removed; `scripts/apply_hand_kept_act_links.py` relabels the eight that need it. |
+| `bill_link_source` | BillLinkSource | `BillLinkSource`, Postgres type `billlinksource`, saying which reading date, the looser title rule, or a hand-kept link matched. `ACT_TITLE_THIRD_READING_YEAR` is a value of the type for `Act.bill_link_source` and never appears on an entry. `SIMILAR_TITLE_READING_DATES` stays a value of the type for rows stored before the similarity rule was removed; `scripts/apply_hand_kept_act_links.py` relabels the eight that need it. |
 
 ### BillsSupplementCapture
 

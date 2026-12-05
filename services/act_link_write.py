@@ -9,7 +9,7 @@ from crud.bill_report import BillReportRow
 from crud.egazette_supplement import EgazetteSupplementRow
 from enums import BillLinkSource, BillReportRole
 from schemas.act_link_plan import ActLinkPlan, PlannedAct, PlannedActHistoryEntry
-from utils.act_link_update import ActUpdate, BillUpdate
+from utils.act_link_update import BillUpdate
 from utils.egazette_supplement_update import EgazetteLinkUpdate
 
 
@@ -28,6 +28,12 @@ class EntryUpdate:
 
 
 @dataclass(frozen=True)
+class PlannedActUpdate:
+    id: int
+    planned_act: PlannedAct
+
+
+@dataclass(frozen=True)
 class BudgetReportInsert:
     bill_index: int
     report_id: int
@@ -41,7 +47,7 @@ class ActLinkWrite:
     bill_ids_to_delete: list[int]
     kept_sso_code_to_act_id: dict[str, int]
     acts_to_insert: list[PlannedAct]
-    act_updates: list[ActUpdate]
+    act_updates: list[PlannedActUpdate]
     act_ids_to_delete: list[int]
     entries_to_insert: list[EntryInsert]
     entry_updates: list[EntryUpdate]
@@ -69,6 +75,24 @@ def _is_entry_equal_to_plan(
         and stored_entry.bill_link_source == planned_entry.bill_link_source
         and stored_entry.bill_id == planned_bill_id
     )
+
+
+def _is_act_equal_to_plan(
+    stored_act: ActRow, planned_act: PlannedAct, planned_bill_id: Optional[int]
+) -> bool:
+    return (
+        stored_act.title == planned_act.title
+        and stored_act.bill_link_source == planned_act.bill_link_source
+        and stored_act.bill_id == planned_bill_id
+    )
+
+
+def _get_planned_bill_id(
+    kept_bill_index_to_id: dict[int, int], bill_index: Optional[int]
+) -> Optional[int]:
+    if bill_index is None:
+        return None
+    return kept_bill_index_to_id.get(bill_index)
 
 
 def build_act_link_write(
@@ -180,15 +204,22 @@ def build_act_link_write(
     planned_sso_codes = {planned_act.sso_code for planned_act in plan.acts}
     kept_sso_code_to_act_id: dict[str, int] = {}
     acts_to_insert: list[PlannedAct] = []
-    act_updates: list[ActUpdate] = []
+    act_updates: list[PlannedActUpdate] = []
     for planned_act in plan.acts:
         stored_act = sso_code_to_stored_act.get(planned_act.sso_code)
         if stored_act is None:
             acts_to_insert.append(planned_act)
             continue
         kept_sso_code_to_act_id[planned_act.sso_code] = stored_act.id
-        if stored_act.title != planned_act.title:
-            act_updates.append(ActUpdate(id=stored_act.id, title=planned_act.title))
+        planned_bill_id = _get_planned_bill_id(
+            kept_bill_index_to_id, planned_act.bill_index
+        )
+        is_bill_new = planned_act.bill_index is not None and planned_bill_id is None
+        if not is_bill_new and _is_act_equal_to_plan(
+            stored_act, planned_act, planned_bill_id
+        ):
+            continue
+        act_updates.append(PlannedActUpdate(stored_act.id, planned_act))
     act_ids_to_delete = [
         stored_act.id
         for stored_act in stored_acts
@@ -212,10 +243,8 @@ def build_act_link_write(
                     EntryInsert(planned_act.sso_code, planned_entry)
                 )
                 continue
-            planned_bill_id = (
-                None
-                if planned_entry.bill_index is None
-                else kept_bill_index_to_id.get(planned_entry.bill_index)
+            planned_bill_id = _get_planned_bill_id(
+                kept_bill_index_to_id, planned_entry.bill_index
             )
             is_bill_new = (
                 planned_entry.bill_index is not None and planned_bill_id is None

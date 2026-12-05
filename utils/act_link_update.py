@@ -33,6 +33,8 @@ class BillUpdate:
 class ActUpdate:
     id: int
     title: str
+    bill_link_source: Optional[BillLinkSource]
+    bill_id: Optional[int]
 
 
 @dataclass(frozen=True)

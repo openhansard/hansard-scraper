@@ -5,6 +5,7 @@ from typing import Union
 
 from sqlmodel import Session
 
+from crud.act import CRUDAct
 from crud.act_history_entry import CRUDActHistoryEntry
 from crud.bill import CRUDBill
 from crud.bill_key import CRUDBillKey
@@ -178,6 +179,9 @@ def _build_bill_keys(
             bill_id_to_act_ids[act_history_entry_row.bill_id].add(
                 act_history_entry_row.act_id
             )
+    for act_row in CRUDAct(session).get_rows():
+        if act_row.bill_id is not None:
+            bill_id_to_act_ids[act_row.bill_id].add(act_row.id)
     bill_id_to_bill_report_rows: defaultdict[
         int, list[BillReportSittingDateReportTypeRow]
     ] = defaultdict(list)

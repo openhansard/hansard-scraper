@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -14,6 +15,7 @@ from utils.title_key import (
 )
 
 _MAX_DAYS_FROM_READING = 1
+_ACT_TITLE_YEAR_PATTERN = re.compile(r"\bAct (\d{4})$")
 
 
 @dataclass(frozen=True)
@@ -171,6 +173,49 @@ def get_bill_link(
         second_reading_date,
         third_reading_date,
         bill_lookups,
+    )
+
+
+def _get_act_title_bill_link_by_title_key(
+    title_key: str,
+    year: int,
+    title_key_to_linkable_bills: dict[str, list[LinkableBill]],
+    bill_third_reading_years: list[frozenset[int]],
+) -> Optional[BillLink]:
+    bill_indexes = {
+        linkable_bill.bill_index
+        for linkable_bill in title_key_to_linkable_bills.get(title_key, [])
+        if year in bill_third_reading_years[linkable_bill.bill_index]
+    }
+    if len(bill_indexes) != 1:
+        return None
+    return BillLink(bill_indexes.pop(), BillLinkSource.ACT_TITLE_THIRD_READING_YEAR)
+
+
+def get_act_title_bill_link(
+    act_title: str,
+    title_key_to_linkable_bills: dict[str, list[LinkableBill]],
+    bill_third_reading_years: list[frozenset[int]],
+) -> Optional[BillLink]:
+    match = _ACT_TITLE_YEAR_PATTERN.search(act_title)
+    if match is None:
+        return None
+    year = int(match.group(1))
+    title_key = get_bill_title_key(act_title)
+    if not is_leading_the_title(act_title):
+        return _get_act_title_bill_link_by_title_key(
+            title_key, year, title_key_to_linkable_bills, bill_third_reading_years
+        )
+    bill_link = _get_act_title_bill_link_by_title_key(
+        f"{THE_KEY_PREFIX}{title_key}",
+        year,
+        title_key_to_linkable_bills,
+        bill_third_reading_years,
+    )
+    if bill_link is not None:
+        return bill_link
+    return _get_act_title_bill_link_by_title_key(
+        title_key, year, title_key_to_linkable_bills, bill_third_reading_years
     )
 
 

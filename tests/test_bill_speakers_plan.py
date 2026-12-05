@@ -11,7 +11,14 @@ from database.act import Act, ActHistoryEntry
 from database.bill import BillReport
 from database.bill_key import BillKey
 from database.bill_report_speaker import BillReportSpeaker
-from enums import ActHistoryEntryKind, BillReportRole, BillStage, ReportType, SpeechKind
+from enums import (
+    ActHistoryEntryKind,
+    BillLinkSource,
+    BillReportRole,
+    BillStage,
+    ReportType,
+    SpeechKind,
+)
 from exceptions import HansardWriteCheckError
 from populate.bill_speakers import (
     get_bill_speaker_plan,
@@ -190,6 +197,25 @@ def test_the_act_count_is_the_number_of_distinct_acts_linked_to_the_bill(
     plan = get_bill_speaker_plan(scratch_session)
 
     assert [bill_key.act_count for bill_key in plan.bill_keys] == [2]
+
+
+def test_the_act_count_holds_an_act_linked_by_its_own_bill(
+    scratch_session: Session,
+) -> None:
+    seeded = seed_bill_speeches(scratch_session)
+    scratch_session.add(
+        Act(
+            sso_code="FA2025",
+            title="Food Act 2025",
+            bill_link_source=BillLinkSource.ACT_TITLE_THIRD_READING_YEAR,
+            bill_id=seeded.bill_id,
+        )
+    )
+    scratch_session.commit()
+
+    plan = get_bill_speaker_plan(scratch_session)
+
+    assert [bill_key.act_count for bill_key in plan.bill_keys] == [1]
 
 
 def test_the_corpus_plan_holds_one_member_row_per_member_and_report(

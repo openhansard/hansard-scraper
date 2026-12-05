@@ -71,6 +71,8 @@ class PlannedAct(BaseModel):
     sso_code: str
     title: str
     entries: list[PlannedActHistoryEntry]
+    bill_index: Optional[int]
+    bill_link_source: Optional[BillLinkSource]
 
 
 class UnparsedEntry(BaseModel):

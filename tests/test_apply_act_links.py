@@ -105,6 +105,8 @@ def test_dry_run_logs_the_counts_and_writes_the_plan_file_only(
         "Budget reports linked to a supply bill: 0 of 0",
         "Split bills merged: 0; eGazette Acts linked to a bill: 0",
         "Acts: 2 read, 1 not fetched, 1 with no Legislative History; 2 entries",
+        "Acts with no Legislative History linked to a bill by title and third reading year: 0 of 1",
+        "Act WA2025 (Water Act 2025): no bill",
         "Entries by kind: ACT 1, REVISED_EDITION 1",
         "Entries linked by rule: FIRST_READING_DATE 1",
         "Act and Ordinance entries not linked, by kind and decade of first reading: none",

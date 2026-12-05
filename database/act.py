@@ -14,6 +14,10 @@ class Act(SQLModel, table=True):
     sso_code: str = Field(unique=True)
     title: str
 
+    bill_link_source: Optional[BillLinkSource] = None
+
+    bill_id: Optional[int] = Field(default=None, foreign_key="bill.id", index=True)
+
 
 class ActHistoryEntry(SQLModel, table=True):
     __table_args__ = (

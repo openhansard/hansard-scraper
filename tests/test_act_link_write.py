@@ -3,7 +3,7 @@ from typing import Optional
 
 from sqlmodel import Session
 
-from crud.act import ActRow
+from crud.act import ActRow, CRUDAct
 from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.bill import BillRow, CRUDBill
 from crud.bill_report import BillReportRow, CRUDBillReport
@@ -80,6 +80,23 @@ def _build_planned_entry(
     )
 
 
+def _build_planned_act(
+    sso_code: str,
+    title: str,
+    entries: list[PlannedActHistoryEntry],
+    bill_index: Optional[int] = None,
+) -> PlannedAct:
+    return PlannedAct(
+        sso_code=sso_code,
+        title=title,
+        entries=entries,
+        bill_index=bill_index,
+        bill_link_source=None
+        if bill_index is None
+        else BillLinkSource.ACT_TITLE_THIRD_READING_YEAR,
+    )
+
+
 def _build_plan(bills: list[PlannedBill], acts: list[PlannedAct]) -> ActLinkPlan:
     return ActLinkPlan(
         bills=bills,
@@ -124,7 +141,7 @@ def test_two_bills_merging_move_their_entries_to_the_merged_bill(
             _build_planned_bill("c", [third]),
         ],
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="X",
                 title="X",
                 entries=[
@@ -147,7 +164,7 @@ def test_two_bills_merging_move_their_entries_to_the_merged_bill(
     second_plan = _build_plan(
         [_build_planned_bill("ab", [first, second]), _build_planned_bill("c", [third])],
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="X",
                 title="X",
                 entries=[
@@ -189,7 +206,7 @@ def test_an_entry_relinked_to_another_bill_keeps_its_id(
         _build_plan(
             bills,
             [
-                PlannedAct(
+                _build_planned_act(
                     sso_code="X",
                     title="X",
                     entries=[_build_planned_entry(1, 0), _build_planned_entry(2, 0)],
@@ -201,7 +218,7 @@ def test_an_entry_relinked_to_another_bill_keeps_its_id(
     relinked_plan = _build_plan(
         bills,
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="X",
                 title="X",
                 entries=[_build_planned_entry(1, 0), _build_planned_entry(2, 1)],
@@ -232,10 +249,10 @@ def test_an_act_added_and_an_act_removed(scratch_session: Session) -> None:
         _build_plan(
             bills,
             [
-                PlannedAct(
+                _build_planned_act(
                     sso_code="OLD", title="Old", entries=[_build_planned_entry(1, 0)]
                 ),
-                PlannedAct(
+                _build_planned_act(
                     sso_code="KEEP", title="Keep", entries=[_build_planned_entry(1, 0)]
                 ),
             ],
@@ -248,10 +265,10 @@ def test_an_act_added_and_an_act_removed(scratch_session: Session) -> None:
     changed_plan = _build_plan(
         bills,
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="KEEP", title="Keep", entries=[_build_planned_entry(1, 0)]
             ),
-            PlannedAct(
+            _build_planned_act(
                 sso_code="NEW", title="New", entries=[_build_planned_entry(1, None)]
             ),
         ],
@@ -276,7 +293,7 @@ def test_writing_the_same_plan_twice_changes_nothing(scratch_session: Session) -
     plan = _build_plan(
         [_build_planned_bill("a", [first]), _build_planned_bill("b", [second])],
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="X",
                 title="X",
                 entries=[_build_planned_entry(1, 0), _build_planned_entry(2, 1)],
@@ -297,6 +314,26 @@ def test_writing_the_same_plan_twice_changes_nothing(scratch_session: Session) -
     assert get_first_difference(act_link_write) is None
     assert CRUDBill(scratch_session).get_rows() == bills_before
     assert CRUDActHistoryEntry(scratch_session).get_rows() == entries_before
+
+
+def test_an_act_with_no_history_stores_its_bill_and_keeps_it_on_a_second_run(
+    scratch_session: Session,
+) -> None:
+    (first,) = _seed_report_ids(scratch_session, 1)
+    plan = _build_plan(
+        [_build_planned_bill("a", [first])],
+        [_build_planned_act(sso_code="X", title="X", entries=[], bill_index=0)],
+    )
+
+    _write(scratch_session, plan)
+
+    (act_row,) = CRUDAct(scratch_session).get_rows()
+    (bill_row,) = CRUDBill(scratch_session).get_rows()
+    assert (act_row.bill_id, act_row.bill_link_source) == (
+        bill_row.id,
+        BillLinkSource.ACT_TITLE_THIRD_READING_YEAR,
+    )
+    assert get_first_difference(get_act_link_write(scratch_session, plan)) is None
 
 
 def _build_stored_bill(bill_id: int, title: str = "a") -> BillRow:
@@ -343,12 +380,12 @@ def test_diff_keeps_updates_inserts_and_deletes_apart() -> None:
     plan = _build_plan(
         [_build_planned_bill("a2", [1]), _build_planned_bill("new", [9])],
         [
-            PlannedAct(
+            _build_planned_act(
                 sso_code="X",
                 title="X2",
                 entries=[_build_planned_entry(1, 0), _build_planned_entry(3, 1)],
             ),
-            PlannedAct(sso_code="N", title="N", entries=[]),
+            _build_planned_act(sso_code="N", title="N", entries=[]),
         ],
     )
 
@@ -358,7 +395,7 @@ def test_diff_keeps_updates_inserts_and_deletes_apart() -> None:
             BillReportRow(1, 10, 1, BillReportRole.READING),
             BillReportRow(2, 11, 2, BillReportRole.READING),
         ],
-        [ActRow(5, "X", "X"), ActRow(6, "Z", "Z")],
+        [ActRow(5, "X", "X", None, None), ActRow(6, "Z", "Z", None, None)],
         [
             _build_stored_entry(100, 5, 1, 10),
             _build_stored_entry(101, 5, 2, 11),
@@ -389,13 +426,17 @@ def test_diff_keeps_updates_inserts_and_deletes_apart() -> None:
 def test_diff_updates_an_entry_whose_bill_is_new() -> None:
     plan = _build_plan(
         [_build_planned_bill("a", [1]), _build_planned_bill("b", [2])],
-        [PlannedAct(sso_code="X", title="X", entries=[_build_planned_entry(1, 1)])],
+        [
+            _build_planned_act(
+                sso_code="X", title="X", entries=[_build_planned_entry(1, 1)]
+            )
+        ],
     )
 
     act_link_write = build_act_link_write(
         [_build_stored_bill(10)],
         [BillReportRow(1, 10, 1, BillReportRole.READING)],
-        [ActRow(5, "X", "X")],
+        [ActRow(5, "X", "X", None, None)],
         [_build_stored_entry(100, 5, 1, 10)],
         [],
         plan,
@@ -586,3 +627,21 @@ def test_a_stored_budget_row_does_not_change_the_bill_identity() -> None:
     assert act_link_write.budget_report_inserts == []
     assert act_link_write.budget_report_ids_to_delete == []
     assert get_first_difference(act_link_write) is None
+
+
+def test_diff_updates_an_act_whose_bill_is_new() -> None:
+    plan = _build_plan(
+        [_build_planned_bill("a", [1]), _build_planned_bill("b", [2])],
+        [_build_planned_act(sso_code="X", title="X", entries=[], bill_index=1)],
+    )
+
+    act_link_write = build_act_link_write(
+        [_build_stored_bill(10)],
+        [BillReportRow(1, 10, 1, BillReportRole.READING)],
+        [ActRow(5, "X", "X", BillLinkSource.ACT_TITLE_THIRD_READING_YEAR, 10)],
+        [],
+        [],
+        plan,
+    )
+
+    assert [act_update.id for act_update in act_link_write.act_updates] == [5]

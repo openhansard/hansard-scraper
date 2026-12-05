@@ -9,6 +9,7 @@ from services.act_link import (
     BillLookups,
     LinkableBill,
     build_bill_lookups,
+    get_act_title_bill_link,
     get_bill_link,
 )
 from services.bill import group_bills
@@ -442,3 +443,58 @@ def test_an_entry_titled_as_the_first_reading_links_to_the_merged_bill() -> None
 
     assert [bill_group.report_ids for bill_group in grouping.bill_groups] == [[1, 2]]
     assert bill_link == BillLink(0, BillLinkSource.FIRST_READING_DATE)
+
+
+_SUPPLY_BILLS = {
+    "supplybill": [
+        LinkableBill(0, [date(2024, 2, 26), date(2024, 3, 7)]),
+        LinkableBill(1, [date(2025, 2, 26), date(2025, 3, 10)]),
+    ],
+    "thehospitalbill": [LinkableBill(2, [date(2017, 3, 1)])],
+}
+_SUPPLY_BILL_THIRD_READING_YEARS = [
+    frozenset({2024}),
+    frozenset({2025}),
+    frozenset({2017}),
+]
+
+
+def test_act_title_link_takes_the_bill_read_a_third_time_in_the_acts_year() -> None:
+    assert get_act_title_bill_link(
+        "Supply Act 2025", _SUPPLY_BILLS, _SUPPLY_BILL_THIRD_READING_YEARS
+    ) == BillLink(1, BillLinkSource.ACT_TITLE_THIRD_READING_YEAR)
+
+
+def test_act_title_link_keeps_a_leading_the() -> None:
+    assert get_act_title_bill_link(
+        "The Hospital Act 2017", _SUPPLY_BILLS, _SUPPLY_BILL_THIRD_READING_YEARS
+    ) == BillLink(2, BillLinkSource.ACT_TITLE_THIRD_READING_YEAR)
+
+
+def test_act_title_link_needs_a_bill_read_a_third_time_in_the_acts_year() -> None:
+    assert (
+        get_act_title_bill_link(
+            "Supply Act 2026", _SUPPLY_BILLS, _SUPPLY_BILL_THIRD_READING_YEARS
+        )
+        is None
+    )
+
+
+def test_act_title_link_needs_a_title_ending_in_act_and_a_year() -> None:
+    assert (
+        get_act_title_bill_link(
+            "Supply Ordinance 2025", _SUPPLY_BILLS, _SUPPLY_BILL_THIRD_READING_YEARS
+        )
+        is None
+    )
+
+
+def test_act_title_link_refuses_two_bills_read_a_third_time_in_the_year() -> None:
+    assert (
+        get_act_title_bill_link(
+            "Supply Act 2025",
+            _SUPPLY_BILLS,
+            [frozenset({2025}), frozenset({2025}), frozenset()],
+        )
+        is None
+    )
