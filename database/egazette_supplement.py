@@ -24,11 +24,10 @@ class EgazetteSupplement(SQLModel, table=True):
     first_reading_date: date
     passing_date: Optional[date] = None
     printed_act_number: Optional[str] = None
+    bill_link_source: Optional[BillLinkSource] = None
 
     fetched_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False)
     )
-
-    bill_link_source: Optional[BillLinkSource] = None
 
     bill_id: Optional[int] = Field(default=None, foreign_key="bill.id", index=True)

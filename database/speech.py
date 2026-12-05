@@ -69,5 +69,5 @@ class Speech(SQLModel, table=True):
     language_note: Optional[str] = None
 
     report_id: int = Field(foreign_key="report.id", index=True)
-    report: Report = Relationship(back_populates="speeches")
     speaker_id: Optional[int] = Field(default=None, foreign_key="speaker.id")
+    report: Report = Relationship(back_populates="speeches")
