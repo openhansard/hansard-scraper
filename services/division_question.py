@@ -396,18 +396,26 @@ def _get_question_line(
     count_position: int,
     window_start: int,
 ) -> Optional[_QuestionLine]:
+    chair_statement_line: Optional[_QuestionLine] = None
     for position in range(count_position, window_start - 1, -1):
         speech_parse_row = speech_parse_rows[position]
         question_line = _build_question_line(
             speech_parse_rows, position, count_position
         )
-        if question_line is not None:
-            if _VOICES_DECISION_PATTERN.search(question_line.read_text.text):
-                return None
+        if question_line is None:
+            if _is_decision_line(speech_parse_row):
+                return chair_statement_line
+            continue
+        if _VOICES_DECISION_PATTERN.search(question_line.read_text.text):
+            return chair_statement_line
+        # NOTE: the chair restates the question when declaring the count; the put line printed before it is the question as put
+        if question_line.source == DivisionQuestionSource.CHAIR_STATEMENT:
+            chair_statement_line = chair_statement_line or question_line
+            continue
+        if chair_statement_line is None or question_line.is_stating_motion:
             return question_line
-        if _is_decision_line(speech_parse_row):
-            return None
-    return None
+        return chair_statement_line
+    return chair_statement_line
 
 
 def _get_window_motion(

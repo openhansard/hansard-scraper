@@ -153,3 +153,56 @@ def test_count_ordinal_missing_from_rows_is_not_read() -> None:
     division_question = get_division_question(speech_parse_rows, 9, None)
 
     assert division_question.question_source == DivisionQuestionSource.NOT_READ
+
+
+def test_put_line_wins_over_the_chair_restating_it_with_the_count() -> None:
+    # Division 9, 15 Aug 2016: the Speaker restates the question when declaring the count
+    speech_parse_rows = [
+        _build_speech_parse_row(
+            239,
+            SpeechKind.PROCEDURAL,
+            None,
+            'Question put, "That the Bill be now read a Third time."',
+        ),
+        _build_speech_parse_row(
+            240,
+            SpeechKind.SPEECH,
+            "Mdm Speaker",
+            "Mr Low, you have claimed a division. Would you like to proceed?",
+        ),
+        _build_speech_parse_row(
+            247,
+            SpeechKind.SPEECH,
+            "Mdm Speaker",
+            'The question is, "That the Bill be read a Third time." There are 72 "Ayes", 9 "Noes", and no "Abstentions".',
+        ),
+    ]
+
+    division_question = get_division_question(speech_parse_rows, 247, None)
+
+    assert division_question.question_source == DivisionQuestionSource.PUT_LINE
+    assert (
+        division_question.question_text
+        == 'Question put, "That the Bill be now read a Third time."'
+    )
+    assert division_question.question_speech_ordinal == 239
+
+
+def test_chair_statement_wins_over_a_bare_put_line_before_it() -> None:
+    speech_parse_rows = [
+        _build_speech_parse_row(1, SpeechKind.PROCEDURAL, None, "Question put."),
+        _build_speech_parse_row(
+            2,
+            SpeechKind.SPEECH,
+            "Mr Speaker",
+            'The Question is, "That the Bill be now read a Second time."',
+        ),
+        _build_speech_parse_row(
+            3, SpeechKind.PROCEDURAL, None, "The House divided: Ayes, 30; Noes, 2."
+        ),
+    ]
+
+    division_question = get_division_question(speech_parse_rows, 3, None)
+
+    assert division_question.question_source == DivisionQuestionSource.CHAIR_STATEMENT
+    assert division_question.question_speech_ordinal == 2
