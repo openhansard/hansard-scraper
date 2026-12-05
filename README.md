@@ -159,11 +159,26 @@ poetry run python script.py
 
 # 4. Party changes within a Parliament
 poetry run python -m scripts.load_party_affiliations --commit
+
+# 5. Column numbers, printed order, question askers and participants, divisions and their party breakdowns.
+#    These read the stored rows and send no request. Each first runs as a dry run that logs its plan; read it, then commit.
+poetry run python -m scripts.apply_column_numbers
+poetry run python -m scripts.apply_column_numbers --commit
+poetry run python -m scripts.apply_printed_places --plan-file printed-places-plan.json
+poetry run python -m scripts.apply_printed_places --plan-file printed-places-plan.json --commit
+poetry run python -m scripts.apply_report_askers
+poetry run python -m scripts.apply_report_askers --commit
+poetry run python -m scripts.apply_report_participants
+poetry run python -m scripts.apply_report_participants --commit
+poetry run python -m scripts.apply_divisions --plan-file divisions-plan.json
+poetry run python -m scripts.apply_divisions --plan-file divisions-plan.json --commit
+poetry run python -m scripts.apply_division_party_counts --plan-file party-counts-plan.json
+poetry run python -m scripts.apply_division_party_counts --plan-file party-counts-plan.json --commit
 ```
 
-These steps ran on an empty database on 6 December 2026 for 59 sitting dates, 34 drawn by Parliament and search system plus 25 holding the reports the party history cites. Step 1 searched one date at a time. For those dates, the rebuild held the same 1,302 reports, 31,545 speech rows, 59 sittings and 3,881 attendance rows as the stored database. Speech text matched in 1,298 of the 1,299 reports with text. Parliament edited the one that differed after the stored copy was fetched. The run is recorded in [the report](docs/report/sample-rebuild-2026-12-06.md).
+Steps 1 to 4 ran on an empty database on 6 December 2026 for 59 sitting dates, 34 drawn by Parliament and search system plus 25 holding the reports the party history cites. Step 1 searched one date at a time. For those dates, the rebuild held the same 1,302 reports, 31,545 speech rows, 59 sittings and 3,881 attendance rows as the stored database. Speech text matched in 1,298 of the 1,299 reports with text. Parliament edited the one that differed after the stored copy was fetched. The run is recorded in [the report](docs/report/sample-rebuild-2026-12-06.md).
 
-No full crawl has run. Set `SEARCH_FROM_DATE` and `SEARCH_TO_DATE` to choose the range. Step 1 searches one calendar month at a time and stores its new reports before moving on. If the run stops, earlier months stay stored. A rerun searches every month again but skips reports already stored. These steps fill 10 of the database's 55 tables. Bills, Acts, divisions, printed order and column numbers come from scripts outside these steps, as do the one-off fixes in `scripts/`, so a rebuild differs from the stored database in places. SPRS no longer lists 9 reports the stored database keeps. Two now appear under new ids, so a rebuild lacks the other 7. Step 2 reads parliament.gov.sg's member list as it stands on the day. `data/unscraped_members.json` keeps members dropped by 5 December 2026. Members dropped later lose their speaker links in a rebuild; step 4 stops only for those with a party change on file.
+No full crawl has run. Set `SEARCH_FROM_DATE` and `SEARCH_TO_DATE` to choose the range. Step 1 searches one calendar month at a time and stores its new reports before moving on. If the run stops, earlier months stay stored. A rerun searches every month again but skips reports already stored. Steps 1 to 4 fill 10 of the database's 55 tables, and step 5 fills 6 more. Step 5 has run only as dry runs, on a rebuild of Parliament 0 on 5 December 2026, where its plans held the stored database's 164 divisions and 6,382 vote rows for that Parliament. Bills, Acts and the other tables come from scripts outside these steps, as do the one-off fixes in `scripts/`, so a rebuild differs from the stored database in places. SPRS no longer lists 9 reports the stored database keeps. Two now appear under new ids, so a rebuild lacks the other 7. Step 2 reads parliament.gov.sg's member list as it stands on the day. `data/unscraped_members.json` keeps members dropped by 5 December 2026. Members dropped later lose their speaker links in a rebuild; step 4 stops only for those with a party change on file.
 
 `python refresh.py` adds the sittings published since the last stored one. [docs/refresh.md](docs/refresh.md) covers its halts and alerts.
 
