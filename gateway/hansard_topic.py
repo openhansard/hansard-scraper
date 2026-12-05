@@ -5,7 +5,7 @@ import httpx
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, async_post_with_retry, send_with_retry
+from gateway.http import async_post_with_retry, get_crawl_headers, send_with_retry
 from schemas.hansard_topic_response import HansardTopicResponse
 from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from settings import settings
@@ -20,7 +20,7 @@ def get_hansard_topic_response(report_id: str) -> HansardTopicResponse:
                 requests.post,
                 url=settings.hansard_topic_url,
                 json={"id": report_id},
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         )
@@ -71,7 +71,7 @@ def get_hansard_topic_status_response(report_id: str) -> HansardTopicStatusRespo
                 requests.post,
                 url=settings.hansard_topic_url,
                 json={"id": report_id},
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         )

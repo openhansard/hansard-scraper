@@ -5,7 +5,7 @@ import pytest
 import requests
 
 from exceptions import HansardGatewayError, HansardSelectCommitteeListUnavailableError
-from gateway.http import CRAWL_HEADERS, CRAWL_PACER
+from gateway.http import CRAWL_PACER, get_crawl_headers
 from gateway.select_committee import get_select_committee_search_rows
 from settings import settings
 
@@ -73,7 +73,7 @@ def test_the_search_body_carries_the_keys_the_site_expects(
 ) -> None:
     def fake_post(**kwargs: object) -> _FakeResponse:
         assert kwargs["url"] == settings.select_committee_search_url
-        assert kwargs["headers"] == CRAWL_HEADERS
+        assert kwargs["headers"] == get_crawl_headers()
         assert kwargs["json"] == {
             "reportTitle": "",
             "commiteeType": "Select Committee on Bills",

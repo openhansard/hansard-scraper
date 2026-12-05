@@ -143,6 +143,9 @@ docker-compose up -d    # local PostgreSQL at the default DATABASE_URL
 # The default search window is 2012 to April 2025. Widen it to the whole record.
 export SEARCH_FROM_DATE=1955-01-01 SEARCH_TO_DATE=2026-10-19
 
+# Every request names you. Set an email address or web page where Parliament can reach you. The fetcher sends nothing without it.
+export CRAWL_CONTACT=you@example.com
+
 # 1. Reports and speeches
 python -c "from database.init import create_db_and_tables, get_session; from populate.hansard_responses import populate_hansard_responses; from populate.reports import populate_reports; from populate.speeches import populate_speeches; create_db_and_tables(); session = next(get_session()); populate_hansard_responses(session); populate_reports(session); populate_speeches(session)"
 
@@ -181,7 +184,7 @@ Six references cover the data and pipeline:
 
 Records come from the Parliament of Singapore's Parliament Reports search system (SPRS) and the member lists on parliament.gov.sg. The content belongs to Parliament. This project is not affiliated with or endorsed by Parliament. Parliament's [terms of use](https://www.parliament.gov.sg/terms-of-use) require written permission to reproduce its content, so check them before you republish anything the pipeline fetches.
 
-The fetcher sends one request at a time and waits at least 2 seconds between requests, retries included. It identifies itself as `hansard-scraper (+contact@openhansard.sg)` and backs off further on HTTP 429.
+The fetcher sends one request at a time and waits at least 2 seconds between requests, retries included. It refuses a `CRAWL_GAP_SECONDS` below 2. It identifies itself as `hansard-scraper (+CRAWL_CONTACT)`, with the contact you set, and backs off further on HTTP 429.
 
 ## Citation
 

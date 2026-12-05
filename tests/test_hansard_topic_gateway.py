@@ -13,7 +13,7 @@ from gateway.hansard_topic import (
     get_hansard_topic_response_async,
     get_hansard_topic_status_response,
 )
-from gateway.http import CRAWL_HEADERS, CRAWL_PACER
+from gateway.http import CRAWL_PACER, get_crawl_headers
 from settings import settings
 
 _REPORT_ID = "oral-answer-1234"
@@ -102,7 +102,7 @@ def test_status_response_carries_a_200_answer_and_its_body(
     def fake_post(**kwargs: object) -> _FakeResponse:
         assert kwargs["url"] == settings.hansard_topic_url
         assert kwargs["json"] == {"id": _REPORT_ID}
-        assert kwargs["headers"] == CRAWL_HEADERS
+        assert kwargs["headers"] == get_crawl_headers()
         assert kwargs["timeout"] == REQUEST_TIMEOUT_SECONDS
         return _FakeResponse(
             {"htmlContent": "<p>text</p>"},

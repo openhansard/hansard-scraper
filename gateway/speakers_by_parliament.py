@@ -5,7 +5,7 @@ from functools import partial
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, send_with_retry
+from gateway.http import get_crawl_headers, send_with_retry
 from schemas.parliament_member_list_response import ParliamentMemberListResponse
 from settings import settings
 
@@ -20,7 +20,7 @@ def get_parliament_member_list_response() -> ParliamentMemberListResponse:
             partial(
                 requests.get,
                 url=settings.parliament_speakers_url,
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=_SPEAKERS_TIMEOUT_SECONDS,
             )
         )

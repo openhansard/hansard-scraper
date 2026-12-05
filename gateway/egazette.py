@@ -4,7 +4,7 @@ import requests
 
 from enums import EgazetteSupplementKind
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, send_with_retry
+from gateway.http import get_crawl_headers, send_with_retry
 from schemas.egazette_supplement_response import EgazetteSupplementResponse
 from settings import settings
 
@@ -35,7 +35,7 @@ def get_egazette_supplement_response(
             partial(
                 requests.get,
                 url=url,
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=_REQUEST_TIMEOUT_SECONDS,
             ),
             allow_forbidden=True,

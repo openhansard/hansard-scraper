@@ -3,7 +3,7 @@ from urllib.parse import quote
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, paced_request
+from gateway.http import get_crawl_headers, paced_request
 from schemas.sprs_file_response import SprsFileResponse
 from settings import settings
 
@@ -23,7 +23,7 @@ def get_sprs_file_response(download_value: str) -> SprsFileResponse:
             paced_request(),
             requests.get(
                 url=url,
-                headers={**CRAWL_HEADERS, _RANGE_HEADER: _FIRST_KILOBYTE_RANGE},
+                headers={**get_crawl_headers(), _RANGE_HEADER: _FIRST_KILOBYTE_RANGE},
                 timeout=_REQUEST_TIMEOUT_SECONDS,
                 stream=True,
             ) as response,

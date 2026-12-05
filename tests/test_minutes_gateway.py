@@ -4,7 +4,7 @@ import pytest
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, CRAWL_PACER
+from gateway.http import CRAWL_PACER, get_crawl_headers
 from gateway.minutes import (
     REQUEST_TIMEOUT_SECONDS,
     get_minutes_file_response,
@@ -55,7 +55,7 @@ def test_index_response_carries_status_and_bytes(
 ) -> None:
     def fake_get(**kwargs: object) -> _FakeResponse:
         assert kwargs["url"] == settings.minutes_index_url
-        assert kwargs["headers"] == CRAWL_HEADERS
+        assert kwargs["headers"] == get_crawl_headers()
         assert kwargs["timeout"] == REQUEST_TIMEOUT_SECONDS
         return _FakeResponse(_OK_STATUS, _INDEX_BODY)
 

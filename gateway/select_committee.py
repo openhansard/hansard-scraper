@@ -4,7 +4,7 @@ from functools import partial
 import requests
 
 from exceptions import HansardGatewayError, HansardSelectCommitteeListUnavailableError
-from gateway.http import CRAWL_HEADERS, send_with_retry
+from gateway.http import get_crawl_headers, send_with_retry
 from schemas.select_committee_search_response import (
     SelectCommitteeSearchResponse,
     SelectCommitteeSearchRow,
@@ -35,7 +35,7 @@ def _get_select_committee_search_response(
                     "reqPageNo": page_number,
                     "parlType": "",
                 },
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=_REQUEST_TIMEOUT_SECONDS,
             )
         )

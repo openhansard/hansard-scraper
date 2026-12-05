@@ -6,7 +6,7 @@ from typing import Optional
 import requests
 
 from exceptions import HansardGatewayError, HansardSearchRangeError
-from gateway.http import CRAWL_HEADERS, NO_RESULTS_TEXT, send_with_retry
+from gateway.http import NO_RESULTS_TEXT, get_crawl_headers, send_with_retry
 from logs import logger
 from schemas.hansard_search_result import HansardSearchResult
 from settings import settings
@@ -58,7 +58,7 @@ def get_hansard_search_results(
                 requests.post,
                 url=settings.hansard_search_url,
                 json=query_dict,
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=_REQUEST_TIMEOUT_SECONDS,
             )
         )

@@ -12,11 +12,8 @@ from typing import NoReturn, Optional, Union
 import httpx
 import requests
 
-from exceptions import HansardForbiddenError
+from exceptions import HansardForbiddenError, HansardSettingError
 from settings import settings
-
-CRAWL_USER_AGENT = "hansard-scraper (+contact@openhansard.sg)"
-CRAWL_HEADERS = {"User-Agent": CRAWL_USER_AGENT}
 
 MAX_RETRIES = 4
 _BASE_DELAY = 2.0
@@ -28,6 +25,15 @@ _HTTP_SERVER_ERROR_FLOOR = 500
 _TRANSIENT_BAD_REQUEST_TEXT = "System error occured"
 NO_RESULTS_TEXT = "No Results Found"
 _MAX_RETRY_AFTER_SECONDS = 120.0
+
+
+# NOTE: a crawl names whoever runs it, so a researcher's copy never reaches Parliament under the project's address
+def get_crawl_headers() -> dict[str, str]:
+    if not settings.crawl_contact:
+        raise HansardSettingError(
+            "Set CRAWL_CONTACT to an email address or web page where Parliament can reach you before crawling"
+        )
+    return {"User-Agent": f"hansard-scraper (+{settings.crawl_contact})"}
 
 
 # NOTE: the sync and async locks are separate because no code path sends sync and async Parliament requests at once
@@ -147,7 +153,9 @@ async def async_post_with_retry(
     for attempt in range(MAX_RETRIES + 1):
         try:
             async with paced_request_async():
-                response = await client.post(url, json=json, headers=CRAWL_HEADERS)
+                response = await client.post(
+                    url, json=json, headers=get_crawl_headers()
+                )
         except httpx.TransportError:
             if attempt == MAX_RETRIES:
                 raise

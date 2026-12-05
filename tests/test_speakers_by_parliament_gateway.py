@@ -5,7 +5,7 @@ import requests
 
 from enums import LegislativeAssemblyFlag
 from exceptions import HansardGatewayError, HansardMemberListError
-from gateway.http import CRAWL_PACER, CRAWL_USER_AGENT
+from gateway.http import CRAWL_PACER, get_crawl_headers
 from gateway.speakers_by_parliament import get_parliament_member_list_response
 from schemas.parliament_member_list_response import (
     ParliamentMember,
@@ -62,7 +62,7 @@ def no_op_pacer(monkeypatch: pytest.MonkeyPatch) -> None:
 def _serve_page(monkeypatch: pytest.MonkeyPatch, page_html: str) -> None:
     def fake_get(url: str, headers: dict, **kwargs: object) -> _FakePageResponse:
         assert url == settings.parliament_speakers_url
-        assert headers["User-Agent"] == CRAWL_USER_AGENT
+        assert headers["User-Agent"] == get_crawl_headers()["User-Agent"]
         return _FakePageResponse(page_html)
 
     monkeypatch.setattr(requests, "get", fake_get)

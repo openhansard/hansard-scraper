@@ -161,7 +161,7 @@ The dry run reads through a read-only connection, fetches the first 10 newer-sys
 
 ## Crawl rate
 
-Every request to SPRS goes through the crawl pacer in `gateway/http.py`. It sends one request at a time, at least 2 seconds apart, retries included, with the user agent `hansard-scraper (+contact@openhansard.sg)`.
+Every request to SPRS goes through the crawl pacer in `gateway/http.py`. It sends one request at a time, at least 2 seconds apart, retries included, with the user agent `hansard-scraper (+CRAWL_CONTACT)`. `gateway/http.py` raises `HansardSettingError` before the first request when `CRAWL_CONTACT` is unset, so a crawl always names whoever runs it.
 
 When SPRS answers a request with `429` or a `5xx` and a `Retry-After` header, the pacer waits the number of seconds the header gives, or until the HTTP date it gives, instead of its usual backoff of 2, 4, 8 and 16 seconds. It never waits less than the gap. If the header asks for more than 120 seconds, the request is not retried and fails as it does after its last retry. A header it cannot read leaves the usual backoff in place.
 
@@ -188,6 +188,7 @@ The recheck job sends one topic request per report it checks, 5 seconds apart. T
 | `HEALTHCHECKS_MINUTES_PING_URL` | The ping URL of the home minutes run's own check, read by its systemd service (see "The home minutes run") |
 | `HEALTHCHECKS_RECHECK_PING_URL` | The ping URL of the recheck job's own check, with period 1 day and grace 2 hours, read by `recheck.sh` (see "The recheck job") |
 | `CRAWL_GAP_SECONDS` | The gap between requests to SPRS, in seconds (see "Crawl rate"). Unset on the daily job, which keeps the default of 2, and 5 on the recheck job |
+| `CRAWL_CONTACT` | The contact the user agent names (see "Crawl rate"). `contact@openhansard.sg` on the daily and recheck jobs, set in hansard's `.do/app.yaml`, and on the home runs, set in `~/.config/hansard/.env` |
 | `HEALTHCHECKS_SELECT_COMMITTEE_PING_URL` | The ping URL of the home Select Committee run's own check, read by its systemd service (see "The home Select Committee run") |
 
 Each alert target does nothing while its variables are unset. The Telegram alert needs both the token and the chat id.

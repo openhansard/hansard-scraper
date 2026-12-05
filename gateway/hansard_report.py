@@ -6,9 +6,9 @@ import requests
 
 from exceptions import HansardGatewayError
 from gateway.http import (
-    CRAWL_HEADERS,
     MAX_RETRIES,
     async_post_with_retry,
+    get_crawl_headers,
     send_with_retry,
 )
 from schemas.hansard_report_response import (
@@ -42,7 +42,7 @@ def get_hansard_report_response(
                 requests.post,
                 url=settings.hansard_report_url,
                 json=request_body,
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=REQUEST_TIMEOUT_SECONDS,
             ),
             max_retries,

@@ -13,16 +13,16 @@ import requests
 from pydantic import ValidationError
 
 import gateway.http
-from exceptions import HansardForbiddenError, HansardGatewayError
+from exceptions import HansardForbiddenError, HansardGatewayError, HansardSettingError
 from gateway.hansard_report import get_hansard_report_response
 from gateway.hansard_search import get_hansard_search_results
 from gateway.hansard_topic import get_hansard_topic_response
 from gateway.http import (
     CRAWL_PACER,
-    CRAWL_USER_AGENT,
     MAX_RETRIES,
     NO_RESULTS_TEXT,
     async_post_with_retry,
+    get_crawl_headers,
     paced_request,
     send_with_retry,
 )
@@ -166,7 +166,7 @@ def test_gathered_requests_go_one_at_a_time_two_seconds_apart(
 
     assert len(recorded_requests) == _GATHERED_REQUEST_COUNT
     assert all(
-        recorded_request.user_agent == CRAWL_USER_AGENT
+        recorded_request.user_agent == get_crawl_headers()["User-Agent"]
         for recorded_request in recorded_requests
     )
     _assert_paced(recorded_requests)
@@ -240,7 +240,7 @@ def test_sync_gateways_send_the_user_agent_and_are_paced(
 
     assert len(recorded_requests) == _SYNC_GATEWAY_REQUEST_COUNT
     assert all(
-        recorded_request.user_agent == CRAWL_USER_AGENT
+        recorded_request.user_agent == get_crawl_headers()["User-Agent"]
         for recorded_request in recorded_requests
     )
     _assert_paced(recorded_requests)
@@ -270,7 +270,7 @@ def test_speaker_requests_send_the_user_agent_and_are_paced(
 
     assert len(recorded_requests) == _SPEAKER_REQUEST_COUNT
     assert all(
-        recorded_request.user_agent == CRAWL_USER_AGENT
+        recorded_request.user_agent == get_crawl_headers()["User-Agent"]
         for recorded_request in recorded_requests
     )
     _assert_paced(recorded_requests)
@@ -475,6 +475,34 @@ def test_crawl_gap_defaults_to_the_gap_the_letter_promises() -> None:
 def test_crawl_gap_below_the_letter_gap_is_refused() -> None:
     with pytest.raises(ValidationError, match="crawl_gap_seconds"):
         AppSettings.model_validate({"crawl_gap_seconds": 0})
+
+
+_BUILDER_CONTACT = "researcher@example.invalid"
+
+
+def test_user_agent_names_the_builder(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "crawl_contact", _BUILDER_CONTACT)
+
+    assert get_crawl_headers() == {
+        "User-Agent": f"hansard-scraper (+{_BUILDER_CONTACT})"
+    }
+
+
+def test_crawl_without_a_contact_sends_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "crawl_contact", None)
+    sent_urls: list[str] = []
+
+    def record_sent_request(url: str, **request_options: object) -> None:
+        sent_urls.append(url)
+
+    monkeypatch.setattr(requests, "get", record_sent_request)
+
+    with pytest.raises(HansardSettingError, match="CRAWL_CONTACT"):
+        get_parliament_member_list_response()
+
+    assert sent_urls == []
 
 
 _HTTP_FORBIDDEN = 403

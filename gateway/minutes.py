@@ -3,7 +3,7 @@ from functools import partial
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import CRAWL_HEADERS, send_with_retry
+from gateway.http import get_crawl_headers, send_with_retry
 from schemas.minutes_response import MinutesResponse
 from settings import settings
 
@@ -18,7 +18,7 @@ def _get_minutes_response(url: str) -> MinutesResponse:
             partial(
                 requests.get,
                 url=url,
-                headers=CRAWL_HEADERS,
+                headers=get_crawl_headers(),
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         )
