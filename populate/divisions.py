@@ -19,6 +19,7 @@ from database.party_affiliation import PartyAffiliation
 from enums import (
     DivisionCountSource,
     DivisionListStatus,
+    DivisionQuestionSource,
     DivisionVoteListSource,
     MinutesDivisionPairing,
 )
@@ -40,6 +41,7 @@ from services.division_list import (
     get_division_list,
     get_spoken_total_division_list,
 )
+from services.division_question import DivisionQuestion, get_division_question
 from services.party_affiliation import get_party_on_date
 from services.speaker_link import (
     ResolvedVoteName,
@@ -81,6 +83,7 @@ class _ReadDivision:
     parsed_division: ParsedDivision
     division_list: ParsedDivisionList
     resolved_names: list[ResolvedVoteName]
+    division_question: DivisionQuestion
 
 
 @dataclass(frozen=True)
@@ -165,9 +168,25 @@ def _resolve_names(
     )
 
 
+def _get_previous_count_ordinal(
+    report_divisions: ReportDivisions, parsed_division: ParsedDivision
+) -> Optional[int]:
+    return max(
+        (
+            other_division.speech_ordinal
+            if other_division.merged_total_ordinal is None
+            else other_division.merged_total_ordinal
+            for other_division in report_divisions.divisions
+            if other_division.speech_ordinal < parsed_division.speech_ordinal
+        ),
+        default=None,
+    )
+
+
 def _read_report_divisions(
     report_row: ReportDivisionRow,
     report_divisions: ReportDivisions,
+    speech_parse_rows: list[SpeechParseRow],
     content: Optional[str],
     attendee_speaker_ids: frozenset[int],
     name_lookups: VoteNameLookups,
@@ -230,6 +249,11 @@ def _read_report_divisions(
                     report_row.parliament_number,
                     attendee_speaker_ids,
                     name_lookups,
+                ),
+                get_division_question(
+                    speech_parse_rows,
+                    parsed_division.speech_ordinal,
+                    _get_previous_count_ordinal(report_divisions, parsed_division),
                 ),
             )
         )
@@ -323,6 +347,7 @@ def _plan_report_batch(
         for read_division in _read_report_divisions(
             report_row,
             report_id_to_report_divisions[report_row.id],
+            report_id_to_speech_parse_rows[report_row.id],
             report_id_to_content.get(report_row.id),
             sitting_date_to_attendee_speaker_ids.get(
                 report_row.sitting_date.date(), frozenset()
@@ -362,6 +387,11 @@ def _plan_report_batch(
             paired=read_division.parsed_division.paired,
             list_status=read_division.division_list.list_status,
             printed_list=read_division.division_list.printed_list,
+            question_text=read_division.division_question.question_text,
+            question_speech_ordinal=read_division.division_question.question_speech_ordinal,
+            question_source=read_division.division_question.question_source,
+            question_referred_text=read_division.division_question.question_referred_text,
+            question_referred_speech_ordinal=read_division.division_question.question_referred_speech_ordinal,
             votes=_build_planned_votes(
                 read_division.resolved_names,
                 read_division.report_row.sitting_date.date(),
@@ -426,6 +456,11 @@ def _build_division(planned_division: PlannedDivision) -> Division:
         paired=planned_division.paired,
         list_status=planned_division.list_status,
         printed_list=planned_division.printed_list,
+        question_text=planned_division.question_text,
+        question_speech_ordinal=planned_division.question_speech_ordinal,
+        question_source=planned_division.question_source,
+        question_referred_text=planned_division.question_referred_text,
+        question_referred_speech_ordinal=planned_division.question_referred_speech_ordinal,
         sprs_report_id=planned_division.sprs_report_id,
     )
 
@@ -446,6 +481,11 @@ def _build_division_update(division_id: int, division: Division) -> DivisionUpda
         paired=division.paired,
         list_status=division.list_status,
         printed_list=division.printed_list,
+        question_text=division.question_text,
+        question_speech_ordinal=division.question_speech_ordinal,
+        question_source=division.question_source,
+        question_referred_text=division.question_referred_text,
+        question_referred_speech_ordinal=division.question_referred_speech_ordinal,
     )
 
 
@@ -726,6 +766,11 @@ def _detach_paired_divisions(
             paired=None,
             list_status=DivisionListStatus.NOT_PRINTED,
             printed_list=None,
+            question_text=None,
+            question_speech_ordinal=None,
+            question_source=DivisionQuestionSource.NOT_READ,
+            question_referred_text=None,
+            question_referred_speech_ordinal=None,
         )
         for minutes_division_row in CRUDMinutesDivision(
             session

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
-from enums import DivisionCountSource, DivisionListStatus
+from enums import DivisionCountSource, DivisionListStatus, DivisionQuestionSource
 
 
 @dataclass(frozen=True)
@@ -21,3 +21,8 @@ class DivisionUpdate:
     paired: Optional[int]
     list_status: DivisionListStatus
     printed_list: Optional[str]
+    question_text: Optional[str]
+    question_speech_ordinal: Optional[int]
+    question_source: DivisionQuestionSource
+    question_referred_text: Optional[str]
+    question_referred_speech_ordinal: Optional[int]

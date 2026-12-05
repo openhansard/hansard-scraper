@@ -3,7 +3,12 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from enums import DivisionCountSource, DivisionListStatus, UnreadDivisionReason
+from enums import (
+    DivisionCountSource,
+    DivisionListStatus,
+    DivisionQuestionSource,
+    UnreadDivisionReason,
+)
 from schemas.minutes_division_plan import PlannedDivisionVote
 
 
@@ -24,6 +29,11 @@ class PlannedDivision(BaseModel):
     paired: Optional[int]
     list_status: DivisionListStatus
     printed_list: Optional[str]
+    question_text: Optional[str]
+    question_speech_ordinal: Optional[int]
+    question_source: DivisionQuestionSource
+    question_referred_text: Optional[str]
+    question_referred_speech_ordinal: Optional[int]
     votes: list[PlannedDivisionVote]
 
 

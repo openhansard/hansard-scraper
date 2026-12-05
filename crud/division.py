@@ -116,6 +116,11 @@ class CRUDDivision:
                     "paired": division_update.paired,
                     "list_status": division_update.list_status,
                     "printed_list": division_update.printed_list,
+                    "question_text": division_update.question_text,
+                    "question_speech_ordinal": division_update.question_speech_ordinal,
+                    "question_source": division_update.question_source,
+                    "question_referred_text": division_update.question_referred_text,
+                    "question_referred_speech_ordinal": division_update.question_referred_speech_ordinal,
                 }
                 for division_update in division_updates
             ],
@@ -142,6 +147,11 @@ class CRUDDivision:
                     paired=division_detachment.paired,
                     list_status=division_detachment.list_status,
                     printed_list=division_detachment.printed_list,
+                    question_text=division_detachment.question_text,
+                    question_speech_ordinal=division_detachment.question_speech_ordinal,
+                    question_source=division_detachment.question_source,
+                    question_referred_text=division_detachment.question_referred_text,
+                    question_referred_speech_ordinal=division_detachment.question_referred_speech_ordinal,
                 )
             )
             detached_count += self.session.execute(statement).rowcount
