@@ -147,18 +147,18 @@ export SEARCH_FROM_DATE=1955-01-01 SEARCH_TO_DATE=2026-10-19
 export CRAWL_CONTACT=you@example.com
 
 # 1. Reports and speeches
-python -c "from database.init import create_db_and_tables, get_session; from populate.hansard_responses import populate_hansard_responses; from populate.reports import populate_reports; from populate.speeches import populate_speeches; create_db_and_tables(); session = next(get_session()); populate_hansard_responses(session); populate_reports(session); populate_speeches(session)"
+poetry run python -c "from database.init import create_db_and_tables, get_session; from populate.hansard_responses import populate_hansard_responses; from populate.reports import populate_reports; from populate.speeches import populate_speeches; create_db_and_tables(); session = next(get_session()); populate_hansard_responses(session); populate_reports(session); populate_speeches(session)"
 
 # 2. The people who speak
-python -m scripts.scrape_speakers_by_parliament --commit
-python -m scripts.load_colonial_la_speakers --commit
-python -m scripts.load_heads_of_state --commit
+poetry run python -m scripts.scrape_speakers_by_parliament --commit
+poetry run python -m scripts.load_colonial_la_speakers --commit
+poetry run python -m scripts.load_heads_of_state --commit
 
 # 3. Sittings, attendance, links from speeches to members, and people
-python script.py
+poetry run python script.py
 
 # 4. Party changes within a Parliament
-python -m scripts.load_party_affiliations --commit
+poetry run python -m scripts.load_party_affiliations --commit
 ```
 
 These steps ran on an empty database on 6 December 2026 for 59 sitting dates, 34 drawn by Parliament and search system plus 25 holding the reports the party history cites. Step 1 searched one date at a time. For those dates, the rebuild held the same 1,302 reports, 31,545 speech rows, 59 sittings and 3,881 attendance rows as the stored database. Speech text matched in 1,298 of the 1,299 reports with text. Parliament edited the one that differed after the stored copy was fetched. The run is recorded in [the report](docs/report/sample-rebuild-2026-12-06.md).
