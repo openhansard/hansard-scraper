@@ -166,6 +166,7 @@ _TABLE_SPACER_RE = re.compile(r"^[|\s_]*$")
 _TABLE_HEADING_FRAGMENT_RE = re.compile(r"^\(?\d{4}(?:/\d{2,4})?\)?\s*\*{0,2}$")
 _TABLE_DATE_TOKEN_RE = re.compile(r"\b\d{1,2}\s+[A-Za-z]")
 _ONE_DAY_MARK_RE = re.compile(r"^(?:-+|–|—)$")
+_MAX_CUT_COPY_LINES = 3
 
 
 def _get_misprint_pattern(leave_date_misprint: LeaveDateMisprint) -> str:
@@ -223,6 +224,39 @@ def _join_wrapped_lines(lines: list[str]) -> list[str]:
             continue
         joined_lines.append(line)
     return joined_lines
+
+
+def _get_spaced_text(text: str) -> str:
+    return _SPACE.join(text.split())
+
+
+def _get_cut_copy_length(lines: list[str], start: int) -> int:
+    for run_length in range(1, _MAX_CUT_COPY_LINES + 1):
+        following_index = start + run_length
+        if following_index >= len(lines):
+            return 0
+        if any(
+            _TABLE_CELL_SEPARATOR in line for line in lines[start : following_index + 1]
+        ):
+            return 0
+        run_text = _get_spaced_text(_SPACE.join(lines[start:following_index]))
+        following_text = _get_spaced_text(lines[following_index])
+        if len(run_text) < len(following_text) and following_text.startswith(run_text):
+            return run_length
+    return 0
+
+
+def _drop_cut_copies(lines: list[str]) -> list[str]:
+    kept_lines: list[str] = []
+    index = 0
+    while index < len(lines):
+        cut_copy_length = _get_cut_copy_length(lines, index)
+        if cut_copy_length > 0:
+            index += cut_copy_length
+            continue
+        kept_lines.append(lines[index])
+        index += 1
+    return kept_lines
 
 
 def get_leave_section_wordings(markdown_content: str) -> list[LeaveSectionWording]:
@@ -286,7 +320,7 @@ def get_leave_sections(markdown_content: str) -> list[list[str]]:
         is_entry_seen = True
     if section_lines is not None:
         sections.append(section_lines)
-    return [_join_wrapped_lines(lines) for lines in sections if lines]
+    return [_drop_cut_copies(_join_wrapped_lines(lines)) for lines in sections if lines]
 
 
 @dataclass(frozen=True)

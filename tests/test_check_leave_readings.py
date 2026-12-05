@@ -1,0 +1,61 @@
+from dataclasses import replace
+from datetime import date
+
+from crud.leave_period_printing import LeavePeriodPrintingCheckRow
+from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
+from scripts.check_leave_readings import get_cut_copy_rows
+
+_FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
+_PROSE_ROW = LeavePeriodPrintingCheckRow(
+    id=1,
+    ordinal=1,
+    sitting_date=date(1986, 1, 10),
+    printed_name="Mr Lee",
+    carried_name=None,
+    printed_from="27th January",
+    printed_to="8th February, 1986",
+    printed_line=_FULL_LINE,
+    printed_heading_from=None,
+    printed_heading_to=None,
+    office_printed=None,
+    entry_format=LeaveEntryFormat.PROSE_RANGE,
+    name_source=LeaveNameSource.PRINTED,
+    year_source=LeaveYearSource.PRINTED_IN_ENTRY,
+    speaker_link_source=None,
+    office_source=None,
+    sitting_id=1,
+    speaker_id=None,
+    speaker_name=None,
+    start_date=date(1986, 1, 27),
+    end_date=date(1986, 2, 8),
+    end_text=None,
+)
+
+
+def test_a_cut_copy_of_a_line_in_its_sitting_is_a_fault() -> None:
+    cut_copy_row = replace(
+        _PROSE_ROW,
+        id=2,
+        ordinal=2,
+        printed_line="Mr Lee (Tanglin) -- from 27th January to 8th",
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+
+    assert get_cut_copy_rows([cut_copy_row, _PROSE_ROW]) == [cut_copy_row]
+
+
+def test_a_cut_copy_of_a_line_in_another_sitting_is_no_fault() -> None:
+    cut_copy_row = replace(
+        _PROSE_ROW,
+        id=2,
+        sitting_id=2,
+        printed_line="Mr Lee (Tanglin) -- from 27th January to 8th",
+    )
+
+    assert get_cut_copy_rows([cut_copy_row, _PROSE_ROW]) == []
+
+
+def test_two_printings_of_one_line_are_no_fault() -> None:
+    second_row = replace(_PROSE_ROW, id=2, ordinal=2)
+
+    assert get_cut_copy_rows([_PROSE_ROW, second_row]) == []

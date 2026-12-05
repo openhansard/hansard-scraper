@@ -1,0 +1,69 @@
+from collections import defaultdict
+
+from sqlmodel import Session
+
+from crud.leave_period_printing import (
+    CRUDLeavePeriodPrinting,
+    LeavePeriodPrintingCheckRow,
+)
+from database.init import build_repeatable_read_engine
+from exceptions import HansardLeaveReadingCheckError
+from logs import logger
+from settings import settings
+
+_SPACE = " "
+_TABLE_CELL_SEPARATOR = "|"
+
+
+def _get_spaced_text(text: str) -> str:
+    return _SPACE.join(text.split())
+
+
+def get_cut_copy_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    sitting_id_to_printed_lines: defaultdict[int, set[str]] = defaultdict(set)
+    for check_row in check_rows:
+        if check_row.printed_line is None:
+            continue
+        sitting_id_to_printed_lines[check_row.sitting_id].add(
+            _get_spaced_text(check_row.printed_line)
+        )
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.printed_line is not None
+        and _TABLE_CELL_SEPARATOR not in check_row.printed_line
+        and any(
+            len(printed_line) > len(_get_spaced_text(check_row.printed_line))
+            and printed_line.startswith(_get_spaced_text(check_row.printed_line))
+            for printed_line in sitting_id_to_printed_lines[check_row.sitting_id]
+        )
+    ]
+
+
+def check_leave_readings() -> None:
+    read_only_engine = build_repeatable_read_engine(settings.database_url)
+    with Session(read_only_engine) as session:
+        check_rows = CRUDLeavePeriodPrinting(session).get_check_rows()
+    case_to_fault_rows = {
+        "a cut copy of the next entry's opening": get_cut_copy_rows(check_rows),
+    }
+    fault_count = 0
+    for case, fault_rows in case_to_fault_rows.items():
+        for fault_row in fault_rows:
+            logger.info(
+                f"Printing {fault_row.id} (sitting {fault_row.sitting_id} of {fault_row.sitting_date}, ordinal {fault_row.ordinal}) is {case}: {fault_row.printed_line}"
+            )
+        fault_count += len(fault_rows)
+    if fault_count > 0:
+        raise HansardLeaveReadingCheckError(
+            f"{fault_count} leave period printings hold a reading fault the reader fixes"
+        )
+    logger.info(
+        f"No leave period printing holds any of the {len(case_to_fault_rows)} reading faults"
+    )
+
+
+if __name__ == "__main__":
+    check_leave_readings()

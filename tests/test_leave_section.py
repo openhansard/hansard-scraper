@@ -178,6 +178,47 @@ def test_a_wrapped_line_is_joined_with_one_space() -> None:
     ]
 
 
+def test_a_cut_copy_of_the_next_entry_makes_no_line() -> None:
+    markdown_content = _get_markdown(
+        "Permission to Members to be Absent",
+        "Mr Lee (Tanglin) -- from 27th January to 8th",
+        "",
+        "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986.",
+        _SECOND_ENTRY_LINE,
+    )
+
+    assert get_leave_sections(markdown_content) == [
+        [
+            "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986.",
+            _SECOND_ENTRY_LINE,
+        ]
+    ]
+
+
+# NOTE: trimmed from sitting of 29 March 1990
+def test_a_cut_copy_over_two_lines_makes_no_line() -> None:
+    markdown_content = _get_markdown(
+        "Permission to Members to be Absent",
+        "BG Lee Hsien Loong (Teck Ghee), Minister for Trade and",
+        "Industry and Second Minister for Defence (Services) -- from",
+        "BG Lee Hsien Loong (Teck Ghee), Minister for Trade and Industry and Second Minister for Defence (Services) -- from 8th to 20th April, 1990.",
+    )
+
+    assert get_leave_sections(markdown_content) == [
+        [
+            "BG Lee Hsien Loong (Teck Ghee), Minister for Trade and Industry and Second Minister for Defence (Services) -- from 8th to 20th April, 1990."
+        ]
+    ]
+
+
+def test_a_line_equal_to_the_next_is_kept() -> None:
+    markdown_content = _get_markdown(
+        "Permission to Members to be Absent", _ENTRY_LINE, _ENTRY_LINE
+    )
+
+    assert get_leave_sections(markdown_content) == [[_ENTRY_LINE, _ENTRY_LINE]]
+
+
 def test_a_line_without_an_open_prose_entry_is_kept_alone() -> None:
     markdown_content = _get_markdown(
         "Permission to Members to be Absent", "from 3rd to 10th June", "and more"
