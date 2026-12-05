@@ -63,6 +63,10 @@ class CRUDLeavePeriodPrinting:
         self.session.add_all(leave_period_printings)
         self.session.flush()
 
+    def get_all(self) -> list[LeavePeriodPrinting]:
+        statement = select(LeavePeriodPrinting)
+        return list(self.session.exec(statement).all())
+
     def get_entry_format_and_name_source_and_year_source_counts(
         self,
     ) -> list[LeavePeriodPrintingCount]:
@@ -126,7 +130,9 @@ class CRUDLeavePeriodPrinting:
             for row in self.session.exec(statement).all()
         ]
 
-    def delete_all(self) -> None:
-        statement = delete(LeavePeriodPrinting)
+    def delete_by_ids(self, leave_period_printing_ids: list[int]) -> int:
+        statement = delete(LeavePeriodPrinting).where(
+            col(LeavePeriodPrinting.id).in_(leave_period_printing_ids)
+        )
 
-        self.session.exec(statement)
+        return self.session.exec(statement).rowcount

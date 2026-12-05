@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
-from sqlmodel import Session
+from sqlmodel import Session, SQLModel
 
 from crud.attendance import CRUDAttendance
 from crud.leave_period import CRUDLeavePeriod
@@ -45,6 +45,36 @@ from utils.sitting_dates import parse_sitting_date
 from utils.speaker_resolution import SpeakerLookups
 
 _SITTING_BATCH = 20
+_LEAVE_PERIOD_COLUMN_NAMES = ["name", "start_date", "end_date", "end_text"]
+_LEAVE_PERIOD_PRINTING_COLUMN_NAMES = [
+    "sitting_date",
+    "printed_name",
+    "carried_name",
+    "printed_from",
+    "printed_to",
+    "printed_line",
+    "printed_heading_from",
+    "printed_heading_to",
+    "office_printed",
+    "entry_format",
+    "name_source",
+    "year_source",
+    "speaker_link_source",
+    "office_source",
+    "is_covering_sitting",
+    "leave_period_id",
+    "speaker_id",
+]
+
+
+@dataclass
+class LeavePeriodWriteCounts:
+    period_added_count: int = 0
+    period_updated_count: int = 0
+    period_deleted_count: int = 0
+    printing_added_count: int = 0
+    printing_updated_count: int = 0
+    printing_deleted_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -273,14 +303,77 @@ def get_planned_leave_printings(
     )
 
 
-def _insert_leave_period_plan(
-    session: Session, planned_printings: list[PlannedLeavePrinting]
-) -> None:
+def _get_period_key_to_first_printing(
+    planned_printings: list[PlannedLeavePrinting],
+) -> dict[str, PlannedLeavePrinting]:
     period_key_to_first_printing: dict[str, PlannedLeavePrinting] = {}
     for planned_printing in planned_printings:
         period_key_to_first_printing.setdefault(
             planned_printing.period_key, planned_printing
         )
+    return period_key_to_first_printing
+
+
+def _build_leave_period(
+    period_key: str, first_printing: PlannedLeavePrinting
+) -> LeavePeriod:
+    leave_entry = first_printing.leave_entry
+    leave_dates = leave_entry.leave_dates
+    return LeavePeriod(
+        period_key=period_key,
+        name=leave_entry.printed_name or leave_entry.carried_name,
+        start_date=None if leave_dates is None else leave_dates.start_date,
+        end_date=None if leave_dates is None else leave_dates.end_date,
+        end_text=leave_entry.end_text,
+    )
+
+
+def _build_leave_period_printing(
+    planned_printing: PlannedLeavePrinting, leave_period_id: int
+) -> LeavePeriodPrinting:
+    return LeavePeriodPrinting(
+        ordinal=planned_printing.leave_entry.ordinal,
+        sitting_date=planned_printing.sitting_date,
+        printed_name=planned_printing.leave_entry.printed_name,
+        carried_name=planned_printing.leave_entry.carried_name,
+        printed_from=planned_printing.leave_entry.printed_from,
+        printed_to=planned_printing.leave_entry.printed_to,
+        printed_line=planned_printing.leave_entry.printed_line,
+        printed_heading_from=planned_printing.leave_entry.printed_heading_from,
+        printed_heading_to=planned_printing.leave_entry.printed_heading_to,
+        office_printed=(
+            None
+            if planned_printing.leave_office is None
+            else planned_printing.leave_office.office_printed
+        ),
+        entry_format=planned_printing.leave_entry.entry_format,
+        name_source=planned_printing.leave_entry.name_source,
+        year_source=planned_printing.leave_entry.year_source,
+        office_source=(
+            None
+            if planned_printing.leave_office is None
+            else planned_printing.leave_office.office_source
+        ),
+        speaker_link_source=(
+            None
+            if planned_printing.speaker_link is None
+            else planned_printing.speaker_link.speaker_link_source
+        ),
+        is_covering_sitting=planned_printing.is_covering_sitting,
+        sitting_id=planned_printing.sitting_id,
+        leave_period_id=leave_period_id,
+        speaker_id=(
+            None
+            if planned_printing.speaker_link is None
+            else planned_printing.speaker_link.speaker_id
+        ),
+    )
+
+
+def _insert_leave_period_plan(
+    session: Session, planned_printings: list[PlannedLeavePrinting]
+) -> None:
+    period_key_to_first_printing = _get_period_key_to_first_printing(planned_printings)
     period_key_to_id = {
         leave_period.period_key: leave_period.id
         for leave_period in CRUDLeavePeriod(session).get_by_period_keys(
@@ -288,67 +381,106 @@ def _insert_leave_period_plan(
         )
         if leave_period.id is not None
     }
-    new_leave_periods = []
-    for period_key, first_printing in period_key_to_first_printing.items():
-        if period_key in period_key_to_id:
-            continue
-        leave_entry = first_printing.leave_entry
-        leave_dates = leave_entry.leave_dates
-        new_leave_periods.append(
-            LeavePeriod(
-                period_key=period_key,
-                name=leave_entry.printed_name or leave_entry.carried_name,
-                start_date=None if leave_dates is None else leave_dates.start_date,
-                end_date=None if leave_dates is None else leave_dates.end_date,
-                end_text=leave_entry.end_text,
-            )
-        )
+    new_leave_periods = [
+        _build_leave_period(period_key, first_printing)
+        for period_key, first_printing in period_key_to_first_printing.items()
+        if period_key not in period_key_to_id
+    ]
     CRUDLeavePeriod(session).add_many(new_leave_periods)
     for new_leave_period in new_leave_periods:
         if new_leave_period.id is not None:
             period_key_to_id[new_leave_period.period_key] = new_leave_period.id
     CRUDLeavePeriodPrinting(session).add_many(
         [
-            LeavePeriodPrinting(
-                ordinal=planned_printing.leave_entry.ordinal,
-                sitting_date=planned_printing.sitting_date,
-                printed_name=planned_printing.leave_entry.printed_name,
-                carried_name=planned_printing.leave_entry.carried_name,
-                printed_from=planned_printing.leave_entry.printed_from,
-                printed_to=planned_printing.leave_entry.printed_to,
-                printed_line=planned_printing.leave_entry.printed_line,
-                printed_heading_from=planned_printing.leave_entry.printed_heading_from,
-                printed_heading_to=planned_printing.leave_entry.printed_heading_to,
-                office_printed=(
-                    None
-                    if planned_printing.leave_office is None
-                    else planned_printing.leave_office.office_printed
-                ),
-                entry_format=planned_printing.leave_entry.entry_format,
-                name_source=planned_printing.leave_entry.name_source,
-                year_source=planned_printing.leave_entry.year_source,
-                office_source=(
-                    None
-                    if planned_printing.leave_office is None
-                    else planned_printing.leave_office.office_source
-                ),
-                speaker_link_source=(
-                    None
-                    if planned_printing.speaker_link is None
-                    else planned_printing.speaker_link.speaker_link_source
-                ),
-                is_covering_sitting=planned_printing.is_covering_sitting,
-                sitting_id=planned_printing.sitting_id,
-                leave_period_id=period_key_to_id[planned_printing.period_key],
-                speaker_id=(
-                    None
-                    if planned_printing.speaker_link is None
-                    else planned_printing.speaker_link.speaker_id
-                ),
+            _build_leave_period_printing(
+                planned_printing, period_key_to_id[planned_printing.period_key]
             )
             for planned_printing in planned_printings
         ]
     )
+
+
+def _copy_changed_columns(
+    stored_row: SQLModel, planned_row: SQLModel, column_names: list[str]
+) -> bool:
+    is_changed = False
+    for column_name in column_names:
+        planned_value = getattr(planned_row, column_name)
+        if getattr(stored_row, column_name) != planned_value:
+            setattr(stored_row, column_name, planned_value)
+            is_changed = True
+    return is_changed
+
+
+def _write_leave_periods(
+    session: Session,
+    period_key_to_first_printing: dict[str, PlannedLeavePrinting],
+    write_counts: LeavePeriodWriteCounts,
+) -> dict[str, int]:
+    period_key_to_stored = {
+        leave_period.period_key: leave_period
+        for leave_period in CRUDLeavePeriod(session).get_all()
+    }
+    new_leave_periods = []
+    for period_key, first_printing in period_key_to_first_printing.items():
+        planned_period = _build_leave_period(period_key, first_printing)
+        stored_period = period_key_to_stored.get(period_key)
+        if stored_period is None:
+            new_leave_periods.append(planned_period)
+        elif _copy_changed_columns(
+            stored_period, planned_period, _LEAVE_PERIOD_COLUMN_NAMES
+        ):
+            write_counts.period_updated_count += 1
+    CRUDLeavePeriod(session).add_many(new_leave_periods)
+    write_counts.period_added_count = len(new_leave_periods)
+    return {
+        leave_period.period_key: leave_period.id
+        for leave_period in [*period_key_to_stored.values(), *new_leave_periods]
+        if leave_period.id is not None
+    }
+
+
+def _write_leave_period_printings(
+    session: Session,
+    planned_printings: list[PlannedLeavePrinting],
+    period_key_to_id: dict[str, int],
+    write_counts: LeavePeriodWriteCounts,
+) -> None:
+    printing_key_to_stored = {
+        (leave_period_printing.sitting_id, leave_period_printing.ordinal): (
+            leave_period_printing
+        )
+        for leave_period_printing in CRUDLeavePeriodPrinting(session).get_all()
+    }
+    planned_printing_keys = set()
+    new_printings = []
+    for planned_printing in planned_printings:
+        printing_key = (
+            planned_printing.sitting_id,
+            planned_printing.leave_entry.ordinal,
+        )
+        planned_printing_keys.add(printing_key)
+        planned_row = _build_leave_period_printing(
+            planned_printing, period_key_to_id[planned_printing.period_key]
+        )
+        stored_row = printing_key_to_stored.get(printing_key)
+        if stored_row is None:
+            new_printings.append(planned_row)
+        elif _copy_changed_columns(
+            stored_row, planned_row, _LEAVE_PERIOD_PRINTING_COLUMN_NAMES
+        ):
+            write_counts.printing_updated_count += 1
+    printing_ids_to_delete = [
+        stored_row.id
+        for printing_key, stored_row in printing_key_to_stored.items()
+        if printing_key not in planned_printing_keys and stored_row.id is not None
+    ]
+    session.flush()
+    write_counts.printing_deleted_count = CRUDLeavePeriodPrinting(
+        session
+    ).delete_by_ids(printing_ids_to_delete)
+    CRUDLeavePeriodPrinting(session).add_many(new_printings)
+    write_counts.printing_added_count = len(new_printings)
 
 
 def _validate_can_commit_leave_periods(
@@ -388,13 +520,27 @@ def _validate_can_commit_leave_periods(
         )
 
 
+# NOTE: keyed on (sitting_id, ordinal) and period_key, so a stored row keeps its id and only a changed row is written
 def write_planned_leave_printings(
     session: Session, planned_printings: list[PlannedLeavePrinting]
-) -> None:
-    CRUDLeavePeriodPrinting(session).delete_all()
-    CRUDLeavePeriod(session).delete_all()
-    _insert_leave_period_plan(session, planned_printings)
+) -> LeavePeriodWriteCounts:
+    write_counts = LeavePeriodWriteCounts()
+    period_key_to_first_printing = _get_period_key_to_first_printing(planned_printings)
+    period_key_to_id = _write_leave_periods(
+        session, period_key_to_first_printing, write_counts
+    )
+    _write_leave_period_printings(
+        session, planned_printings, period_key_to_id, write_counts
+    )
+    write_counts.period_deleted_count = CRUDLeavePeriod(session).delete_by_period_keys(
+        [
+            period_key
+            for period_key in period_key_to_id
+            if period_key not in period_key_to_first_printing
+        ]
+    )
     _validate_can_commit_leave_periods(session, planned_printings)
+    return write_counts
 
 
 # NOTE: inserts only, because the refresh role has no DELETE grant and Postgres checks it per statement

@@ -88,9 +88,16 @@ def apply_leave_periods(is_commit: bool) -> None:
             logger.info("Dry run: nothing written")
             return
 
-        write_planned_leave_printings(session, planned_printings)
+        write_counts = write_planned_leave_printings(session, planned_printings)
         session.commit()
-        logger.info("Committed")
+        logger.info(
+            f"Committed: periods {write_counts.period_added_count:,} added,"
+            f" {write_counts.period_updated_count:,} updated,"
+            f" {write_counts.period_deleted_count:,} deleted;"
+            f" printings {write_counts.printing_added_count:,} added,"
+            f" {write_counts.printing_updated_count:,} updated,"
+            f" {write_counts.printing_deleted_count:,} deleted"
+        )
         vacuum_analyze_written_tables(
             session, [LeavePeriod.__tablename__, LeavePeriodPrinting.__tablename__]
         )

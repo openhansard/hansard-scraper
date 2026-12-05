@@ -17,6 +17,10 @@ class CRUDLeavePeriod:
         self.session.add_all(leave_periods)
         self.session.flush()
 
+    def get_all(self) -> list[LeavePeriod]:
+        statement = select(LeavePeriod)
+        return list(self.session.exec(statement).all())
+
     def get_by_period_keys(self, period_keys: list[str]) -> list[LeavePeriod]:
         statement = select(LeavePeriod).where(
             col(LeavePeriod.period_key).in_(period_keys)
@@ -27,7 +31,9 @@ class CRUDLeavePeriod:
         statement = select(func.count()).select_from(LeavePeriod)
         return self.session.exec(statement).one()
 
-    def delete_all(self) -> None:
-        statement = delete(LeavePeriod)
+    def delete_by_period_keys(self, period_keys: list[str]) -> int:
+        statement = delete(LeavePeriod).where(
+            col(LeavePeriod.period_key).in_(period_keys)
+        )
 
-        self.session.exec(statement)
+        return self.session.exec(statement).rowcount

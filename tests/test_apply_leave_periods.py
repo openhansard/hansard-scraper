@@ -214,7 +214,10 @@ def test_commit_writes_the_printings_and_the_periods(
 
     apply_leave_periods(is_commit=True)
 
-    assert log_recorder.messages[-1] == "Committed"
+    assert log_recorder.messages[-1] == (
+        "Committed: periods 2 added, 0 updated, 0 deleted;"
+        " printings 4 added, 0 updated, 0 deleted"
+    )
     assert _get_stored_printings(scratch_session) == _get_expected_printings(lee)
     assert _get_stored_periods(scratch_session) == _EXPECTED_PERIODS
 
@@ -294,6 +297,95 @@ def test_a_second_commit_leaves_equal_rows(
 
     assert _get_stored_printings(scratch_session) == _get_expected_printings(lee)
     assert _get_stored_periods(scratch_session) == _EXPECTED_PERIODS
+
+
+def _get_stored_ids(session: Session) -> list[tuple]:
+    session.expire_all()
+    return sorted(
+        (
+            leave_period_printing.sitting_id,
+            leave_period_printing.ordinal,
+            leave_period_printing.id,
+            leave_period_printing.leave_period_id,
+        )
+        for leave_period_printing in session.exec(select(LeavePeriodPrinting)).all()
+    )
+
+
+def test_a_second_commit_writes_no_row(
+    scratch_engine: Engine, scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    _seed_sittings(scratch_session)
+    apply_leave_periods(is_commit=True)
+    stored_ids = _get_stored_ids(scratch_session)
+
+    statements = _get_statements_of_apply_leave_periods(scratch_engine, is_commit=True)
+
+    assert _get_stored_ids(scratch_session) == stored_ids
+    assert not any(
+        statement.startswith(("INSERT INTO leave", "UPDATE leave"))
+        for statement in statements
+    )
+    assert log_recorder.messages[-1] == (
+        "Committed: periods 0 added, 0 updated, 0 deleted;"
+        " printings 0 added, 0 updated, 0 deleted"
+    )
+
+
+def test_a_changed_sitting_rewrites_only_its_rows_and_keeps_the_other_ids(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    lee = _seed_sittings(scratch_session)
+    apply_leave_periods(is_commit=True)
+    stored_ids = _get_stored_ids(scratch_session)
+    third_sitting = scratch_session.get(Sitting, 3)
+    assert third_sitting is not None
+    third_sitting.ptba_list = _build_permission_list("Mr Lee Hsien Loong")
+    scratch_session.commit()
+
+    apply_leave_periods(is_commit=True)
+
+    assert _get_stored_ids(scratch_session)[:3] == stored_ids[:3]
+    assert _get_stored_periods(scratch_session) == [
+        (_NAMED_KEY, "Mr Lee Hsien Loong", date(2020, 3, 5), date(2020, 3, 7))
+    ]
+    assert _get_stored_printings(scratch_session)[3] == (
+        3,
+        1,
+        _NAMED_KEY,
+        "Mr Lee Hsien Loong",
+        None,
+        LeaveNameSource.PRINTED,
+        lee.id,
+        LeaveSpeakerLinkSource.ROSTER_NAME,
+        False,
+    )
+    assert log_recorder.messages[-1] == (
+        "Committed: periods 0 added, 0 updated, 1 deleted;"
+        " printings 0 added, 1 updated, 0 deleted"
+    )
+
+
+def test_a_printing_no_longer_planned_is_deleted(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    _seed_sittings(scratch_session)
+    apply_leave_periods(is_commit=True)
+    first_sitting = scratch_session.get(Sitting, 1)
+    assert first_sitting is not None
+    first_sitting.ptba_list = _build_permission_list("Mr Lee Hsien Loong")
+    scratch_session.commit()
+
+    apply_leave_periods(is_commit=True)
+
+    assert [
+        (sitting_id, ordinal)
+        for sitting_id, ordinal, *_ in _get_stored_printings(scratch_session)
+    ] == [(1, 1), (2, 1), (3, 1)]
+    assert log_recorder.messages[-1] == (
+        "Committed: periods 0 added, 0 updated, 0 deleted;"
+        " printings 0 added, 0 updated, 1 deleted"
+    )
 
 
 def test_commit_refuses_the_protected_port_before_any_row_is_written(
