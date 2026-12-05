@@ -11,6 +11,8 @@ from sqlmodel import Session
 from crud.ministry import CRUDMinistry
 from crud.office_printed_range import CRUDOfficePrintedRange, OfficePrintedRangeRow
 from crud.office_title_ministry import CRUDOfficeTitleMinistry
+from crud.person import CRUDPerson
+from crud.speaker import CRUDSpeaker
 from database.init import build_repeatable_read_engine
 from enums import OfficeCheckFlagKind
 from exceptions import HansardOfficeCheckError
@@ -97,6 +99,25 @@ def _get_ministry_name_to_office_printed_values(
     return ministry_name_to_office_printed_values
 
 
+def _get_person_canonical_name_to_speaker_ids(
+    session: Session,
+) -> dict[str, list[int]]:
+    person_id_to_canonical_name = {
+        person.id: person.canonical_name
+        for person in CRUDPerson(session).get_all()
+        if person.id is not None
+    }
+    canonical_name_to_person_count = Counter(person_id_to_canonical_name.values())
+    canonical_name_to_speaker_ids: defaultdict[str, list[int]] = defaultdict(list)
+    for speaker in CRUDSpeaker(session).get_all():
+        if speaker.id is None or speaker.person_id not in person_id_to_canonical_name:
+            continue
+        canonical_name = person_id_to_canonical_name[speaker.person_id]
+        if canonical_name_to_person_count[canonical_name] == 1:
+            canonical_name_to_speaker_ids[canonical_name].append(speaker.id)
+    return dict(canonical_name_to_speaker_ids)
+
+
 def check_office_ranges_against_ministers(output_path: Path) -> None:
     ministers = get_office_check_ministers()
     if not ministers:
@@ -108,6 +129,20 @@ def check_office_ranges_against_ministers(output_path: Path) -> None:
         ministry_name_to_office_printed_values = (
             _get_ministry_name_to_office_printed_values(session)
         )
+        canonical_name_to_speaker_ids = _get_person_canonical_name_to_speaker_ids(
+            session
+        )
+        unresolved_names = sorted(
+            {
+                minister.person_canonical_name
+                for minister in ministers
+                if minister.person_canonical_name not in canonical_name_to_speaker_ids
+            }
+        )
+        if unresolved_names:
+            raise HansardOfficeCheckError(
+                f"office_check_ministers.json: no single person with a speaker row has the canonical name {unresolved_names}"
+            )
         for minister in ministers:
             if minister.ministry_name not in ministry_names:
                 raise HansardOfficeCheckError(
@@ -117,7 +152,7 @@ def check_office_ranges_against_ministers(output_path: Path) -> None:
                 get_office_check_flags(
                     minister,
                     CRUDOfficePrintedRange(session).get_rows_by_speaker_ids(
-                        minister.speaker_ids
+                        canonical_name_to_speaker_ids[minister.person_canonical_name]
                     ),
                     ministry_name_to_office_printed_values[minister.ministry_name],
                 )

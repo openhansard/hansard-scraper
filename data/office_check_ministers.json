@@ -1,18 +1,7 @@
 [
   {
     "member_name": "Lee Hsien Loong",
-    "speaker_ids": [
-      385,
-      466,
-      556,
-      647,
-      746,
-      849,
-      959,
-      1074,
-      1181,
-      1304
-    ],
+    "person_canonical_name": "Lee Hsien Loong",
     "ministry_name": "Finance",
     "start_date": "2001-11-23",
     "end_date": "2007-11-30",
@@ -20,18 +9,7 @@
   },
   {
     "member_name": "Lee Hsien Loong",
-    "speaker_ids": [
-      385,
-      466,
-      556,
-      647,
-      746,
-      849,
-      959,
-      1074,
-      1181,
-      1304
-    ],
+    "person_canonical_name": "Lee Hsien Loong",
     "ministry_name": "Trade and Industry",
     "start_date": "1987-01-01",
     "end_date": "1997-01-24",
@@ -39,17 +17,7 @@
   },
   {
     "member_name": "K Shanmugam",
-    "speaker_ids": [
-      456,
-      543,
-      639,
-      737,
-      836,
-      947,
-      1063,
-      1175,
-      1295
-    ],
+    "person_canonical_name": "K Shanmugam",
     "ministry_name": "Law",
     "start_date": "2008-05-01",
     "end_date": "2025-05-23",
@@ -57,17 +25,7 @@
   },
   {
     "member_name": "K Shanmugam",
-    "speaker_ids": [
-      456,
-      543,
-      639,
-      737,
-      836,
-      947,
-      1063,
-      1175,
-      1295
-    ],
+    "person_canonical_name": "K Shanmugam",
     "ministry_name": "Foreign Affairs",
     "start_date": "2011-05-21",
     "end_date": "2015-09-30",
@@ -75,14 +33,7 @@
   },
   {
     "member_name": "Gan Kim Yong",
-    "speaker_ids": [
-      725,
-      820,
-      930,
-      1047,
-      1158,
-      1274
-    ],
+    "person_canonical_name": "Gan Kim Yong",
     "ministry_name": "Health",
     "start_date": "2011-05-21",
     "end_date": "2021-05-14",
@@ -90,12 +41,7 @@
   },
   {
     "member_name": "Chan Chun Sing",
-    "speaker_ids": [
-      912,
-      1025,
-      1137,
-      1250
-    ],
+    "person_canonical_name": "Chan Chun Sing",
     "ministry_name": "Social and Family Development",
     "start_date": "2013-09-01",
     "end_date": "2015-04-08",
@@ -103,12 +49,7 @@
   },
   {
     "member_name": "Chan Chun Sing",
-    "speaker_ids": [
-      912,
-      1025,
-      1137,
-      1250
-    ],
+    "person_canonical_name": "Chan Chun Sing",
     "ministry_name": "Trade and Industry",
     "start_date": "2018-05-01",
     "end_date": "2021-05-14",
@@ -116,12 +57,7 @@
   },
   {
     "member_name": "Chan Chun Sing",
-    "speaker_ids": [
-      912,
-      1025,
-      1137,
-      1250
-    ],
+    "person_canonical_name": "Chan Chun Sing",
     "ministry_name": "Education",
     "start_date": "2021-05-15",
     "end_date": "2025-05-23",
@@ -129,12 +65,7 @@
   },
   {
     "member_name": "Lawrence Wong",
-    "speaker_ids": [
-      953,
-      1071,
-      1180,
-      1302
-    ],
+    "person_canonical_name": "Lawrence Wong",
     "ministry_name": "National Development",
     "start_date": "2015-10-01",
     "end_date": "2020-07-26",
@@ -142,12 +73,7 @@
   },
   {
     "member_name": "Desmond Lee",
-    "speaker_ids": [
-      921,
-      1039,
-      1151,
-      1262
-    ],
+    "person_canonical_name": "Desmond Lee",
     "ministry_name": "Social and Family Development",
     "start_date": "2017-09-11",
     "end_date": "2020-07-26",
@@ -155,13 +81,7 @@
   },
   {
     "member_name": "Grace Fu Hai Yien",
-    "speaker_ids": [
-      823,
-      933,
-      1051,
-      1162,
-      1280
-    ],
+    "person_canonical_name": "Grace Fu Hai Yien",
     "ministry_name": "Culture, Community and Youth",
     "start_date": "2015-10-01",
     "end_date": "2020-07-26",
@@ -169,12 +89,7 @@
   },
   {
     "member_name": "Edwin Tong Chun Fai",
-    "speaker_ids": [
-      922,
-      1041,
-      1154,
-      1267
-    ],
+    "person_canonical_name": "Edwin Tong Chun Fai",
     "ministry_name": "Culture, Community and Youth",
     "start_date": "2020-07-27",
     "end_date": "2025-05-23",
@@ -182,13 +97,7 @@
   },
   {
     "member_name": "Masagos Zulkifli Bin Masagos Mohamad",
-    "speaker_ids": [
-      863,
-      973,
-      1084,
-      1189,
-      1311
-    ],
+    "person_canonical_name": "Masagos Zulkifli Bin Masagos Mohamad",
     "ministry_name": "Environment and Water Resources",
     "start_date": "2015-10-01",
     "end_date": "2020-07-26",
@@ -196,13 +105,7 @@
   },
   {
     "member_name": "Masagos Zulkifli Bin Masagos Mohamad",
-    "speaker_ids": [
-      863,
-      973,
-      1084,
-      1189,
-      1311
-    ],
+    "person_canonical_name": "Masagos Zulkifli Bin Masagos Mohamad",
     "ministry_name": "Muslim Affairs",
     "start_date": "2018-05-01",
     "end_date": "2025-05-23",
@@ -210,14 +113,7 @@
   },
   {
     "member_name": "Vivian Balakrishnan",
-    "speaker_ids": [
-      792,
-      892,
-      1008,
-      1123,
-      1233,
-      1342
-    ],
+    "person_canonical_name": "Vivian Balakrishnan",
     "ministry_name": "Environment and Water Resources",
     "start_date": "2011-05-21",
     "end_date": "2015-09-30",
@@ -225,11 +121,7 @@
   },
   {
     "member_name": "Ong Ye Kung",
-    "speaker_ids": [
-      1098,
-      1201,
-      1319
-    ],
+    "person_canonical_name": "Ong Ye Kung",
     "ministry_name": "Transport",
     "start_date": "2020-07-27",
     "end_date": "2021-05-14",
@@ -237,14 +129,7 @@
   },
   {
     "member_name": "S Rajaratnam",
-    "speaker_ids": [
-      48,
-      108,
-      173,
-      247,
-      322,
-      395
-    ],
+    "person_canonical_name": "S Rajaratnam",
     "ministry_name": "Foreign Affairs",
     "start_date": "1965-08-09",
     "end_date": "1980-05-31",
@@ -252,13 +137,7 @@
   },
   {
     "member_name": "S. Dhanabalan",
-    "speaker_ids": [
-      249,
-      324,
-      396,
-      483,
-      575
-    ],
+    "person_canonical_name": "S. Dhanabalan",
     "ministry_name": "Foreign Affairs",
     "start_date": "1980-06-01",
     "end_date": "1988-09-12",
@@ -266,15 +145,7 @@
   },
   {
     "member_name": "Wong Kan Seng",
-    "speaker_ids": [
-      416,
-      501,
-      592,
-      691,
-      795,
-      895,
-      1009
-    ],
+    "person_canonical_name": "Wong Kan Seng",
     "ministry_name": "Foreign Affairs",
     "start_date": "1988-09-13",
     "end_date": "1994-01-01",
@@ -282,15 +153,7 @@
   },
   {
     "member_name": "S Jayakumar",
-    "speaker_ids": [
-      299,
-      373,
-      455,
-      542,
-      637,
-      736,
-      833
-    ],
+    "person_canonical_name": "S Jayakumar",
     "ministry_name": "Foreign Affairs",
     "start_date": "1994-01-02",
     "end_date": "2004-08-12",
@@ -298,13 +161,7 @@
   },
   {
     "member_name": "Yeo Yong-Boon, George",
-    "speaker_ids": [
-      508,
-      600,
-      698,
-      801,
-      903
-    ],
+    "person_canonical_name": "George Yong-Boon Yeo",
     "ministry_name": "Foreign Affairs",
     "start_date": "2004-08-13",
     "end_date": "2011-05-20",
@@ -312,12 +169,7 @@
   },
   {
     "member_name": "Hon Sui Sen",
-    "speaker_ids": [
-      86,
-      152,
-      220,
-      296
-    ],
+    "person_canonical_name": "Hon Sui Sen",
     "ministry_name": "Finance",
     "start_date": "1970-08-11",
     "end_date": "1983-10-14",
@@ -325,13 +177,7 @@
   },
   {
     "member_name": "Goh Keng Swee",
-    "speaker_ids": [
-      20,
-      80,
-      146,
-      214,
-      293
-    ],
+    "person_canonical_name": "Goh Keng Swee",
     "ministry_name": "Defence",
     "start_date": "1970-08-11",
     "end_date": "1979-02-11",
@@ -339,14 +185,7 @@
   },
   {
     "member_name": "E.W. Barker",
-    "speaker_ids": [
-      5,
-      68,
-      135,
-      200,
-      276,
-      352
-    ],
+    "person_canonical_name": "E.W. Barker",
     "ministry_name": "National Development",
     "start_date": "1965-08-09",
     "end_date": "1975-06-01",
@@ -354,14 +193,7 @@
   },
   {
     "member_name": "E.W. Barker",
-    "speaker_ids": [
-      5,
-      68,
-      135,
-      200,
-      276,
-      352
-    ],
+    "person_canonical_name": "E.W. Barker",
     "ministry_name": "Environment",
     "start_date": "1975-06-02",
     "end_date": "1979-01-31",
@@ -369,14 +201,7 @@
   },
   {
     "member_name": "E.W. Barker",
-    "speaker_ids": [
-      5,
-      68,
-      135,
-      200,
-      276,
-      352
-    ],
+    "person_canonical_name": "E.W. Barker",
     "ministry_name": "Science and Technology",
     "start_date": "1977-09-26",
     "end_date": "1981-04-01",
@@ -384,11 +209,7 @@
   },
   {
     "member_name": "Teh Cheang Wan",
-    "speaker_ids": [
-      262,
-      337,
-      408
-    ],
+    "person_canonical_name": "Teh Cheang Wan",
     "ministry_name": "National Development",
     "start_date": "1979-02-01",
     "end_date": "1986-12-14",
@@ -396,12 +217,7 @@
   },
   {
     "member_name": "Othman Bin Wok",
-    "speaker_ids": [
-      45,
-      105,
-      169,
-      242
-    ],
+    "person_canonical_name": "Othman Bin Wok",
     "ministry_name": "Social Affairs",
     "start_date": "1963-10-19",
     "end_date": "1977-06-30",

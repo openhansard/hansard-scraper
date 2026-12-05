@@ -13,6 +13,7 @@ from database.attendance_office import AttendanceOffice
 from database.ministry import Ministry
 from database.office_printed_range import OfficePrintedRange
 from database.office_title_ministry import OfficeTitleMinistry
+from database.person import Person
 from database.sitting import Sitting
 from database.speaker import Speaker
 from enums import (
@@ -38,7 +39,7 @@ _END_DATE = date(2005, 12, 31)
 _SPEAKER_ID = 7
 _MINISTER = OfficeCheckMinister(
     member_name=_MEMBER_NAME,
-    speaker_ids=[_SPEAKER_ID],
+    person_canonical_name=_MEMBER_NAME,
     ministry_name=_HEALTH_MINISTRY,
     start_date=_START_DATE,
     end_date=_END_DATE,
@@ -110,7 +111,11 @@ def test_a_range_in_another_ministry_is_ignored() -> None:
 
 
 def _seed_check_database(session: Session) -> int:
+    person = Person(canonical_name=_MEMBER_NAME)
+    session.add(person)
+    session.flush()
     speaker = Speaker(
+        person_id=person.id,
         name=_MEMBER_NAME,
         party="PAP",
         is_legislative_assembly=False,
@@ -184,9 +189,8 @@ def test_the_script_writes_one_object_per_flag_and_changes_no_row(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    speaker_id = _seed_check_database(scratch_session)
-    minister = _MINISTER.model_copy(update={"speaker_ids": [speaker_id]})
-    _use_scratch_engine(monkeypatch, scratch_engine, [minister])
+    _seed_check_database(scratch_session)
+    _use_scratch_engine(monkeypatch, scratch_engine, [_MINISTER])
     output_path = tmp_path / "flags.json"
 
     check_office_ranges_against_ministers(output_path)
@@ -226,12 +230,37 @@ def test_the_script_refuses_an_existing_output_file(
 
 
 def test_the_script_refuses_a_minister_whose_ministry_is_not_stored(
-    scratch_engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
-    _use_scratch_engine(monkeypatch, scratch_engine, [_MINISTER])
+    _seed_check_database(scratch_session)
+    minister = _MINISTER.model_copy(update={"ministry_name": "Defence"})
+    _use_scratch_engine(monkeypatch, scratch_engine, [minister])
     output_path = tmp_path / "flags.json"
 
-    with pytest.raises(HansardOfficeCheckError, match="Health"):
+    with pytest.raises(HansardOfficeCheckError, match="Defence"):
+        check_office_ranges_against_ministers(output_path)
+
+    assert not output_path.exists()
+
+
+def test_the_script_refuses_ministers_whose_person_is_not_stored_naming_each(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _seed_check_database(scratch_session)
+    unknown_ministers = [
+        _MINISTER.model_copy(update={"person_canonical_name": name})
+        for name in ("Nobody One", "Nobody Two")
+    ]
+    _use_scratch_engine(monkeypatch, scratch_engine, [_MINISTER, *unknown_ministers])
+    output_path = tmp_path / "flags.json"
+
+    with pytest.raises(HansardOfficeCheckError, match="Nobody One.*Nobody Two"):
         check_office_ranges_against_ministers(output_path)
 
     assert not output_path.exists()
