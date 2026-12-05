@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
-from sqlalchemy import text
+from sqlalchemy import text, update
 from sqlmodel import Session, col, delete, func, select
 
 from database.leave_period import LeavePeriod, LeavePeriodPrinting
@@ -61,6 +61,19 @@ class CRUDLeavePeriodPrinting:
 
     def add_many(self, leave_period_printings: list[LeavePeriodPrinting]) -> None:
         self.session.add_all(leave_period_printings)
+        self.session.flush()
+
+    def update_many(self, leave_period_printings: list[LeavePeriodPrinting]) -> None:
+        if not leave_period_printings:
+            return
+
+        self.session.execute(
+            update(LeavePeriodPrinting),
+            [
+                leave_period_printing.model_dump()
+                for leave_period_printing in leave_period_printings
+            ],
+        )
         self.session.flush()
 
     def get_all(self) -> list[LeavePeriodPrinting]:
