@@ -3444,6 +3444,16 @@
                 }
             }
         ],
+        "./scripts/apply_division_questions.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 48,
+                    "endColumn": 70,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./scripts/apply_divisions.py": [
             {
                 "code": "reportArgumentType",

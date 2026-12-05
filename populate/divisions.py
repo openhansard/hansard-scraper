@@ -885,7 +885,9 @@ def get_division_question_plan(
         )
         if report.id is not None
     ]
-    division_key_to_planned_division = {
+    division_key_to_planned_division: dict[
+        tuple[Optional[str], Optional[int], Optional[int], str], PlannedDivision
+    ] = {
         (
             planned_division.sprs_report_id,
             planned_division.report_division_number,
