@@ -1,3 +1,4 @@
 [
-  {"name": "Lee Li Lian", "party": "Workers' Party", "parliament_number": 13, "is_legislative_assembly": false, "comments": "Declined the Non-Constituency Member seat offered after the 2015 general election, so she never sat in Parliament 13; the Hansard lists her as absent on six sittings in January 2016. Her Parliament 12 row comes from the scraped list."}
+  {"name": "Lee Li Lian", "party": "Workers' Party", "parliament_number": 13, "is_legislative_assembly": false, "comments": "Declined the Non-Constituency Member seat offered after the 2015 general election, so she never sat in Parliament 13; the Hansard lists her as absent on six sittings in January 2016. Her Parliament 12 row comes from the scraped list."},
+  {"name": "A.P. Rajah", "party": "Independent", "parliament_number": 1, "is_legislative_assembly": true, "comments": "Won Farrer Park as an Independent at the 1959 general election and was Speaker from 1964 to 1966. parliament.gov.sg listed him in Parliament 1 when the stored rows were scraped, and had stopped listing him by 5 December 2026, so a fresh scrape omits him."}
 ]
