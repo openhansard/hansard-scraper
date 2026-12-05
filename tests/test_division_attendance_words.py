@@ -19,6 +19,12 @@ _SPEAKER_ID_TO_NAME = {
     8: "Sahorah Binte Ahmat",
     9: "Desmond Lee",
     10: "Desmond Tan",
+    11: "Saidi Shariff",
+    12: "Ahmad Jabri Bin Mohammad Akib",
+    13: "Yaacob Bin Mohamed",
+    14: "Abdul Hamid Bin Haji Jumat",
+    15: "Mohammad Ali",
+    16: "Muhammad Ali Bin Yusof",
 }
 
 
@@ -72,6 +78,32 @@ def test_short_name_links_to_the_one_attendee_holding_its_words() -> None:
 
 def test_mohammed_mohamad_and_mohd_fold_to_one_spelling() -> None:
     assert _resolve(["Zulkifli bin Mohammed"], {3, 7}) == [_attendance_match(3)]
+
+
+def test_mohammad_muhammad_and_muhamad_fold_with_the_other_spellings() -> None:
+    assert _resolve(["Ahmad Jabri bin Mohammed Akib."], {12, 7}) == [
+        _attendance_match(12)
+    ]
+    assert _resolve(["Zulkifli bin Muhamad"], {3, 7}) == [_attendance_match(3)]
+
+
+def test_haji_hj_and_al_haj_are_left_out_before_the_words_are_compared() -> None:
+    assert _resolve(["Saidi Haji Shariff"], {11, 7}) == [_attendance_match(11)]
+    assert _resolve(["Yaacob bin Mohammed Al-Haj."], {13, 7}) == [_attendance_match(13)]
+    assert _resolve(["Saidi Hj. Shariff"], {11, 7}) == [_attendance_match(11)]
+
+
+def test_haji_in_the_roster_name_is_left_out_too() -> None:
+    assert _resolve(["Abdul Hamid bin Haji Jumat"], {14, 7}) == [_attendance_match(14)]
+    assert _resolve(["Abdul Hamid bin Jumat"], {14, 7}) == [_attendance_match(14)]
+
+
+def test_name_left_with_one_word_after_the_title_goes_links_nobody() -> None:
+    assert _resolve(["Haji Saidi"], {11, 7}) == [None]
+
+
+def test_name_two_attendees_hold_once_the_spellings_fold_links_nobody() -> None:
+    assert _resolve(["Mohamed Ali"], {15, 16}) == [None]
 
 
 def test_run_of_single_letters_is_joined_before_the_words_are_compared() -> None:

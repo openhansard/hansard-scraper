@@ -27,7 +27,10 @@ _GLUED_CAPITAL_PATTERN = re.compile(r"([a-z])([A-Z])")
 _TRAILING_TITLE_PATTERN = re.compile(r",?\s+(?:Madam|Miss|Mdm|Mrs)$")
 _SINGLE_LETTER_RUN_PATTERN = re.compile(r"\b[A-Z](?:\s+[A-Z])+\b")
 _WHITESPACE_PATTERN = re.compile(r"\s+")
-_MOHAMED_SPELLINGS = frozenset({"mohammed", "mohamad", "mohd"})
+_MOHAMED_SPELLINGS = frozenset(
+    {"mohammed", "mohamad", "mohd", "mohammad", "muhammad", "muhamad"}
+)
+_HAJI_TITLES = frozenset({"haji", "hj", "al-haj"})
 _MOHAMED = "mohamed"
 _SPACE = " "
 
@@ -77,4 +80,5 @@ def get_name_words(name: str) -> frozenset[str]:
     return frozenset(
         _MOHAMED if word in _MOHAMED_SPELLINGS else word
         for word in period_normalize(name).replace(_COMMA, _SPACE).split()
+        if word not in _HAJI_TITLES
     )
