@@ -3,7 +3,11 @@ from datetime import date
 
 from crud.leave_period_printing import LeavePeriodPrintingCheckRow
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
-from scripts.check_leave_readings import get_cut_copy_rows, get_nameless_unread_rows
+from scripts.check_leave_readings import (
+    get_cut_copy_rows,
+    get_nameless_unread_rows,
+    get_unread_month_phrase_rows,
+)
 
 _FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
 _PROSE_ROW = LeavePeriodPrintingCheckRow(
@@ -81,3 +85,22 @@ def test_a_dated_printing_with_no_name_is_no_fault() -> None:
     )
 
     assert get_nameless_unread_rows([nameless_row]) == []
+
+
+def test_an_unread_month_phrase_is_a_fault() -> None:
+    unread_row = replace(
+        _PROSE_ROW,
+        printed_line="Ms Chan Choy Siong (Delta) - from 5th September to the end of October, 1959.",
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+
+    assert get_unread_month_phrase_rows([unread_row]) == [unread_row]
+
+
+def test_a_read_month_phrase_is_no_fault() -> None:
+    read_row = replace(
+        _PROSE_ROW,
+        printed_line="Dr Fong Kim Heng (Joo Chiat), Deputy Speaker - during December 1965 and January 1966.",
+    )
+
+    assert get_unread_month_phrase_rows([read_row]) == []

@@ -1803,13 +1803,13 @@ def test_a_line_with_no_name_and_no_date_part_stays_nameless() -> None:
     assert leave_entries[0].printed_name is None
 
 
-def test_during_starts_the_date_part_of_an_unread_line() -> None:
+def test_during_starts_the_date_part_of_a_month_line() -> None:
     leave_entries = _build_entries(
         "Dr Fong Kim Heng (Joo Chiat), Deputy Speaker - during December 1965 and January 1966.",
         sitting_date=date(1965, 12, 8),
     )
 
-    assert leave_entries[0].entry_format == LeaveEntryFormat.UNREAD
+    assert leave_entries[0].entry_format == LeaveEntryFormat.PROSE_RANGE
     assert leave_entries[0].printed_name == "Dr Fong Kim Heng"
     assert leave_entries[0].office_printed == "Deputy Speaker"
 
@@ -2166,4 +2166,96 @@ def test_a_heading_glued_to_a_preamble_that_grants_permission_gives_both_wording
     assert get_leave_section_wordings(_GLUED_HEADING_LINE) == [
         LeaveSectionWording.HEADING_WORDS,
         LeaveSectionWording.GRANTING_SENTENCE,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("entry_line", "sitting_date", "expected_dates", "expected_from", "expected_to"),
+    [
+        (
+            "Dr Fong Kim Heng (Joo Chiat), Deputy Speaker - during December 1965 and January 1966.",
+            date(1965, 12, 8),
+            LeaveDates(date(1965, 12, 1), date(1966, 1, 31)),
+            "December 1965",
+            "January 1966",
+        ),
+        (
+            "Mr Lee (Tanglin) - during March, 1966.",
+            date(1966, 3, 2),
+            LeaveDates(date(1966, 3, 1), date(1966, 3, 31)),
+            "March, 1966",
+            None,
+        ),
+        (
+            "Ms Chan Choy Siong (Delta) - from 5th September to the end of October, 1959.",
+            date(1959, 9, 22),
+            LeaveDates(date(1959, 9, 5), date(1959, 10, 31)),
+            "5th September",
+            "the end of October, 1959",
+        ),
+        (
+            "Mr Lim Yew Hock- from 25th May to the first week in July 1957;",
+            date(1957, 6, 19),
+            LeaveDates(date(1957, 5, 25), date(1957, 7, 7)),
+            "25th May",
+            "the first week in July 1957",
+        ),
+        (
+            "Mr Lee (Tanglin) - from 20th December to the end of January, 1960.",
+            date(1960, 1, 5),
+            LeaveDates(date(1959, 12, 20), date(1960, 1, 31)),
+            "20th December",
+            "the end of January, 1960",
+        ),
+    ],
+)
+def test_a_month_phrase_reads_as_a_range(
+    entry_line: str,
+    sitting_date: date,
+    expected_dates: LeaveDates,
+    expected_from: str,
+    expected_to: Optional[str],
+) -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown("Permission to Members to be Absent", entry_line),
+        sitting_date,
+        [],
+        [],
+        [],
+    )
+
+    assert [
+        (
+            leave_entry.entry_format,
+            leave_entry.leave_dates,
+            leave_entry.printed_from,
+            leave_entry.printed_to,
+            leave_entry.year_source,
+        )
+        for leave_entry in leave_entries
+    ] == [
+        (
+            LeaveEntryFormat.PROSE_RANGE,
+            expected_dates,
+            expected_from,
+            expected_to,
+            LeaveYearSource.PRINTED_IN_ENTRY,
+        )
+    ]
+
+
+def test_months_that_do_not_run_on_stay_unread() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            "Mr Lee (Tanglin) - during March 1966 and May 1966.",
+        ),
+        date(1966, 3, 2),
+        [],
+        [],
+        [],
+    )
+
+    assert [leave_entry.entry_format for leave_entry in leave_entries] == [
+        LeaveEntryFormat.UNREAD
     ]

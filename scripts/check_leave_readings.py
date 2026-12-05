@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 
 from sqlmodel import Session
@@ -7,13 +8,18 @@ from crud.leave_period_printing import (
     LeavePeriodPrintingCheckRow,
 )
 from database.init import build_repeatable_read_engine
-from enums import LeaveNameSource
+from enums import LeaveEntryFormat, LeaveNameSource
 from exceptions import HansardLeaveReadingCheckError
 from logs import logger
 from settings import settings
 
 _SPACE = " "
 _TABLE_CELL_SEPARATOR = "|"
+_MONTH_PATTERN = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+_MONTH_PHRASE_RE = re.compile(
+    rf"\bduring\s+{_MONTH_PATTERN}\b|\bto\s+the\s+(?:end|first\s+week)\s+(?:of|in)\s+{_MONTH_PATTERN}\b",
+    re.IGNORECASE,
+)
 
 
 def _get_spaced_text(text: str) -> str:
@@ -54,6 +60,18 @@ def get_nameless_unread_rows(
     ]
 
 
+def get_unread_month_phrase_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.entry_format == LeaveEntryFormat.UNREAD
+        and check_row.printed_line is not None
+        and _MONTH_PHRASE_RE.search(check_row.printed_line)
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
@@ -61,6 +79,7 @@ def check_leave_readings() -> None:
     case_to_fault_rows = {
         "a cut copy of the next entry's opening": get_cut_copy_rows(check_rows),
         "a line with no name and no dates": get_nameless_unread_rows(check_rows),
+        "an unread month phrase": get_unread_month_phrase_rows(check_rows),
     }
     fault_count = 0
     for case, fault_rows in case_to_fault_rows.items():

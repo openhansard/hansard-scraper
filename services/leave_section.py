@@ -97,6 +97,18 @@ _DAY_ITEM_RE = re.compile(
     re.IGNORECASE,
 )
 _MIN_MIXED_ITEM_COUNT = 2
+_DURING_MONTHS_RE = re.compile(
+    rf"^during\s+(?P<start>(?P<start_month>{_MONTH_PATTERN}),?\s+(?P<start_year>\d{{4}}))"
+    rf"(?:\s+and\s+(?P<end>(?P<end_month>{_MONTH_PATTERN}),?\s+(?P<end_year>\d{{4}})))?[.;]?$",
+    re.IGNORECASE,
+)
+_MONTH_END_PHRASE_RE = re.compile(
+    rf"^from\s+(?P<start>(?P<start_day>{_DAY_PATTERN})\s+(?P<start_month>{_MONTH_PATTERN}))"
+    rf"\s+to\s+(?P<end>the\s+(?P<phrase>end|first\s+week)\s+(?:of|in)\s+(?P<end_month>{_MONTH_PATTERN}),?\s+(?P<end_year>\d{{4}}))[.;]?$",
+    re.IGNORECASE,
+)
+_FIRST_WEEK_LAST_DAY = 7
+_END_PHRASE = "end"
 
 
 class _DurationUnit(StrEnum):
@@ -958,6 +970,90 @@ def _build_mixed_printings(
     return mixed_printings
 
 
+def _get_month_last_date(year: int, month: int) -> date:
+    return _add_calendar_months(date(year, month, day=1), 1) - timedelta(days=1)
+
+
+def _build_month_printing(
+    entry_parts: _ProseEntryParts,
+    match: re.Match,
+    leave_dates: LeaveDates,
+) -> _PrintingDates:
+    return _PrintingDates(
+        LeaveEntryFormat.PROSE_RANGE,
+        _get_printed_text(entry_parts, *match.span("start")),
+        None
+        if match.group("end") is None
+        else _get_printed_text(entry_parts, *match.span("end")),
+        leave_dates,
+        LeaveYearSource.PRINTED_IN_ENTRY,
+    )
+
+
+def _build_during_months_printings(
+    entry_parts: _ProseEntryParts,
+) -> Optional[list[_PrintingDates]]:
+    match = _DURING_MONTHS_RE.match(entry_parts.date_text)
+    if match is None:
+        return None
+    start_date = date(
+        int(match.group("start_year")),
+        _get_month(match.group("start_month")),
+        day=1,
+    )
+    if match.group("end") is None:
+        return [
+            _build_month_printing(
+                entry_parts,
+                match,
+                LeaveDates(
+                    start_date,
+                    _get_month_last_date(start_date.year, start_date.month),
+                ),
+            )
+        ]
+    end_month_date = date(
+        int(match.group("end_year")), _get_month(match.group("end_month")), day=1
+    )
+    if _add_calendar_months(start_date, 1) != end_month_date:
+        return [_UNREAD_PRINTING]
+    return [
+        _build_month_printing(
+            entry_parts,
+            match,
+            LeaveDates(
+                start_date,
+                _get_month_last_date(end_month_date.year, end_month_date.month),
+            ),
+        )
+    ]
+
+
+def _build_month_end_phrase_printings(
+    entry_parts: _ProseEntryParts,
+) -> Optional[list[_PrintingDates]]:
+    match = _MONTH_END_PHRASE_RE.match(entry_parts.date_text)
+    if match is None:
+        return None
+    end_year = int(match.group("end_year"))
+    end_month = _get_month(match.group("end_month"))
+    start_month = _get_month(match.group("start_month"))
+    end_date = (
+        _get_month_last_date(end_year, end_month)
+        if match.group("phrase").lower() == _END_PHRASE
+        else date(end_year, end_month, _FIRST_WEEK_LAST_DAY)
+    )
+    try:
+        start_date = date(
+            end_year - 1 if start_month > end_month else end_year,
+            start_month,
+            _get_day(match.group("start_day")),
+        )
+    except ValueError:
+        return [_UNREAD_PRINTING]
+    return [_build_month_printing(entry_parts, match, LeaveDates(start_date, end_date))]
+
+
 def _build_dated_printings(
     entry_parts: _ProseEntryParts, sitting_date: date
 ) -> list[_PrintingDates]:
@@ -982,6 +1078,12 @@ def _build_dated_printings(
     mixed_printings = _build_mixed_printings(entry_parts, sitting_date)
     if mixed_printings is not None:
         return mixed_printings
+    during_months_printings = _build_during_months_printings(entry_parts)
+    if during_months_printings is not None:
+        return during_months_printings
+    month_end_phrase_printings = _build_month_end_phrase_printings(entry_parts)
+    if month_end_phrase_printings is not None:
+        return month_end_phrase_printings
     return [_UNREAD_PRINTING]
 
 
