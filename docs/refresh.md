@@ -463,6 +463,8 @@ The office migration and these grants come before any push of the daily job, bec
 
 Production order for attached files: the outstanding migrations, then migration `81ba3804b972`, then the three grants above, then the push to `master`, then the backfill (`python -m scripts.apply_attached_files --commit`). A push before the tables and grants fails every run, because a push deploys the job, and the setting that hides an unreleased endpoint does not cover the job. The backfill comes after the push, or runs again after the first daily run on the new code, because the daily path sees only its own run's rows.
 
+The refresh job does not write `attached_file_address_check`, so `hansard_refresh` needs no grant on it. Only a supervised run of `scripts/apply_attached_file_address_checks.py` writes it. The API's read grant is in the hansard repository's `docs/api-database-role.md`.
+
 Production order for Select Committee reports: migration `f5d2b8a7c316`, then the three Select Committee grants above, then the push to `master`. A push deploys the job, and the job would write `THIRD_READING_ORDER` stage lines that the production `billstage` type lacks.
 
 Production order for minutes titles: migration `c7e2a9d4f1b6`, then the three minutes attendance office grants above, then `apply_minutes_attendance_offices` and `apply_ministries`, then the push to `master`. A push before the table and grants fails the home minutes run on its next stored file, and `apply_ministries` before the migration fails on the see-also columns.

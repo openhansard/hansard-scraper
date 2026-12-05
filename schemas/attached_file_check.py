@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, RootModel
@@ -97,6 +98,18 @@ class AttachedFileAddressResult(BaseModel):
 
 class AttachedFileAddressResults(RootModel[list[AttachedFileAddressResult]]):
     model_config = ConfigDict(frozen=True)
+
+
+class AttachedFileAddressRunResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    value: str
+    group: AttachedFileAddressGroup
+    tables: list[str]
+    asked_at: datetime
+    finding: AttachedFileAddressFinding
+    answer: SprsFileResponse
+    known_bad_url: str
 
 
 class AttachedFileCollectedTieFlag(BaseModel):

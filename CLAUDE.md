@@ -172,6 +172,8 @@ A run of `python refresh_select_committee_reports.py --commit` follows each `app
 
 A write that adds, rewrites or deletes speech rows of a report whose raw text holds a download link ends with `python -m scripts.apply_attached_files --commit --report-id ...` for the reports it touched. `apply_fresh_parse.py` does this inside its own write.
 
+`attached_file_address_check` holds what SPRS answered for each stored file address, one row per address per check. `python -m scripts.apply_attached_file_address_checks --results ... --plan-file ...` loads an address check's results file (a dry run unless `--commit`) and only adds rows. The site treats an address as not served when its latest check is `FAILED`.
+
 A write that adds, rewrites, deletes or relinks speech rows of a report ends with `python -m scripts.apply_divisions --plan-file ... --commit --report-id ...` for the reports it touched, as the askers' write does, because a moved speech ordinal moves a division's number. Then it runs `python -m scripts.apply_minutes_divisions --plan-file ... --commit --minutes-id ...` for the minutes of the sittings it touched, because a Hansard division the write adds can leave a stored pairing the rule would no longer make, and last `python -m scripts.apply_division_party_counts --plan-file ... --commit --division-id ...`, because the party breakdown counts the vote rows those two writes replace.
 
 [docs/scripts.md](docs/scripts.md) lists the scripts and what each one reads, writes and refuses.

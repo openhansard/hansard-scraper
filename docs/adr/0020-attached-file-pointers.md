@@ -27,6 +27,8 @@ A second file arriving at an address that a pointer already ties keeps that tie.
 
 Consequences. The speech table, `report.markdown_content` and the raw HTML do not change. The refresh role needs `SELECT` and `INSERT` on both tables, `UPDATE (attached_file_id)` on the pointers and `USAGE` on both sequences ([refresh.md](../refresh.md)). The API reads the tables in a later change.
 
+Address checks. `attached_file_address_check` (migration `a0f307112619`) stores what SPRS answered when asked for each address: one row per address per check, with the status, the two headers, whether the body was empty and the finding `scripts/check_attached_file_addresses.py` reads from them. A later check adds rows and changes none. The site treats an address as not served when its latest check is `FAILED`, so nothing in `attached_file` or `attached_file_pointer` changes. Its first content is the full run that asked the 3,774 addresses the 9 November sample had not, from 13 to 29 November 2026 (31 `FAILED`), loaded by `scripts/apply_attached_file_address_checks.py`.
+
 Alternatives.
 
 - Put the address in `speech.transcript` again: undoes ADR 0004, and the link would still not say which file it names.
