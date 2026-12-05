@@ -206,3 +206,121 @@ def test_chair_statement_wins_over_a_bare_put_line_before_it() -> None:
 
     assert division_question.question_source == DivisionQuestionSource.CHAIR_STATEMENT
     assert division_question.question_speech_ordinal == 2
+
+
+def _read_referred_motion(
+    mover_rows: list[tuple[str, str]],
+) -> tuple[Optional[str], Optional[int]]:
+    speech_parse_rows = [
+        _build_speech_parse_row(ordinal, SpeechKind.SPEECH, speaker, transcript)
+        for ordinal, (speaker, transcript) in enumerate(mover_rows, start=1)
+    ]
+    count_ordinal = len(mover_rows) + 2
+    speech_parse_rows += [
+        _build_speech_parse_row(
+            count_ordinal - 1, SpeechKind.PROCEDURAL, None, "Question put."
+        ),
+        _build_speech_parse_row(
+            count_ordinal,
+            SpeechKind.PROCEDURAL,
+            None,
+            "The House divided: Ayes, 29; Noes, 17.",
+        ),
+    ]
+    division_question = get_division_question(speech_parse_rows, count_ordinal, None)
+    assert division_question.question_text == "Question put."
+    return (
+        division_question.question_referred_text,
+        division_question.question_referred_speech_ordinal,
+    )
+
+
+@pytest.mark.parametrize(
+    ("mover_rows", "expected_text", "expected_ordinal"),
+    [
+        pytest.param(
+            [
+                ("Dr Toh Chin Chye", "Mr Speaker, I beg to move,"),
+                (
+                    "Dr Toh Chin Chye",
+                    "That the proceedings on the business set down on the Order Paper this day he exempted from the provisions of Standing Order No. 1 until twelve midnight.",
+                ),
+            ],
+            "That the proceedings on the business set down on the Order Paper this day he exempted from the provisions of Standing Order No. 1 until twelve midnight.",
+            2,
+            id="motion_on_the_row_below_1962_04_17",
+        ),
+        pytest.param(
+            [
+                ("Mr Jeyaretnam", "Sir, I beg to move,"),
+                (
+                    "Mr Jeyaretnam",
+                    'In page 3, line 19, to leave out "Minister" and insert "High Court by Originating Motion".',
+                ),
+                ("Mr Jeyaretnam", "The object of this amendment, Sir, is to give"),
+            ],
+            'In page 3, line 19, to leave out "Minister" and insert "High Court by Originating Motion".',
+            2,
+            id="amendment_on_the_row_below_1982_12_03",
+        ),
+        pytest.param(
+            [
+                ("Mr Lee Kuan Yew", "Sir, I formally move,"),
+                (
+                    "Mr Lee Kuan Yew",
+                    "To reduce by $10 the sum to be allotted in respect of sub-head 5, Entertainment Expenses, on page 44 of the Estimates.",
+                ),
+            ],
+            "To reduce by $10 the sum to be allotted in respect of sub-head 5, Entertainment Expenses, on page 44 of the Estimates.",
+            2,
+            id="reduction_moved_formally_1955_11_23",
+        ),
+        pytest.param(
+            [
+                (
+                    "Mr Hart",
+                    "Now, Sir, I am sorry to have taken up so much time and I formally move that the Bill be read a Second time.",
+                ),
+            ],
+            "that the Bill be read a Second time.",
+            1,
+            id="formally_move_that_1955_11_21",
+        ),
+        pytest.param(
+            [
+                (
+                    "The Minister",
+                    "Mr Speaker, Sir, I now formally move the motion standing in my name,",
+                ),
+                (
+                    "The Minister",
+                    "That this Assembly is of the opinion that a Committee should be appointed and in particular:",
+                ),
+                ("The Minister", "(a) to enquire into District Councils;"),
+                (
+                    "The Minister",
+                    "and to report in accordance with the foregoing provisions.",
+                ),
+                ("The Minister", "Sir, the Rendel Commission recommended"),
+            ],
+            "That this Assembly is of the opinion that a Committee should be appointed and in particular:\n(a) to enquire into District Councils;\nand to report in accordance with the foregoing provisions.",
+            2,
+            id="motion_listed_over_rows_1955_05_25",
+        ),
+        pytest.param(
+            [
+                ("Mr Rajah", "Sir, I beg to move simpliciter."),
+                ("Mr Rajah", "That is all I have to say."),
+            ],
+            None,
+            None,
+            id="nothing_moved_after_the_words",
+        ),
+    ],
+)
+def test_referred_motion_is_read_from_the_mover(
+    mover_rows: list[tuple[str, str]],
+    expected_text: Optional[str],
+    expected_ordinal: Optional[int],
+) -> None:
+    assert _read_referred_motion(mover_rows) == (expected_text, expected_ordinal)

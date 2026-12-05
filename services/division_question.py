@@ -61,12 +61,14 @@ _STATED_MOTION_PATTERN = re.compile(r"\bthat\b", re.IGNORECASE)
 _AMENDED_MOTION_PATTERN = re.compile(
     r"\bas\s+amended\b|\b(?:main|original)\s+(?:question|motion)\b", re.IGNORECASE
 )
-_MOVED_MOTION_PATTERN = re.compile(r"\bbeg\s+to\s+move\b", re.IGNORECASE)
+_MOVING_WORDS = r"\b(?:beg\s+to|have\s+to|formally|I(?:\s+now)?)\s+move\b"
+_MOVED_MOTION_PATTERN = re.compile(_MOVING_WORDS, re.IGNORECASE)
 _MOVED_THAT_PATTERN = re.compile(
-    r"\bbeg\s+to\s+move\b[\s,:;-]*(?:sir\b[\s,:;-]*)?(?=[\"“'‘]?\s*that\b)",
+    _MOVING_WORDS + r"[\s,:;-]*(?:sir\b[\s,:;-]*)?(?=[\"“'‘]?\s*that\b)",
     re.IGNORECASE,
 )
-_MOVED_AMENDMENT_PATTERN = re.compile(r"^[\"“'‘]?\s*(?:That|In)\b")
+_MOVED_AMENDMENT_PATTERN = re.compile(r"^[\"“'‘]?\s*(?:That|In|To)\b")
+_MOTION_LIST_ENDINGS = (":", ";")
 _CHAIR_READ_MOTION_PATTERN = re.compile(
     r"^[\"“'‘]?\s*That\s+(?:this|the)\s+"
     r"(?:House|Assembly|Parliament|Committee|Bill|words?|clause|sum|total|figure"
@@ -309,6 +311,23 @@ def _get_footnote_motion(
     )
 
 
+def _is_moved_motion_row(
+    speech_parse_row: SpeechParseRow,
+    mover: Optional[str],
+    motion_rows: list[SpeechParseRow],
+) -> bool:
+    if speech_parse_row.speaker != mover:
+        return False
+    if not motion_rows:
+        return (
+            _MOVED_AMENDMENT_PATTERN.match(
+                _get_unmarked_text(speech_parse_row.transcript)
+            )
+            is not None
+        )
+    return motion_rows[-1].transcript.rstrip().endswith(_MOTION_LIST_ENDINGS)
+
+
 def _get_moved_motion(
     speech_parse_rows: list[SpeechParseRow],
     position: int,
@@ -335,26 +354,30 @@ def _get_moved_motion(
     moving_match = _MOVED_MOTION_PATTERN.search(speech_parse_row.transcript)
     if moving_match is None:
         return None
-    moved_text = speech_parse_row.transcript[moving_match.end() :].strip(
-        _MOTION_TRIM_CHARACTERS
-    )
+    moved_tail = speech_parse_row.transcript[moving_match.end() :].strip()
+    moved_text = moved_tail.strip(_MOTION_TRIM_CHARACTERS)
     if _MOVED_AMENDMENT_PATTERN.match(moved_text) is not None:
         return _ReadText(moved_text, speech_parse_row.ordinal)
-    if _LETTER_PATTERN.search(moved_text) is not None:
+    # NOTE: "I now formally move the motion standing in my name," prints the motion on the rows below
+    if _LETTER_PATTERN.search(moved_text) is not None and not moved_tail.endswith(
+        _RUN_ON_ENDINGS
+    ):
         return None
-    document_rows: list[SpeechParseRow] = []
+    motion_rows: list[SpeechParseRow] = []
     for next_position in range(position + 1, end_position):
         next_row = speech_parse_rows[next_position]
-        if next_row.kind != SpeechKind.DOCUMENT_TEXT:
+        if next_row.kind != SpeechKind.DOCUMENT_TEXT and not _is_moved_motion_row(
+            next_row, speech_parse_row.speaker, motion_rows
+        ):
             break
-        document_rows.append(next_row)
-    if not document_rows:
+        motion_rows.append(next_row)
+    if not motion_rows:
         return None
     return _ReadText(
         _ROW_SEPARATOR.join(
-            document_row.transcript.strip() for document_row in document_rows
+            motion_row.transcript.strip() for motion_row in motion_rows
         ),
-        document_rows[0].ordinal,
+        motion_rows[0].ordinal,
     )
 
 
