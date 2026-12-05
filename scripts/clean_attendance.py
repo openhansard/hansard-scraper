@@ -19,11 +19,12 @@ from database.office_printed_range import OfficePrintedRange
 from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
-from schemas.attendance_cleanup import AttendanceCleanup
+from schemas.attendance_cleanup import AttendanceCleanup, AttendanceRowKey
 from services.attendance import build_speaker_lookups
 from services.attendance_cleanup import (
     AttendanceCleanupPlan,
     build_attendance_cleanup_plan,
+    resolve_attendance_cleanup_rows,
 )
 from services.speaker_link import resolve_attendance_rows
 from settings import settings
@@ -52,7 +53,8 @@ def _build_attendance_speaker_row(
 def _get_plan(
     session: Session,
     cleanup: AttendanceCleanup,
-    attendance_id_to_attendance: dict[int, Attendance],
+    entry_to_attendance: dict[AttendanceRowKey, Attendance],
+    sitting_id_to_attendances: dict[int, list[Attendance]],
 ) -> AttendanceCleanupPlan:
     speakers = CRUDSpeaker(session).get_all()
     sitting_id_to_sitting = {
@@ -60,9 +62,9 @@ def _get_plan(
     }
     attendance_speaker_rows = [
         _build_attendance_speaker_row(
-            correction.id,
+            entry_to_attendance[correction].id,
             correction.speaker_name_after,
-            sitting_id_to_sitting[correction.sitting_id],
+            sitting_id_to_sitting[entry_to_attendance[correction].sitting_id],
         )
         for correction in cleanup.corrections
     ]
@@ -71,17 +73,11 @@ def _get_plan(
         if presiding_officer_name is not None:
             attendance_speaker_rows.append(
                 _build_attendance_speaker_row(
-                    role.id,
+                    entry_to_attendance[role].id,
                     presiding_officer_name,
-                    sitting_id_to_sitting[role.sitting_id],
+                    sitting_id_to_sitting[entry_to_attendance[role].sitting_id],
                 )
             )
-    role_sitting_ids = sorted({role.sitting_id for role in cleanup.speaker_roles})
-    sitting_id_to_attendances: dict[int, list[Attendance]] = {
-        sitting_id: [] for sitting_id in role_sitting_ids
-    }
-    for attendance in CRUDAttendance(session).get_by_sitting_ids(role_sitting_ids):
-        sitting_id_to_attendances[attendance.sitting_id].append(attendance)
     resolved_speaker_ids = resolve_attendance_rows(
         attendance_speaker_rows,
         build_speaker_lookups(speakers),
@@ -99,7 +95,7 @@ def _get_plan(
     }
     return build_attendance_cleanup_plan(
         cleanup,
-        attendance_id_to_attendance,
+        entry_to_attendance,
         sitting_id_to_attendances,
         resolved_speaker_ids.id_to_speaker_id,
         speaker_id_to_name,
@@ -212,20 +208,41 @@ def clean_attendance(is_commit: bool, plan_path: Optional[Path]) -> None:
     if is_commit:
         validate_can_write(settings.database_url)
     cleanup = get_attendance_cleanup()
-    entry_ids = [
-        entry.id
-        for entry in (*cleanup.removals, *cleanup.corrections, *cleanup.speaker_roles)
-    ]
     with Session(engine) as session:
+        sitting_date_to_id = {
+            sitting.sitting_date: sitting.id
+            for sitting in CRUDSitting(session).get_date_rows()
+        }
+        entry_sitting_ids = sorted(
+            {
+                sitting_date_to_id[entry.sitting_date]
+                for entry in (
+                    *cleanup.removals,
+                    *cleanup.corrections,
+                    *cleanup.speaker_roles,
+                )
+                if entry.sitting_date in sitting_date_to_id
+            }
+        )
+        sitting_id_to_attendances: dict[int, list[Attendance]] = {
+            sitting_id: [] for sitting_id in entry_sitting_ids
+        }
+        for attendance in CRUDAttendance(session).get_by_sitting_ids(entry_sitting_ids):
+            sitting_id_to_attendances[attendance.sitting_id].append(attendance)
+        entry_to_attendance = resolve_attendance_cleanup_rows(
+            cleanup, sitting_date_to_id, sitting_id_to_attendances
+        )
         attendance_id_to_attendance = {
             attendance.id: attendance
-            for attendance in CRUDAttendance(session).get_by_ids(entry_ids)
+            for attendance in entry_to_attendance.values()
             if attendance.id is not None
         }
         unlinked_before = len(
             CRUDAttendance(session).get_speaker_rows_by_speaker_id_null()
         )
-        plan = _get_plan(session, cleanup, attendance_id_to_attendance)
+        plan = _get_plan(
+            session, cleanup, entry_to_attendance, sitting_id_to_attendances
+        )
         removed_unlinked_count = sum(
             attendance_id_to_attendance[removal_id].speaker_id is None
             for removal_id in plan.removal_id_to_reason

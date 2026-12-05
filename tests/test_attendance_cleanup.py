@@ -11,7 +11,11 @@ from schemas.attendance_cleanup import (
     AttendanceRemoval,
     AttendanceSpeakerRole,
 )
-from services.attendance_cleanup import AttendanceUpdate, build_attendance_cleanup_plan
+from services.attendance_cleanup import (
+    AttendanceUpdate,
+    build_attendance_cleanup_plan,
+    resolve_attendance_cleanup_rows,
+)
 from utils.data_files import (
     get_attendance_cleanup,
     get_colonial_members,
@@ -24,6 +28,7 @@ _REMOVAL_COUNT = 91
 _CORRECTION_COUNT = 14
 _SPEAKER_ROLE_COUNT = 13
 _HOLDER_ID = 7
+_SITTING_DATE = "23-12-1960"
 _HOLDER_NAME = "George Oehlers"
 
 
@@ -46,37 +51,31 @@ def _build_attendance(
 
 
 def _build_attendance_removal(
-    attendance_id: int,
     speaker_name: str = "Someone",
     is_present: bool = True,
-    sitting_id: int = 1,
+    identical_rows: int = 1,
 ) -> AttendanceRemoval:
     return AttendanceRemoval(
-        id=attendance_id,
-        sitting_id=sitting_id,
+        sitting_date=_SITTING_DATE,
         speaker_name=speaker_name,
         is_present=is_present,
+        identical_rows=identical_rows,
         reason=AttendanceCleanupReason.NOT_A_NAME,
     )
 
 
-def _build_attendance_speaker_role(
-    attendance_id: int, sitting_id: int = 1
-) -> AttendanceSpeakerRole:
+def _build_attendance_speaker_role() -> AttendanceSpeakerRole:
     return AttendanceSpeakerRole(
-        id=attendance_id,
-        sitting_id=sitting_id,
-        sitting_date="23-12-1960",
+        sitting_date=_SITTING_DATE,
         speaker_name="Speaker",
         is_present=True,
         location_name="Sir George Oehlers, O.B.E.",
     )
 
 
-def _build_attendance_correction(attendance_id: int) -> AttendanceCorrection:
+def _build_attendance_correction() -> AttendanceCorrection:
     return AttendanceCorrection(
-        id=attendance_id,
-        sitting_id=1,
+        sitting_date=_SITTING_DATE,
         speaker_name="Wong Lm Ken",
         is_present=True,
         location_name="Alexandra",
@@ -89,11 +88,11 @@ def _build_attendance_correction(attendance_id: int) -> AttendanceCorrection:
 def test_cleanup_file_holds_each_row_once_with_a_reason_of_its_own_kind() -> None:
     cleanup = get_attendance_cleanup()
 
-    entry_ids = [
-        entry.id
+    entry_keys = [
+        (entry.sitting_date, entry.speaker_name, entry.is_present)
         for entry in (*cleanup.removals, *cleanup.corrections, *cleanup.speaker_roles)
     ]
-    assert len(set(entry_ids)) == len(entry_ids)
+    assert len(set(entry_keys)) == len(entry_keys)
     assert (
         len(cleanup.removals),
         len(cleanup.corrections),
@@ -135,62 +134,126 @@ def test_every_speaker_role_falls_on_a_date_with_one_presiding_officer() -> None
         ), role.sitting_date
 
 
-def test_a_removal_is_planned_when_the_stored_row_matches_the_file() -> None:
+def test_each_entry_is_resolved_to_the_one_stored_row_it_names() -> None:
+    removal = _build_attendance_removal("2.30 p.m", False)
+    correction = _build_attendance_correction()
+    role = _build_attendance_speaker_role()
     cleanup = AttendanceCleanup(
-        removals=[_build_attendance_removal(1, "2.30 p.m", False)],
+        removals=[removal], corrections=[correction], speaker_roles=[role]
+    )
+    removal_row = _build_attendance(1, "2.30 p.m", False)
+    correction_row = _build_attendance(2, "Wong Lm Ken", True, "Alexandra")
+    role_row = _build_attendance(3, "Speaker", True, "Sir George Oehlers, O.B.E.")
+    other_rows = [
+        _build_attendance(4, "2.30 p.m", True),
+        _build_attendance(5, "Wong Lm Ken", True, "Elsewhere"),
+        _build_attendance(6, "Speaker", True, None),
+    ]
+
+    entry_to_attendance = resolve_attendance_cleanup_rows(
+        cleanup,
+        {_SITTING_DATE: 1},
+        {1: [removal_row, correction_row, role_row, *other_rows]},
+    )
+
+    assert entry_to_attendance == {
+        removal: removal_row,
+        correction: correction_row,
+        role: role_row,
+    }
+
+
+def test_a_removal_that_names_identical_rows_resolves_to_the_last_of_them() -> None:
+    removal = _build_attendance_removal(identical_rows=2)
+    cleanup = AttendanceCleanup(removals=[removal], corrections=[], speaker_roles=[])
+    first_row = _build_attendance(1)
+    last_row = _build_attendance(2)
+
+    entry_to_attendance = resolve_attendance_cleanup_rows(
+        cleanup, {_SITTING_DATE: 1}, {1: [last_row, first_row]}
+    )
+
+    assert entry_to_attendance == {removal: last_row}
+
+
+def test_unresolved_entries_are_refused_in_one_error_that_names_each() -> None:
+    cleanup = AttendanceCleanup(
+        removals=[
+            _build_attendance_removal("Not stored"),
+            _build_attendance_removal("Stored twice"),
+        ],
+        corrections=[_build_attendance_correction()],
+        speaker_roles=[],
+    )
+    sitting_id_to_attendances = {
+        1: [_build_attendance(1, "Stored twice"), _build_attendance(2, "Stored twice")]
+    }
+
+    with pytest.raises(HansardWriteCheckError) as error_info:
+        resolve_attendance_cleanup_rows(
+            cleanup, {_SITTING_DATE: 1}, sitting_id_to_attendances
+        )
+
+    message = str(error_info.value)
+    assert "'Not stored' present=True: 0 stored rows, expected 1" in message
+    assert "'Stored twice' present=True: 2 stored rows, expected 1" in message
+    assert "'Wong Lm Ken' present=True location='Alexandra': 0 stored rows" in message
+
+
+def test_an_entry_on_a_date_with_no_sitting_is_refused() -> None:
+    cleanup = AttendanceCleanup(
+        removals=[_build_attendance_removal()], corrections=[], speaker_roles=[]
+    )
+
+    with pytest.raises(HansardWriteCheckError, match="no sitting"):
+        resolve_attendance_cleanup_rows(cleanup, {}, {})
+
+
+def test_an_entry_listed_twice_is_refused() -> None:
+    cleanup = AttendanceCleanup(
+        removals=[_build_attendance_removal(), _build_attendance_removal()],
         corrections=[],
         speaker_roles=[],
     )
 
+    with pytest.raises(HansardWriteCheckError, match="appears twice"):
+        resolve_attendance_cleanup_rows(
+            cleanup, {_SITTING_DATE: 1}, {1: [_build_attendance(1)]}
+        )
+
+
+def test_two_entries_that_name_one_row_are_refused() -> None:
+    cleanup = AttendanceCleanup(
+        removals=[_build_attendance_removal("Wong Lm Ken")],
+        corrections=[_build_attendance_correction()],
+        speaker_roles=[],
+    )
+    stored_row = _build_attendance(1, "Wong Lm Ken", True, "Alexandra")
+
+    with pytest.raises(HansardWriteCheckError, match="appears twice"):
+        resolve_attendance_cleanup_rows(cleanup, {_SITTING_DATE: 1}, {1: [stored_row]})
+
+
+def test_a_removal_is_planned_for_the_row_its_entry_resolved_to() -> None:
+    removal = _build_attendance_removal("2.30 p.m", False)
+    cleanup = AttendanceCleanup(removals=[removal], corrections=[], speaker_roles=[])
+
     plan = build_attendance_cleanup_plan(
-        cleanup, {1: _build_attendance(1, "2.30 p.m", False)}, {}, {}, {}
+        cleanup, {removal: _build_attendance(1, "2.30 p.m", False)}, {}, {}, {}
     )
 
     assert plan.removal_id_to_reason == {1: AttendanceCleanupReason.NOT_A_NAME}
     assert plan.updates == []
 
 
-@pytest.mark.parametrize(
-    "stored_row",
-    [
-        None,
-        _build_attendance(1, "Someone", True, sitting_id=2),
-        _build_attendance(1, "Someone Else", True),
-        _build_attendance(1, "Someone", False),
-    ],
-)
-def test_a_removal_is_refused_when_the_stored_row_drifted(
-    stored_row: Optional[Attendance],
-) -> None:
-    cleanup = AttendanceCleanup(
-        removals=[_build_attendance_removal(1)], corrections=[], speaker_roles=[]
-    )
-    id_to_row = {} if stored_row is None else {1: stored_row}
-
-    with pytest.raises(HansardWriteCheckError):
-        build_attendance_cleanup_plan(cleanup, id_to_row, {}, {}, {})
-
-
-def test_a_row_listed_twice_is_refused() -> None:
-    cleanup = AttendanceCleanup(
-        removals=[_build_attendance_removal(1)],
-        corrections=[_build_attendance_correction(1)],
-        speaker_roles=[],
-    )
-
-    with pytest.raises(HansardWriteCheckError):
-        build_attendance_cleanup_plan(
-            cleanup, {1: _build_attendance(1)}, {}, {1: 5}, {}
-        )
-
-
 def test_a_correction_renames_the_row_and_links_it() -> None:
-    cleanup = AttendanceCleanup(
-        removals=[], corrections=[_build_attendance_correction(1)], speaker_roles=[]
-    )
+    correction = _build_attendance_correction()
+    cleanup = AttendanceCleanup(removals=[], corrections=[correction], speaker_roles=[])
     stored_row = _build_attendance(1, "Wong Lm Ken", True, "Alexandra")
 
-    plan = build_attendance_cleanup_plan(cleanup, {1: stored_row}, {}, {1: 5}, {})
+    plan = build_attendance_cleanup_plan(
+        cleanup, {correction: stored_row}, {}, {1: 5}, {}
+    )
 
     assert plan.updates == [
         AttendanceUpdate(
@@ -202,36 +265,33 @@ def test_a_correction_renames_the_row_and_links_it() -> None:
 @pytest.mark.parametrize(
     ("stored_row", "id_to_speaker_id"),
     [
-        (_build_attendance(1, "Wong Lm Ken", True, "Elsewhere"), {1: 5}),
         (_build_attendance(1, "Wong Lm Ken", True, "Alexandra", speaker_id=9), {1: 5}),
         (_build_attendance(1, "Wong Lm Ken", True, "Alexandra"), {}),
     ],
 )
-def test_a_correction_is_refused_when_the_row_drifted_or_the_name_has_no_speaker(
+def test_a_correction_is_refused_when_the_row_is_linked_or_the_name_has_no_speaker(
     stored_row: Attendance, id_to_speaker_id: dict[int, int]
 ) -> None:
-    cleanup = AttendanceCleanup(
-        removals=[], corrections=[_build_attendance_correction(1)], speaker_roles=[]
-    )
+    correction = _build_attendance_correction()
+    cleanup = AttendanceCleanup(removals=[], corrections=[correction], speaker_roles=[])
 
     with pytest.raises(HansardWriteCheckError):
         build_attendance_cleanup_plan(
-            cleanup, {1: stored_row}, {}, id_to_speaker_id, {}
+            cleanup, {correction: stored_row}, {}, id_to_speaker_id, {}
         )
 
 
 def test_a_speaker_role_row_is_linked_to_the_presiding_officer_when_he_has_no_other_row() -> (
     None
 ):
-    cleanup = AttendanceCleanup(
-        removals=[], corrections=[], speaker_roles=[_build_attendance_speaker_role(1)]
-    )
+    role = _build_attendance_speaker_role()
+    cleanup = AttendanceCleanup(removals=[], corrections=[], speaker_roles=[role])
     role_row = _build_attendance(1, "Speaker", True, "Sir George Oehlers, O.B.E.")
     other_row = _build_attendance(2, "Someone Else", True, speaker_id=8)
 
     plan = build_attendance_cleanup_plan(
         cleanup,
-        {1: role_row},
+        {role: role_row},
         {1: [role_row, other_row]},
         {1: _HOLDER_ID},
         {_HOLDER_ID: _HOLDER_NAME},
@@ -248,15 +308,14 @@ def test_a_speaker_role_row_is_linked_to_the_presiding_officer_when_he_has_no_ot
 def test_a_speaker_role_row_is_removed_when_the_presiding_officer_has_another_row() -> (
     None
 ):
-    cleanup = AttendanceCleanup(
-        removals=[], corrections=[], speaker_roles=[_build_attendance_speaker_role(1)]
-    )
+    role = _build_attendance_speaker_role()
+    cleanup = AttendanceCleanup(removals=[], corrections=[], speaker_roles=[role])
     role_row = _build_attendance(1, "Speaker", True, "Sir George Oehlers, O.B.E.")
     holder_row = _build_attendance(2, _HOLDER_NAME, True, speaker_id=_HOLDER_ID)
 
     plan = build_attendance_cleanup_plan(
         cleanup,
-        {1: role_row},
+        {role: role_row},
         {1: [role_row, holder_row]},
         {1: _HOLDER_ID},
         {_HOLDER_ID: _HOLDER_NAME},
@@ -267,17 +326,17 @@ def test_a_speaker_role_row_is_removed_when_the_presiding_officer_has_another_ro
 
 
 def test_a_row_of_the_presiding_officer_that_is_itself_removed_does_not_count() -> None:
+    removal = _build_attendance_removal(_HOLDER_NAME)
+    role = _build_attendance_speaker_role()
     cleanup = AttendanceCleanup(
-        removals=[_build_attendance_removal(2, _HOLDER_NAME)],
-        corrections=[],
-        speaker_roles=[_build_attendance_speaker_role(1)],
+        removals=[removal], corrections=[], speaker_roles=[role]
     )
     role_row = _build_attendance(1, "Speaker", True, "Sir George Oehlers, O.B.E.")
     holder_row = _build_attendance(2, _HOLDER_NAME, True, speaker_id=_HOLDER_ID)
 
     plan = build_attendance_cleanup_plan(
         cleanup,
-        {1: role_row, 2: holder_row},
+        {removal: holder_row, role: role_row},
         {1: [role_row, holder_row]},
         {1: _HOLDER_ID},
         {_HOLDER_ID: _HOLDER_NAME},
@@ -288,10 +347,11 @@ def test_a_row_of_the_presiding_officer_that_is_itself_removed_does_not_count() 
 
 
 def test_a_speaker_role_row_with_no_presiding_officer_is_refused() -> None:
-    cleanup = AttendanceCleanup(
-        removals=[], corrections=[], speaker_roles=[_build_attendance_speaker_role(1)]
-    )
+    role = _build_attendance_speaker_role()
+    cleanup = AttendanceCleanup(removals=[], corrections=[], speaker_roles=[role])
     role_row = _build_attendance(1, "Speaker", True, "Sir George Oehlers, O.B.E.")
 
     with pytest.raises(HansardWriteCheckError):
-        build_attendance_cleanup_plan(cleanup, {1: role_row}, {1: [role_row]}, {}, {})
+        build_attendance_cleanup_plan(
+            cleanup, {role: role_row}, {1: [role_row]}, {}, {}
+        )

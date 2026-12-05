@@ -21,6 +21,7 @@ from scripts.clean_attendance import clean_attendance
 
 _PROTECTED_DATABASE_URL = "postgresql://u:p@localhost:5432/x"
 _PARLIAMENT_NUMBER = 12
+_SITTING_DATE = "14-01-2013"
 _FRAGMENT_ID = 1
 _ALIAS_ID = 2
 _LINKED_ID = 3
@@ -39,8 +40,7 @@ def _build_attendance_cleanup() -> AttendanceCleanup:
     return AttendanceCleanup(
         removals=[
             AttendanceRemoval(
-                id=_FRAGMENT_ID,
-                sitting_id=1,
+                sitting_date=_SITTING_DATE,
                 speaker_name="Fragment",
                 is_present=True,
                 reason=AttendanceCleanupReason.NOT_A_NAME,
@@ -48,8 +48,7 @@ def _build_attendance_cleanup() -> AttendanceCleanup:
         ],
         corrections=[
             AttendanceCorrection(
-                id=_ALIAS_ID,
-                sitting_id=1,
+                sitting_date=_SITTING_DATE,
                 speaker_name="Wong Lm Ken",
                 is_present=True,
                 location_name="Alexandra",
@@ -66,8 +65,7 @@ def _build_linked_row_removal_cleanup() -> AttendanceCleanup:
     return AttendanceCleanup(
         removals=[
             AttendanceRemoval(
-                id=_LINKED_ID,
-                sitting_id=1,
+                sitting_date=_SITTING_DATE,
                 speaker_name="Tan Ah Kow",
                 is_present=True,
                 reason=AttendanceCleanupReason.REPEATED_ATTENDEE,
@@ -80,7 +78,7 @@ def _build_linked_row_removal_cleanup() -> AttendanceCleanup:
 
 def _seed(session: Session) -> None:
     session.add(
-        Sitting(id=1, parlement_no=_PARLIAMENT_NUMBER, sitting_date="14-01-2013")
+        Sitting(id=1, parlement_no=_PARLIAMENT_NUMBER, sitting_date=_SITTING_DATE)
     )
     session.add(
         Speaker(
@@ -222,6 +220,36 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     )
 
     with pytest.raises(HansardWriteTargetError, match="local port 5432"):
+        clean_attendance(is_commit=True, plan_path=None)
+
+    assert _get_attendance_rows(scratch_session) == attendance_rows_before
+
+
+def test_commit_refuses_and_writes_nothing_when_an_entry_names_no_stored_row(
+    scratch_session: Session,
+    log_recorder: _LogRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _seed(scratch_session)
+    attendance_rows_before = _get_attendance_rows(scratch_session)
+    monkeypatch.setattr(
+        clean_attendance_script,
+        "get_attendance_cleanup",
+        lambda: AttendanceCleanup(
+            removals=[
+                AttendanceRemoval(
+                    sitting_date=_SITTING_DATE,
+                    speaker_name="Not stored",
+                    is_present=True,
+                    reason=AttendanceCleanupReason.NOT_A_NAME,
+                )
+            ],
+            corrections=[],
+            speaker_roles=[],
+        ),
+    )
+
+    with pytest.raises(HansardWriteCheckError, match="'Not stored' present=True"):
         clean_attendance(is_commit=True, plan_path=None)
 
     assert _get_attendance_rows(scratch_session) == attendance_rows_before
