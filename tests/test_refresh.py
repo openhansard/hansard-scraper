@@ -16,8 +16,8 @@ import populate.refresh_runs as refresh_runs
 import services.hansard_sitting_date_response as hansard_sitting_date_response_service
 from crud.attendance import CRUDAttendance
 from crud.refresh_run import CRUDRefreshRun
-from crud.report import CRUDReport
 from crud.speech import CRUDSpeech
+from crud.vacuum import CRUDVacuum
 from database.attached_file import AttachedFile
 from database.attached_file_pointer import AttachedFilePointer
 from database.attendance import Attendance
@@ -399,9 +399,8 @@ def _skip_vacuum_analyze(*args: object) -> None:
 def _get_vacuum_counts(scratch_engine: Engine) -> list[int]:
     with Session(scratch_engine) as session:
         return [
-            CRUDSpeech(session).get_vacuum_count(),
-            CRUDReport(session).get_vacuum_count(),
-            CRUDAttendance(session).get_vacuum_count(),
+            CRUDVacuum(session).get_vacuum_count(table_name)
+            for table_name in refresh_runs.VACUUMED_TABLE_NAMES
         ]
 
 
@@ -838,23 +837,28 @@ def test_clean_run_vacuums_after_the_data_commit_and_before_it_succeeds(
         search_result["reportId"]
         for search_result in fake_parliament.new_search_results
     }
-    vacuum_analyze_speech = CRUDSpeech.vacuum_analyze
+    vacuum_analyze = CRUDVacuum.vacuum_analyze
     run_statuses_at_vacuum: list[str] = []
     new_report_counts_at_vacuum: list[int] = []
 
-    def record_and_vacuum_analyze_speech(crud_speech: CRUDSpeech) -> None:
-        with Session(scratch_engine) as session:
-            run_statuses_at_vacuum.append(session.exec(select(RefreshRun.status)).one())
-            new_report_counts_at_vacuum.append(
-                session.exec(
-                    select(func.count())
-                    .select_from(Report)
-                    .where(col(Report.report_id).in_(new_report_ids))
-                ).one()
-            )
-        vacuum_analyze_speech(crud_speech)
+    def record_and_vacuum_analyze_speech(
+        crud_vacuum: CRUDVacuum, table_name: str
+    ) -> None:
+        if table_name == Speech.__tablename__:
+            with Session(scratch_engine) as session:
+                run_statuses_at_vacuum.append(
+                    session.exec(select(RefreshRun.status)).one()
+                )
+                new_report_counts_at_vacuum.append(
+                    session.exec(
+                        select(func.count())
+                        .select_from(Report)
+                        .where(col(Report.report_id).in_(new_report_ids))
+                    ).one()
+                )
+        vacuum_analyze(crud_vacuum, table_name)
 
-    monkeypatch.setattr(CRUDSpeech, "vacuum_analyze", record_and_vacuum_analyze_speech)
+    monkeypatch.setattr(CRUDVacuum, "vacuum_analyze", record_and_vacuum_analyze_speech)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
@@ -896,7 +900,7 @@ def test_skipped_vacuum_fails_the_run_and_keeps_its_rows(
 ) -> None:
     seed_stored_sitting(scratch_session)
     table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
-    monkeypatch.setattr(CRUDSpeech, "vacuum_analyze", _skip_vacuum_analyze)
+    monkeypatch.setattr(CRUDVacuum, "vacuum_analyze", _skip_vacuum_analyze)
 
     with pytest.raises(HansardRefreshRunError):
         refresh_runs.populate_refresh_runs(
@@ -934,12 +938,17 @@ def test_vacuum_database_error_fails_the_run_and_keeps_its_rows(
     seed_stored_sitting(scratch_session)
     table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
 
-    def vacuum_analyze_missing_table(crud_report: CRUDReport) -> None:
-        crud_report.session.connection(
+    vacuum_analyze = CRUDVacuum.vacuum_analyze
+
+    def vacuum_analyze_missing_table(crud_vacuum: CRUDVacuum, table_name: str) -> None:
+        if table_name != Report.__tablename__:
+            vacuum_analyze(crud_vacuum, table_name)
+            return
+        crud_vacuum.session.connection(
             execution_options={"isolation_level": "AUTOCOMMIT"}
         ).execute(text(_MISSING_TABLE_VACUUM))
 
-    monkeypatch.setattr(CRUDReport, "vacuum_analyze", vacuum_analyze_missing_table)
+    monkeypatch.setattr(CRUDVacuum, "vacuum_analyze", vacuum_analyze_missing_table)
 
     with pytest.raises(SQLAlchemyError):
         refresh_runs.populate_refresh_runs(
@@ -973,22 +982,25 @@ def test_clean_run_links_reports_after_the_vacuum(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    vacuum_analyze_speech = CRUDSpeech.vacuum_analyze
+    vacuum_analyze = CRUDVacuum.vacuum_analyze
     speech_vacuum_count = 0
     speech_vacuum_counts_at_link: list[int] = []
     run_statuses_at_link: list[str] = []
 
-    def record_and_vacuum_analyze_speech(crud_speech: CRUDSpeech) -> None:
+    def record_and_vacuum_analyze_speech(
+        crud_vacuum: CRUDVacuum, table_name: str
+    ) -> None:
         nonlocal speech_vacuum_count
-        vacuum_analyze_speech(crud_speech)
-        speech_vacuum_count += 1
+        vacuum_analyze(crud_vacuum, table_name)
+        if table_name == Speech.__tablename__:
+            speech_vacuum_count += 1
 
     def record_and_populate_report_links(session: Session) -> int:
         speech_vacuum_counts_at_link.append(speech_vacuum_count)
         run_statuses_at_link.append(_get_only_refresh_run(scratch_engine).status)
         return 0
 
-    monkeypatch.setattr(CRUDSpeech, "vacuum_analyze", record_and_vacuum_analyze_speech)
+    monkeypatch.setattr(CRUDVacuum, "vacuum_analyze", record_and_vacuum_analyze_speech)
     monkeypatch.setattr(
         refresh_runs, "populate_report_links", record_and_populate_report_links
     )

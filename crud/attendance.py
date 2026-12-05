@@ -7,8 +7,6 @@ from sqlmodel import Session, col, delete, func, select
 from database.attendance import Attendance
 from database.sitting import Sitting
 
-_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
-
 
 @dataclass(frozen=True)
 class AttendanceSpeakerRow:
@@ -374,17 +372,3 @@ class CRUDAttendance:
                 "speaker_ids": list(attendance_id_to_speaker_id.values()),
             },
         )
-
-    def get_vacuum_count(self) -> int:
-        statement = text(
-            "SELECT vacuum_count FROM pg_stat_user_tables WHERE relid = 'attendance'::regclass"
-        )
-        return self.session.execute(statement).scalar_one()
-
-    # NOTE: the commit hands the autocommit connection back, so the session's next statement runs in a transaction
-    def vacuum_analyze(self) -> None:
-        statement = text("VACUUM (ANALYZE) attendance")
-        self.session.connection(
-            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
-        ).execute(statement)
-        self.session.commit()

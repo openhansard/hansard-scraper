@@ -3224,16 +3224,6 @@
                 }
             }
         ],
-        "./populate/refresh_runs.py": [
-            {
-                "code": "reportReturnType",
-                "range": {
-                    "startColumn": 11,
-                    "endColumn": 5,
-                    "lineCount": 5
-                }
-            }
-        ],
         "./populate/report_contents.py": [
             {
                 "code": "reportArgumentType",

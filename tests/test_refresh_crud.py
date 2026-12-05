@@ -12,7 +12,7 @@ from crud.hansard_sitting_date_response import CRUDHansardSittingDateResponse
 from crud.refresh_run import CRUDRefreshRun
 from crud.report import CRUDReport
 from crud.sitting import CRUDSitting
-from crud.speech import CRUDSpeech
+from crud.vacuum import CRUDVacuum
 from database.attendance import Attendance
 from database.hansard_sitting_date_response import HansardSittingDateResponse
 from database.refresh_run import RefreshRun
@@ -20,7 +20,9 @@ from database.report import Report
 from database.sitting import Sitting
 from database.speaker import Speaker
 from enums import RefreshRunStatus, ReportType, ReportVersion
+from populate.refresh_runs import VACUUMED_TABLE_NAMES
 
+_SPEECH_TABLE_NAME = "speech"
 _EARLIER_PARLIAMENT = 13
 _LATEST_PARLIAMENT = 14
 _LINKED_ATTENDANCE_COUNT = 1
@@ -147,9 +149,8 @@ def test_attendance_count_reads_the_database(scratch_session: Session) -> None:
 
 def _get_vacuum_counts(session: Session) -> list[int]:
     return [
-        CRUDSpeech(session).get_vacuum_count(),
-        CRUDReport(session).get_vacuum_count(),
-        CRUDAttendance(session).get_vacuum_count(),
+        CRUDVacuum(session).get_vacuum_count(table_name)
+        for table_name in VACUUMED_TABLE_NAMES
     ]
 
 
@@ -157,9 +158,8 @@ def test_vacuum_analyze_adds_one_vacuum_to_each_table(scratch_session: Session) 
     vacuum_counts_before = _get_vacuum_counts(scratch_session)
     scratch_session.commit()
 
-    CRUDSpeech(scratch_session).vacuum_analyze()
-    CRUDReport(scratch_session).vacuum_analyze()
-    CRUDAttendance(scratch_session).vacuum_analyze()
+    for table_name in VACUUMED_TABLE_NAMES:
+        CRUDVacuum(scratch_session).vacuum_analyze(table_name)
 
     assert _get_vacuum_counts(scratch_session) == [
         vacuum_count + 1 for vacuum_count in vacuum_counts_before
@@ -169,7 +169,7 @@ def test_vacuum_analyze_adds_one_vacuum_to_each_table(scratch_session: Session) 
 def test_vacuum_analyze_leaves_the_session_in_a_transaction(
     scratch_session: Session,
 ) -> None:
-    CRUDSpeech(scratch_session).vacuum_analyze()
+    CRUDVacuum(scratch_session).vacuum_analyze(_SPEECH_TABLE_NAME)
 
     scratch_session.add(
         Sitting(sitting_date=_SITTING_DATE, parlement_no=_LATEST_PARLIAMENT)

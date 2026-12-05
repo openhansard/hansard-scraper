@@ -16,11 +16,10 @@ from crud.report import CRUDReport
 from crud.sitting import CRUDSitting, SittingCopyRow
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech
-from database.attendance import Attendance
+from crud.vacuum import CRUDVacuum
 from database.refresh_run import RefreshRun
 from database.report import Report
 from database.sitting import Sitting
-from database.speech import Speech
 from enums import AttributionCategory, PrintedPlaceRule, RefreshRunStatus, ReportType
 from exceptions import (
     HansardAttachedFileError,
@@ -130,6 +129,7 @@ _MAX_FAILURE_REASON_LENGTH = 1_000
 _HTTP_TIMEOUT_SECONDS = 60
 _AFTER_DATA_COMMIT = "After the data commit: "
 _STALE_RUN_FAILURE_REASON = "Run ended without finishing"
+VACUUMED_TABLE_NAMES = ("speech", "report", "attendance")
 
 
 @dataclass(frozen=True)
@@ -739,9 +739,8 @@ def _get_new_row_counts(session: Session, report_ids: list[int]) -> NewRowCounts
 
 def _get_table_name_to_vacuum_count(session: Session) -> dict[str, int]:
     return {
-        Speech.__tablename__: CRUDSpeech(session).get_vacuum_count(),
-        Report.__tablename__: CRUDReport(session).get_vacuum_count(),
-        Attendance.__tablename__: CRUDAttendance(session).get_vacuum_count(),
+        table_name: CRUDVacuum(session).get_vacuum_count(table_name)
+        for table_name in VACUUMED_TABLE_NAMES
     }
 
 
@@ -749,9 +748,8 @@ def _vacuum_analyze_tables(session: Session) -> None:
     table_name_to_vacuum_count = _get_table_name_to_vacuum_count(session)
     # NOTE: nothing is pending; the commit ends the read transaction, which VACUUM cannot run inside
     session.commit()
-    CRUDSpeech(session).vacuum_analyze()
-    CRUDReport(session).vacuum_analyze()
-    CRUDAttendance(session).vacuum_analyze()
+    for table_name in VACUUMED_TABLE_NAMES:
+        CRUDVacuum(session).vacuum_analyze(table_name)
     for table_name, vacuum_count in _get_table_name_to_vacuum_count(session).items():
         if vacuum_count == table_name_to_vacuum_count[table_name]:
             raise HansardRefreshRunError(

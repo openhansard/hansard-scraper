@@ -143,7 +143,6 @@ class ReportPutToReportRow:
 
 _STREAM_BATCH = 200
 _BYTE_ORDER_COLLATION = "C"
-_AUTOCOMMIT_ISOLATION_LEVEL = "AUTOCOMMIT"
 _MPS_SPEAKING_HEADER_PATTERN = r"MPs Speaking:\|?([^\n]*)"
 
 
@@ -722,20 +721,6 @@ class CRUDReport:
         )
 
         return update_result.rowcount
-
-    def get_vacuum_count(self) -> int:
-        statement = text(
-            "SELECT vacuum_count FROM pg_stat_user_tables WHERE relid = 'report'::regclass"
-        )
-        return self.session.execute(statement).scalar_one()
-
-    # NOTE: the commit hands the autocommit connection back, so the session's next statement runs in a transaction
-    def vacuum_analyze(self) -> None:
-        statement = text("VACUUM (ANALYZE) report")
-        self.session.connection(
-            execution_options={"isolation_level": _AUTOCOMMIT_ISOLATION_LEVEL}
-        ).execute(statement)
-        self.session.commit()
 
     # NOTE: SQLModel's select types at most four columns, and session.exec takes no other select, so the frame reads below use SQLAlchemy's select with session.execute
     def get_frame_rows_by_participant_role(
