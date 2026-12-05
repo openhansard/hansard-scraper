@@ -21,7 +21,7 @@ The project collects the record and sorts it for browsing, such as what a member
 
 The database is not published for download because Parliament's terms of use require written permission to reproduce its content. The project has asked Parliament for that permission, and on 3 December 2026 the request was still pending. To ask about access, email contact@openhansard.sg.
 
-You can build your own copy with the steps under [Setup](#setup). A full crawl sends more than 50,000 requests, 2 seconds apart, so it takes more than a day.
+You can build a copy of the reports, speeches, sittings and members with the steps under [Setup](#setup). A full crawl sends more than 50,000 requests, 2 seconds apart, so it takes more than a day.
 
 ## What the record holds
 
@@ -158,7 +158,9 @@ python script.py
 python -m scripts.load_party_affiliations --commit
 ```
 
-These steps come from reading the code and have not been run end to end on an empty database, so treat them as an untested starting point. The stored database also carries one-off fixes made by scripts in `scripts/`, so a rebuild will differ from it in places.
+These steps ran on an empty database on 6 December 2026 for 59 sitting dates, 34 drawn by Parliament and search system plus 25 holding the reports the party history cites. Step 1 searched one date at a time. For those dates, the rebuild held the same 1,302 reports, 31,545 speech rows, 59 sittings and 3,881 attendance rows as the stored database. Speech text matched in 1,298 of the 1,299 reports with text. Parliament edited the one that differed after the stored copy was fetched. The run is recorded in [the report](docs/report/sample-rebuild-2026-12-06.md).
+
+No full crawl has run. Step 1 writes nothing until it has fetched every report in its window, so run it one year at a time, setting `SEARCH_FROM_DATE` and `SEARCH_TO_DATE` to each year. These steps fill 10 of the database's 55 tables. Bills, Acts, divisions, printed order and column numbers come from scripts outside these steps, as do the one-off fixes in `scripts/`, so a rebuild differs from the stored database in places. SPRS no longer lists 9 reports the stored database keeps. Two now appear under new ids, so a rebuild lacks the other 7. Step 2 reads parliament.gov.sg's member list as it stands on the day. `data/unscraped_members.json` keeps members dropped by 5 December 2026. Members dropped later lose their speaker links in a rebuild; step 4 stops only for those with a party change on file.
 
 `python refresh.py` adds the sittings published since the last stored one. [docs/refresh.md](docs/refresh.md) covers its halts and alerts.
 
