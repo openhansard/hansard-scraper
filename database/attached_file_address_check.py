@@ -20,7 +20,7 @@ class AttachedFileAddressCheck(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
     download_value: str
-    status_code: Optional[int] = None
+    status_code: int
     content_type: Optional[str] = None
     content_disposition: Optional[str] = None
 

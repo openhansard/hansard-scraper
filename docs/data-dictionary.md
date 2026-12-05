@@ -637,7 +637,7 @@ The site treats an address as not served when its latest check, the row with the
 | Field | Type | Meaning |
 |---|---|---|
 | `download_value` | str | The address asked for, as `attached_file.download_value` and `attached_file_pointer.download_value` hold it. Unique with `checked_at`. |
-| `status_code` | int | The HTTP status SPRS answered with. NULL where a check got no answer. |
+| `status_code` | int | The HTTP status SPRS answered with. |
 | `content_type` | str | The answer's `Content-Type` header, NULL where it sent none. |
 | `content_disposition` | str | The answer's `Content-Disposition` header, NULL where it sent none. |
 | `checked_at` | datetime | When the address was asked, with its time zone. |

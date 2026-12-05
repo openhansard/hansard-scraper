@@ -30,7 +30,7 @@ def upgrade() -> None:
         "attached_file_address_check",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("download_value", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
-        sa.Column("status_code", sa.Integer(), nullable=True),
+        sa.Column("status_code", sa.Integer(), nullable=False),
         sa.Column("content_type", sqlmodel.sql.sqltypes.AutoString(), nullable=True),
         sa.Column(
             "content_disposition", sqlmodel.sql.sqltypes.AutoString(), nullable=True
