@@ -167,7 +167,7 @@ When SPRS answers a request with `429` or a `5xx` and a `Retry-After` header, th
 
 A `403` is never retried. `gateway/http.py` raises `HansardForbiddenError` at once, with the URL, and the run sends no further request. The daily job records the run as `FAILED` and sends the failure alert, `Hansard refresh failed. HansardForbiddenError: Parliament answered 403 for {url}`. The recheck job records its run as `HALTED` instead. Only the eGazette fetch script reads a `403` as an answer, because eGazette uses it for a file that does not exist.
 
-The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. The daily job keeps the default, and the recheck job sets 5.
+The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. `settings.py` refuses a value below 2. The daily job keeps the default, and the recheck job sets 5.
 
 A daily run sends three kinds of request:
 

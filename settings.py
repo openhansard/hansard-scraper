@@ -1,6 +1,7 @@
 from datetime import date
 from typing import Optional
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,7 +29,7 @@ class AppSettings(BaseSettings):
 
     search_page_size: int = 20
 
-    crawl_gap_seconds: float = 2.0
+    crawl_gap_seconds: float = Field(default=2.0, ge=2.0)
 
     search_from_date: date = date(2012, 1, 1)
     search_to_date: date = date(2025, 4, 8)

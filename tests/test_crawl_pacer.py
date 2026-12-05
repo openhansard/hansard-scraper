@@ -10,6 +10,7 @@ from typing import Optional
 import httpx
 import pytest
 import requests
+from pydantic import ValidationError
 
 import gateway.http
 from exceptions import HansardForbiddenError, HansardGatewayError
@@ -469,6 +470,11 @@ def test_crawl_gap_defaults_to_the_gap_the_letter_promises() -> None:
         AppSettings.model_fields["crawl_gap_seconds"].default
         == _LETTER_CRAWL_GAP_SECONDS
     )
+
+
+def test_crawl_gap_below_the_letter_gap_is_refused() -> None:
+    with pytest.raises(ValidationError, match="crawl_gap_seconds"):
+        AppSettings.model_validate({"crawl_gap_seconds": 0})
 
 
 _HTTP_FORBIDDEN = 403
