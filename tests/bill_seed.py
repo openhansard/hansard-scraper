@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
@@ -8,6 +8,7 @@ from sqlmodel import Session, col, select
 
 from database.bill import Bill, BillReport
 from database.bill_key import BillKey
+from database.repealed_acts import RepealedActEntry, RepealedActsCapture
 from database.report import Report
 from database.speaker import Speaker
 from database.speech import Speech
@@ -56,6 +57,31 @@ def seed_bill_report(
     )
     session.commit()
     return report.id
+
+
+def seed_repealed_act_entry(session: Session, sso_code: str, printed_title: str) -> int:
+    capture = RepealedActsCapture(
+        original_url="https://sso.agc.gov.sg/Browse/Act/Repealed/All",
+        archive_timestamp="20261201000000",
+        capture_url=f"https://web.archive.org/web/20261201000000id_/{sso_code}",
+        content="",
+    )
+    session.add(capture)
+    session.flush()
+    assert capture.id is not None
+    entry = RepealedActEntry(
+        printed_title=printed_title,
+        link=f"/Act/{sso_code}/Repealed/20261201?DocDate=20261130",
+        sso_code=sso_code,
+        enactment_year=None,
+        repeal_date=date(2026, 12, 1),
+        last_version_date=date(2026, 11, 30),
+        capture_id=capture.id,
+    )
+    session.add(entry)
+    session.commit()
+    assert entry.id is not None
+    return entry.id
 
 
 def seed_speaker(session: Session, name: str) -> int:

@@ -109,6 +109,10 @@ class CRUDSitting:
         statement = select(Sitting)
         return list(self.session.exec(statement).all())
 
+    def get_by_ids(self, sitting_ids: list[int]) -> list[Sitting]:
+        statement = select(Sitting).where(col(Sitting.id).in_(sitting_ids))
+        return list(self.session.exec(statement).all())
+
     def get_by_html_full_content_null_and_sections_null(self) -> list[Sitting]:
         statement = (
             select(Sitting)

@@ -335,6 +335,24 @@ class CRUDAttendance:
 
         return update_result.rowcount
 
+    def set_is_present_bulk(self, attendance_id_to_is_present: dict[int, bool]) -> int:
+        if not attendance_id_to_is_present:
+            return 0
+
+        update_result = self.session.execute(
+            text(
+                "UPDATE attendance SET is_present = v.is_present "
+                "FROM UNNEST(:ids, :is_presents) AS v(id, is_present) "
+                "WHERE attendance.id = v.id"
+            ),
+            {
+                "ids": list(attendance_id_to_is_present.keys()),
+                "is_presents": list(attendance_id_to_is_present.values()),
+            },
+        )
+
+        return update_result.rowcount
+
     def set_speaker_ids_bulk(self, attendance_id_to_speaker_id: dict[int, int]) -> None:
         if not attendance_id_to_speaker_id:
             return

@@ -73,6 +73,7 @@ class PlannedAct(BaseModel):
     entries: list[PlannedActHistoryEntry]
     bill_index: Optional[int]
     bill_link_source: Optional[BillLinkSource]
+    repealed_act_entry_id: Optional[int]
 
 
 class UnparsedEntry(BaseModel):
@@ -108,3 +109,4 @@ class ActLinkPlan(BaseModel):
     acts: list[PlannedAct]
     unfetched_sso_codes: list[str]
     unparsed_entries: list[UnparsedEntry]
+    unlisted_sso_codes: list[str]

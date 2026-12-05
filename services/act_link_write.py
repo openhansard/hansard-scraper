@@ -48,7 +48,6 @@ class ActLinkWrite:
     kept_sso_code_to_act_id: dict[str, int]
     acts_to_insert: list[PlannedAct]
     act_updates: list[PlannedActUpdate]
-    act_ids_to_delete: list[int]
     entries_to_insert: list[EntryInsert]
     entry_updates: list[EntryUpdate]
     entry_ids_to_delete: list[int]
@@ -84,6 +83,7 @@ def _is_act_equal_to_plan(
         stored_act.title == planned_act.title
         and stored_act.bill_link_source == planned_act.bill_link_source
         and stored_act.bill_id == planned_bill_id
+        and stored_act.repealed_act_entry_id == planned_act.repealed_act_entry_id
     )
 
 
@@ -220,11 +220,6 @@ def build_act_link_write(
         ):
             continue
         act_updates.append(PlannedActUpdate(stored_act.id, planned_act))
-    act_ids_to_delete = [
-        stored_act.id
-        for stored_act in stored_acts
-        if stored_act.sso_code not in planned_sso_codes
-    ]
 
     sso_code_and_ordinal_to_stored_entry = {
         (act_id_to_sso_code[stored_entry.act_id], stored_entry.ordinal): stored_entry
@@ -265,7 +260,7 @@ def build_act_link_write(
     entry_ids_to_delete = [
         stored_entry.id
         for entry_key, stored_entry in sso_code_and_ordinal_to_stored_entry.items()
-        if entry_key not in planned_entry_keys
+        if entry_key not in planned_entry_keys and entry_key[0] in planned_sso_codes
     ]
 
     url_to_planned_bill_index = {
@@ -307,7 +302,6 @@ def build_act_link_write(
         kept_sso_code_to_act_id=kept_sso_code_to_act_id,
         acts_to_insert=acts_to_insert,
         act_updates=act_updates,
-        act_ids_to_delete=act_ids_to_delete,
         entries_to_insert=entries_to_insert,
         entry_updates=entry_updates,
         entry_ids_to_delete=entry_ids_to_delete,
@@ -328,8 +322,6 @@ def get_first_difference(act_link_write: ActLinkWrite) -> Optional[str]:
         return f"Planned Act {act_link_write.acts_to_insert[0].sso_code} is not stored"
     if act_link_write.act_updates:
         return f"Stored Act {act_link_write.act_updates[0].id} differs from the plan"
-    if act_link_write.act_ids_to_delete:
-        return f"Stored Act {act_link_write.act_ids_to_delete[0]} is not in the plan"
     if act_link_write.entries_to_insert:
         entry_insert = act_link_write.entries_to_insert[0]
         return f"Planned entry {entry_insert.planned_entry.ordinal} of Act {entry_insert.sso_code} is not stored"

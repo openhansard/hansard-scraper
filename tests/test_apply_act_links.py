@@ -16,7 +16,7 @@ from enums import BillReportRole, ReportType
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from schemas.act_link_plan import ActLinkPlan
 from scripts.apply_act_links import apply_act_links
-from tests.bill_seed import seed_bill_report, write_harvest
+from tests.bill_seed import seed_bill_report, seed_repealed_act_entry, write_harvest
 
 _PROTECTED_DATABASE_URL = "postgresql://u:p@localhost:5432/x"
 _PASSING_LINE = "Bill read a Third time and passed."
@@ -105,6 +105,7 @@ def test_dry_run_logs_the_counts_and_writes_the_plan_file_only(
         "Budget reports linked to a supply bill: 0 of 0",
         "Split bills merged: 0; eGazette Acts linked to a bill: 0",
         "Acts: 2 read, 1 not fetched, 1 with no Legislative History; 2 entries",
+        "Acts kept as repealed: 0; stored Acts absent from the harvest and the Repealed Acts listing: 0",
         "Acts with no Legislative History linked to a bill by title and third reading year: 0 of 1",
         "Act WA2025 (Water Act 2025): no bill",
         "Entries by kind: ACT 1, REVISED_EDITION 1",
@@ -114,7 +115,7 @@ def test_dry_run_logs_the_counts_and_writes_the_plan_file_only(
         "Entries by source defect: none",
         "Unparsed entries: 0",
         "Bills: 0 kept, 0 updated, 1 inserted, 0 deleted",
-        "Acts: 2 inserted, 0 updated, 0 deleted",
+        "Acts: 2 inserted, 0 updated",
         "Entries: 2 inserted, 0 updated, 0 deleted; 0 linked entries change bill",
         "Budget report links: 0 inserted, 0 deleted",
         "eGazette supplements: 0 bill links set or cleared",
@@ -155,7 +156,7 @@ def test_commit_of_the_same_plan_twice_changes_nothing(
     apply_act_links(tmp_path, plan_path, is_commit=True)
 
     assert "Bills: 1 kept, 0 updated, 0 inserted, 0 deleted" in log_recorder.messages
-    assert "Acts: 0 inserted, 0 updated, 0 deleted" in log_recorder.messages
+    assert "Acts: 0 inserted, 0 updated" in log_recorder.messages
     assert (
         "Entries: 0 inserted, 0 updated, 0 deleted; 0 linked entries change bill"
         in log_recorder.messages
@@ -191,20 +192,49 @@ def test_commit_applies_a_changed_plan_to_tables_that_hold_rows(
         entry_row.id for entry_row in CRUDActHistoryEntry(scratch_session).get_rows()
     ]
     _write_changed_harvest(tmp_path)
+    repealed_act_entry_id = seed_repealed_act_entry(
+        scratch_session, "WA2025", "Water Act 2025 (Repealed)"
+    )
     apply_act_links(tmp_path, plan_path, is_commit=False)
 
     apply_act_links(tmp_path, plan_path, is_commit=True)
 
-    assert "Acts: 1 inserted, 1 updated, 1 deleted" in log_recorder.messages
+    assert "Acts: 1 inserted, 2 updated" in log_recorder.messages
     scratch_session.expire_all()
-    assert _get_stored_counts(scratch_session) == (1, 2, 2, 2, 1)
+    assert _get_stored_counts(scratch_session) == (1, 2, 3, 2, 1)
     assert [
         entry_row.id for entry_row in CRUDActHistoryEntry(scratch_session).get_rows()
     ] == entry_ids
-    assert sorted(act_row.title for act_row in CRUDAct(scratch_session).get_rows()) == [
-        "Estate Duty Act 2025 (renamed)",
-        "New Act 2026",
+    assert sorted(
+        (act_row.title, act_row.repealed_act_entry_id)
+        for act_row in CRUDAct(scratch_session).get_rows()
+    ) == [
+        ("Estate Duty Act 2025 (renamed)", None),
+        ("New Act 2026", None),
+        ("Water Act 2025", repealed_act_entry_id),
     ]
+
+
+def test_commit_refuses_an_act_absent_from_the_harvest_and_the_listing(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed_reports(scratch_session)
+    write_harvest(tmp_path)
+    plan_path = tmp_path / "plan.json"
+    apply_act_links(tmp_path, plan_path, is_commit=False)
+    apply_act_links(tmp_path, plan_path, is_commit=True)
+    _write_changed_harvest(tmp_path)
+    seed_repealed_act_entry(scratch_session, "WA2025", "Waterworks Act (Repealed)")
+    apply_act_links(tmp_path, plan_path, is_commit=False)
+
+    with pytest.raises(HansardWriteCheckError, match=r"\['WA2025'\] are absent"):
+        apply_act_links(tmp_path, plan_path, is_commit=True)
+
+    assert (
+        "Act WA2025 is absent from the harvest and the Repealed Acts listing; the commit refuses"
+        in log_recorder.messages
+    )
+    assert _get_stored_counts(scratch_session) == (1, 2, 2, 2, 1)
 
 
 def test_commit_raises_when_the_stored_rows_differ_from_the_plan(
@@ -219,7 +249,13 @@ def test_commit_raises_when_the_stored_rows_differ_from_the_plan(
     apply_act_links(tmp_path, plan_path, is_commit=False)
     apply_act_links(tmp_path, plan_path, is_commit=True)
     (tmp_path / "acts.json").write_text(
-        json.dumps([{"sso_code": "EDA2025", "title": "Renamed"}]), encoding="utf8"
+        json.dumps(
+            [
+                {"sso_code": "EDA2025", "title": "Renamed"},
+                {"sso_code": "WA2025", "title": "Water Act 2025"},
+            ]
+        ),
+        encoding="utf8",
     )
     apply_act_links(tmp_path, plan_path, is_commit=False)
     monkeypatch.setattr(CRUDAct, "update_many", lambda self, act_updates: None)
@@ -340,3 +376,35 @@ def test_a_budget_report_is_logged_checked_and_stored_as_a_budget_debate(
 
     assert "Budget report links: 0 inserted, 0 deleted" in log_recorder.messages
     assert "Bills: 1 kept, 0 updated, 0 inserted, 0 deleted" in log_recorder.messages
+
+
+def test_a_repealed_act_keeps_its_entries_and_their_bill_links(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed_reports(scratch_session)
+    write_harvest(tmp_path)
+    plan_path = tmp_path / "plan.json"
+    apply_act_links(tmp_path, plan_path, is_commit=False)
+    apply_act_links(tmp_path, plan_path, is_commit=True)
+    entries_before = CRUDActHistoryEntry(scratch_session).get_rows()
+    (tmp_path / "acts.json").write_text(
+        json.dumps([{"sso_code": "WA2025", "title": "Water Act 2025"}]),
+        encoding="utf8",
+    )
+    repealed_act_entry_id = seed_repealed_act_entry(
+        scratch_session, "EDA2025", "Estate Duty Act 2025 (Repealed)"
+    )
+    apply_act_links(tmp_path, plan_path, is_commit=False)
+
+    apply_act_links(tmp_path, plan_path, is_commit=True)
+
+    assert (
+        "Acts kept as repealed: 1; stored Acts absent from the harvest and the Repealed Acts listing: 0"
+        in log_recorder.messages
+    )
+    scratch_session.expire_all()
+    assert CRUDActHistoryEntry(scratch_session).get_rows() == entries_before
+    assert {
+        act_row.sso_code: act_row.repealed_act_entry_id
+        for act_row in CRUDAct(scratch_session).get_rows()
+    } == {"EDA2025": repealed_act_entry_id, "WA2025": None}

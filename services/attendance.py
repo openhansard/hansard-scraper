@@ -613,6 +613,17 @@ class AttendanceNameChange:
 
 
 @dataclass(frozen=True)
+class AttendancePresenceChange:
+    id: int
+    sitting_id: int
+    speaker_name: Optional[str]
+    location_name: Optional[str]
+    speaker_id: Optional[int]
+    is_present_before: Optional[bool]
+    is_present_after: Optional[bool]
+
+
+@dataclass(frozen=True)
 class LocationChange:
     id: int
     speaker_name: Optional[str]
@@ -1015,3 +1026,47 @@ def get_attendance_name_changes(
             )
         )
     return name_changes
+
+
+def get_attendance_presence_changes(
+    sitting_id: int,
+    stored_attendances: list[Attendance],
+    built_attendances: list[Attendance],
+) -> list[AttendancePresenceChange]:
+    if len(stored_attendances) != len(built_attendances):
+        raise HansardWriteCheckError(
+            f"Sitting {sitting_id}: {len(stored_attendances)} stored attendance rows, stage 7 builds {len(built_attendances)}"
+        )
+    unmatched_stored_attendances = _drop_equal_attendances(
+        stored_attendances, built_attendances
+    )
+    name_location_to_built_attendance = {
+        (
+            built_attendance.speaker_name,
+            built_attendance.location_name,
+        ): built_attendance
+        for built_attendance in _drop_equal_attendances(
+            built_attendances, stored_attendances
+        )
+    }
+    presence_changes = []
+    for stored_attendance in unmatched_stored_attendances:
+        built_attendance = name_location_to_built_attendance.pop(
+            (stored_attendance.speaker_name, stored_attendance.location_name), None
+        )
+        if built_attendance is None:
+            raise HansardWriteCheckError(
+                f"Attendance row {stored_attendance.id}: stage 7 builds no row named {stored_attendance.speaker_name!r} in {stored_attendance.location_name!r}"
+            )
+        presence_changes.append(
+            AttendancePresenceChange(
+                stored_attendance.id,
+                sitting_id,
+                stored_attendance.speaker_name,
+                stored_attendance.location_name,
+                stored_attendance.speaker_id,
+                stored_attendance.is_present,
+                built_attendance.is_present,
+            )
+        )
+    return presence_changes

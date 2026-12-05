@@ -466,7 +466,7 @@ One row per Select Committee report and Bill it names, unique on `select_committ
 
 ### Act
 
-One row per current Act of the SSO harvest. The Act's text is not stored (`docs/data-loss-register.md`).
+One row per Act of the SSO harvest, and one per Act a later harvest no longer lists that the SSO Repealed Acts listing holds, kept so its address stays. The Act's text is not stored (`docs/data-loss-register.md`).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -474,6 +474,7 @@ One row per current Act of the SSO harvest. The Act's text is not stored (`docs/
 | `title` | str | Title as the SSO browse page prints it. |
 | `bill_link_source` | BillLinkSource | `ACT_TITLE_THIRD_READING_YEAR` when `bill_id` is set, otherwise NULL. |
 | `bill_id` | int | Indexed FK → `Bill.id`. Set only for an Act with no Legislative History whose title ends in "Act YYYY": the one bill whose title key is the Act's title with "Act YYYY" read as "Bill" and which has a third reading report dated in year YYYY. It says only that the bill's title and the year of its third reading match the Act. An Act with history entries links its bills through them and keeps this NULL. |
+| `repealed_act_entry_id` | int | Indexed FK → `RepealedActEntry.id`. Set when the Act is absent from the latest harvest and the listing entry of its SSO code prints its title once the status words are removed; NULL for an Act of the harvest. The entry holds the status as printed and the link to SSO's repealed copy. |
 
 ### ActHistoryEntry
 

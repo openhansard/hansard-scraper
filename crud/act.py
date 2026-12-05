@@ -3,7 +3,7 @@ from typing import Optional
 
 import sqlalchemy
 from sqlalchemy import update
-from sqlmodel import Session, col, delete, func, select
+from sqlmodel import Session, col, func, select
 
 from database.act import Act
 from enums import BillLinkSource
@@ -17,6 +17,7 @@ class ActRow:
     title: str
     bill_link_source: Optional[BillLinkSource]
     bill_id: Optional[int]
+    repealed_act_entry_id: Optional[int]
 
 
 class CRUDAct:
@@ -37,6 +38,14 @@ class CRUDAct:
         )
         return self.session.exec(statement).one()
 
+    def get_count_by_repealed_act_entry_id_not_null(self) -> int:
+        statement = (
+            select(func.count())
+            .select_from(Act)
+            .where(col(Act.repealed_act_entry_id).is_not(None))
+        )
+        return self.session.exec(statement).one()
+
     def get_rows(self) -> list[ActRow]:
         statement = sqlalchemy.select(
             col(Act.id),
@@ -44,6 +53,7 @@ class CRUDAct:
             col(Act.title),
             col(Act.bill_link_source),
             col(Act.bill_id),
+            col(Act.repealed_act_entry_id),
         ).order_by(col(Act.id))
         return [ActRow(*row) for row in self.session.execute(statement).all()]
 
@@ -59,14 +69,8 @@ class CRUDAct:
                     "title": act_update.title,
                     "bill_link_source": act_update.bill_link_source,
                     "bill_id": act_update.bill_id,
+                    "repealed_act_entry_id": act_update.repealed_act_entry_id,
                 }
                 for act_update in act_updates
             ],
         )
-
-    def delete_by_ids(self, act_ids: list[int]) -> None:
-        if not act_ids:
-            return
-
-        statement = delete(Act).where(col(Act.id).in_(act_ids))
-        self.session.execute(statement)

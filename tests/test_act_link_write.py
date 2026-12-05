@@ -94,6 +94,7 @@ def _build_planned_act(
         bill_link_source=None
         if bill_index is None
         else BillLinkSource.ACT_TITLE_THIRD_READING_YEAR,
+        repealed_act_entry_id=None,
     )
 
 
@@ -108,6 +109,7 @@ def _build_plan(bills: list[PlannedBill], acts: list[PlannedAct]) -> ActLinkPlan
         acts=acts,
         unfetched_sso_codes=[],
         unparsed_entries=[],
+        unlisted_sso_codes=[],
     )
 
 
@@ -241,7 +243,7 @@ def test_an_entry_relinked_to_another_bill_keeps_its_id(
     assert after[1].bill_id == CRUDBill(scratch_session).get_rows()[1].id
 
 
-def test_an_act_added_and_an_act_removed(scratch_session: Session) -> None:
+def test_an_act_added_and_an_act_left_out_of_the_plan(scratch_session: Session) -> None:
     (first,) = _seed_report_ids(scratch_session, 1)
     bills = [_build_planned_bill("a", [first])]
     _write(
@@ -277,12 +279,13 @@ def test_an_act_added_and_an_act_removed(scratch_session: Session) -> None:
     _write(scratch_session, changed_plan)
 
     entry_rows = CRUDActHistoryEntry(scratch_session).get_rows()
-    assert [entry_row.act_id for entry_row in entry_rows] == sorted(
-        {entry_row.act_id for entry_row in entry_rows}
-    )
-    assert len(entry_rows) > 1
-    assert entry_rows[0].id in stored_before.values()
-    assert entry_rows[1].bill_id is None
+    assert sorted(act_row.title for act_row in CRUDAct(scratch_session).get_rows()) == [
+        "Keep",
+        "New",
+        "Old",
+    ]
+    assert len(entry_rows) == len(stored_before) + 1
+    assert set(stored_before.values()) < {entry_row.id for entry_row in entry_rows}
     assert (
         get_first_difference(get_act_link_write(scratch_session, changed_plan)) is None
     )
@@ -395,7 +398,7 @@ def test_diff_keeps_updates_inserts_and_deletes_apart() -> None:
             BillReportRow(1, 10, 1, BillReportRole.READING),
             BillReportRow(2, 11, 2, BillReportRole.READING),
         ],
-        [ActRow(5, "X", "X", None, None), ActRow(6, "Z", "Z", None, None)],
+        [ActRow(5, "X", "X", None, None, None), ActRow(6, "Z", "Z", None, None, None)],
         [
             _build_stored_entry(100, 5, 1, 10),
             _build_stored_entry(101, 5, 2, 11),
@@ -413,13 +416,12 @@ def test_diff_keeps_updates_inserts_and_deletes_apart() -> None:
         "N"
     ]
     assert [act_update.id for act_update in act_link_write.act_updates] == [5]
-    assert act_link_write.act_ids_to_delete == [6]
     assert [
         (insert.sso_code, insert.planned_entry.ordinal)
         for insert in act_link_write.entries_to_insert
     ] == [("X", 3)]
     assert act_link_write.entry_updates == []
-    assert act_link_write.entry_ids_to_delete == [101, 102]
+    assert act_link_write.entry_ids_to_delete == [101]
     assert get_first_difference(act_link_write) == "Planned bill 1 is not stored"
 
 
@@ -436,7 +438,7 @@ def test_diff_updates_an_entry_whose_bill_is_new() -> None:
     act_link_write = build_act_link_write(
         [_build_stored_bill(10)],
         [BillReportRow(1, 10, 1, BillReportRole.READING)],
-        [ActRow(5, "X", "X", None, None)],
+        [ActRow(5, "X", "X", None, None, None)],
         [_build_stored_entry(100, 5, 1, 10)],
         [],
         plan,
@@ -638,7 +640,7 @@ def test_diff_updates_an_act_whose_bill_is_new() -> None:
     act_link_write = build_act_link_write(
         [_build_stored_bill(10)],
         [BillReportRow(1, 10, 1, BillReportRole.READING)],
-        [ActRow(5, "X", "X", BillLinkSource.ACT_TITLE_THIRD_READING_YEAR, 10)],
+        [ActRow(5, "X", "X", BillLinkSource.ACT_TITLE_THIRD_READING_YEAR, 10, None)],
         [],
         [],
         plan,

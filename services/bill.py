@@ -344,6 +344,10 @@ def _get_act_number_candidate(
     )
 
 
+def get_repealed_act_title(printed_title: str) -> str:
+    return _REPEALED_ACT_STATUS_PATTERN.sub("", printed_title)
+
+
 def build_repealed_acts_listing_candidate(
     printed_title: str,
     sso_code: str,

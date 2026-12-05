@@ -35,6 +35,7 @@ class ActUpdate:
     title: str
     bill_link_source: Optional[BillLinkSource]
     bill_id: Optional[int]
+    repealed_act_entry_id: Optional[int]
 
 
 @dataclass(frozen=True)

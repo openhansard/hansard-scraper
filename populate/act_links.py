@@ -6,15 +6,15 @@ from typing import Optional
 
 from sqlmodel import Session
 
-from crud.act import CRUDAct
-from crud.act_history_entry import CRUDActHistoryEntry
+from crud.act import ActRow, CRUDAct
+from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.acts_supplement_entry import CRUDActsSupplementEntry
 from crud.bill import CRUDBill
 from crud.bill_key import CRUDBillKey
 from crud.bill_report import CRUDBillReport
 from crud.bills_supplement_entry import CRUDBillsSupplementEntry
 from crud.egazette_supplement import CRUDEgazetteSupplement, EgazetteSupplementRow
-from crud.repealed_act_entry import CRUDRepealedActEntry
+from crud.repealed_act_entry import CRUDRepealedActEntry, RepealedActEntryRow
 from crud.report import CRUDReport, ReportSittingDateTitleRow
 from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from crud.speech import CRUDSpeech
@@ -76,6 +76,7 @@ from services.bill import (
     build_listing_bill_number_candidate,
     build_repealed_acts_listing_candidate,
     build_supply_bill_windows,
+    get_repealed_act_title,
     get_single_supply_bill_index,
     get_supply_bill_indexes_for_budget_report,
     group_bills,
@@ -177,21 +178,22 @@ def _build_planned_entry(
 
 
 def _build_planned_act_without_history(
-    harvested_act: HarvestedAct,
+    sso_code: str,
+    title: str,
+    repealed_act_entry_id: Optional[int],
     bill_lookups: BillLookups,
     bill_third_reading_years: list[frozenset[int]],
 ) -> PlannedAct:
     bill_link = get_act_title_bill_link(
-        harvested_act.title,
-        bill_lookups.title_key_to_linkable_bills,
-        bill_third_reading_years,
+        title, bill_lookups.title_key_to_linkable_bills, bill_third_reading_years
     )
     return PlannedAct(
-        sso_code=harvested_act.sso_code,
-        title=harvested_act.title,
+        sso_code=sso_code,
+        title=title,
         entries=[],
         bill_index=None if bill_link is None else bill_link.bill_index,
         bill_link_source=None if bill_link is None else bill_link.source,
+        repealed_act_entry_id=repealed_act_entry_id,
     )
 
 
@@ -217,10 +219,15 @@ def _build_planned_act(
             entries=entries,
             bill_index=None,
             bill_link_source=None,
+            repealed_act_entry_id=None,
         )
     if not blocks:
         return _build_planned_act_without_history(
-            harvested_act, bill_lookups, bill_third_reading_years
+            harvested_act.sso_code,
+            harvested_act.title,
+            None,
+            bill_lookups,
+            bill_third_reading_years,
         )
     for block in blocks:
         try:
@@ -245,7 +252,76 @@ def _build_planned_act(
         entries=entries,
         bill_index=None,
         bill_link_source=None,
+        repealed_act_entry_id=None,
     )
+
+
+def _build_parsed_history_entry(
+    act_history_entry_row: ActHistoryEntryRow,
+) -> ParsedHistoryEntry:
+    return ParsedHistoryEntry(
+        ordinal=act_history_entry_row.ordinal,
+        printed_text=act_history_entry_row.printed_text,
+        printed_law_number=act_history_entry_row.printed_law_number,
+        printed_title=act_history_entry_row.printed_title,
+        printed_bill_number=act_history_entry_row.printed_bill_number,
+        first_reading_date=act_history_entry_row.first_reading_date,
+        second_reading_date=act_history_entry_row.second_reading_date,
+        third_reading_date=act_history_entry_row.third_reading_date,
+        commencement_date=act_history_entry_row.commencement_date,
+        kind=act_history_entry_row.kind,
+        defects=[],
+    )
+
+
+def _build_repealed_planned_act(
+    act_row: ActRow,
+    act_history_entry_rows: list[ActHistoryEntryRow],
+    repealed_act_entry_id: int,
+    bill_lookups: BillLookups,
+    bill_third_reading_years: list[frozenset[int]],
+    hand_kept_act_links: list[HandKeptActLink],
+    bill_report_ids: list[list[int]],
+) -> PlannedAct:
+    if not act_history_entry_rows:
+        return _build_planned_act_without_history(
+            act_row.sso_code,
+            act_row.title,
+            repealed_act_entry_id,
+            bill_lookups,
+            bill_third_reading_years,
+        )
+    return PlannedAct(
+        sso_code=act_row.sso_code,
+        title=act_row.title,
+        entries=[
+            _build_planned_entry(
+                act_row.sso_code,
+                _build_parsed_history_entry(act_history_entry_row),
+                bill_lookups,
+                hand_kept_act_links,
+                bill_report_ids,
+            )
+            for act_history_entry_row in sorted(
+                act_history_entry_rows,
+                key=lambda act_history_entry_row: act_history_entry_row.ordinal,
+            )
+        ],
+        bill_index=None,
+        bill_link_source=None,
+        repealed_act_entry_id=repealed_act_entry_id,
+    )
+
+
+def _get_repealed_act_entry_id(
+    act_row: ActRow, sso_code_to_repealed_act_entry: dict[str, RepealedActEntryRow]
+) -> Optional[int]:
+    repealed_act_entry = sso_code_to_repealed_act_entry.get(act_row.sso_code)
+    if repealed_act_entry is None:
+        return None
+    if get_repealed_act_title(repealed_act_entry.printed_title) != act_row.title:
+        return None
+    return repealed_act_entry.id
 
 
 def _build_bill_number_candidates(
@@ -525,6 +601,9 @@ def get_act_link_plan(
         )
         for bill_group in bill_grouping.bill_groups
     ]
+    bill_report_ids = [
+        bill_group.report_ids for bill_group in bill_grouping.bill_groups
+    ]
     harvested_acts = HarvestedActs.model_validate_json(
         (harvest_directory / _HARVEST_LISTING_FILE).read_text(encoding="utf8")
     )
@@ -547,8 +626,37 @@ def get_act_link_plan(
                 bill_lookups,
                 bill_third_reading_years,
                 hand_kept_act_links,
-                [bill_group.report_ids for bill_group in bill_grouping.bill_groups],
+                bill_report_ids,
                 unparsed_entries,
+            )
+        )
+    harvested_sso_codes = {planned_act.sso_code for planned_act in acts}
+    sso_code_to_repealed_act_entry = {
+        repealed_act_entry_row.sso_code: repealed_act_entry_row
+        for repealed_act_entry_row in CRUDRepealedActEntry(session).get_rows()
+    }
+    act_id_to_entry_rows: dict[int, list[ActHistoryEntryRow]] = defaultdict(list)
+    for act_history_entry_row in CRUDActHistoryEntry(session).get_rows():
+        act_id_to_entry_rows[act_history_entry_row.act_id].append(act_history_entry_row)
+    unlisted_sso_codes: list[str] = []
+    for act_row in CRUDAct(session).get_rows():
+        if act_row.sso_code in harvested_sso_codes:
+            continue
+        repealed_act_entry_id = _get_repealed_act_entry_id(
+            act_row, sso_code_to_repealed_act_entry
+        )
+        if repealed_act_entry_id is None:
+            unlisted_sso_codes.append(act_row.sso_code)
+            continue
+        acts.append(
+            _build_repealed_planned_act(
+                act_row,
+                act_id_to_entry_rows[act_row.id],
+                repealed_act_entry_id,
+                bill_lookups,
+                bill_third_reading_years,
+                hand_kept_act_links,
+                bill_report_ids,
             )
         )
     validate_can_find_hand_kept_act_links(
@@ -596,6 +704,7 @@ def get_act_link_plan(
         acts=acts,
         unfetched_sso_codes=unfetched_sso_codes,
         unparsed_entries=unparsed_entries,
+        unlisted_sso_codes=unlisted_sso_codes,
     )
 
 
@@ -678,6 +787,7 @@ def write_act_link_plan(
             title=planned_act.title,
             bill_link_source=planned_act.bill_link_source,
             bill_id=_get_bill_id(bill_index_to_id, planned_act.bill_index),
+            repealed_act_entry_id=planned_act.repealed_act_entry_id,
         )
         for planned_act in act_link_write.acts_to_insert
     ]
@@ -691,6 +801,7 @@ def write_act_link_plan(
                 bill_id=_get_bill_id(
                     bill_index_to_id, act_update.planned_act.bill_index
                 ),
+                repealed_act_entry_id=act_update.planned_act.repealed_act_entry_id,
             )
             for act_update in act_link_write.act_updates
         ]
@@ -768,7 +879,6 @@ def write_act_link_plan(
     )
 
     CRUDActHistoryEntry(session).delete_by_ids(act_link_write.entry_ids_to_delete)
-    CRUDAct(session).delete_by_ids(act_link_write.act_ids_to_delete)
     CRUDBillReport(session).delete_by_ids(act_link_write.budget_report_ids_to_delete)
     CRUDBillKey(session).delete_by_bill_ids(act_link_write.bill_ids_to_delete)
     CRUDBillReport(session).delete_by_bill_ids(act_link_write.bill_ids_to_delete)

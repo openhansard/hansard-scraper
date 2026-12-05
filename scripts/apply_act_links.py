@@ -96,6 +96,13 @@ def _log_plan(plan: ActLinkPlan) -> None:
     logger.info(
         f"Acts: {len(plan.acts):,} read, {len(plan.unfetched_sso_codes):,} not fetched, {act_without_history_count:,} with no Legislative History; {len(entries):,} entries"
     )
+    logger.info(
+        f"Acts kept as repealed: {sum(planned_act.repealed_act_entry_id is not None for planned_act in plan.acts):,}; stored Acts absent from the harvest and the Repealed Acts listing: {len(plan.unlisted_sso_codes):,}"
+    )
+    for unlisted_sso_code in plan.unlisted_sso_codes:
+        logger.info(
+            f"Act {unlisted_sso_code} is absent from the harvest and the Repealed Acts listing; the commit refuses"
+        )
     acts_without_history = [
         planned_act
         for planned_act in plan.acts
@@ -138,7 +145,7 @@ def _log_write(act_link_write: ActLinkWrite) -> None:
         f"Bills: {len(act_link_write.kept_bill_index_to_id):,} kept, {len(act_link_write.bill_updates):,} updated, {len(act_link_write.bill_indexes_to_insert):,} inserted, {len(act_link_write.bill_ids_to_delete):,} deleted"
     )
     logger.info(
-        f"Acts: {len(act_link_write.acts_to_insert):,} inserted, {len(act_link_write.act_updates):,} updated, {len(act_link_write.act_ids_to_delete):,} deleted"
+        f"Acts: {len(act_link_write.acts_to_insert):,} inserted, {len(act_link_write.act_updates):,} updated"
     )
     logger.info(
         f"Entries: {len(act_link_write.entries_to_insert):,} inserted, {len(act_link_write.entry_updates):,} updated, {len(act_link_write.entry_ids_to_delete):,} deleted; {sum(entry_update.is_bill_changed for entry_update in act_link_write.entry_updates):,} linked entries change bill"
@@ -193,6 +200,13 @@ def _validate_can_commit_act_links(session: Session, plan: ActLinkPlan) -> None:
             len(plan.egazette_links),
         ),
         "acts": (CRUDAct(session).get_count(), len(plan.acts)),
+        "repealed acts": (
+            CRUDAct(session).get_count_by_repealed_act_entry_id_not_null(),
+            sum(
+                planned_act.repealed_act_entry_id is not None
+                for planned_act in plan.acts
+            ),
+        ),
         "acts linked to a bill": (
             CRUDAct(session).get_count_by_bill_id_not_null(),
             sum(planned_act.bill_index is not None for planned_act in plan.acts),
@@ -244,6 +258,10 @@ def apply_act_links(harvest_directory: Path, plan_path: Path, is_commit: bool) -
         _log_plan(plan)
         if plan != reviewed_plan:
             raise HansardWriteCheckError("The plan differs from the reviewed plan")
+        if plan.unlisted_sso_codes:
+            raise HansardWriteCheckError(
+                f"Stored Acts {plan.unlisted_sso_codes} are absent from the harvest and the Repealed Acts listing"
+            )
         act_link_write = get_act_link_write(session, plan)
         _log_write(act_link_write)
         write_act_link_plan(session, plan, act_link_write)

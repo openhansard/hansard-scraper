@@ -380,6 +380,14 @@
                     "endColumn": 37,
                     "lineCount": 1
                 }
+            },
+            {
+                "code": "reportAttributeAccessIssue",
+                "range": {
+                    "startColumn": 29,
+                    "endColumn": 37,
+                    "lineCount": 1
+                }
             }
         ],
         "./crud/attendance_office.py": [
@@ -3440,6 +3448,32 @@
                 }
             }
         ],
+        "./scripts/apply_attendance_presence.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 16,
+                    "endColumn": 26,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 16,
+                    "endColumn": 53,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 48,
+                    "endColumn": 72,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./scripts/apply_bill_speakers.py": [
             {
                 "code": "reportArgumentType",
@@ -4550,6 +4584,14 @@
                     "endColumn": 36,
                     "lineCount": 1
                 }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 16,
+                    "endColumn": 36,
+                    "lineCount": 1
+                }
             }
         ],
         "./services/character_audit.py": [
@@ -4932,6 +4974,16 @@
                 "range": {
                     "startColumn": 48,
                     "endColumn": 77,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./tests/test_apply_attendance_presence.py": [
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 8,
+                    "endColumn": 18,
                     "lineCount": 1
                 }
             }

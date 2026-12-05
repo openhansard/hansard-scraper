@@ -5,6 +5,7 @@ from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 import database.bill  # noqa: F401 registers Bill so the foreign key resolves
+import database.repealed_acts  # noqa: F401 registers RepealedActEntry so the foreign key resolves
 from enums import ActHistoryEntryKind, BillLinkSource
 
 
@@ -17,6 +18,9 @@ class Act(SQLModel, table=True):
     bill_link_source: Optional[BillLinkSource] = None
 
     bill_id: Optional[int] = Field(default=None, foreign_key="bill.id", index=True)
+    repealed_act_entry_id: Optional[int] = Field(
+        default=None, foreign_key="repealedactentry.id", index=True
+    )
 
 
 class ActHistoryEntry(SQLModel, table=True):
