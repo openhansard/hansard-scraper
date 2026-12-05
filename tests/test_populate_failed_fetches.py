@@ -266,7 +266,7 @@ def test_failed_topic_fetch_is_counted_in_the_responses_summary(
     scratch_session: Session, messages: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        hansard_responses, "get_all_hansard_search_results", _fetch_search_results
+        hansard_responses, "get_window_hansard_search_results", _fetch_search_results
     )
     monkeypatch.setattr(
         hansard_responses, "get_hansard_topic_response_async", _fail_topic_fetch
@@ -288,7 +288,7 @@ def test_working_topic_fetch_counts_no_failed_fetch_in_the_responses_summary(
     scratch_session: Session, messages: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        hansard_responses, "get_all_hansard_search_results", _fetch_search_results
+        hansard_responses, "get_window_hansard_search_results", _fetch_search_results
     )
     monkeypatch.setattr(
         hansard_responses, "get_hansard_topic_response_async", _fetch_topic_with_text
@@ -310,7 +310,7 @@ def test_topic_without_text_is_not_counted_as_a_failed_fetch_in_the_responses_su
     scratch_session: Session, messages: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        hansard_responses, "get_all_hansard_search_results", _fetch_search_results
+        hansard_responses, "get_window_hansard_search_results", _fetch_search_results
     )
     monkeypatch.setattr(
         hansard_responses, "get_hansard_topic_response_async", _fetch_topic_without_text
