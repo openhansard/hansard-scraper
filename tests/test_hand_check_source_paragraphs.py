@@ -46,7 +46,7 @@ _SKIPPING_HTML = (
     "<p>2.41 pm</p><h4>[Mr Speaker in the Chair]</h4>"
     "<p><b>Mr B:</b> Next words of the row.</p>"
 )
-# NOTE: trimmed from report 014_19710325_S0003_T0026, a written answer that prints its table in a preformatted block
+# NOTE: trimmed from report 014_19710325_S0003_T0026
 _PREFORMATTED_TABLE_HTML = (
     "<br><br><!-- Mr E. W. Barker -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Mr E. W. Barker:</b> Sir,"
     " the number of shop-houses\r\n\r\naffected    by   urban   renewal   and   Government"
@@ -318,7 +318,7 @@ def test_a_repeated_reply_with_no_label_tie_takes_the_first_run_in_the_report() 
     ) == _build_source_match(HandCheckMatchStatus.EXACT, 0, 0)
 
 
-# NOTE: trimmed from report 12665 (bill-366, 8 May 2019), which prints "Yes, please." under the Speaker with a slide note, and later under the Deputy Speaker
+# NOTE: trimmed from report 12665
 _REPEATED_REPLY_HTML = (
     "<p><strong>Mr Speaker</strong>: Yes, please. [<em>A slide was shown to hon Members.</em>]</p>"
     "<p><strong>Assoc Prof Walter Theseira</strong>: Thank you, Sir.</p>"
@@ -347,7 +347,7 @@ def test_the_exact_copy_of_a_repeated_reply_still_matches_under_its_own_label() 
     ) == _build_source_match(HandCheckMatchStatus.EXACT, 2, 2)
 
 
-# NOTE: trimmed from report 22117 (5 February 2009), where two members' vernacular pointers open with the same words and only the first prints "Appendix A *." with a space
+# NOTE: trimmed from report 22117
 _TWO_POINTERS_HTML = (
     "<p><b>Mr Hawazi Daipi:</b> Mr Speaker, Sir, I speak in support of the Budget.</p>"
     "<p>(<i>In Malay</i>): [<i>For vernacular speech, please refer to </i><i>Appendix A</i> <i>*.</i>] Sir, I feel that all Singaporeans must draw lessons.</p>"
@@ -622,7 +622,7 @@ def test_the_gap_check_is_not_the_next_row_when_a_paragraph_remains_and_no_row_f
     )
 
 
-# NOTE: report 34920 (22 March 1976) prints this motion twice, the first time with a language note between the bold name and the colon
+# NOTE: from report 34920
 _LANGUAGE_NOTE_LABEL_HTML = (
     "<br><br><!-- Mr Chin Harn Tong -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Mr Chin Harn Tong (Aljunied)</b>(<i>In Mandarin</i>): Sir, I beg\r\n\r\nto move,"
     "\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;That the sum to be allocated for Head U be reduced by $10 in respect of subhead BAA 1105*."

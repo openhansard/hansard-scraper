@@ -223,7 +223,7 @@ _JULY_1997_SPEAKER_NAME_TO_ID = {
     speaker.name: speaker_id
     for speaker_id, speaker in enumerate(_JULY_1997_SPEAKERS, start=1)
 }
-# NOTE: the lines of sitting 11 July 1997 (6354). The attendance list prints full stops after initials, the leave table does not.
+# NOTE: the lines of sitting 11 July 1997 (6354)
 _JULY_1997_ATTENDANCE = (
     "PRESENT:\n"
     "Mr R. Sinnakaruppan (Kreta Ayer-Tanglin).\n"
