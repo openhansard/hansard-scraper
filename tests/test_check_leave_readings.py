@@ -174,3 +174,9 @@ def test_a_linked_name_with_honour_letters_is_no_fault() -> None:
 
 def test_an_unlinked_name_in_no_form_the_linker_reads_is_no_fault() -> None:
     assert get_unlinked_name_form_rows([_PROSE_ROW]) == []
+
+
+def test_an_unlinked_name_with_a_misprinted_character_is_no_fault() -> None:
+    misprinted_row = replace(_PROSE_ROW, printed_name="A/P Low Seow Chay`")
+
+    assert get_unlinked_name_form_rows([misprinted_row]) == []

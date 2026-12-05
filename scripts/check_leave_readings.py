@@ -25,6 +25,7 @@ _BARE_DAYS_TABLE_ROW_RE = re.compile(r"^[^|\d]*\|[\s|]*\d{1,2}[\s|]+\d{1,2}[\s|]
 _GLUED_NAME_RE = re.compile(
     r"\d(?:st|nd|rd|th)\s+(?P<name>(?:Mr|Mrs|Miss|Dr|Encik|Inche|Mdm|Madam)\s+[^()\d]+?)\s*\("
 )
+_NAME_CHARACTERS_RE = re.compile(r"^[A-Za-z .,'/()-]+$")
 _OPEN_ENDED_GRANT_RE = re.compile(
     r"\ball\s+future\s+(?:[A-Za-z]+\s+)?sittings\b.*?\buntil\s+such\s+time\s+as\b",
     re.IGNORECASE,
@@ -134,6 +135,7 @@ def get_unlinked_name_form_rows(
         for check_row in check_rows
         if check_row.speaker_id is None
         and check_row.printed_name is not None
+        and _NAME_CHARACTERS_RE.match(check_row.printed_name)
         and get_leave_name_form(check_row.printed_name)
         != check_row.printed_name.strip()
     ]
