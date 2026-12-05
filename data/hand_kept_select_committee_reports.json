@@ -1,144 +1,144 @@
 [
  {
-  "select_committee_report_id": 34,
+  "parliament_report_id": 34,
   "bill_title": "MUSLIMS BILL",
   "bill_first_report_id": "00068888-ZZ.00047774-ZZ_1#id007_19561003_S0002_T00101-bill#",
   "reason": "The title rule finds two candidates. B69 was referred to a Select Committee on 5 Nov 1956 (report 41202 ordinal 20), which took over the earlier committee's evidence (report 41200 ordinal 12), and passed on 26 Apr 1957, while B33 was committed on 8 Feb 1956 (report 41420 ordinal 53) and lapsed."
  },
  {
-  "select_committee_report_id": 35,
+  "parliament_report_id": 35,
   "bill_title": "SEAMEN'S REGISTRY BOARD BILL",
   "bill_first_report_id": "00068902-ZZ.00048102-ZZ_1#id021_19570213_S0003_T00092-bill#",
   "reason": "The title rule finds two candidates. B97 was committed on 13 Feb 1957 (report 40961 ordinal 57) and passed on 26 Apr 1957 (report 40898), while B88 has no committal line."
  },
  {
-  "select_committee_report_id": 48,
+  "parliament_report_id": 48,
   "bill_title": "EDUCATION BILL",
   "bill_first_report_id": "00068902-ZZ.00048103-ZZ_1#id022_19570213_S0003_T00051-bill#",
   "reason": "The title rule finds two candidates. B95 was committed on 24 Apr 1957 (report 40911 ordinal 179) and passed on 18 Nov 1957 (report 40653), while B91 has no committal line."
  },
  {
-  "select_committee_report_id": 71,
+  "parliament_report_id": 71,
   "bill_title": "LOCAL GOVERNMENT ELECTIONS (AMENDMENT) BILL",
   "bill_first_report_id": "00068936-ZZ.00048910-ZZ_1#id023_19580716_S0004_T00091-bill#",
   "reason": "The title rule finds two candidates. B163 was committed on 13 Aug 1958 (report 40209 ordinal 97) and passed on 27 Jan 1959 (report 34928), while B125 has no committal line."
  },
  {
-  "select_committee_report_id": 118,
+  "parliament_report_id": 118,
   "bill_title": "WOMEN'S CHARTER BILL",
   "bill_first_report_id": "00069012-ZZ.00050309-ZZ_1#id016_19610222_S0003_T00071-bill#",
   "reason": "B351 was committed on 22 Mar 1961 (report 39295 ordinal 84) and passed on 24 May 1961, while B292 was committed on 6 Apr 1960 (report 39621 ordinal 202) and already has report 103 of 20 May 1960."
  },
  {
-  "select_committee_report_id": 121,
+  "parliament_report_id": 121,
   "bill_title": "AGRICULTURAL LEASES BILL",
   "bill_first_report_id": "00069006-ZZ.00050223-ZZ_1#id002_19601214_S0002_T00021-bill#",
   "reason": "The report covers two Bills, and the Agricultural Leases Bill was committed on 11 Jan 1961 (report 39349 ordinal 40) with no later stage."
  },
  {
-  "select_committee_report_id": 121,
+  "parliament_report_id": 121,
   "bill_title": "CONTROL OF RENT (AMENDMENT NO. 3) BILL",
   "bill_first_report_id": "00069006-ZZ.00050224-ZZ_1#id003_19601214_S0002_T00031-bill#",
   "reason": "The Control of Rent (Amendment No. 3) Bill was sent to the same committee on 11 Jan 1961 (report 39347 ordinal 38, 'Bill accordingly committed to the Select Committee appointed to consider the Agricultural Leases Bill') with no later stage."
  },
  {
-  "select_committee_report_id": 133,
+  "parliament_report_id": 133,
   "bill_title": "CUSTOMS (AMENDMENT) BILL",
   "bill_first_report_id": "00069069-ZZ.00051091-ZZ_1#id007_19620326_S0002_T00041-bill#",
   "reason": "The Customs (Amendment) Bill was sent to the Tariff Advisory Commission committee on 17 Apr 1962 (report 38805 ordinal 22, wording 'committed, to the Select Committee to, be appointed in relation to') and passed on 9 Jul 1962 (report 38700)."
  },
  {
-  "select_committee_report_id": 133,
+  "parliament_report_id": 133,
   "bill_title": "TARIFF ADVISORY COMMISSION BILL",
   "bill_first_report_id": "00069069-ZZ.00051090-ZZ_1#id006_19620326_S0002_T00101-bill#",
   "reason": "The report covers two Bills, and the Tariff Advisory Commission Bill was committed on 17 Apr 1962 (report 38790 ordinal 59) and passed on 9 Jul 1962 (report 38695)."
  },
  {
-  "select_committee_report_id": 146,
+  "parliament_report_id": 146,
   "bill_title": "PENSIONS (AMENDMENT) BILL",
   "bill_first_report_id": "00069072-ZZ.00051169-ZZ_1#id025_19620627_S0003_T00081-bill#",
   "reason": "The Pensions (Amendment) Bill was sent to the Public Utilities committee on 9 Jul 1962 (report 38696 ordinal 8) with no later stage."
  },
  {
-  "select_committee_report_id": 146,
+  "parliament_report_id": 146,
   "bill_title": "HOUSING AND DEVELOPMENT (AMENDMENT) BILL",
   "bill_first_report_id": "00069072-ZZ.00051170-ZZ_1#id026_19620627_S0003_T00051-bill#",
   "reason": "The Housing and Development (Amendment) Bill was sent to the Public Utilities committee on 9 Jul 1962 (report 38698 ordinal 8) with no later stage."
  },
  {
-  "select_committee_report_id": 146,
+  "parliament_report_id": 146,
   "bill_title": "LOCAL GOVERNMENT INTEGRATION BILL",
   "bill_first_report_id": "00069072-ZZ.00051167-ZZ_1#id023_19620627_S0003_T00061-bill#",
   "reason": "The Local Government Integration Bill was sent to the Public Utilities committee on 9 Jul 1962 (report 38701 ordinal 39, kind SPEECH) with no later stage."
  },
  {
-  "select_committee_report_id": 146,
+  "parliament_report_id": 146,
   "bill_title": "PLANNING (AMENDMENT) BILL",
   "bill_first_report_id": "00069072-ZZ.00051168-ZZ_1#id024_19620627_S0003_T00091-bill#",
   "reason": "The Planning (Amendment) Bill was sent to the Public Utilities committee on 9 Jul 1962 (report 38697 ordinal 9) with no later stage."
  },
  {
-  "select_committee_report_id": 146,
+  "parliament_report_id": 146,
   "bill_title": "PUBLIC UTILITIES BILL",
   "bill_first_report_id": "00069072-ZZ.00051166-ZZ_1#id022_19620627_S0003_T00102-bill#",
   "reason": "The Public Utilities Bill was committed on 9 Jul 1962 (report 38702 ordinal 29) with no later stage, and the Bill was re-introduced in 1963 after the committee reported (report 38631 ordinal 10)."
  },
  {
-  "select_committee_report_id": 175,
+  "parliament_report_id": 175,
   "bill_title": "LAND TITLES (STRATA) BILL",
   "bill_first_report_id": "00069157-ZZ.00052768-ZZ_1#id003_19661221_S0002_T00071-bill#",
   "reason": "Parliament misprints the title as LANDS TITLES, our Bill is LAND TITLES (STRATA) BILL (60/1966), committed on 27 Feb 1967 (report 37507 ordinal 20) and passed on 21 Dec 1967 (report 37132)."
  },
  {
-  "select_committee_report_id": 181,
+  "parliament_report_id": 181,
   "bill_title": "MEDICINES (ADVERTISEMENT AND SALE) (AMENDMENT) BILL",
   "bill_first_report_id": "00069182-ZZ.00053354-ZZ_1#id015_19680509_S0002_T00091-bill#",
   "reason": "B622 was re-committed on 22 May 1968 (report 36998 ordinal 44) after B595 lapsed on the dissolution of 8 Feb 1968 (report 36998 ordinal 3) and passed on 3 Dec 1968."
  },
  {
-  "select_committee_report_id": 184,
+  "parliament_report_id": 184,
   "bill_title": "RECOVERY OF POSSESSION OF CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
   "bill_first_report_id": "00069182-ZZ.00053350-ZZ_1#id011_19680509_S0002_T00121-bill#",
   "reason": "One Bill stored twice: this row holds the committal of 22 May 1968 (report 37046 ordinal 79) and no later stage under this title. Hand-kept with B691 so the report shows on both halves (ruling of 30 Nov 2026); the split fix in hand_kept_bills.json later replaces the two entries with one."
  },
  {
-  "select_committee_report_id": 184,
+  "parliament_report_id": 184,
   "bill_title": "RECOVERY OF POSSESSION OF CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL changed to CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
   "bill_first_report_id": "00069210-ZZ.00053971-ZZ_1#id037_19691015_S0003_T00161-bill#",
   "reason": "The other half of the split Bill: its third reading of 15 Oct 1969 sits here under the changed title, and report 36611 ordinal 4 says the Bill was referred to Select Committee on 22 May 1968. Hand-kept with B627 by the ruling of 30 Nov 2026; the split fix later replaces the two entries with one."
  },
  {
-  "select_committee_report_id": 187,
+  "parliament_report_id": 187,
   "bill_title": "ABORTION BILL",
   "bill_first_report_id": "00069195-ZZ.00053565-ZZ_1#id023_19681203_S0003_T00031-bill#",
   "reason": "The report covers two Bills, and the Abortion Bill was committed on 10 Apr 1969 (report 36649 ordinal 171) and passed on 29 Dec 1969 (report 36509)."
  },
  {
-  "select_committee_report_id": 187,
+  "parliament_report_id": 187,
   "bill_title": "VOLUNTARY STERILIZATION BILL",
   "bill_first_report_id": "00069195-ZZ.00053566-ZZ_1#id024_19681203_S0003_T00201-bill#",
   "reason": "The Voluntary Sterilization Bill was sent to the Abortion Bill committee on 10 Apr 1969 (report 36658 ordinal 66, 'committed to the Select Committee to be appointed to consider the Abortion Bill') and passed on 29 Dec 1969 (report 36518)."
  },
  {
-  "select_committee_report_id": 201,
+  "parliament_report_id": 201,
   "bill_title": "FACTORIES BILL",
   "bill_first_report_id": "00069265-ZZ.00055158-ZZ_1#id004_19721017_S0002_T00031-bill#",
   "reason": "B822 was re-committed on 3 Nov 1972 (report 35683 ordinal 20, third reading speech at report 35649 ordinal 3) and passed on 16 Feb 1973, while B812 was committed on 28 Mar 1972 (report 35756 ordinal 23) and lapsed."
  },
  {
-  "select_committee_report_id": 216,
+  "parliament_report_id": 216,
   "bill_title": "ROMAN CATHOLIC ARCHBISHOP BILL",
   "bill_first_report_id": "00069313-ZZ.00056066-ZZ_1#id002_19750325_S0002_T00021-bill#",
   "reason": "B961 was committed on 29 Jul 1975 (report 35050 ordinal 10) and passed on 11 Nov 1975, while B924 was committed on 23 Oct 1974 (report 35167 ordinal 10) and already has report 210."
  },
  {
-  "select_committee_report_id": 299,
+  "parliament_report_id": 299,
   "bill_title": "MAINTENANCE OF RELIGIOUS HARMONY BILL",
   "bill_first_report_id": "00069628-ZZ.00062100-ZZ_1#id002_19900612_S0002_T00031-bill#",
   "reason": "B1397 (Bill 14/90) was re-committed on 18 Jul 1990 (report 30148 ordinal 26, with the earlier evidence referred at ordinal 38) and passed on 9 Nov 1990, while B1384 (Bill 1/90) was committed on 23 Feb 1990 (report 30312 ordinal 260) and lapsed."
  },
  {
-  "select_committee_report_id": 368,
+  "parliament_report_id": 368,
   "bill_title": "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL",
   "bill_first_report_id": "00004828-WA.00000807-WA_1##",
   "reason": "Parliament calls it the Building Maintenance and Management Bill, and the third reading speech (report 43096 ordinal 3) says that Bill was committed in April 2004, which is our Building Maintenance and Strata Management Bill committed on 19 Apr 2004 (report 24626 ordinal 231)."

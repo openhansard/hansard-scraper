@@ -129,12 +129,12 @@ def _get_hand_kept_bill_id(
     ]
     if not bill_ids:
         raise HansardHandKeptEntryError(
-            f"hand_kept_select_committee_reports.json: report {hand_kept_entry.select_committee_report_id} "
+            f"hand_kept_select_committee_reports.json: report {hand_kept_entry.parliament_report_id} "
             f"names {hand_kept_entry.bill_title!r} with report {hand_kept_entry.bill_first_report_id}, which no Bill holds"
         )
     if len(bill_ids) != 1:
         raise HansardHandKeptEntryError(
-            f"hand_kept_select_committee_reports.json: report {hand_kept_entry.select_committee_report_id} "
+            f"hand_kept_select_committee_reports.json: report {hand_kept_entry.parliament_report_id} "
             f"names {hand_kept_entry.bill_title!r} with report {hand_kept_entry.bill_first_report_id}, which {len(bill_ids)} Bills hold"
         )
     return bill_ids[0]
@@ -161,7 +161,7 @@ def get_select_committee_links(
     ] = defaultdict(list)
     for hand_kept_entry in hand_kept_select_committee_reports:
         parliament_report_id_to_hand_kept_entries[
-            hand_kept_entry.select_committee_report_id
+            hand_kept_entry.parliament_report_id
         ].append(hand_kept_entry)
 
     links: list[SelectCommitteeLink] = []
@@ -229,8 +229,8 @@ def validate_can_find_hand_kept_select_committee_reports(
     parliament_report_ids: set[int],
 ) -> None:
     for hand_kept_entry in hand_kept_select_committee_reports:
-        if hand_kept_entry.select_committee_report_id not in parliament_report_ids:
+        if hand_kept_entry.parliament_report_id not in parliament_report_ids:
             raise HansardHandKeptEntryError(
-                f"hand_kept_select_committee_reports.json: report {hand_kept_entry.select_committee_report_id} "
+                f"hand_kept_select_committee_reports.json: report {hand_kept_entry.parliament_report_id} "
                 "is not in Parliament's Select Committee list"
             )

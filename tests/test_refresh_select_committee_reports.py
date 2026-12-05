@@ -185,7 +185,7 @@ def _build_hand_kept_entry(
     bill_title: str, bill_first_report_id: str
 ) -> HandKeptSelectCommitteeReport:
     return HandKeptSelectCommitteeReport(
-        select_committee_report_id=_TWO_BILL_REPORT_ID,
+        parliament_report_id=_TWO_BILL_REPORT_ID,
         bill_title=bill_title,
         bill_first_report_id=bill_first_report_id,
         reason="The title names two Bills.",
