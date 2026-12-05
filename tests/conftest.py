@@ -34,6 +34,7 @@ os.environ["DATABASE_URL"] = _SCRATCH_DATABASE_URL
 import database.act  # noqa: F401 registers the table for create_all
 import database.acts_supplement  # noqa: F401 registers the table for create_all
 import database.attached_file  # noqa: F401 registers the table for create_all
+import database.attached_file_address_check  # noqa: F401 registers the table for create_all
 import database.attached_file_pointer  # noqa: F401 registers the table for create_all
 import database.attendance  # noqa: F401 registers the table for create_all
 import database.attendance_office  # noqa: F401 registers the table for create_all

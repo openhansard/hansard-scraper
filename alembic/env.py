@@ -9,6 +9,7 @@ from sqlmodel import SQLModel
 import database.act  # noqa: F401 registers the table on the metadata
 import database.acts_supplement  # noqa: F401 registers the table on the metadata
 import database.attached_file  # noqa: F401 registers the table on the metadata
+import database.attached_file_address_check  # noqa: F401 registers the table on the metadata
 import database.attached_file_pointer  # noqa: F401 registers the table on the metadata
 import database.attendance  # noqa: F401 registers the table on the metadata
 import database.attendance_office  # noqa: F401 registers the table on the metadata

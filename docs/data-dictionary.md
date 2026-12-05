@@ -30,7 +30,7 @@ Person (one row per individual)
   └── Speaker    (one row per person per parliament)
 ```
 
-`Sitting` also has `AttachedFile` rows, one per file it lists. `Report` has `AttachedFilePointer` rows, one per download link in its raw HTML, and a pointer can name its `AttachedFile`. `Report` also has `ReportPicture` rows, one per inline picture in its raw HTML.
+`Sitting` also has `AttachedFile` rows, one per file it lists. `Report` has `AttachedFilePointer` rows, one per download link in its raw HTML, and a pointer can name its `AttachedFile`. `AttachedFileAddressCheck` holds what SPRS answered for each address, joined to both by `download_value`. `Report` also has `ReportPicture` rows, one per inline picture in its raw HTML.
 
 `Report` and `Sitting` share `sitting_date`, `parliament_number`, and `volume_number` as natural join keys. `Speech.speaker_id` links to `Speaker.id` where the match has been resolved.
 
@@ -627,6 +627,22 @@ One row per download link in a report's raw HTML, numbered in reading order. The
 | `paragraph_tie_rule` | ParagraphTieRule | How sure the paragraph tie is: `ONLY_OCCURRENCE`, `EVERY_OCCURRENCE_A_LINK`, or `OCCURRENCE_BESIDE_PLAIN_TEXT`. `NULL` when `speech_ordinal` is. Postgres type `paragraphtierule`. |
 | `sprs_report_id` | str | FK → `Report.report_id`. |
 | `attached_file_id` | int | FK → `AttachedFile.id`. Set when exactly one stored file has the pointer's `download_value`, otherwise `NULL`. |
+
+### AttachedFileAddressCheck
+
+One row per address per check: what SPRS answered when asked for the file at a stored `download_value`, and the finding `scripts/check_attached_file_addresses.py` reads from that answer. A later check adds rows and never changes a stored one. It has no foreign key, because one address can sit in `attached_file` and `attached_file_pointer` rows alike. `scripts/apply_attached_file_address_checks.py` writes it from a results file. See [ADR 0020](adr/0020-attached-file-pointers.md).
+
+The site treats an address as not served when its latest check, the row with the latest `checked_at`, has finding `FAILED`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `download_value` | str | The address asked for, as `attached_file.download_value` and `attached_file_pointer.download_value` hold it. Unique with `checked_at`. |
+| `status_code` | int | The HTTP status SPRS answered with. NULL where a check got no answer. |
+| `content_type` | str | The answer's `Content-Type` header, NULL where it sent none. |
+| `content_disposition` | str | The answer's `Content-Disposition` header, NULL where it sent none. |
+| `checked_at` | datetime | When the address was asked, with its time zone. |
+| `is_body_empty` | bool | Whether the first chunk of the answer's body was empty. |
+| `finding` | AttachedFileAddressFinding | `ANSWERED`, `UNPROVEN` (a `.htm` address that SPRS answers as it answers a made-up one) or `FAILED` (status 400 or more, an empty body, or any other address SPRS answers as it answers a made-up one). Postgres type `attachedfileaddressfinding`. |
 
 ### LeavePeriod
 
