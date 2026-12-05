@@ -5,6 +5,7 @@ from datetime import date
 from typing import Optional
 
 from enums import (
+    DivisionVoteNameRule,
     LeaveEntryFormat,
     LeaveNameSource,
     LeaveSpeakerLinkSource,
@@ -17,11 +18,13 @@ from utils.leave_entry import (
     LeaveDates,
     LeaveEntry,
     get_candidate_years,
+    get_leave_name_form,
     get_leave_name_key,
     get_nearest_year_dates,
     get_open_period_candidate_years,
 )
-from utils.names import normalize_name, period_normalize, strip_title
+from utils.names import normalize_name, strip_title
+from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
 
@@ -121,16 +124,42 @@ class LeaveEntrySpeakerLink:
     speaker_link_source: LeaveSpeakerLinkSource
 
 
+def _get_roster_name_form_link(
+    name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    inverted_name_to_canonical: dict[tuple[str, int], str],
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> Optional[LeaveEntrySpeakerLink]:
+    strict_match = resolve_strict_canonical_name(
+        strip_title(normalize_name(get_leave_name_form(name))),
+        parliament_number,
+        lookups,
+        inverted_name_to_canonical,
+    )
+    if strict_match is None:
+        return None
+    if strict_match.name_rule == DivisionVoteNameRule.SAME_WORDS:
+        return None
+    return LeaveEntrySpeakerLink(
+        name_parliament_number_to_speaker_id[
+            (strict_match.canonical_name, parliament_number)
+        ],
+        LeaveSpeakerLinkSource.ROSTER_NAME,
+    )
+
+
 def get_leave_entry_speaker_link(
     name: str,
     parliament_number: Optional[int],
-    name_parliament_number_to_canonical_name: dict[tuple[str, int], str],
+    lookups: SpeakerLookups,
+    inverted_name_to_canonical: dict[tuple[str, int], str],
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
 ) -> Optional[LeaveEntrySpeakerLink]:
     if parliament_number is not None:
-        canonical_name = name_parliament_number_to_canonical_name.get(
-            (period_normalize(strip_title(normalize_name(name))), parliament_number)
+        canonical_name = lookups.direct.get(
+            (get_leave_name_key(name), parliament_number)
         )
         if canonical_name is not None:
             return LeaveEntrySpeakerLink(
@@ -140,10 +169,16 @@ def get_leave_entry_speaker_link(
                 LeaveSpeakerLinkSource.ROSTER_NAME,
             )
     speaker_ids = entry_name_key_to_speaker_ids.get(get_leave_name_key(name), [])
-    if len(speaker_ids) != 1:
+    if len(speaker_ids) == 1 and speaker_ids[0] is not None:
+        return LeaveEntrySpeakerLink(
+            speaker_ids[0], LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+        )
+    if parliament_number is None:
         return None
-    if speaker_ids[0] is None:
-        return None
-    return LeaveEntrySpeakerLink(
-        speaker_ids[0], LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+    return _get_roster_name_form_link(
+        name,
+        parliament_number,
+        lookups,
+        inverted_name_to_canonical,
+        name_parliament_number_to_speaker_id,
     )

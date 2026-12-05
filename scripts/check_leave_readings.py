@@ -12,6 +12,7 @@ from enums import LeaveEntryFormat, LeaveNameSource
 from exceptions import HansardLeaveReadingCheckError
 from logs import logger
 from settings import settings
+from utils.leave_entry import get_leave_name_form
 
 _SPACE = " "
 _TABLE_CELL_SEPARATOR = "|"
@@ -125,6 +126,19 @@ def get_glued_entry_rows(
     ]
 
 
+def get_unlinked_name_form_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.speaker_id is None
+        and check_row.printed_name is not None
+        and get_leave_name_form(check_row.printed_name)
+        != check_row.printed_name.strip()
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
@@ -137,6 +151,9 @@ def check_leave_readings() -> None:
         "an unread table row of bare days": get_unread_bare_days_rows(check_rows),
         "a line with an entry glued after a day and not read": get_glued_entry_rows(
             check_rows
+        ),
+        "an unlinked name with honour letters, a leave-only title or Md": (
+            get_unlinked_name_form_rows(check_rows)
         ),
     }
     fault_count = 0

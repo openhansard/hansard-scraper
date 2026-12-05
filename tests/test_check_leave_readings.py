@@ -7,6 +7,7 @@ from scripts.check_leave_readings import (
     get_cut_copy_rows,
     get_glued_entry_rows,
     get_nameless_unread_rows,
+    get_unlinked_name_form_rows,
     get_unread_bare_days_rows,
     get_unread_month_phrase_rows,
     get_unread_open_ended_rows,
@@ -155,3 +156,21 @@ def test_an_entry_glued_after_a_day_and_read_is_no_fault() -> None:
     )
 
     assert get_glued_entry_rows([conceicao_row, phua_row]) == []
+
+
+def test_an_unlinked_name_with_honour_letters_is_a_fault() -> None:
+    honour_row = replace(_PROSE_ROW, printed_name="Dr Tay Eng Soon, P.B.M")
+
+    assert get_unlinked_name_form_rows([honour_row]) == [honour_row]
+
+
+def test_a_linked_name_with_honour_letters_is_no_fault() -> None:
+    honour_row = replace(
+        _PROSE_ROW, printed_name="Dr Tay Eng Soon, P.B.M", speaker_id=7
+    )
+
+    assert get_unlinked_name_form_rows([honour_row]) == []
+
+
+def test_an_unlinked_name_in_no_form_the_linker_reads_is_no_fault() -> None:
+    assert get_unlinked_name_form_rows([_PROSE_ROW]) == []

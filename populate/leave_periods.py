@@ -18,6 +18,7 @@ from schemas.leave_date_misprint import LeaveDateMisprint
 from schemas.leave_heading_year import LeaveHeadingYear
 from schemas.leave_line_reading import LeaveLineReading
 from services.attendance import (
+    build_inverted_name_to_canonical,
     build_speaker_lookups,
     get_sitting_entry_names,
     get_sitting_entry_offices,
@@ -147,6 +148,7 @@ def _build_leave_office(
 def _build_sitting_printings(
     sitting_leave_text_row: SittingLeaveTextRow,
     lookups: SpeakerLookups,
+    inverted_name_to_canonical: dict[tuple[str, int], str],
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
     speaker_name_to_speaker_id: dict[Optional[str], int],
     leave_date_misprints: list[LeaveDateMisprint],
@@ -181,7 +183,8 @@ def _build_sitting_printings(
             else get_leave_entry_speaker_link(
                 name,
                 parliament_number,
-                lookups.direct,
+                lookups,
+                inverted_name_to_canonical,
                 name_parliament_number_to_speaker_id,
                 entry_name_key_to_speaker_ids,
             )
@@ -228,6 +231,7 @@ def get_planned_leave_printings(
         if speaker.id is not None
     }
     lookups = build_speaker_lookups(speakers)
+    inverted_name_to_canonical = build_inverted_name_to_canonical(speakers)
     leave_date_misprints = get_leave_date_misprints()
     leave_heading_years = get_leave_heading_years()
     leave_line_readings = get_leave_line_readings()
@@ -251,6 +255,7 @@ def get_planned_leave_printings(
                 _build_sitting_printings(
                     sitting_leave_text_row,
                     lookups,
+                    inverted_name_to_canonical,
                     name_parliament_number_to_speaker_id,
                     sitting_id_to_speaker_name_to_speaker_id[sitting_leave_text_row.id],
                     leave_date_misprints,

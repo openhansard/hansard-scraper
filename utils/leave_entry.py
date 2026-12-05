@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional, Sequence
@@ -12,6 +13,18 @@ _OPEN_END_KEY = "open"
 _KEY_SEPARATOR = "|"
 _SPACE = " "
 _OPEN_PERIOD_MAX_DAYS_AFTER_SITTING = 31
+# NOTE: Singapore honours; BPM is left out, because it is part of Mohamed Maidin BPM's roster name.
+_POST_NOMINAL_LETTERS = frozenset(
+    {"DUT", "DUNU", "DUBC", "PJG", "PPA", "BBM", "PBM", "JP"}
+)
+_POST_NOMINAL_TAIL_RE = re.compile(
+    r"(?:\s*[,.]\s*|\s+)(?P<letters>(?:[A-Za-z]\.?\s?){2,4})\.?\s*$"
+)
+_POST_NOMINAL_MARKS = ",."
+_LETTER_SEPARATOR_RE = re.compile(r"[.\s]")
+_LEAVE_TITLE_PREFIXES = ("A/P ", "Radm ")
+_MD_WORD_RE = re.compile(r"\bMd\b")
+_MOHD = "Mohd"
 
 MONTH_NAME_TO_NUMBER = {
     "jan": 1,
@@ -191,6 +204,32 @@ def is_covering_sitting(
     return start_date <= sitting_date <= end_date
 
 
+def _strip_post_nominal_letters(name: str) -> str:
+    while True:
+        tail = _POST_NOMINAL_TAIL_RE.search(name)
+        if tail is None:
+            return name
+        letters = _LETTER_SEPARATOR_RE.sub("", tail.group("letters")).upper()
+        if letters not in _POST_NOMINAL_LETTERS:
+            return name
+        if not any(mark in tail.group(0) for mark in _POST_NOMINAL_MARKS):
+            return name
+        name = name[: tail.start()]
+
+
+def _strip_leave_title(name: str) -> str:
+    for prefix in _LEAVE_TITLE_PREFIXES:
+        if name.startswith(prefix):
+            return name[len(prefix) :]
+    return name
+
+
+def get_leave_name_form(name: str) -> str:
+    return _MD_WORD_RE.sub(
+        _MOHD, _strip_post_nominal_letters(_strip_leave_title(name.strip()))
+    )
+
+
 # NOTE: the key drops the full stops after initials, because a sitting's attendance list prints "David T. E. Lim" where its leave table prints "David T E Lim".
 def get_leave_name_key(name: str) -> str:
-    return period_normalize(strip_title(normalize_name(name)))
+    return period_normalize(strip_title(normalize_name(get_leave_name_form(name))))
