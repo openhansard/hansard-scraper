@@ -373,3 +373,46 @@ def test_chair_saying_that_is_not_a_motion() -> None:
     division_question = get_division_question(speech_parse_rows, 64, None)
 
     assert division_question.question_referred_text is None
+
+
+def test_motion_block_runs_over_rows_that_each_end_a_sentence() -> None:
+    # Division 271, 5 Apr 1956: the motion is printed as three rows below the put line
+    speech_parse_rows = [
+        _build_speech_parse_row(185, SpeechKind.PROCEDURAL, None, "Question put,"),
+        _build_speech_parse_row(
+            186,
+            SpeechKind.DOCUMENT_TEXT,
+            None,
+            "That this Assembly affirms its belief in the principle, on the 1st of February, 1956;",
+        ),
+        _build_speech_parse_row(
+            187,
+            SpeechKind.UNCLASSIFIED,
+            None,
+            "And its belief that the long term welfare of Singapore lies in close cooperation.",
+        ),
+        _build_speech_parse_row(
+            188,
+            SpeechKind.UNCLASSIFIED,
+            None,
+            "Therefore the Assembly instructs its All-Party Delegation.",
+        ),
+        _build_speech_parse_row(
+            189, SpeechKind.SPEECH, "The Chief Minister", "Division, Sir."
+        ),
+        _build_speech_parse_row(
+            191,
+            SpeechKind.PROCEDURAL,
+            None,
+            "The House divided: Ayes, 27; Noes, Nil; Abstentions, 4.",
+        ),
+    ]
+
+    division_question = get_division_question(speech_parse_rows, 191, None)
+
+    assert division_question.question_text == (
+        "Question put,\n"
+        "That this Assembly affirms its belief in the principle, on the 1st of February, 1956;\n"
+        "And its belief that the long term welfare of Singapore lies in close cooperation.\n"
+        "Therefore the Assembly instructs its All-Party Delegation."
+    )

@@ -25,6 +25,7 @@ _RUN_ON_KINDS = frozenset(
         SpeechKind.UNCLASSIFIED,
     }
 )
+_MOTION_BLOCK_KINDS = frozenset({SpeechKind.DOCUMENT_TEXT, SpeechKind.UNCLASSIFIED})
 _PUT_LINE_START_PATTERN = re.compile(
     r"(?:on\s+)?(?:(?:main|original)\s+)?question(?:\s+again)?"
     r"(?:\s+on\s+the\s+[^.,;:]{1,80}?)?\s+put\b"
@@ -218,6 +219,24 @@ def _is_run_on_row(
     )
 
 
+def _is_motion_block_row(speech_parse_row: SpeechParseRow) -> bool:
+    return (
+        speech_parse_row.speaker is None
+        and speech_parse_row.kind in _MOTION_BLOCK_KINDS
+    )
+
+
+# NOTE: a motion printed as its own block can run over several rows that each end a sentence (5 Apr 1956)
+def _is_motion_block_continued(
+    speech_parse_rows: list[SpeechParseRow], position: int, end_position: int
+) -> bool:
+    return (
+        position + 1 < end_position
+        and _is_motion_block_row(speech_parse_rows[position])
+        and _is_motion_block_row(speech_parse_rows[position + 1])
+    )
+
+
 def _get_run_on_text(
     speech_parse_rows: list[SpeechParseRow],
     position: int,
@@ -246,7 +265,9 @@ def _get_run_on_text(
         ):
             break
         run_on_text = run_on_text + _ROW_SEPARATOR + next_row.transcript.strip()
-        if _is_motion_complete(run_on_text):
+        if _is_motion_complete(run_on_text) and not _is_motion_block_continued(
+            speech_parse_rows, next_position, end_position
+        ):
             break
     return run_on_text
 
