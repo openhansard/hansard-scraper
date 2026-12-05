@@ -184,7 +184,6 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "p coomaraswamy, deputy speaker": "P. Coomaraswamy",  # parl 1, vol 25
     "p coomaraswam": "P. Coomaraswamy",  # 1968 header, parl 2
     "fang kim heng": "Fong Kim Heng",  # 1964 bracket, parl 0
-    "absent: mr ahmad mohd magad": "Ahmad Mohd Magad",  # parl 9, vol 70
     "wan hussin bin hj zoohri": "Wan Hussin Zoohri",
     "mohamed maliki bin osman": "Mohamad Maliki Bin Osman",
     "rahmat bin kenap al-haj": "Rahmat Bin Kenap",

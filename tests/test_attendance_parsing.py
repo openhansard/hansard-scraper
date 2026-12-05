@@ -42,6 +42,34 @@ def test_a_heading_glued_to_the_last_entry_ends_the_list() -> None:
     ]
 
 
+def test_an_absent_label_printed_on_the_line_of_the_first_absent_entry_starts_the_absent_list() -> (
+    None
+):
+    markdown = (
+        "PRESENT:\nMr Zulkifli Bin Baharudin (Nominated Member).   \n"
+        "Absent: Mr Ahmad Mohd Magad (Pasir Ris).   \nMr Choo Wee Khiang (Jalan Besar).   \n"
+        "Mdm Claire Chiang See Ngoh (Nominated Member).   \nMr Cyrille Tan (Nominated Member).   \n"
+        "Mr Simon S C Tay (Nominated Member). \n* * *\n  \n#### PERMISSION TO MEMBERS TO BE ABSENT\n"
+    )
+
+    assert _get_attendance_fields(markdown, sitting_date="26-2-1999") == [
+        ("Zulkifli Bin Baharudin", True, "Nominated Member"),
+        ("Ahmad Mohd Magad", False, "Pasir Ris"),
+        ("Choo Wee Khiang", False, "Jalan Besar"),
+        ("Claire Chiang See Ngoh", False, "Nominated Member"),
+        ("Cyrille Tan", False, "Nominated Member"),
+        ("Simon S C Tay", False, "Nominated Member"),
+    ]
+
+
+def test_an_absent_label_that_carries_no_entry_does_not_start_the_absent_list() -> None:
+    markdown = (
+        "PRESENT:\nMr Lim Cher Kheng (Changi).\nAbsent:-cont.         Noes:-cont.\n"
+    )
+
+    assert _get_attendance_fields(markdown) == [("Lim Cher Kheng", True, "Changi")]
+
+
 def test_an_assent_block_after_the_absent_list_gives_no_rows() -> None:
     markdown = (
         "PRESENT:\nMr Lim Cher Kheng (Changi).\nABSENT:\nMr Wong Foo Nam (Pasir Panjang).\n"

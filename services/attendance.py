@@ -67,6 +67,7 @@ _WORD_SEPARATOR = " "
 _LINE_SEPARATOR = "\n"
 _REARRANGED_NAME_TEMPLATE = "{last} {middle} {first}"
 _SECTION_HEADER_TEMPLATE = r"^(?:\*{{2}}|#+)?\s*{section}\s*:(?:\*{{2}})?\s*$"
+_GLUED_SECTION_LABEL_TEMPLATE = r"^{section}\s*:\s*"
 
 _TITLE_ALTERNATION = _ALTERNATION_SEPARATOR.join(
     re.escape(prefix.strip()) for prefix in TITLE_PREFIXES if prefix[0].isalpha()
@@ -549,6 +550,15 @@ _SECTION_TO_IS_PRESENT = {
 _SECTIONS = (AttendanceSection.PRESENT, AttendanceSection.ABSENT)
 
 
+def _is_glued_section_label(line: str, section: AttendanceSection) -> bool:
+    label_match = re.match(
+        _GLUED_SECTION_LABEL_TEMPLATE.format(section=section), line, re.IGNORECASE
+    )
+    if label_match is None:
+        return False
+    return _ENTRY_LINE_RE.match(line[label_match.end() :]) is not None
+
+
 def extract_section_lines(content: str, section: AttendanceSection) -> list[str]:
     # NOTE: a page masthead reprinted inside a list is not its end when a member entry follows it.
     lines = _drop_masthead_blocks(content.split(_LINE_SEPARATOR))
@@ -570,13 +580,17 @@ def extract_section_lines(content: str, section: AttendanceSection) -> list[str]
                 re.IGNORECASE,
             ):
                 is_in_section = True
+            # NOTE: the record of 26 February 1999 prints "Absent:" on the line of its first absent entry.
+            elif _is_glued_section_label(stripped, section):
+                is_in_section = True
+                entry_lines.append(line)
             continue
 
         if re.match(
             _SECTION_HEADER_TEMPLATE.format(section=other_section),
             stripped,
             re.IGNORECASE,
-        ):
+        ) or _is_glued_section_label(stripped, other_section):
             break
         if _SECTION_END_RE.match(stripped) or stripped == HORIZONTAL_RULE:
             break
