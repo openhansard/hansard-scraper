@@ -27,6 +27,10 @@ from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
 from schemas.division_plan import DivisionPlan, PlannedDivision, PlannedUnreadRow
+from schemas.division_question_plan import (
+    DivisionQuestionPlan,
+    PlannedDivisionQuestion,
+)
 from schemas.minutes_division_plan import PlannedDivisionVote
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
 from services.division import (
@@ -50,6 +54,7 @@ from services.speaker_link import (
     resolve_vote_speaker,
 )
 from utils.division_detachment import DivisionDetachment
+from utils.division_question_update import DivisionQuestionUpdate
 from utils.division_update import DivisionUpdate
 from utils.division_vote_name import (
     ParsedVoteName,
@@ -840,6 +845,146 @@ def write_division_plan(
         + _build_added_division_votes(plan, division_match.divisions_to_add)
     )
     _validate_can_commit_divisions(session, plan)
+
+
+def _build_planned_division_question(
+    division_id: int, division: Union[Division, PlannedDivision]
+) -> PlannedDivisionQuestion:
+    return PlannedDivisionQuestion(
+        division_id=division_id,
+        question_text=division.question_text,
+        question_speech_ordinal=division.question_speech_ordinal,
+        question_source=division.question_source,
+        question_referred_text=division.question_referred_text,
+        question_referred_speech_ordinal=division.question_referred_speech_ordinal,
+    )
+
+
+def get_division_question_plan(
+    session: Session, division_ids: list[int]
+) -> DivisionQuestionPlan:
+    stored_divisions = [
+        stored_division
+        for stored_division in (
+            CRUDDivision(session).get_by_ids(division_ids)
+            if division_ids
+            else CRUDDivision(session).get_by_sprs_report_id_not_null()
+        )
+        if stored_division.sprs_report_id is not None
+    ]
+    report_ids = [
+        report.id
+        for report in CRUDReport(session).get_by_report_ids(
+            sorted(
+                {
+                    stored_division.sprs_report_id
+                    for stored_division in stored_divisions
+                    if stored_division.sprs_report_id is not None
+                }
+            )
+        )
+        if report.id is not None
+    ]
+    division_key_to_planned_division = {
+        (
+            planned_division.sprs_report_id,
+            planned_division.report_division_number,
+            planned_division.speech_ordinal,
+            planned_division.printed_counts,
+        ): planned_division
+        for planned_division in get_division_plan(session, report_ids).divisions
+    }
+    division_questions: list[PlannedDivisionQuestion] = []
+    unmatched_division_ids: list[int] = []
+    for stored_division in stored_divisions:
+        division_id = get_validated_division_id(stored_division)
+        planned_division = division_key_to_planned_division.get(
+            (
+                stored_division.sprs_report_id,
+                stored_division.report_division_number,
+                stored_division.speech_ordinal,
+                stored_division.printed_counts,
+            )
+        )
+        if planned_division is None:
+            unmatched_division_ids.append(division_id)
+            continue
+        division_questions.append(
+            _build_planned_division_question(division_id, planned_division)
+        )
+    return DivisionQuestionPlan(
+        division_questions=division_questions,
+        unmatched_division_ids=unmatched_division_ids,
+    )
+
+
+def _build_division_question_update(
+    planned_division_question: PlannedDivisionQuestion,
+) -> DivisionQuestionUpdate:
+    return DivisionQuestionUpdate(
+        id=planned_division_question.division_id,
+        question_text=planned_division_question.question_text,
+        question_speech_ordinal=planned_division_question.question_speech_ordinal,
+        question_source=planned_division_question.question_source,
+        question_referred_text=planned_division_question.question_referred_text,
+        question_referred_speech_ordinal=planned_division_question.question_referred_speech_ordinal,
+    )
+
+
+def _get_stored_division_questions(
+    session: Session, plan: DivisionQuestionPlan
+) -> list[PlannedDivisionQuestion]:
+    return [
+        _build_planned_division_question(
+            get_validated_division_id(stored_division), stored_division
+        )
+        for stored_division in CRUDDivision(session).get_by_ids(
+            [
+                planned_division_question.division_id
+                for planned_division_question in plan.division_questions
+            ]
+        )
+    ]
+
+
+def get_division_questions_to_update(
+    session: Session, plan: DivisionQuestionPlan
+) -> list[PlannedDivisionQuestion]:
+    stored_division_questions = set(_get_stored_division_questions(session, plan))
+    return [
+        planned_division_question
+        for planned_division_question in plan.division_questions
+        if planned_division_question not in stored_division_questions
+    ]
+
+
+def _validate_can_commit_division_questions(
+    session: Session, plan: DivisionQuestionPlan
+) -> None:
+    stored_division_questions = sorted(
+        _get_stored_division_questions(session, plan),
+        key=lambda division_question: division_question.division_id,
+    )
+    planned_division_questions = sorted(
+        plan.division_questions,
+        key=lambda division_question: division_question.division_id,
+    )
+    if stored_division_questions != planned_division_questions:
+        raise HansardWriteCheckError(
+            "The stored division questions differ from the plan after the write"
+        )
+
+
+def write_division_question_plan(session: Session, plan: DivisionQuestionPlan) -> int:
+    division_questions_to_update = get_division_questions_to_update(session, plan)
+    CRUDDivision(session).update_question_many(
+        [
+            _build_division_question_update(planned_division_question)
+            for planned_division_question in division_questions_to_update
+        ]
+    )
+    _validate_can_commit_division_questions(session, plan)
+    return len(division_questions_to_update)
 
 
 # NOTE: inserts only, because the refresh role has no UPDATE or DELETE grant on division or division_vote

@@ -7,6 +7,7 @@ from sqlmodel import Session, col, delete, select
 from database.division import Division
 from enums import DivisionCountSource, DivisionListStatus
 from utils.division_detachment import DivisionDetachment
+from utils.division_question_update import DivisionQuestionUpdate
 from utils.division_update import DivisionUpdate
 
 
@@ -79,6 +80,14 @@ class CRUDDivision:
         )
         return list(self.session.exec(statement).all())
 
+    def get_by_sprs_report_id_not_null(self) -> list[Division]:
+        statement = (
+            select(Division)
+            .where(col(Division.sprs_report_id).is_not(None))
+            .order_by(col(Division.id))
+        )
+        return list(self.session.exec(statement).all())
+
     def get_list_status_rows_by_sprs_report_id_not_null(
         self,
     ) -> list[DivisionListStatusRow]:
@@ -123,6 +132,27 @@ class CRUDDivision:
                     "question_referred_speech_ordinal": division_update.question_referred_speech_ordinal,
                 }
                 for division_update in division_updates
+            ],
+        )
+
+    def update_question_many(
+        self, division_question_updates: list[DivisionQuestionUpdate]
+    ) -> None:
+        if not division_question_updates:
+            return
+
+        self.session.execute(
+            update(Division),
+            [
+                {
+                    "id": division_question_update.id,
+                    "question_text": division_question_update.question_text,
+                    "question_speech_ordinal": division_question_update.question_speech_ordinal,
+                    "question_source": division_question_update.question_source,
+                    "question_referred_text": division_question_update.question_referred_text,
+                    "question_referred_speech_ordinal": division_question_update.question_referred_speech_ordinal,
+                }
+                for division_question_update in division_question_updates
             ],
         )
 
