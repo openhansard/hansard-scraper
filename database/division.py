@@ -5,7 +5,7 @@ from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 import database.report  # noqa: F401 registers Report so the foreign key resolves
-from enums import DivisionCountSource, DivisionListStatus
+from enums import DivisionCountSource, DivisionListStatus, DivisionQuestionSource
 
 
 class Division(SQLModel, table=True):
@@ -34,6 +34,11 @@ class Division(SQLModel, table=True):
     paired: Optional[int] = None
     list_status: DivisionListStatus
     printed_list: Optional[str] = None
+    question_text: Optional[str] = None
+    question_speech_ordinal: Optional[int] = None
+    question_source: DivisionQuestionSource = DivisionQuestionSource.NOT_READ
+    question_referred_text: Optional[str] = None
+    question_referred_speech_ordinal: Optional[int] = None
 
     sprs_report_id: Optional[str] = Field(
         default=None, foreign_key="report.report_id", index=True

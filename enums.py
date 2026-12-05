@@ -591,6 +591,13 @@ class DivisionListStatus(StrEnum):
     LAYOUT_UNREADABLE = "LAYOUT_UNREADABLE"
 
 
+class DivisionQuestionSource(StrEnum):
+    PUT_LINE = "PUT_LINE"
+    CHAIR_STATEMENT = "CHAIR_STATEMENT"
+    MOTION_MOVED = "MOTION_MOVED"
+    NOT_READ = "NOT_READ"
+
+
 class MinutesDivisionPairing(StrEnum):
     PAIRED = "PAIRED"
     NO_MATCHING_DIVISION = "NO_MATCHING_DIVISION"
