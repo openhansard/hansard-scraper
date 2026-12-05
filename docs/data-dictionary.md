@@ -630,7 +630,7 @@ One row per download link in a report's raw HTML, numbered in reading order. The
 
 ### AttachedFileAddressCheck
 
-One row per address per check: what SPRS answered when asked for the file at a stored `download_value`, and the finding `scripts/check_attached_file_addresses.py` reads from that answer. A later check adds rows and never changes a stored one. It has no foreign key, because one address can sit in `attached_file` and `attached_file_pointer` rows alike. `scripts/apply_attached_file_address_checks.py` writes it from a results file. See [ADR 0020](adr/0020-attached-file-pointers.md).
+One row per address per check: what SPRS answered when asked for the file at a stored `download_value`, and the finding `scripts/check_attached_file_addresses.py` reads from that answer. A later check adds rows and never changes a stored one. It has no foreign key, because one address can sit in `attached_file` and `attached_file_pointer` rows alike. `scripts/apply_attached_file_address_checks.py` writes it from a results file. It holds two runs: the 9 November 2026 sample of 300 addresses (its 299 stored addresses, all given the run's start time, 16:15:15 +08:00, because the sample file has no time per address) and the full run of 13 to 29 November 2026 (3,774 addresses, each with the time it was asked). That is one row for each of the 4,073 stored addresses. See [ADR 0020](adr/0020-attached-file-pointers.md).
 
 The site treats an address as not served when its latest check, the row with the latest `checked_at`, has finding `FAILED`.
 

@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -35,6 +35,12 @@ _FILE_PATH_PREFIX = "d:/apps/reports/solr_files/"
 _RESULTS_FILE_NAME = "results.jsonl"
 _PLAN_FILE_NAME = "plan.json"
 _STORED_CHECK_COUNT = 3
+_PLACEHOLDER_VALUE = "20170801/vernacular-null"
+_SAMPLE_CHECKED_AT = datetime(
+    2026, 11, 9, 16, 15, 15, tzinfo=timezone(timedelta(hours=8))
+)
+_SAMPLE_FILE_NAME = "addresses.json"
+_SAMPLE_CHECK_COUNT = 2
 
 
 class _LogRecorder:
@@ -111,6 +117,55 @@ def _write_results(directory: Path, extra_lines: tuple[str, ...] = ()) -> Path:
         + "\n"
     )
     return results_path
+
+
+def _get_sample_result(
+    value: str, group: str, finding: str, status_code: int, is_body_empty: bool
+) -> dict:
+    return {
+        "value": value,
+        "group": group,
+        "finding": finding,
+        "answer": {
+            "url": f"{_SPRS_DOWNLOAD_ADDRESS}{value}",
+            "status_code": status_code,
+            "content_type": "application/pdf",
+            "content_disposition": None,
+            "is_body_empty": is_body_empty,
+        },
+        "known_bad_answer": {
+            "url": f"{_SPRS_DOWNLOAD_ADDRESS}known-bad-0000.pdf",
+            "status_code": 404,
+            "content_type": "application/octet-stream",
+            "content_disposition": None,
+            "is_body_empty": True,
+        },
+    }
+
+
+def _write_sample(directory: Path) -> Path:
+    sample_path = directory / _SAMPLE_FILE_NAME
+    sample_path.write_text(
+        json.dumps(
+            [
+                _get_sample_result(
+                    _ANSWERED_VALUE, "DATED_ANNEX", "ANSWERED", 200, is_body_empty=False
+                ),
+                _get_sample_result(
+                    _EMPTY_BODY_VALUE, "PDFS_HTM", "FAILED", 200, is_body_empty=True
+                ),
+                _get_sample_result(
+                    _PLACEHOLDER_VALUE,
+                    "PLACEHOLDER",
+                    "FAILED",
+                    403,
+                    is_body_empty=False,
+                ),
+            ],
+            indent=2,
+        )
+    )
+    return sample_path
 
 
 def _seed(session: Session) -> None:
@@ -198,7 +253,7 @@ def test_dry_run_plans_every_line_and_writes_nothing(
     plan_path = tmp_path / _PLAN_FILE_NAME
 
     apply_attached_file_address_checks(
-        _write_results(tmp_path), plan_path, is_commit=False
+        _write_results(tmp_path), None, plan_path, is_commit=False
     )
 
     plan = AttachedFileAddressCheckPlan.model_validate_json(plan_path.read_text())
@@ -250,13 +305,16 @@ def test_plan_leaves_out_an_address_no_stored_row_holds(
     )
 
     apply_attached_file_address_checks(
-        _write_results(tmp_path, (unstored_line,)), plan_path, is_commit=False
+        _write_results(tmp_path, (unstored_line,)), None, plan_path, is_commit=False
     )
 
     plan = AttachedFileAddressCheckPlan.model_validate_json(plan_path.read_text())
     assert len(plan.address_checks) == _STORED_CHECK_COUNT
     assert plan.left_out_values == [_UNSTORED_VALUE]
-    assert "Left out, held by no stored file or pointer: 1" in log_recorder.messages
+    assert (
+        f"Left out, held by no stored file or pointer: 1: {_UNSTORED_VALUE}"
+        in log_recorder.messages
+    )
 
 
 def test_commit_writes_the_plan_and_a_second_commit_adds_nothing(
@@ -265,9 +323,9 @@ def test_commit_writes_the_plan_and_a_second_commit_adds_nothing(
     _seed(scratch_session)
     results_path = _write_results(tmp_path)
     plan_path = tmp_path / _PLAN_FILE_NAME
-    apply_attached_file_address_checks(results_path, plan_path, is_commit=False)
+    apply_attached_file_address_checks(results_path, None, plan_path, is_commit=False)
 
-    apply_attached_file_address_checks(results_path, plan_path, is_commit=True)
+    apply_attached_file_address_checks(results_path, None, plan_path, is_commit=True)
 
     assert "Committed: 3 address checks added" in log_recorder.messages
     assert "Addresses whose latest check failed: 2" in log_recorder.messages
@@ -275,7 +333,7 @@ def test_commit_writes_the_plan_and_a_second_commit_adds_nothing(
     assert len(stored_checks) == _STORED_CHECK_COUNT
     log_recorder.messages.clear()
 
-    apply_attached_file_address_checks(results_path, plan_path, is_commit=True)
+    apply_attached_file_address_checks(results_path, None, plan_path, is_commit=True)
 
     assert "Against stored: 0 to add" in log_recorder.messages
     assert "Committed: 0 address checks added" in log_recorder.messages
@@ -288,7 +346,7 @@ def test_commit_refuses_a_plan_that_differs_from_the_reviewed_plan(
     _seed(scratch_session)
     plan_path = tmp_path / _PLAN_FILE_NAME
     apply_attached_file_address_checks(
-        _write_results(tmp_path), plan_path, is_commit=False
+        _write_results(tmp_path), None, plan_path, is_commit=False
     )
     unstored_line = _get_result_line(
         _UNSTORED_VALUE,
@@ -313,7 +371,53 @@ def test_commit_refuses_a_plan_that_differs_from_the_reviewed_plan(
 
     with pytest.raises(HansardWriteCheckError, match="differs from the reviewed plan"):
         apply_attached_file_address_checks(
-            _write_results(tmp_path, (unstored_line,)), plan_path, is_commit=True
+            _write_results(tmp_path, (unstored_line,)), None, plan_path, is_commit=True
         )
 
     assert _get_stored_checks(scratch_session) == []
+
+
+def test_commit_reads_an_array_with_one_check_time_and_a_rerun_adds_nothing(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed(scratch_session)
+    sample_path = _write_sample(tmp_path)
+    plan_path = tmp_path / _PLAN_FILE_NAME
+    apply_attached_file_address_checks(
+        sample_path, _SAMPLE_CHECKED_AT, plan_path, is_commit=False
+    )
+
+    apply_attached_file_address_checks(
+        sample_path, _SAMPLE_CHECKED_AT, plan_path, is_commit=True
+    )
+
+    assert (
+        f"Left out, held by no stored file or pointer: 1: {_PLACEHOLDER_VALUE}"
+        in log_recorder.messages
+    )
+    assert "Committed: 2 address checks added" in log_recorder.messages
+    scratch_session.expire_all()
+    stored_checks = scratch_session.exec(
+        select(AttachedFileAddressCheck).order_by(
+            col(AttachedFileAddressCheck.download_value)
+        )
+    ).all()
+    assert [
+        (
+            stored_check.download_value,
+            stored_check.checked_at,
+            stored_check.finding,
+        )
+        for stored_check in stored_checks
+    ] == [
+        (_ANSWERED_VALUE, _SAMPLE_CHECKED_AT, AttachedFileAddressFinding.ANSWERED),
+        (_EMPTY_BODY_VALUE, _SAMPLE_CHECKED_AT, AttachedFileAddressFinding.FAILED),
+    ]
+    log_recorder.messages.clear()
+
+    apply_attached_file_address_checks(
+        sample_path, _SAMPLE_CHECKED_AT, plan_path, is_commit=True
+    )
+
+    assert "Committed: 0 address checks added" in log_recorder.messages
+    assert len(_get_stored_checks(scratch_session)) == _SAMPLE_CHECK_COUNT
