@@ -631,6 +631,8 @@ def _get_name_rule(rule: DivisionCheckRule) -> Optional[DivisionVoteNameRule]:
         return DivisionVoteNameRule.SAME_WORDS
     if rule == DivisionCheckRule.NAME_TIER_HAND_LIST:
         return DivisionVoteNameRule.HAND_LIST
+    if rule == DivisionCheckRule.NAME_TIER_ATTENDANCE_WORDS:
+        return DivisionVoteNameRule.ATTENDANCE_WORDS
     return None
 
 

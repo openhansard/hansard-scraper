@@ -246,6 +246,7 @@ def test_only_rules_with_packets_of_one_shape_share_plant_rows() -> None:
         DivisionCheckRule.NAME_TIER_BIN_FREE,
         DivisionCheckRule.NAME_TIER_SAME_WORDS,
         DivisionCheckRule.NAME_TIER_HAND_LIST,
+        DivisionCheckRule.NAME_TIER_ATTENDANCE_WORDS,
     }
     assert (
         draw_division_check_sample_script.get_sibling_rules(DivisionCheckRule.PAIRING)
