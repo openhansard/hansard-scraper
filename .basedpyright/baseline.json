@@ -2660,6 +2660,16 @@
                 }
             }
         ],
+        "./database/attached_file_address_check.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 49,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/attached_file_pointer.py": [
             {
                 "code": "reportAssignmentType",
@@ -3236,6 +3246,16 @@
                 "range": {
                     "startColumn": 12,
                     "endColumn": 84,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/apply_attached_file_address_checks.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 48,
+                    "endColumn": 86,
                     "lineCount": 1
                 }
             }
