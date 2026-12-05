@@ -5,7 +5,7 @@ class HandKeptBill(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     title: str
-    report_ids: list[int]
+    report_ids: list[str]
     reason: str
 
 

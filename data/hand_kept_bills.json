@@ -2,55 +2,55 @@
   {
     "title": "BUILDING MAINTENANCE AND STRATA MANAGEMENT BILL",
     "report_ids": [
-      24791,
-      24626,
-      43096
+      "00004828-WA.00000807-WA_1##",
+      "00004666-WA.00000980-WA_1##",
+      "00075526-WA.00070466-ZZ_1##"
     ],
     "reason": "The Select Committee changed the short title in committee, so the first and second readings print BUILDING MAINTENANCE AND MANAGEMENT BILL and the third reading prints the new title."
   },
   {
     "title": "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
     "report_ids": [
-      30387,
-      30353,
-      30339,
-      30195
+      "00069604-ZZ.00061796-ZZ_1#id022_19891006_S0003_T00031-bill#",
+      "00069605-ZZ.00061821-ZZ_1#id014_19891129_S0003_T00031-bill#",
+      "00069606-ZZ.00061836-ZZ_1#id003_19891130_S0002_T00031-bill#",
+      "00069625-ZZ.00062068-ZZ_1#id006_19900329_S0003_T00051-bill#"
     ],
     "reason": "The 1989 Nominated Members bill (Bill No. 41/1989) was read as Amendment No. 2 and its Select Committee changed the title, so its third reading prints Amendment."
   },
   {
     "title": "CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
     "report_ids": [
-      31194,
-      31150,
-      30923
+      "00069544-ZZ.00060768-ZZ_1#id028_19871130_S0002_T00041-bill#",
+      "00069546-ZZ.00060822-ZZ_1#id010_19880112_S0002_T00021-bill#",
+      "00069564-ZZ.00061121-ZZ_1#id018_19880518_S0003_T00031-bill#"
     ],
     "reason": "The 1987 bill (Bill No. 24/1987) was read as Amendment No. 2 and its Select Committee changed the title, so its third reading prints Amendment."
   },
   {
     "title": "MAINTENANCE OF PARENTS BILL",
     "report_ids": [
-      28913,
-      28818,
-      28816,
-      28791,
-      28232
+      "00000518-XA.00064150-ZZ_1#id025_19940523_S0003_T00061-bill#",
+      "00000519-XA.00064230-ZZ_1#id036_19940725_S0003_T00131-bill#",
+      "00000520-XA.00064285-ZZ_1#id017_19940726_S0002_T00022-bill#",
+      "00000521-XA.00064295-ZZ_1#id008_19940727_S0002_T00022-bill#",
+      "00000545-XA.00064934-ZZ_1#id009_19951102_S0002_T00031-bill#"
     ],
     "reason": "The Select Committee kept the bill for 463 days after its 1994 second reading, so the rule splits it at the 366 day gap, but the 1995 third reading passes the same bill."
   },
   {
     "title": "GOOD SHEPHERD NUNS BILL",
     "report_ids": [
-      40256,
-      40223,
-      40159
+      "00068937-ZZ.00048967-ZZ_1#id031_19580813_S0003_T00141-bill#",
+      "00068938-ZZ.00049022-ZZ_1#id030_19580910_S0003_T00061-bill#",
+      "00068940-ZZ.00049079-ZZ_1#id021_19581105_S0003_T00051-bill#"
     ],
     "reason": "The bill was introduced under the long title REVEREND MOTHER SUPERIOR OF THE CONGREGATION OF GOOD SHEPHERD NUNS IN MALAYA BILL and its later readings print the short one."
   },
   {
     "title": "CRIMINAL LAW (TEMPORARY PROVISIONS) (AMENDMENT NO. 2) BILL",
     "report_ids": [
-      39429
+      "00068999-ZZ.00050118-ZZ_1#id025_19601116_S0001_T00242-motion#"
     ],
     "reason": "All three readings of the bill sit in one motion report titled ADJOURNMENT TO A LATER DAY MOTION."
   }

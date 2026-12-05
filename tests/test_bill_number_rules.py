@@ -5,7 +5,6 @@ import pytest
 from crud.report import ReportSittingDateTitleRow
 from enums import ActNumberSource, BillClass, BillNumberSource, RepealedActUrlSource
 from exceptions import HansardHandKeptEntryError
-from schemas.hand_kept_bill import HandKeptBill
 from services.bill import (
     ActNumberCandidate,
     BillGroup,
@@ -20,6 +19,7 @@ from services.bill import (
     group_bills,
     is_publication_date_misprinted,
 )
+from services.hand_kept_report import ResolvedHandKeptBill
 
 
 def _build_report_row(
@@ -33,7 +33,7 @@ def _group_bills(
     first_reading_report_ids: set[int],
     third_reading_report_ids: set[int],
     bill_number_candidates: list[BillNumberCandidate] = [],
-    hand_kept_bills: list[HandKeptBill] = [],
+    hand_kept_bills: list[ResolvedHandKeptBill] = [],
     act_number_candidates: list[ActNumberCandidate] = [],
     repealed_act_candidates: list[RepealedActCandidate] = [],
 ) -> BillGrouping:
@@ -603,7 +603,7 @@ def test_a_hand_kept_bill_equal_to_a_merge_stays_one_bill() -> None:
         {2, 5},
         [_CONSTITUTION_1987_CANDIDATE],
         [
-            HandKeptBill(
+            ResolvedHandKeptBill(
                 title="CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
                 report_ids=[5, 4, 3],
                 reason="renamed in committee",
@@ -623,7 +623,7 @@ def test_a_hand_kept_bill_that_splits_a_merge_is_refused() -> None:
             {2, 5},
             [_CONSTITUTION_1987_CANDIDATE],
             [
-                HandKeptBill(
+                ResolvedHandKeptBill(
                     title="CONSTITUTION OF THE REPUBLIC OF SINGAPORE (AMENDMENT) BILL",
                     report_ids=[4, 5],
                     reason="wrong",

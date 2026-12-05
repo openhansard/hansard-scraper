@@ -5,7 +5,7 @@ from typing import Optional
 
 from enums import BillLinkSource
 from exceptions import HansardHandKeptEntryError
-from schemas.hand_kept_act_link import HandKeptActLink
+from services.hand_kept_report import ResolvedHandKeptActLink
 from utils.bill_number import normalize_bill_number
 from utils.title_key import (
     THE_KEY_PREFIX,
@@ -248,7 +248,7 @@ def get_hand_kept_bill_link(
     sso_code: str,
     ordinal: int,
     printed_title: str,
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     bill_report_ids: list[list[int]],
 ) -> Optional[BillLink]:
     for hand_kept_act_link in hand_kept_act_links:
@@ -273,7 +273,7 @@ def get_hand_kept_bill_link(
 
 
 def validate_can_find_hand_kept_act_links(
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     linked_sso_codes_and_ordinals: set[tuple[str, int]],
 ) -> None:
     for hand_kept_act_link in hand_kept_act_links:

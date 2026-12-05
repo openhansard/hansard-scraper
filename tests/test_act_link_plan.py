@@ -185,7 +185,7 @@ def test_plan_splits_at_a_first_reading_line_but_not_at_a_new_clause_or_a_mentio
 
 
 def _build_hand_kept_act_link(
-    ordinal: int, printed_title: str, report_ids: list[int]
+    ordinal: int, printed_title: str, report_ids: list[str]
 ) -> HandKeptActLink:
     return HandKeptActLink(
         sso_code="EDA2025",
@@ -196,10 +196,14 @@ def _build_hand_kept_act_link(
     )
 
 
+_RENAMED_REPORT_ID = "renamed"
+_OTHER_REPORT_ID = "other-bill"
+
+
 def _seed_renamed_bill(session: Session) -> int:
     return seed_bill_report(
         session,
-        "renamed",
+        _RENAMED_REPORT_ID,
         ReportType.BILL,
         datetime(1990, 3, 1),
         "Water Bill",
@@ -210,7 +214,7 @@ def _seed_renamed_bill(session: Session) -> int:
 def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
     scratch_session: Session, tmp_path: Path
 ) -> None:
-    report_id = _seed_renamed_bill(scratch_session)
+    _seed_renamed_bill(scratch_session)
     write_harvest(tmp_path)
 
     plan = get_act_link_plan(
@@ -218,7 +222,7 @@ def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
         tmp_path,
         [],
         [],
-        [_build_hand_kept_act_link(1, "Estate Duty Act 2025", [report_id])],
+        [_build_hand_kept_act_link(1, "Estate Duty Act 2025", [_RENAMED_REPORT_ID])],
     )
 
     act_entry, revised_edition_entry = plan.acts[0].entries
@@ -230,17 +234,22 @@ def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
 @pytest.mark.parametrize(
     ("hand_kept_act_link", "message"),
     [
-        (_build_hand_kept_act_link(1, "Other Act 2025", [0]), "prints"),
         (
-            _build_hand_kept_act_link(1, "Estate Duty Act 2025", [0, -1]),
+            _build_hand_kept_act_link(1, "Other Act 2025", [_RENAMED_REPORT_ID]),
+            "prints",
+        ),
+        (
+            _build_hand_kept_act_link(
+                1, "Estate Duty Act 2025", [_RENAMED_REPORT_ID, _OTHER_REPORT_ID]
+            ),
             "no bill holds",
         ),
         (
-            _build_hand_kept_act_link(9, "Estate Duty Act 2025", [0]),
+            _build_hand_kept_act_link(9, "Estate Duty Act 2025", [_RENAMED_REPORT_ID]),
             "not an Act or Ordinance",
         ),
         (
-            _build_hand_kept_act_link(2, "Estate Duty Act 2025", [0]),
+            _build_hand_kept_act_link(2, "Estate Duty Act 2025", [_RENAMED_REPORT_ID]),
             "not an Act or Ordinance",
         ),
     ],
@@ -251,19 +260,42 @@ def test_plan_raises_for_a_hand_kept_entry_that_no_longer_matches(
     scratch_session: Session,
     tmp_path: Path,
 ) -> None:
-    report_id = _seed_renamed_bill(scratch_session)
-    write_harvest(tmp_path)
-    hand_kept_act_link = hand_kept_act_link.model_copy(
-        update={
-            "report_ids": [
-                report_id if report_id_in_file == 0 else report_id_in_file
-                for report_id_in_file in hand_kept_act_link.report_ids
-            ]
-        }
+    _seed_renamed_bill(scratch_session)
+    seed_bill_report(
+        scratch_session,
+        _OTHER_REPORT_ID,
+        ReportType.BILL,
+        datetime(1990, 4, 1),
+        "Sea Bill",
+        ["Bill read a First time."],
     )
+    write_harvest(tmp_path)
 
     with pytest.raises(HansardHandKeptEntryError, match=message):
         get_act_link_plan(scratch_session, tmp_path, [], [], [hand_kept_act_link])
+
+
+def test_plan_names_every_cited_report_with_no_report_row_in_one_error(
+    scratch_session: Session, tmp_path: Path
+) -> None:
+    _seed_renamed_bill(scratch_session)
+    write_harvest(tmp_path)
+
+    with pytest.raises(
+        HansardHandKeptEntryError,
+        match="No report row for 2 hand-kept cited reports: gone-1, gone-2",
+    ):
+        get_act_link_plan(
+            scratch_session,
+            tmp_path,
+            [],
+            [],
+            [
+                _build_hand_kept_act_link(
+                    1, "Estate Duty Act 2025", [_RENAMED_REPORT_ID, "gone-2", "gone-1"]
+                )
+            ],
+        )
 
 
 def test_plan_groups_a_report_of_another_type_only_when_it_holds_a_reading_line(

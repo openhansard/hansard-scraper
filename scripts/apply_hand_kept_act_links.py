@@ -13,8 +13,12 @@ from database.init import engine
 from enums import BillLinkSource
 from exceptions import HansardHandKeptEntryError, HansardWriteCheckError
 from logs import logger
+from populate.hand_kept_reports import get_report_id_to_row_id
 from populate.written_tables import vacuum_analyze_written_tables
-from schemas.hand_kept_act_link import HandKeptActLink
+from services.hand_kept_report import (
+    ResolvedHandKeptActLink,
+    resolve_hand_kept_act_links,
+)
 from settings import settings
 from utils.data_files import get_hand_kept_act_links
 from utils.write_target import validate_can_write
@@ -29,7 +33,7 @@ class HandKeptRelabel:
 
 
 def get_hand_kept_relabels(
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     act_rows: list[ActRow],
     act_history_entry_rows: list[ActHistoryEntryRow],
     bill_report_rows: list[BillReportRow],
@@ -132,7 +136,10 @@ def apply_hand_kept_act_links(is_commit: bool) -> None:
     with Session(engine) as session:
         act_history_entry_rows = CRUDActHistoryEntry(session).get_rows()
         hand_kept_relabels = get_hand_kept_relabels(
-            hand_kept_act_links,
+            resolve_hand_kept_act_links(
+                hand_kept_act_links,
+                get_report_id_to_row_id(session, [], [], hand_kept_act_links),
+            ),
             CRUDAct(session).get_rows(),
             act_history_entry_rows,
             CRUDBillReport(session).get_rows(),

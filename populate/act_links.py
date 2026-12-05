@@ -28,6 +28,7 @@ from enums import (
     ReportType,
 )
 from exceptions import HansardActHistoryError
+from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.act_link_plan import (
     ActLinkPlan,
     PlannedAct,
@@ -83,6 +84,14 @@ from services.bill import (
     is_other_type_bill_reading,
     is_publication_date_misprinted,
 )
+from services.hand_kept_report import (
+    ResolvedBillTitleCorrection,
+    ResolvedHandKeptActLink,
+    ResolvedHandKeptBill,
+    resolve_bill_title_corrections,
+    resolve_hand_kept_act_links,
+    resolve_hand_kept_bills,
+)
 from utils.act_link_update import ActHistoryEntryUpdate, ActUpdate
 from utils.egazette_supplement_update import EgazetteLinkUpdate
 
@@ -112,7 +121,7 @@ def _get_entry_bill_link(
     sso_code: str,
     parsed_entry: ParsedHistoryEntry,
     bill_lookups: BillLookups,
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     bill_report_ids: list[list[int]],
 ) -> Optional[BillLink]:
     if not _is_linkable_kind(parsed_entry.kind):
@@ -151,7 +160,7 @@ def _build_planned_entry(
     sso_code: str,
     parsed_entry: ParsedHistoryEntry,
     bill_lookups: BillLookups,
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     bill_report_ids: list[list[int]],
 ) -> PlannedActHistoryEntry:
     bill_link = _get_entry_bill_link(
@@ -202,7 +211,7 @@ def _build_planned_act(
     text: str,
     bill_lookups: BillLookups,
     bill_third_reading_years: list[frozenset[int]],
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     bill_report_ids: list[list[int]],
     unparsed_entries: list[UnparsedEntry],
 ) -> PlannedAct:
@@ -280,7 +289,7 @@ def _build_repealed_planned_act(
     repealed_act_entry_id: int,
     bill_lookups: BillLookups,
     bill_third_reading_years: list[frozenset[int]],
-    hand_kept_act_links: list[HandKeptActLink],
+    hand_kept_act_links: list[ResolvedHandKeptActLink],
     bill_report_ids: list[list[int]],
 ) -> PlannedAct:
     if not act_history_entry_rows:
@@ -371,8 +380,8 @@ def _build_repealed_act_candidates(session: Session) -> list[RepealedActCandidat
 
 def get_bill_grouping_context(
     session: Session,
-    bill_title_corrections: list[BillTitleCorrection],
-    hand_kept_bills: list[HandKeptBill],
+    bill_title_corrections: list[ResolvedBillTitleCorrection],
+    hand_kept_bills: list[ResolvedHandKeptBill],
 ) -> BillGroupingContext:
     bill_type_report_rows = CRUDReport(
         session
@@ -588,8 +597,16 @@ def get_act_link_plan(
     hand_kept_bills: list[HandKeptBill],
     hand_kept_act_links: list[HandKeptActLink],
 ) -> ActLinkPlan:
+    report_id_to_row_id = get_report_id_to_row_id(
+        session, bill_title_corrections, hand_kept_bills, hand_kept_act_links
+    )
+    resolved_hand_kept_act_links = resolve_hand_kept_act_links(
+        hand_kept_act_links, report_id_to_row_id
+    )
     context = get_bill_grouping_context(
-        session, bill_title_corrections, hand_kept_bills
+        session,
+        resolve_bill_title_corrections(bill_title_corrections, report_id_to_row_id),
+        resolve_hand_kept_bills(hand_kept_bills, report_id_to_row_id),
     )
     bill_grouping = context.bill_grouping
     bill_lookups = build_bill_lookups_from_context(context)
@@ -625,7 +642,7 @@ def get_act_link_plan(
                 text,
                 bill_lookups,
                 bill_third_reading_years,
-                hand_kept_act_links,
+                resolved_hand_kept_act_links,
                 bill_report_ids,
                 unparsed_entries,
             )
@@ -655,12 +672,12 @@ def get_act_link_plan(
                 repealed_act_entry_id,
                 bill_lookups,
                 bill_third_reading_years,
-                hand_kept_act_links,
+                resolved_hand_kept_act_links,
                 bill_report_ids,
             )
         )
     validate_can_find_hand_kept_act_links(
-        hand_kept_act_links,
+        resolved_hand_kept_act_links,
         {
             (planned_act.sso_code, planned_entry.ordinal)
             for planned_act in acts

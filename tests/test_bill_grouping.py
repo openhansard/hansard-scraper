@@ -4,14 +4,13 @@ import pytest
 
 from crud.report import ReportSittingDateTitleRow
 from exceptions import HansardHandKeptEntryError
-from schemas.bill_title_correction import BillTitleCorrection
-from schemas.hand_kept_bill import HandKeptBill
 from services.bill import (
     BillGrouping,
     group_bills,
     is_other_type_bill_reading,
     should_start_new_bill,
 )
+from services.hand_kept_report import ResolvedBillTitleCorrection, ResolvedHandKeptBill
 from utils.title_key import get_title_key
 
 _MAX_DAYS_BETWEEN_REPORTS = 366
@@ -27,8 +26,8 @@ def _group_bills(
     report_rows: list[ReportSittingDateTitleRow],
     third_reading_report_ids: set[int],
     first_reading_report_ids: frozenset[int] = frozenset(),
-    title_corrections: list[BillTitleCorrection] = [],
-    hand_kept_bills: list[HandKeptBill] = [],
+    title_corrections: list[ResolvedBillTitleCorrection] = [],
+    hand_kept_bills: list[ResolvedHandKeptBill] = [],
     hand_kept_report_rows: list[ReportSittingDateTitleRow] = [],
 ) -> BillGrouping:
     return group_bills(
@@ -285,8 +284,8 @@ def test_a_report_with_no_first_reading_joins_the_open_bill() -> None:
 
 def _build_correction(
     report_id: int, printed_title: str, corrected_title: str
-) -> BillTitleCorrection:
-    return BillTitleCorrection(
+) -> ResolvedBillTitleCorrection:
+    return ResolvedBillTitleCorrection(
         report_id=report_id,
         printed_title=printed_title,
         corrected_title=corrected_title,
@@ -340,8 +339,8 @@ def test_a_correction_for_a_report_that_is_not_a_bill_report_raises() -> None:
         )
 
 
-def _build_hand_kept_bill(title: str, report_ids: list[int]) -> HandKeptBill:
-    return HandKeptBill(title=title, report_ids=report_ids, reason="A reason.")
+def _build_hand_kept_bill(title: str, report_ids: list[int]) -> ResolvedHandKeptBill:
+    return ResolvedHandKeptBill(title=title, report_ids=report_ids, reason="A reason.")
 
 
 def test_a_hand_kept_bill_replaces_the_rule_built_bills_of_a_renamed_bill() -> None:

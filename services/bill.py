@@ -15,8 +15,10 @@ from enums import (
     RepealedActUrlSource,
 )
 from exceptions import HansardHandKeptEntryError
-from schemas.bill_title_correction import BillTitleCorrection
-from schemas.hand_kept_bill import HandKeptBill
+from services.hand_kept_report import (
+    ResolvedBillTitleCorrection,
+    ResolvedHandKeptBill,
+)
 from utils.title_key import (
     THE_KEY_PREFIX,
     get_bill_title_key,
@@ -628,7 +630,7 @@ def _build_bill_group(
 
 def _build_corrected_report_rows(
     report_rows: list[ReportSittingDateTitleRow],
-    title_corrections: list[BillTitleCorrection],
+    title_corrections: list[ResolvedBillTitleCorrection],
 ) -> list[ReportSittingDateTitleRow]:
     report_id_to_title = {report_row.id: report_row.title for report_row in report_rows}
     report_id_to_corrected_title: dict[int, str] = {}
@@ -658,7 +660,7 @@ def _build_corrected_report_rows(
 
 
 def _build_hand_kept_rule_bill(
-    hand_kept_bill: HandKeptBill,
+    hand_kept_bill: ResolvedHandKeptBill,
     report_id_to_row: dict[int, ReportSittingDateTitleRow],
     first_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
@@ -690,7 +692,7 @@ def _build_hand_kept_rule_bill(
 
 
 def _validate_can_replace_rule_bills(
-    hand_kept_bill: HandKeptBill, rule_bills: list[_RuleBill]
+    hand_kept_bill: ResolvedHandKeptBill, rule_bills: list[_RuleBill]
 ) -> None:
     hand_kept_report_ids = set(hand_kept_bill.report_ids)
     for rule_bill in rule_bills:
@@ -754,8 +756,8 @@ def group_bills(
     report_rows: list[ReportSittingDateTitleRow],
     first_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
-    title_corrections: list[BillTitleCorrection],
-    hand_kept_bills: list[HandKeptBill],
+    title_corrections: list[ResolvedBillTitleCorrection],
+    hand_kept_bills: list[ResolvedHandKeptBill],
     hand_kept_report_rows: list[ReportSittingDateTitleRow],
     bill_number_candidates: list[BillNumberCandidate],
     act_number_candidates: list[ActNumberCandidate],

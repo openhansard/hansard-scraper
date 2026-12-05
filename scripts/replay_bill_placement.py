@@ -21,6 +21,7 @@ from enums import (
 )
 from logs import logger
 from populate.bill_speakers import get_matching_report_ids
+from populate.hand_kept_reports import get_report_id_to_row_id
 from services.bill import (
     BILL_TITLE_END_PATTERN,
     FIRST_READING_PATTERN,
@@ -32,6 +33,10 @@ from services.bill import (
     is_other_type_bill_reading,
     place_bill_reports,
     should_start_new_bill,
+)
+from services.hand_kept_report import (
+    resolve_bill_title_corrections,
+    resolve_hand_kept_bills,
 )
 from settings import settings
 from utils.data_files import get_bill_title_corrections, get_hand_kept_bills
@@ -208,15 +213,27 @@ def _classify_difference_kind(
 
 
 def _build_differences(
+    session: Session,
     bill_placement: BillPlacement,
     bill_id_to_kept_report_ids: dict[int, frozenset[int]],
     stored_bills: _StoredBills,
 ) -> list[BillReplayDifference]:
+    bill_title_corrections = get_bill_title_corrections()
+    hand_kept_bills = get_hand_kept_bills()
+    report_id_to_row_id = get_report_id_to_row_id(
+        session, bill_title_corrections, hand_kept_bills, []
+    )
     hand_kept_report_id_groups = [
-        frozenset(hand_kept_bill.report_ids) for hand_kept_bill in get_hand_kept_bills()
+        frozenset(hand_kept_bill.report_ids)
+        for hand_kept_bill in resolve_hand_kept_bills(
+            hand_kept_bills, report_id_to_row_id
+        )
     ]
     corrected_report_ids = frozenset(
-        title_correction.report_id for title_correction in get_bill_title_corrections()
+        title_correction.report_id
+        for title_correction in resolve_bill_title_corrections(
+            bill_title_corrections, report_id_to_row_id
+        )
     )
     differences: list[BillReplayDifference] = []
     for left_out_report in bill_placement.left_out_reports:
@@ -320,6 +337,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
         bill_id_to_bill_key,
     )
     differences = _build_differences(
+        session,
         bill_placement,
         bill_id_to_kept_report_ids,
         stored_bills,

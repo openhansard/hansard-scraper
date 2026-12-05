@@ -34,6 +34,7 @@ from populate.act_links import (
     get_bill_grouping_context,
     get_budget_report_bill_indexes,
 )
+from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.bill_review_list import BillEraDoneTests, BillReviewItem, BillReviewList
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
@@ -49,6 +50,11 @@ from services.bill import (
     get_act_number_candidates_in_window,
     get_repealed_act_candidates_of_bill,
     is_publication_date_misprinted,
+)
+from services.hand_kept_report import (
+    ResolvedHandKeptBill,
+    resolve_bill_title_corrections,
+    resolve_hand_kept_bills,
 )
 from settings import settings
 from utils.data_files import get_bill_title_corrections, get_hand_kept_bills
@@ -96,7 +102,7 @@ class _ReviewInputs:
     stored_bill_rows: list[BillRow]
     stored_bill_id_to_bill_index: dict[int, int]
     stored_budget_report_ids: frozenset[int]
-    hand_kept_bills: list[HandKeptBill]
+    hand_kept_bills: list[ResolvedHandKeptBill]
 
 
 def get_bill_era(year: int) -> BillEra:
@@ -856,8 +862,16 @@ def get_bill_review_list(
     bill_title_corrections: list[BillTitleCorrection],
     hand_kept_bills: list[HandKeptBill],
 ) -> BillReviewList:
+    report_id_to_row_id = get_report_id_to_row_id(
+        session, bill_title_corrections, hand_kept_bills, []
+    )
+    resolved_hand_kept_bills = resolve_hand_kept_bills(
+        hand_kept_bills, report_id_to_row_id
+    )
     context = get_bill_grouping_context(
-        session, bill_title_corrections, hand_kept_bills
+        session,
+        resolve_bill_title_corrections(bill_title_corrections, report_id_to_row_id),
+        resolved_hand_kept_bills,
     )
     review_bills = _build_review_bills(context)
     report_ids_to_bill_index = {
@@ -912,7 +926,7 @@ def get_bill_review_list(
         CRUDBill(session).get_rows(),
         stored_bill_id_to_bill_index,
         frozenset(stored_budget_report_ids),
-        hand_kept_bills,
+        resolved_hand_kept_bills,
     )
     items = _build_items(inputs)
     return BillReviewList(items=items, done_tests=_build_done_tests(inputs, items))

@@ -4,8 +4,8 @@
     "ordinal": 10,
     "printed_title": "Animals and Birds Ordinance, 1965",
     "report_ids": [
-      38120,
-      38082
+      "00069127-ZZ.00052009-ZZ_1#id005_19641119_S0002_T00021-bill#",
+      "00069128-ZZ.00052038-ZZ_1#id017_19650616_S0003_T00031-bill#"
     ],
     "reason": "The bill was read as ANIMALS BILL and its committee amendment altered the title, so the rule finds no bill under the printed title."
   },
@@ -14,8 +14,8 @@
     "ordinal": 1,
     "printed_title": "National Archives and Records Centre Act, 1967",
     "report_ids": [
-      37427,
-      37308
+      "00069165-ZZ.00052924-ZZ_1#id027_19670629_S0003_T00091-bill#",
+      "00069167-ZZ.00053053-ZZ_1#id039_19670908_S0002_T00031-bill#"
     ],
     "reason": "The bill was read as NATIONAL RECORDS CENTRE BILL and its committee amendment renamed it, so the rule finds no bill under the printed title."
   },
@@ -24,7 +24,7 @@
     "ordinal": 7,
     "printed_title": "Criminal Law (Temporary Provisions) (Amendment No. 2) Ordinance, 1960",
     "report_ids": [
-      39429
+      "00068999-ZZ.00050118-ZZ_1#id025_19601116_S0001_T00242-motion#"
     ],
     "reason": "All three readings of the bill sit in the motion report 39429."
   },
@@ -33,8 +33,8 @@
     "ordinal": 1,
     "printed_title": "Feeding Stuffs Ordinance, 1965",
     "report_ids": [
-      38090,
-      38118
+      "00069128-ZZ.00052037-ZZ_1#id016_19650616_S0003_T00041-bill#",
+      "00069127-ZZ.00052008-ZZ_1#id004_19641119_S0002_T00041-bill#"
     ],
     "reason": "The bill was read as FEEDSTUFFS BILL, one word where the Ordinance prints Feeding Stuffs, so the rule finds no bill under the printed title."
   },
@@ -43,8 +43,8 @@
     "ordinal": 5,
     "printed_title": "Auctioneers’ Licenses (Amendment) Act 2000",
     "report_ids": [
-      26121,
-      26179
+      "00000392-XA.00067586-ZZ_1#id003_20000703_S0002_T00021-bill#",
+      "00000388-XA.00067519-ZZ_1#id011_20000522_S0003_T00031-bill#"
     ],
     "reason": "The bill was read as AUCTIONEERS' LICENCES (AMENDMENT) BILL, which prints Licences where the Act prints Licenses, so the rule finds no bill under the printed title."
   },
@@ -53,9 +53,9 @@
     "ordinal": 19,
     "printed_title": "National Parks Board (Amendments) Act 2019",
     "report_ids": [
-      12987,
-      12988,
-      13110
+      "bill-353#",
+      "bill-354#",
+      "bill-intro-314#"
     ],
     "reason": "The bill was read as National Parks Board (Amendment) Bill, which prints Amendment where the Act prints Amendments, so the rule finds no bill under the printed title."
   },
@@ -64,8 +64,8 @@
     "ordinal": 15,
     "printed_title": "Pensions Fund Act 1995",
     "report_ids": [
-      28584,
-      42685
+      "00000528-XA.00064497-ZZ_1#id014_19950123_S0003_T00101-bill#",
+      "00000529-XA.00064560-ZZ_1#id026_19950301_S0002_T00091-bill#"
     ],
     "reason": "The bill was read as PENSION FUND BILL, which prints Pension where the Act prints Pensions, so the rule finds no bill under the printed title."
   },
@@ -74,8 +74,8 @@
     "ordinal": 3,
     "printed_title": "Payments and Settlement Systems (Finality and Netting) Act 2002",
     "report_ids": [
-      25242,
-      42954
+      "00000449-XA.00068730-ZZ_1#id019_20021125_S0002_T00051-bill#",
+      "00000448-XA.00068678-ZZ_1#id011_20021031_S0002_T00101-bill#"
     ],
     "reason": "The bill was read as PAYMENT AND SETTLEMENT SYSTEMS (FINALITY AND NETTING) BILL, which prints Payment where the Act prints Payments, so the rule finds no bill under the printed title."
   },
@@ -84,8 +84,8 @@
     "ordinal": 11,
     "printed_title": "Statutes (Miscellaneous Amendment No. 2) Act 2005",
     "report_ids": [
-      23740,
-      43155
+      "00075562-WA.00071164-ZZ_1##",
+      "00004707-WA.00001332-WA_1##"
     ],
     "reason": "The bill was read as STATUTES (MISCELLANEOUS AMENDMENTS) (NO. 2) BILL, which prints Amendments and a separate bracket for the number where the Act prints Amendment No. 2 in one bracket, so the rule finds no bill under the printed title."
   },
@@ -94,7 +94,7 @@
     "ordinal": 2,
     "printed_title": "Local Government Integration (Amendment) Ordinance, 1964",
     "report_ids": [
-      38207
+      "00069119-ZZ.00051884-ZZ_1#id019_19641102_S0004_T00061-bill#"
     ],
     "reason": "The bill was read as LOCAL GOVERNMENT INTEGRATION (AMANDMENT) BILL, which misspells Amendment, so the rule finds no bill under the printed title."
   },
@@ -103,8 +103,8 @@
     "ordinal": 4,
     "printed_title": "Intellectual Property of Singapore Act 2001",
     "report_ids": [
-      25912,
-      25950
+      "00000399-XA.00067828-ZZ_1#id029_20010222_S0003_T00121-bill#",
+      "00000398-XA.00067771-ZZ_1#id017_20010112_S0003_T00061-bill#"
     ],
     "reason": "The bill was read as INTELLECTUAL PROPERTY OFFICE OF SINGAPORE BILL, which holds the word Office that the Act's title leaves out, so the rule finds no bill under the printed title."
   }

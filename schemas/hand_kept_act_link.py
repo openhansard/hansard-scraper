@@ -7,7 +7,7 @@ class HandKeptActLink(BaseModel):
     sso_code: str
     ordinal: int
     printed_title: str
-    report_ids: list[int]
+    report_ids: list[str]
     reason: str
 
 

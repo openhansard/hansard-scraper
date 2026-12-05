@@ -25,6 +25,7 @@ from scripts.apply_hand_kept_act_links import (
     apply_hand_kept_act_links,
     get_hand_kept_relabels,
 )
+from services.hand_kept_report import ResolvedHandKeptActLink
 from tests.bill_seed import seed_bill, seed_bill_report
 
 _PROTECTED_DATABASE_URL = "postgresql://user:password@localhost:5432/hansard"
@@ -128,8 +129,8 @@ def _build_entry(
     )
 
 
-def _build_hand_kept_act_link(
-    ordinal: int, printed_title: str, report_ids: list[int]
+def _build_file_hand_kept_act_link(
+    ordinal: int, printed_title: str, report_ids: list[str]
 ) -> HandKeptActLink:
     return HandKeptActLink(
         sso_code=_SSO_CODE,
@@ -140,8 +141,20 @@ def _build_hand_kept_act_link(
     )
 
 
+def _build_hand_kept_act_link(
+    ordinal: int, printed_title: str, report_ids: list[int]
+) -> ResolvedHandKeptActLink:
+    return ResolvedHandKeptActLink(
+        sso_code=_SSO_CODE,
+        ordinal=ordinal,
+        printed_title=printed_title,
+        report_ids=report_ids,
+        reason="Test.",
+    )
+
+
 def _get_relabels(
-    session: Session, links: list[HandKeptActLink]
+    session: Session, links: list[ResolvedHandKeptActLink]
 ) -> list[HandKeptRelabel]:
     return get_hand_kept_relabels(
         links,
@@ -174,11 +187,11 @@ def seeded_entries(
 ) -> _SeededEntries:
     seeded_entries = _seed_entries(scratch_session)
     hand_kept_act_links = [
-        _build_hand_kept_act_link(
-            _FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
+        _build_file_hand_kept_act_link(
+            _FIRST_ORDINAL, _FEEDING_STUFFS_TITLE, list(_SEEDED_SPRS_REPORT_IDS)
         ),
-        _build_hand_kept_act_link(
-            _SECOND_ORDINAL, _SECOND_TITLE, seeded_entries.report_ids
+        _build_file_hand_kept_act_link(
+            _SECOND_ORDINAL, _SECOND_TITLE, list(_SEEDED_SPRS_REPORT_IDS)
         ),
     ]
     monkeypatch.setattr(
@@ -249,7 +262,7 @@ def test_an_entry_the_harvest_never_stored_is_refused(
     unknown_ordinal_link = _build_hand_kept_act_link(
         _MISSING_ORDINAL, _FEEDING_STUFFS_TITLE, seeded_entries.report_ids
     )
-    unknown_act_link = HandKeptActLink(
+    unknown_act_link = ResolvedHandKeptActLink(
         sso_code="XYZ1900",
         ordinal=_FIRST_ORDINAL,
         printed_title=_FEEDING_STUFFS_TITLE,
@@ -284,6 +297,31 @@ def test_an_entry_linked_to_no_bill_is_refused(
                 )
             ],
         )
+
+
+def test_cited_reports_with_no_report_row_are_named_in_one_error(
+    scratch_session: Session,
+    seeded_entries: _SeededEntries,
+    log_recorder: _LogRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        apply_hand_kept_act_links_script,
+        "get_hand_kept_act_links",
+        lambda: [
+            _build_file_hand_kept_act_link(
+                _FIRST_ORDINAL,
+                _FEEDING_STUFFS_TITLE,
+                [*_SEEDED_SPRS_REPORT_IDS, "gone-1", "gone-2"],
+            )
+        ],
+    )
+
+    with pytest.raises(
+        HansardHandKeptEntryError,
+        match="No report row for 2 hand-kept cited reports: gone-1, gone-2",
+    ):
+        apply_hand_kept_act_links(is_commit=False)
 
 
 def test_dry_run_logs_the_pair_and_writes_nothing(
