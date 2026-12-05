@@ -51,7 +51,7 @@ The report link step is the last before the run finishes, so a supervised `pytho
 
 ## Schedule
 
-The run is an App Platform scheduled job, daily at 04:00 Singapore time (`0 4 * * *` in `Asia/Singapore`, which is `0 20 * * *` UTC). Batch E adds the component to `hansard/.do/app.yaml`. The image is built from `Dockerfile` at the repo root, and the command is `sh refresh.sh`, which runs `python refresh.py`.
+The run is an App Platform scheduled job, daily at 04:00 Singapore time (`0 4 * * *` in `Asia/Singapore`, which is `0 20 * * *` UTC). The component is in `hansard/.do/app.yaml`. The image is built from `Dockerfile` at the repo root, and the command is `sh refresh.sh`, which runs `python refresh.py`.
 
 A push to `master` deploys the refresh job to production: the `refresh` job of the `hansard` DigitalOcean app has `deploy_on_push: true`. Run `poetry run pytest` before every push.
 
@@ -65,7 +65,7 @@ The step reads the live Votes and Proceedings index page (10 rows) and adds a `m
 
 A network failure or a non-200 answer on a file leaves the row `LISTED` for the next run and goes to one alert for the run. A file that is unreadable, a scan, not a PDF, or whose head prints another date becomes `NEEDS_REVIEW` with an alert. Parliament lists minutes weeks after a sitting and the page keeps 10 rows, so a run that cannot read the page loses nothing the next run's read cannot recover.
 
-It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "For batch E"). It records each run in `minutes_run` instead (see "`minutes_run` columns").
+It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "The `refresh_run` contract the API reads"). It records each run in `minutes_run` instead (see "`minutes_run` columns").
 
 The run leaves out the file of every sitting from 14 days before its Singapore date to that date. The job fetches a held hit (a new report that came back with no text, which is never stored) again on every run while its sitting is in that window, and the step pairs a file's divisions with the Hansard divisions of the reports already stored. A held hit is never stored, so the run cannot name its date and leaves out the whole window instead. Parliament lists a file weeks after its sitting, so this rarely delays one.
 
@@ -275,7 +275,7 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | `reports_rechecked` | integer | Always 0, because the daily job fetches no stored report again. The recheck job's count is `recheck_run.reports_rechecked` |
 | `reports_changed` | integer | Always 0, for the same reason. The recheck job's count is `recheck_run.reports_changed` |
 | `latest_sitting_date_with_text` | date, NULL | The latest sitting date of any stored report with text, after the run |
-| `figures` | jsonb, NULL | The attribution figures, on every run that reaches the end (see "For batch E") |
+| `figures` | jsonb, NULL | The attribution figures, on every run that reaches the end (see "The `refresh_run` contract the API reads") |
 | `halt_reason` | text, NULL | Why the run halted |
 | `failure_reason` | text, NULL | The error type and message, up to 1,000 characters |
 | `started_at` | timestamptz | When the run started |
@@ -530,20 +530,15 @@ The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansar
 
 The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division` and `division_vote`. The recheck job logs in with this role as well, and the grants on `recheck_run` and `report_recheck` are for it alone.
 
-The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. Batch E's reader never selects those two columns.
+The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. The API's reader never selects those two columns.
 
-## For batch E
+## The `refresh_run` contract the API reads
 
-The API reads the `refresh_run` contract below, using the read grant in "Write role SQL". The contract has eight parts.
+The API reads `refresh_run` with the read grant in "Write role SQL". The contract has three parts.
 
 - **Columns.** As in "`refresh_run` columns": `id` integer primary key; the count columns, each `integer NOT NULL`: `website_responses_added`, `sitting_date_responses_added`, `sittings_added`, `reports_added`, `speeches_added`, `speeches_linked`, `speeches_named_unlinked`, `attendances_added`, `attendances_linked`, `reports_held_without_text`, `reports_without_speech_rows`, `reports_rechecked`, `reports_changed`; `latest_sitting_date_with_text` `date` NULL; `figures` `jsonb` NULL; `halt_reason` `text` NULL; `failure_reason` `text` NULL; `started_at` `timestamptz NOT NULL`; `finished_at` `timestamptz` NULL; `status` `text NOT NULL`, with the check `status IN ('RUNNING', 'SUCCEEDED', 'HALTED', 'FAILED')`; index `ix_refresh_run_started_at`.
-- **Revision.** `b8e2f4a61c03`, down revision `c93f77e499cc`.
 - **`figures` shape.** `{"measured_at": "<ISO 8601 UTC>", "groups": [{"group", "report_count", "reports_with_rows_count", "zero_row_report_count", "linked_row_count", "named_unlinked_row_count", "adr_excluded_row_count", "no_speaker_row_count", "row_count", "linked_character_count", "body_character_count", "body_in_zero_row_reports", "report_types": [{"report_type", "report_count", "zero_row_report_count", "collapse_report_count", "collapse_character_count", "body_total", "category_to_row_count", "category_to_character_count"}]}]}`. The groups are "Parliaments 0 to 11", then every Parliament above 11 present in the data. The group fields are the stable contract. Per group, named linked is `linked_row_count / (linked_row_count + named_unlinked_row_count)`, all linked is `linked_row_count / row_count`, and text share is `linked_character_count / body_character_count`.
 - **Footer rules.** "Includes sittings up to {date}" is `latest_sitting_date_with_text` of the latest `SUCCEEDED` row. "Last checked {date}" is that row's `finished_at` as a Singapore date. Halted and failed runs move neither. Figures come from the latest `SUCCEEDED` row whose `figures` is not null. While no `SUCCEEDED` row exists, the API shows no footer line and keeps its current figures.
-- **Read grant.** The column grant on `refresh_run` in "Write role SQL", which leaves out `halt_reason` and `failure_reason`. The maintainers run it.
-- **Image.** Repo `openhansard/hansard-scraper`, `Dockerfile` at the root, branch `master`, command `sh refresh.sh`.
-- **Schedule.** Daily at 04:00 Singapore time (`0 4 * * *` in `Asia/Singapore`, or `0 20 * * *` UTC).
-- **Env vars.** `DATABASE_URL` (the write role), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `HEALTHCHECKS_PING_URL`. Each alert target does nothing while unset.
 
 An example `figures` value, from a test run on saved fixtures, cut to one group and one of that group's four report types:
 
