@@ -5,6 +5,7 @@ from crud.leave_period_printing import LeavePeriodPrintingCheckRow
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
 from scripts.check_leave_readings import (
     get_cut_copy_rows,
+    get_glued_entry_rows,
     get_nameless_unread_rows,
     get_unread_bare_days_rows,
     get_unread_month_phrase_rows,
@@ -126,3 +127,31 @@ def test_an_unread_table_row_of_bare_days_is_a_fault() -> None:
     )
 
     assert get_unread_bare_days_rows([unread_row, _PROSE_ROW]) == [unread_row]
+
+
+_GLUED_LINE = "Mr J. F. Conceicao (Katong) -: from 10th to 21st Mr Phua Bah Lee (Tampines), Parliamentary Secretary to the Minister of Defence - from 12th October to 15th November, 1972."
+
+
+def test_an_entry_glued_after_a_day_and_not_read_is_a_fault() -> None:
+    conceicao_row = replace(
+        _PROSE_ROW,
+        printed_name="Mr J. F. Conceicao",
+        printed_line=_GLUED_LINE,
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+
+    assert get_glued_entry_rows([conceicao_row]) == [conceicao_row]
+
+
+def test_an_entry_glued_after_a_day_and_read_is_no_fault() -> None:
+    conceicao_row = replace(
+        _PROSE_ROW,
+        printed_name="Mr J. F. Conceicao",
+        printed_line=_GLUED_LINE,
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+    phua_row = replace(
+        _PROSE_ROW, id=2, printed_name="Mr Phua Bah Lee", printed_line=_GLUED_LINE
+    )
+
+    assert get_glued_entry_rows([conceicao_row, phua_row]) == []

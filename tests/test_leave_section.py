@@ -2409,3 +2409,29 @@ def test_a_table_row_of_bare_days_before_the_row_above_is_unread() -> None:
 
     assert leave_entries[-1].entry_format == LeaveEntryFormat.UNREAD
     assert leave_entries[-1].printed_name == "Dr Ow Chin Hock"
+
+
+# NOTE: trimmed from sitting of 12 October 1972
+def test_an_entry_glued_after_a_day_is_read_on_its_own() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            "Mr J. F. Conceicao (Katong) -: from 10th to 21st Mr Phua Bah Lee (Tampines), Parliamentary Secretary to the Minister of Defence - from 12th October to 15th November, 1972.",
+        ),
+        date(1972, 10, 12),
+        [],
+        [],
+        [],
+    )
+
+    assert [
+        (leave_entry.printed_name, leave_entry.entry_format, leave_entry.leave_dates)
+        for leave_entry in leave_entries
+    ] == [
+        ("Mr J. F. Conceicao", LeaveEntryFormat.UNREAD, None),
+        (
+            "Mr Phua Bah Lee",
+            LeaveEntryFormat.PROSE_RANGE,
+            LeaveDates(date(1972, 10, 12), date(1972, 11, 15)),
+        ),
+    ]

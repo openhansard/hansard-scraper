@@ -21,6 +21,9 @@ _MONTH_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 _BARE_DAYS_TABLE_ROW_RE = re.compile(r"^[^|\d]*\|[\s|]*\d{1,2}[\s|]+\d{1,2}[\s|]*$")
+_GLUED_NAME_RE = re.compile(
+    r"\d(?:st|nd|rd|th)\s+(?P<name>(?:Mr|Mrs|Miss|Dr|Encik|Inche|Mdm|Madam)\s+[^()\d]+?)\s*\("
+)
 _OPEN_ENDED_GRANT_RE = re.compile(
     r"\ball\s+future\s+(?:[A-Za-z]+\s+)?sittings\b.*?\buntil\s+such\s+time\s+as\b",
     re.IGNORECASE,
@@ -101,6 +104,27 @@ def get_unread_bare_days_rows(
     ]
 
 
+def get_glued_entry_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    sitting_id_to_printed_names: defaultdict[int, set[str]] = defaultdict(set)
+    for check_row in check_rows:
+        if check_row.printed_name is not None:
+            sitting_id_to_printed_names[check_row.sitting_id].add(
+                check_row.printed_name
+            )
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.printed_line is not None
+        and any(
+            glued_name.group("name")
+            not in sitting_id_to_printed_names[check_row.sitting_id]
+            for glued_name in _GLUED_NAME_RE.finditer(check_row.printed_line)
+        )
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
@@ -111,6 +135,9 @@ def check_leave_readings() -> None:
         "an unread month phrase": get_unread_month_phrase_rows(check_rows),
         "an unread open-ended grant": get_unread_open_ended_rows(check_rows),
         "an unread table row of bare days": get_unread_bare_days_rows(check_rows),
+        "a line with an entry glued after a day and not read": get_glued_entry_rows(
+            check_rows
+        ),
     }
     fault_count = 0
     for case, fault_rows in case_to_fault_rows.items():

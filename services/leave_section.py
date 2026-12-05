@@ -143,7 +143,7 @@ _DATE_LEFTOVER_RE = re.compile(
     r"^[\s,.;]*(?:and[\s,.;]*(?:from[\s,.;]*)?)*$", re.IGNORECASE
 )
 _ITALIC_LINE_RE = re.compile(r"^\|\s*_(?P<text>[^|]*?)_\s*$")
-_ENTRY_BREAK_RE = re.compile(r"(?<=\.)\s+(?=\S)")
+_ENTRY_BREAK_RE = re.compile(r"(?<=\.)\s+(?=\S)|(?<=\d(?:st|nd|rd|th))\s+(?=\S)")
 _TRAILING_TEXT_RE = re.compile(r"\.\s+\S|\s+\((?=[a-z]{4})")
 _NON_DIGIT_RE = re.compile(r"\D")
 _DIGIT_RE = re.compile(r"\d")
