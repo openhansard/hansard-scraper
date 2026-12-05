@@ -1,10 +1,11 @@
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlmodel import Session
 
-from crud.attendance import CRUDAttendance
+from crud.attendance import AttendanceIdNameRow, CRUDAttendance
 from crud.attendance_office import CRUDAttendanceOffice
 from crud.sitting import CRUDSitting
 from crud.speaker import CRUDSpeaker
@@ -29,11 +30,39 @@ class AttendanceOfficePlan:
     duplicate_entries: int
 
 
+# NOTE: an attendance row linked after stage 7 keeps the name it was written with, so an entry that now resolves to the roster name finds the row through its speaker_id; a stored name still wins
+def _get_sitting_id_and_speaker_name_to_attendance_id(
+    attendance_id_name_rows: list[AttendanceIdNameRow],
+    speaker_id_to_name: dict[int, str],
+) -> dict[tuple[int, Optional[str]], int]:
+    return {
+        **{
+            (
+                attendance_id_name_row.sitting_id,
+                speaker_id_to_name[attendance_id_name_row.speaker_id],
+            ): attendance_id_name_row.id
+            for attendance_id_name_row in attendance_id_name_rows
+            if attendance_id_name_row.speaker_id is not None
+        },
+        **{
+            (
+                attendance_id_name_row.sitting_id,
+                attendance_id_name_row.speaker_name,
+            ): attendance_id_name_row.id
+            for attendance_id_name_row in attendance_id_name_rows
+        },
+    }
+
+
 def get_attendance_office_plan(
     session: Session, sitting_ids: list[int]
 ) -> AttendanceOfficePlan:
     extracted_at = datetime.now(timezone.utc)
-    lookups = build_speaker_lookups(CRUDSpeaker(session).get_all())
+    speakers = CRUDSpeaker(session).get_all()
+    lookups = build_speaker_lookups(speakers)
+    speaker_id_to_name = {
+        speaker.id: speaker.name for speaker in speakers if speaker.id is not None
+    }
     attendance_offices: list[AttendanceOffice] = []
     decade_to_row_count: Counter[int] = Counter()
     source_to_row_count: Counter[AttendanceOfficeSource] = Counter()
@@ -44,14 +73,14 @@ def get_attendance_office_plan(
         sitting_attendance_text_rows = CRUDSitting(
             session
         ).get_attendance_text_rows_by_ids(batch_sitting_ids)
-        sitting_id_and_speaker_name_to_attendance_id = {
-            (attendance_id_name_row.sitting_id, attendance_id_name_row.speaker_name): (
-                attendance_id_name_row.id
+        sitting_id_and_speaker_name_to_attendance_id = (
+            _get_sitting_id_and_speaker_name_to_attendance_id(
+                CRUDAttendance(session).get_id_name_rows_by_sitting_ids(
+                    batch_sitting_ids
+                ),
+                speaker_id_to_name,
             )
-            for attendance_id_name_row in CRUDAttendance(
-                session
-            ).get_id_name_rows_by_sitting_ids(batch_sitting_ids)
-        }
+        )
         for sitting_attendance_text_row in sitting_attendance_text_rows:
             decade = get_decade(
                 parse_sitting_date(sitting_attendance_text_row.sitting_date)

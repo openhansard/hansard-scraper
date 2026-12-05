@@ -258,7 +258,7 @@ One row per person per sitting, parsed from the PRESENT/ABSENT sections of `Sitt
 
 ### AttendanceOffice
 
-One row per attendance entry that prints an office, built from the entry line by stage 7's reader.
+One row per attendance entry that prints an office, built from the entry line by stage 7's reader. An entry finds its attendance row by the speaker name it resolves to: the row's stored `speaker_name`, or, for a row linked after stage 7 wrote it, the roster name of its `speaker_id` (`populate/attendance_offices.py`).
 
 | Field | Type | Meaning |
 |---|---|---|

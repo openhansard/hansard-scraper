@@ -62,6 +62,7 @@ class AttendanceIdNameRow:
     id: int
     sitting_id: int
     speaker_name: Optional[str]
+    speaker_id: Optional[int]
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,10 @@ class CRUDAttendance:
         self, sitting_ids: list[int]
     ) -> list[AttendanceIdNameRow]:
         statement = select(
-            Attendance.id, Attendance.sitting_id, Attendance.speaker_name
+            Attendance.id,
+            Attendance.sitting_id,
+            Attendance.speaker_name,
+            Attendance.speaker_id,
         ).where(col(Attendance.sitting_id).in_(sitting_ids))
         return [AttendanceIdNameRow(*row) for row in self.session.exec(statement).all()]
 

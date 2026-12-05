@@ -149,6 +149,24 @@ def test_plan_builds_a_row_for_a_markdown_entry_and_a_list_entry(
     assert plan.duplicate_entries == 0
 
 
+def test_plan_finds_a_row_linked_after_it_was_written_through_its_speaker_id(
+    scratch_session: Session,
+) -> None:
+    seeded_sittings = _seed_sittings(scratch_session, [_PRIME_MINISTER_LINE])
+    seeded_sittings.goh_attendance.speaker_name = "C.T. Goh"
+    scratch_session.add(seeded_sittings.goh_attendance)
+    scratch_session.flush()
+
+    plan = get_attendance_office_plan(
+        scratch_session, _get_sitting_ids(seeded_sittings)
+    )
+
+    assert plan.entries_without_attendance_row == 0
+    assert [
+        attendance_office.attendance_id for attendance_office in plan.attendance_offices
+    ] == [seeded_sittings.goh_attendance.id, seeded_sittings.chee_attendance.id]
+
+
 def test_plan_counts_an_entry_with_no_attendance_row_and_stores_nothing_for_it(
     scratch_session: Session,
 ) -> None:
