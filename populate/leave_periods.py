@@ -519,7 +519,6 @@ def _validate_can_commit_leave_periods(
         )
 
 
-# NOTE: keyed on (sitting_id, ordinal) and period_key, so a stored row keeps its id and only a changed row is written
 def write_planned_leave_printings(
     session: Session, planned_printings: list[PlannedLeavePrinting]
 ) -> LeavePeriodWriteCounts:
