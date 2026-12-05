@@ -26,7 +26,7 @@ _SITTING_DATE = datetime(2025, 4, 2)
 _CHAIR_NAME = "Pritam Singh"
 _CHAIR_LABEL = "Mr Pritam Singh"
 _CREDITED_NAME = "Louis Chua"
-_OPENING_SPEECH_REPORT_ID = 24248
+_OPENING_SPEECH_REPORT_ID = "00075533-WA.00070593-ZZ_1##"
 _OPENING_SPEECH_PARLIAMENT_NUMBER = 10
 _OPENING_SPEECH_CREDITED_NAME = "Gan Kim Yong"
 _RESUMPTION_START = "[_Please refer to Vernacular Speech_.] We have"
@@ -81,9 +81,8 @@ def _build_range(
     first_transcript_start: str,
     last_transcript_start: str,
 ) -> UnlabelledSpeechRange:
-    assert report.id is not None
     return UnlabelledSpeechRange(
-        report_id=report.id,
+        report_id=report.report_id,
         speaker=speaker,
         credited_speaker_name=credited_speaker_name,
         first_transcript_start=first_transcript_start,
@@ -156,7 +155,7 @@ def test_a_parsed_chair_resumption_is_credited_and_keeps_no_label(
         last_transcript_start=_RESUMPTION_END,
     )
     scratch_session.add_all(
-        build_report_speeches(report, {report.id: speech_range}).speeches
+        build_report_speeches(report, {report.report_id: speech_range}).speeches
     )
     scratch_session.commit()
     _use_ranges(monkeypatch, [speech_range])
@@ -346,11 +345,12 @@ def test_the_opening_speech_of_24248_takes_the_member_of_its_own_parliament(
         for speech_range in get_unlabelled_speech_ranges()
         if speech_range.report_id == _OPENING_SPEECH_REPORT_ID
     )
-    assert report.id is not None
     _add_speech(scratch_session, report, 1, stored_range.first_transcript_start)
     _add_speech(scratch_session, report, 2, stored_range.last_transcript_start)
     scratch_session.commit()
-    _use_ranges(monkeypatch, [stored_range.model_copy(update={"report_id": report.id})])
+    _use_ranges(
+        monkeypatch, [stored_range.model_copy(update={"report_id": report.report_id})]
+    )
 
     _link(scratch_session, report)
 

@@ -241,7 +241,7 @@ def _compare_report(
 def _compare_report_batch(
     report_ids: list[int],
     held_report_id_to_reason: dict[int, str],
-    report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
 ) -> list[FreshVsStoredReport]:
     with Session(_READ_ONLY_ENGINE) as session:
         report_id_to_speech_parse_rows = defaultdict(list)
@@ -256,7 +256,7 @@ def _compare_report_batch(
                 report,
                 report_id_to_speech_parse_rows[report.id],
                 held_report_id_to_reason.get(report.id),
-                report_id_to_unlabelled_range.get(report.id),
+                report_id_to_unlabelled_range.get(report.report_id),
             )
             for report in CRUDReport(session).get_by_ids(report_ids)
         ]

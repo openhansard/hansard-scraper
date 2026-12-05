@@ -48,7 +48,7 @@ def _add_report(
     plan: LanguageNoteCloseMarkPlan,
     report: Report,
     speech_rows: list[SpeechRow],
-    report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
 ) -> None:
     parsed_speeches = build_report_speeches(
         report, report_id_to_unlabelled_range

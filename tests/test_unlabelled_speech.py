@@ -1,17 +1,32 @@
-import pytest
+from datetime import datetime
 
-from enums import SpeechKind
+import pytest
+from sqlmodel import Session, col, select
+
+from database.report import Report
+from database.speech import Speech
+from enums import ReportType, ReportVersion, SpeechKind
 from exceptions import HansardUnlabelledSpeechError
+from populate.speeches import populate_speeches
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from services.speech import ParsedSpeech, apply_unlabelled_speech_range
 from utils.data_files import get_unlabelled_speech_ranges
+from utils.markdown_parser import get_cleaned_report_markdown
 
 _CHAIR = "Mr Speaker"
 _MINISTER = "The Minister for Manpower (Dr Tan See Leng)"
 _CREDITED_NAME = "Tan See Leng"
-_OPENING_SPEECH_REPORT_ID = 24248
+_OPENING_SPEECH_REPORT_ID = "00075533-WA.00070593-ZZ_1##"
 _OPENING_SPEECH_CREDITED_NAME = "Gan Kim Yong"
-_NOTICE_OF_MOTION_REPORT_ID = 42017
+_NOTICE_OF_MOTION_REPORT_ID = (
+    "00069100-ZZ.00051635-ZZ_1#id009_19630729_S0003_T00051-motion#"
+)
+_FORMER_RANGE_KEY_ROW_ID = 280
+_UNLISTED_REPORT_ID = "written-answer-1#"
+_WRITTEN_ANSWER_HTML = (
+    f"<p><strong>{_MINISTER}</strong>:&nbsp;The Ministry has no figures.</p>"
+    "<p>It will publish them next year.</p>"
+)
 
 
 def _build_chair_resumption() -> list[ParsedSpeech]:
@@ -48,7 +63,7 @@ def _build_chair_resumption() -> list[ParsedSpeech]:
 
 def test_rows_in_the_range_lose_the_wrong_label() -> None:
     speech_range = UnlabelledSpeechRange(
-        report_id=8732,
+        report_id="motion-1751#",
         speaker=_CHAIR,
         credited_speaker_name=_CREDITED_NAME,
         first_transcript_start="First, look",
@@ -88,7 +103,7 @@ def test_unclassified_rows_before_the_first_speaker_become_speech() -> None:
         ),
     ]
     speech_range = UnlabelledSpeechRange(
-        report_id=24248,
+        report_id="00075533-WA.00070593-ZZ_1##",
         speaker=None,
         credited_speaker_name=_CREDITED_NAME,
         first_transcript_start="Mr Speaker, Sir",
@@ -109,7 +124,7 @@ def test_unclassified_rows_before_the_first_speaker_become_speech() -> None:
 
 def test_a_range_the_parse_no_longer_holds_raises() -> None:
     speech_range = UnlabelledSpeechRange(
-        report_id=8732,
+        report_id="motion-1751#",
         speaker=_CHAIR,
         credited_speaker_name=_CREDITED_NAME,
         first_transcript_start="Second, look",
@@ -142,3 +157,43 @@ def test_the_data_file_credits_the_opening_speech_of_24248_and_leaves_42017_out(
         == _OPENING_SPEECH_CREDITED_NAME
     )
     assert _NOTICE_OF_MOTION_REPORT_ID not in report_id_to_credited_name
+
+
+def test_a_report_whose_row_id_was_a_range_key_parses_without_a_range(
+    scratch_session: Session,
+) -> None:
+    scratch_session.add(
+        Report(
+            id=_FORMER_RANGE_KEY_ROW_ID,
+            volumeNo=10,
+            parlNo=10,
+            sittingNo=None,
+            sittingDate=datetime(2005, 1, 17),
+            sno=1,
+            original_title="report",
+            title="report",
+            reportId=_UNLISTED_REPORT_ID,
+            reportType=ReportType.WRITTEN_ANSWER,
+            content=_WRITTEN_ANSWER_HTML,
+            htmlFileName=None,
+            reportVersion=ReportVersion.SPRS3,
+            markdown_content=get_cleaned_report_markdown(
+                _WRITTEN_ANSWER_HTML, ReportVersion.SPRS3
+            ),
+        )
+    )
+    scratch_session.commit()
+
+    populate_speeches(scratch_session)
+
+    assert [
+        [speech.speaker, speech.transcript, speech.kind]
+        for speech in scratch_session.exec(
+            select(Speech)
+            .where(Speech.report_id == _FORMER_RANGE_KEY_ROW_ID)
+            .order_by(col(Speech.ordinal))
+        ).all()
+    ] == [
+        [_MINISTER, "The Ministry has no figures.", SpeechKind.SPEECH],
+        [_MINISTER, "It will publish them next year.", SpeechKind.SPEECH],
+    ]

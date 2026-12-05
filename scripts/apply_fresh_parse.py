@@ -194,7 +194,7 @@ def _get_plan(
                 report.content, report.report_version
             )
             parsed_speeches = get_parsed_speeches(
-                report, markdown, report_id_to_unlabelled_range.get(report.id)
+                report, markdown, report_id_to_unlabelled_range.get(report.report_id)
             )
             if parsed_speeches is None:
                 if speech_parse_rows:

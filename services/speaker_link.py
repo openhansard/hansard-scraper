@@ -580,7 +580,7 @@ def _is_unlabelled_speech(speaker: Optional[str], kind: Optional[SpeechKind]) ->
 
 
 def _get_unlabelled_row_index(
-    report_id: int,
+    report_id: str,
     speech_rows: list[SpeechKindRow],
     transcript_start: str,
     first_index: int,

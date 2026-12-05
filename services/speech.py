@@ -1992,7 +1992,7 @@ class ReportSpeeches:
 
 
 def build_report_speeches(
-    report: Report, report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange]
+    report: Report, report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange]
 ) -> ReportSpeeches:
     if report.markdown_content is None:
         return ReportSpeeches([], ReportSkipReason.NO_MARKDOWN_CONTENT)
@@ -2012,7 +2012,7 @@ def build_report_speeches(
         report.report_type,
         report.report_version,
     )
-    unlabelled_range = report_id_to_unlabelled_range.get(report.id)
+    unlabelled_range = report_id_to_unlabelled_range.get(report.report_id)
     speeches_to_store = (
         speeches
         if unlabelled_range is None

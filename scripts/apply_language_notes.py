@@ -49,7 +49,7 @@ def _add_report(
     plan: LanguageNotePlan,
     report: Report,
     speech_parse_rows: list[SpeechParseRow],
-    report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
 ) -> None:
     if report.content is None:
         plan.unparsed_report_ids.append(report.id)
@@ -57,7 +57,7 @@ def _add_report(
     parsed_speeches = get_parsed_speeches(
         report,
         get_cleaned_report_markdown(report.content, report.report_version),
-        report_id_to_unlabelled_range.get(report.id),
+        report_id_to_unlabelled_range.get(report.report_id),
     )
     if parsed_speeches is None:
         plan.unparsed_report_ids.append(report.id)

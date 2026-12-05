@@ -56,7 +56,7 @@ def _add_report_rows(
     plan: FootnoteMarkerPlan,
     report: Report,
     speech_rows: list[SpeechRow],
-    report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
 ) -> None:
     parsed_speeches = build_report_speeches(
         report, report_id_to_unlabelled_range
@@ -85,7 +85,7 @@ def _add_report(
     plan: FootnoteMarkerPlan,
     report: Report,
     speech_rows: list[SpeechRow],
-    report_id_to_unlabelled_range: dict[int, UnlabelledSpeechRange],
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
 ) -> None:
     markdown = get_cleaned_report_markdown(report.content, report.report_version)
     if markdown == report.markdown_content:

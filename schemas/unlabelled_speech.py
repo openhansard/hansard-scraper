@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, RootModel
 class UnlabelledSpeechRange(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    report_id: int
+    report_id: str
     speaker: Optional[str]
     credited_speaker_name: str
     first_transcript_start: str

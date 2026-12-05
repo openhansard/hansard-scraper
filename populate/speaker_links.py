@@ -505,11 +505,12 @@ def _get_credited_speech_speaker_ids_for_report_ids(
     report_id_to_range = {
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
-        if speech_range.report_id in report_ids
     }
     speech_id_to_speaker_id: dict[int, int] = {}
-    for report in CRUDReport(session).get_by_ids(list(report_id_to_range)):
-        speech_range = report_id_to_range[report.id]
+    for report in CRUDReport(session).get_by_report_ids(list(report_id_to_range)):
+        if report.id not in report_ids:
+            continue
+        speech_range = report_id_to_range[report.report_id]
         try:
             speaker_id = name_parliament_number_to_speaker_id[
                 (speech_range.credited_speaker_name, report.parliament_number)
@@ -538,7 +539,7 @@ def get_credited_speech_speaker_ids(
 ) -> dict[int, int]:
     return _get_credited_speech_speaker_ids_for_report_ids(
         session,
-        [speech_range.report_id for speech_range in get_unlabelled_speech_ranges()],
+        CRUDReport(session).get_ids(),
         lookups,
         name_parliament_number_to_speaker_id,
     )
