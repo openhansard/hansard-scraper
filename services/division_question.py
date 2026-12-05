@@ -68,7 +68,7 @@ _MOVED_THAT_PATTERN = re.compile(
     _MOVING_WORDS + r"[\s,:;-]*(?:sir\b[\s,:;-]*)?(?=[\"“'‘]?\s*that\b)",
     re.IGNORECASE,
 )
-_MOVED_AMENDMENT_PATTERN = re.compile(r"^[\"“'‘]?\s*(?:That|In|To)\b")
+_MOTION_OPENING_PATTERN = re.compile(r"^[\"“'‘]?\s*(?:That|In|To)\b")
 _MOTION_LIST_ENDINGS = (":", ";")
 _CHAIR_READ_MOTION_PATTERN = re.compile(
     r"^(?:[\"“'‘]\s*That\b|That\s+(?:this|the)\s+"
@@ -106,6 +106,7 @@ class _ReadText:
 @dataclass(frozen=True)
 class _QuestionLine:
     read_text: _ReadText
+    position: int
     source: DivisionQuestionSource
     is_stating_motion: bool
 
@@ -177,14 +178,10 @@ def _get_chair_statement_text(speech_parse_row: SpeechParseRow) -> Optional[str]
         if transcript[quote_end : quote_end + 1] == _CLOSING_PERIOD:
             quote_end += 1
         return transcript[statement_match.start() : quote_end].strip()
-    sentence_end = _SENTENCE_END_PATTERN.search(
-        speech_parse_row.transcript, statement_match.end()
-    )
+    sentence_end = _SENTENCE_END_PATTERN.search(transcript, statement_match.end())
     if sentence_end is None:
-        return speech_parse_row.transcript[statement_match.start() :].strip()
-    return speech_parse_row.transcript[
-        statement_match.start() : sentence_end.end()
-    ].strip()
+        return transcript[statement_match.start() :].strip()
+    return transcript[statement_match.start() : sentence_end.end()].strip()
 
 
 def _is_stating_motion(text: str) -> bool:
@@ -278,28 +275,31 @@ def _build_question_line(
     count_position: int,
 ) -> Optional[_QuestionLine]:
     speech_parse_row = speech_parse_rows[position]
-    put_line_text = _get_put_line_text(
+    line_text = _get_put_line_text(
         speech_parse_row, is_count_row=position == count_position
     )
-    if put_line_text is not None:
-        text = _get_run_on_text(
-            speech_parse_rows, position, count_position, put_line_text
-        )
-        return _QuestionLine(
-            _ReadText(text, speech_parse_row.ordinal),
-            DivisionQuestionSource.PUT_LINE,
-            _is_stating_motion(text),
-        )
-    chair_statement_text = _get_chair_statement_text(speech_parse_row)
-    if chair_statement_text is None:
+    source = DivisionQuestionSource.PUT_LINE
+    if line_text is None:
+        line_text = _get_chair_statement_text(speech_parse_row)
+        source = DivisionQuestionSource.CHAIR_STATEMENT
+    if line_text is None:
         return None
-    text = _get_run_on_text(
-        speech_parse_rows, position, count_position, chair_statement_text
-    )
+    text = _get_run_on_text(speech_parse_rows, position, count_position, line_text)
     return _QuestionLine(
         _ReadText(text, speech_parse_row.ordinal),
-        DivisionQuestionSource.CHAIR_STATEMENT,
+        position,
+        source,
         _is_stating_motion(text),
+    )
+
+
+def _join_rows(speech_parse_rows: list[SpeechParseRow]) -> _ReadText:
+    return _ReadText(
+        _ROW_SEPARATOR.join(
+            speech_parse_row.transcript.strip()
+            for speech_parse_row in speech_parse_rows
+        ),
+        speech_parse_rows[0].ordinal,
     )
 
 
@@ -324,12 +324,7 @@ def _get_footnote_motion(
         motion_rows.append(next_row)
     if not motion_rows:
         return None
-    return _ReadText(
-        _ROW_SEPARATOR.join(
-            motion_row.transcript.strip() for motion_row in motion_rows
-        ),
-        motion_rows[0].ordinal,
-    )
+    return _join_rows(motion_rows)
 
 
 def _is_moved_motion_row(
@@ -341,7 +336,7 @@ def _is_moved_motion_row(
         return False
     if not motion_rows:
         return (
-            _MOVED_AMENDMENT_PATTERN.match(
+            _MOTION_OPENING_PATTERN.match(
                 _get_unmarked_text(speech_parse_row.transcript)
             )
             is not None
@@ -350,12 +345,8 @@ def _is_moved_motion_row(
 
 
 def _get_moved_motion(
-    speech_parse_rows: list[SpeechParseRow],
-    position: int,
-    end_position: int,
-    is_any_moved_text: bool,
+    speech_parse_row: SpeechParseRow,
 ) -> Optional[_ReadText]:
-    speech_parse_row = speech_parse_rows[position]
     moved_match = _MOVED_THAT_PATTERN.search(speech_parse_row.transcript)
     if moved_match is not None:
         return _ReadText(
@@ -370,14 +361,22 @@ def _get_moved_motion(
         is not None
     ):
         return _ReadText(speech_parse_row.transcript.strip(), speech_parse_row.ordinal)
-    if not is_any_moved_text:
-        return None
+    return None
+
+
+def _get_referred_moved_motion(
+    speech_parse_rows: list[SpeechParseRow], position: int, end_position: int
+) -> Optional[_ReadText]:
+    speech_parse_row = speech_parse_rows[position]
+    moved_motion = _get_moved_motion(speech_parse_row)
+    if moved_motion is not None:
+        return moved_motion
     moving_match = _MOVED_MOTION_PATTERN.search(speech_parse_row.transcript)
     if moving_match is None:
         return None
     moved_tail = speech_parse_row.transcript[moving_match.end() :].strip()
     moved_text = moved_tail.strip(_MOTION_TRIM_CHARACTERS)
-    if _MOVED_AMENDMENT_PATTERN.match(moved_text) is not None:
+    if _MOTION_OPENING_PATTERN.match(moved_text) is not None:
         return _ReadText(moved_text, speech_parse_row.ordinal)
     # NOTE: "I now formally move the motion standing in my name," prints the motion on the rows below
     if _LETTER_PATTERN.search(moved_text) is not None and not moved_tail.endswith(
@@ -394,12 +393,7 @@ def _get_moved_motion(
         motion_rows.append(next_row)
     if not motion_rows:
         return None
-    return _ReadText(
-        _ROW_SEPARATOR.join(
-            motion_row.transcript.strip() for motion_row in motion_rows
-        ),
-        motion_rows[0].ordinal,
-    )
+    return _join_rows(motion_rows)
 
 
 def _get_window_start(
@@ -476,9 +470,7 @@ def _get_window_motion(
         )
         if footnote_motion is not None:
             return footnote_motion
-        moved_motion = _get_moved_motion(
-            speech_parse_rows, position, count_position, is_any_moved_text=False
-        )
+        moved_motion = _get_moved_motion(speech_parse_row)
         if moved_motion is not None:
             return moved_motion
     return None
@@ -518,8 +510,8 @@ def _get_referred_motion(
             continue
         if is_amended_motion:
             continue
-        moved_motion = _get_moved_motion(
-            speech_parse_rows, position, question_position, is_any_moved_text=True
+        moved_motion = _get_referred_moved_motion(
+            speech_parse_rows, position, question_position
         )
         if moved_motion is not None:
             return moved_motion
@@ -569,14 +561,9 @@ def get_division_question(
             None,
             None,
         )
-    question_position = next(
-        position
-        for position, speech_parse_row in enumerate(speech_parse_rows)
-        if speech_parse_row.ordinal == question_line.read_text.speech_ordinal
-    )
     referred_motion = _get_referred_motion(
         speech_parse_rows,
-        question_position,
+        question_line.position,
         count_position,
         previous_count_ordinal,
         _AMENDED_MOTION_PATTERN.search(question_line.read_text.text) is not None,
