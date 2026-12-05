@@ -4080,24 +4080,6 @@
                 }
             }
         ],
-        "./scripts/audit_characters.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 16,
-                    "endColumn": 30,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 16,
-                    "endColumn": 41,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./scripts/check_link_plausibility.py": [
             {
                 "code": "reportArgumentType",
@@ -4476,32 +4458,6 @@
                 "range": {
                     "startColumn": 16,
                     "endColumn": 51,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./scripts/run_single_speaker_check.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 36,
-                    "endColumn": 59,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 12,
-                    "endColumn": 35,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 12,
-                    "endColumn": 35,
                     "lineCount": 1
                 }
             }
