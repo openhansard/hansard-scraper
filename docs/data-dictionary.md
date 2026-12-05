@@ -636,9 +636,9 @@ One row per leave period, grouping the permission list's repeated printings of t
 |---|---|---|
 | `period_key` | str | Unique. The folded name, the start date, and the end date, or `entry|sitting id|ordinal` for a printing with no name or no start date. |
 | `name` | str | The name of the first printing of the period: the printed name, or the name carried from the row above. NULL when the printing has none. |
-| `start_date` | date | The first day of the leave. NULL when the entry's dates were not read. Indexed. |
-| `end_date` | date | The last day of the leave. NULL for an entry that gives no end ("Till further notice" and a start date with no end) and when the dates were not read. |
-| `end_text` | str | The words the structured list prints in place of an end date ("Till further notice"). Never read as a date. NULL in the older sections. |
+| `start_date` | date | The first day of the leave. For an open-ended grant of the older sections it is the date the grant prints ("letter dated 31st January, 1964"), or else the date of the sitting that printed it. NULL when the entry's dates were not read. Indexed. |
+| `end_date` | date | The last day of the leave. NULL for an entry that gives no end ("Till further notice", an open-ended grant of the older sections, and a start date with no end) and when the dates were not read. |
+| `end_text` | str | The words printed in place of an end date: the structured list's ("Till further notice"), or the end words of an open-ended grant in the older sections ("until such time as he is able to be present", 28 November 1963 and 10 June 1964). Never read as a date. NULL elsewhere. |
 
 ### LeavePeriodPrinting
 
@@ -656,12 +656,12 @@ One row per date a permission entry prints at a sitting. A line that prints thre
 | `printed_heading_from` | str | The heading printed over the From column: the structured list's heading, or the first year group of a table heading in the older sections. NULL elsewhere. |
 | `printed_heading_to` | str | The heading over the To column, on the same terms. |
 | `office_printed` | str | The office as printed. See `office_source`. It is the office at the sitting that printed the list, which may differ from the office held during the leave. |
-| `entry_format` | LeaveEntryFormat | `STRUCTURED_LIST`, `PROSE_RANGE`, `PROSE_SINGLE_DAY`, `PROSE_DAY_LIST`, `PROSE_DURATION`, `PROSE_MIXED`, `TABLE_ROW`, or `UNREAD` for an entry no rule reads. Postgres type `leaveentryformat`. |
+| `entry_format` | LeaveEntryFormat | `STRUCTURED_LIST`, `PROSE_RANGE`, `PROSE_SINGLE_DAY`, `PROSE_DAY_LIST`, `PROSE_DURATION`, `PROSE_MIXED`, `TABLE_ROW`, or `UNREAD` for an entry no rule reads. `PROSE_DURATION` also holds an entry with a start only, and an open-ended grant ("Absent from all future Assembly sittings until such time as he is able to be present"). Postgres type `leaveentryformat`. |
 | `name_source` | LeaveNameSource | `PRINTED`, `CARRIED_FROM_ROW_ABOVE`, or `NONE`. |
-| `year_source` | LeaveYearSource | `NEAREST_TO_SITTING` for a printed day and month placed in the year nearest the sitting, `PRINTED_IN_ENTRY` for a year the entry prints, `PRINTED_COLUMN_HEADING` for a table row placed in a year of its heading. NULL when no dates were read. |
+| `year_source` | LeaveYearSource | `NEAREST_TO_SITTING` for a printed day and month placed in the year nearest the sitting, `PRINTED_IN_ENTRY` for a year the entry prints, `PRINTED_COLUMN_HEADING` for a table row placed in a year of its heading. NULL when no dates were read, and for an open-ended grant whose start is its sitting's date, because no date is printed. |
 | `speaker_link_source` | LeaveSpeakerLinkSource | `ROSTER_NAME` for a name that equals a roster name of the sitting's Parliament once the title is dropped, or `SITTING_ATTENDANCE_ENTRY` for a name the sitting's attendance entries give to one Member, the two names read alike once the full stops after initials are dropped (the table prints "David T E Lim", the attendance list "David T. E. Lim"). NULL when no link was made. Never a prefix, word-set, or surname match. |
 | `office_source` | LeaveOfficeSource | `PRINTED_ON_ENTRY` for an office the entry's own line prints, `ATTENDANCE_LIST` for the office the sitting's attendance entry prints for the linked Member. NULL when none. |
-| `is_covering_sitting` | bool | Whether the printing's dates cover its own sitting date. NULL when no start date was read. |
+| `is_covering_sitting` | bool | Whether the printing's dates cover its own sitting date. A printing with no end date covers its sitting when it starts on or before it, so an open-ended grant is true at the sitting that printed it. NULL when no start date was read. |
 | `sitting_id` | int | FK → `Sitting.id`. |
 | `leave_period_id` | int | FK → `LeavePeriod.id`. |
 | `speaker_id` | int | FK → `Speaker.id`. NULL when no link was made. |

@@ -7,6 +7,7 @@ from scripts.check_leave_readings import (
     get_cut_copy_rows,
     get_nameless_unread_rows,
     get_unread_month_phrase_rows,
+    get_unread_open_ended_rows,
 )
 
 _FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
@@ -104,3 +105,13 @@ def test_a_read_month_phrase_is_no_fault() -> None:
     )
 
     assert get_unread_month_phrase_rows([read_row]) == []
+
+
+def test_an_unread_open_ended_grant_is_a_fault() -> None:
+    unread_row = replace(
+        _PROSE_ROW,
+        printed_line="Mr Chan Sun Wing (Nee Soon) - Absent from all future Assembly sittings until such time as he is able to be present.",
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+
+    assert get_unread_open_ended_rows([unread_row, _PROSE_ROW]) == [unread_row]

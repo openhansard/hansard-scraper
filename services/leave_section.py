@@ -108,6 +108,14 @@ _MONTH_END_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 _FIRST_WEEK_LAST_DAY = 7
+_OPEN_ENDED_GRANT_RE = re.compile(
+    r"\ball\s+future\s+(?:[A-Za-z]+\s+)?sittings\b.*?(?P<end_words>until\s+such\s+time\s+as\s+(?:he|she)\s+is\s+able\s+to\s+be\s+present)",
+    re.IGNORECASE,
+)
+_PRINTED_START_DATE_RE = re.compile(
+    rf"(?P<start>(?P<day>{_DAY_PATTERN})\s+(?P<month>{_MONTH_PATTERN}),?\s+(?P<year>\d{{4}}))",
+    re.IGNORECASE,
+)
 _END_PHRASE = "end"
 
 
@@ -356,6 +364,7 @@ class _PrintingDates:
     printed_to: Optional[str]
     leave_dates: Optional[LeaveDates]
     year_source: Optional[LeaveYearSource]
+    end_text: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -386,7 +395,7 @@ class _RangeYears:
     end_year: Optional[int]
 
 
-_UNREAD_PRINTING = _PrintingDates(LeaveEntryFormat.UNREAD, None, None, None, None)
+_UNREAD_PRINTING = _PrintingDates(LeaveEntryFormat.UNREAD, None, None, None, None, None)
 _NO_RANGE_YEARS = _RangeYears(None, None)
 
 
@@ -671,6 +680,7 @@ def _build_range_printing(
         _get_printed_text(entry_parts, *range_parts.match.span("end")),
         leave_dates,
         year_source,
+        None,
     )
 
 
@@ -715,6 +725,7 @@ def _build_day_printings(
                 None,
                 LeaveDates(day_date, day_date),
                 LeaveYearSource.PRINTED_IN_ENTRY,
+                None,
             )
         )
     return day_printings
@@ -841,6 +852,7 @@ def _build_start_date_printing(
         None,
         leave_dates,
         year_source,
+        None,
     )
 
 
@@ -987,6 +999,7 @@ def _build_month_printing(
         else _get_printed_text(entry_parts, *match.span("end")),
         leave_dates,
         LeaveYearSource.PRINTED_IN_ENTRY,
+        None,
     )
 
 
@@ -1087,11 +1100,48 @@ def _build_dated_printings(
     return [_UNREAD_PRINTING]
 
 
+def _build_open_ended_printing(
+    entry_parts: _ProseEntryParts, sitting_date: date
+) -> Optional[_PrintingDates]:
+    grant_match = _OPEN_ENDED_GRANT_RE.search(entry_parts.date_text)
+    if grant_match is None:
+        return None
+    end_text = _get_printed_text(entry_parts, *grant_match.span("end_words"))
+    if end_text is None:
+        return _UNREAD_PRINTING
+    start_match = _PRINTED_START_DATE_RE.search(
+        entry_parts.date_text, 0, grant_match.start()
+    )
+    if start_match is None:
+        return _PrintingDates(
+            LeaveEntryFormat.PROSE_DURATION,
+            None,
+            None,
+            LeaveDates(sitting_date, None),
+            None,
+            end_text,
+        )
+    start_dates = _build_from_only_leave_dates(start_match)
+    if start_dates is None:
+        return _UNREAD_PRINTING
+    return _PrintingDates(
+        LeaveEntryFormat.PROSE_DURATION,
+        _get_printed_text(entry_parts, *start_match.span("start")),
+        None,
+        start_dates,
+        LeaveYearSource.PRINTED_IN_ENTRY,
+        end_text,
+    )
+
+
 def _build_prose_printings(
     entry_parts: Optional[_ProseEntryParts], sitting_date: date
 ) -> list[_PrintingDates]:
     if entry_parts is None:
         return [_UNREAD_PRINTING]
+    open_ended_printing = _build_open_ended_printing(entry_parts, sitting_date)
+    if open_ended_printing is not None:
+        return [open_ended_printing]
     dated_printings = _build_dated_printings(entry_parts, sitting_date)
     if dated_printings != [_UNREAD_PRINTING]:
         return dated_printings
@@ -1323,6 +1373,7 @@ def _build_table_printing(
         _get_unchanged_text(printed_line, reading_line, *row_match.span(to_group)),
         leave_dates,
         year_source,
+        None,
     )
 
 
@@ -1344,7 +1395,7 @@ def _build_table_entry(
         printed_heading_to=heading.printed_to,
         office_printed=None,
         leave_dates=printing_dates.leave_dates,
-        end_text=None,
+        end_text=printing_dates.end_text,
         entry_format=printing_dates.entry_format,
         name_source=row_name.name_source,
         year_source=printing_dates.year_source,
@@ -1433,6 +1484,8 @@ def _get_entry_office_printed(
         return entry_parts.office_printed
     if printing_dates.entry_format == LeaveEntryFormat.UNREAD:
         return None
+    if printing_dates.end_text is not None:
+        return None
     return entry_parts.office_printed
 
 
@@ -1453,7 +1506,7 @@ def _build_prose_entry(
         printed_heading_to=None,
         office_printed=_get_entry_office_printed(entry_parts, printing_dates),
         leave_dates=printing_dates.leave_dates,
-        end_text=None,
+        end_text=printing_dates.end_text,
         entry_format=printing_dates.entry_format,
         name_source=(
             LeaveNameSource.NONE if entry_parts is None else LeaveNameSource.PRINTED

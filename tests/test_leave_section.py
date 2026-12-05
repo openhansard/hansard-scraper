@@ -613,7 +613,6 @@ def test_a_range_with_no_year_takes_the_nearest_year() -> None:
         "Mr X - from 12th to 15th November, from 5th to 8th December, 1994, and from 18th to 22nd December",
         "Mr X - from 3rd to 5th",
         "Mr X (Tanglin) -- from 21st January to 6th",
-        "Mr Chan Sun Wing (Nee Soon) - Absent from all future Assembly sittings until such time as he is able to be present.",
         "Mr X - from 30th to 31st February, 1990.",
     ],
 )
@@ -2258,4 +2257,88 @@ def test_months_that_do_not_run_on_stay_unread() -> None:
 
     assert [leave_entry.entry_format for leave_entry in leave_entries] == [
         LeaveEntryFormat.UNREAD
+    ]
+
+
+# NOTE: trimmed from sitting of 28 November 1963
+def test_an_open_ended_grant_starts_at_its_sitting_and_keeps_its_end_words() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            "Mr Chan Sun Wing (Nee Soon) - Absent from all future Assembly sittings until such time as he is able to be present. Miss Loh Miaw Gong (Havelock) - Absent from all future Assembly sittings until such time as she is able to be present. Dr Fong Kim Heng (Joo Chiat) - from 28th November to 17th December, 1963.",
+        ),
+        date(1963, 11, 28),
+        [],
+        [],
+        [],
+    )
+
+    assert [
+        (
+            leave_entry.printed_name,
+            leave_entry.entry_format,
+            leave_entry.leave_dates,
+            leave_entry.end_text,
+            leave_entry.printed_from,
+            leave_entry.year_source,
+        )
+        for leave_entry in leave_entries
+    ] == [
+        (
+            "Mr Chan Sun Wing",
+            LeaveEntryFormat.PROSE_DURATION,
+            LeaveDates(date(1963, 11, 28), None),
+            "until such time as he is able to be present",
+            None,
+            None,
+        ),
+        (
+            "Miss Loh Miaw Gong",
+            LeaveEntryFormat.PROSE_DURATION,
+            LeaveDates(date(1963, 11, 28), None),
+            "until such time as she is able to be present",
+            None,
+            None,
+        ),
+        (
+            "Dr Fong Kim Heng",
+            LeaveEntryFormat.PROSE_RANGE,
+            LeaveDates(date(1963, 11, 28), date(1963, 12, 17)),
+            None,
+            "28th November",
+            LeaveYearSource.PRINTED_IN_ENTRY,
+        ),
+    ]
+
+
+# NOTE: trimmed from sitting of 10 June 1964
+def test_an_open_ended_grant_starts_at_a_date_it_prints() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            "Mr Lee Tee Tong (Bukit Timah) - Pursuant to Mr Speaker's letter dated 31st January, 1964, to be absent from all future sittings of the Legislative Assembly until such time as he is able to be present.",
+        ),
+        date(1964, 6, 10),
+        [],
+        [],
+        [],
+    )
+
+    assert [
+        (
+            leave_entry.leave_dates,
+            leave_entry.end_text,
+            leave_entry.printed_from,
+            leave_entry.office_printed,
+            leave_entry.year_source,
+        )
+        for leave_entry in leave_entries
+    ] == [
+        (
+            LeaveDates(date(1964, 1, 31), None),
+            "until such time as he is able to be present",
+            "31st January, 1964",
+            None,
+            LeaveYearSource.PRINTED_IN_ENTRY,
+        )
     ]
