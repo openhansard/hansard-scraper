@@ -97,6 +97,10 @@ A division takes the opening whose own line prints the same Ayes and Noes as its
 
 An opening that prints no counts ("The House divided:", or "The House divided and the Clerk proceeded to call out the names of hon. Members -") makes no division of its own. When the next count line after it is the Chair's spoken total, with no other opening between, that total is the division and the opening is not listed as unread. Otherwise the opening is listed as `OPENING_WITHOUT_COUNTS`. In report 39235 (24 May 1961) the opening is row 172 and the Chair's total, "The result of the voting is Ayes, 6; No, 1; Abstentions, 40; Absent, 3.", is row 226.
 
+### Lists before a spoken total
+
+A spoken total's list is printed before the total. The reader takes the last opening before the total, counting "The voting was as follows:-" as an opening, and reads the list after it as it does after a count line (`get_spoken_total_division_list` in `services/division_list.py`). It reads no list when that opening prints an Ayes count, when another division's counts are printed between the opening and the total, or when the report text does not hold the total's words exactly once. In report 38817 (21 March 1962) the Clerk calls the names at row 319, "The voting was as follows:-" is row 327, the list runs to row 364 and the Speaker gives the total at row 365. A call of names printed as one paragraph per Member, as on 18 November 1957 and 19 March 1959 ("Mr T. M. Hart: Aye."), is not read.
+
 ### Counts of voices or hands
 
 A count of voices or hands by the Chair is not a division. The record prints no division opening and no list of names for it. In report 33022 (31 August 1982) Mr Jeyaretnam says "Division, Sir.", the Chairman asks "Do you really want a Division to be taken, or a show of hands?", he answers "A show of hands.", and the Chairman then says "One against. The Ayes have it." (row 63). The row gives no count for a second side, so it stays on the review list as `TOTAL_WITHOUT_SECOND_COUNT` and no division is stored.

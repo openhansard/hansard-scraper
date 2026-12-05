@@ -16,6 +16,10 @@ _OPENING_PATTERN = re.compile(
     r"the\s+(?:house|committee)\s+divided|division\s+taken|question\s+put\W*\s*ayes",
     re.IGNORECASE,
 )
+_SPOKEN_TOTAL_OPENING_PATTERN = re.compile(
+    rf"{_OPENING_PATTERN.pattern}|the\s+voting\s+was\s+as\s+follows",
+    re.IGNORECASE,
+)
 _HEADING_CELL_PATTERN = re.compile(
     r"^_?(Ayes?|Noes|Nose|No|Abstentions?|Absentions?|Abstentations?|Absent|Paired)_?[.:]?(?:[- ]*\(?(?:contd|cont|continued)\.?\)?)?[.:]?_?$",
     re.IGNORECASE,
@@ -264,14 +268,16 @@ def _build_items(report_content: str) -> list[_Item]:
     return items
 
 
-def _build_openings(items: list[_Item]) -> list[_Opening]:
+def _build_openings(
+    items: list[_Item], opening_pattern: re.Pattern[str]
+) -> list[_Opening]:
     openings: list[_Opening] = []
     for item_index, item in enumerate(items):
         if item.kind != _ItemKind.PRE and item.kind != _ItemKind.TEXT:
             continue
         openings.extend(
             _Opening(item_index, item.text.count(_LINE_SEPARATOR, 0, match.end()))
-            for match in _OPENING_PATTERN.finditer(item.text)
+            for match in opening_pattern.finditer(item.text)
         )
     return openings
 
@@ -870,7 +876,7 @@ def get_division_list(
     items = _build_items(report_content)
     opening = _get_division_opening(
         items,
-        _build_openings(items),
+        _build_openings(items, _OPENING_PATTERN),
         division_index,
         other_division_counts,
         ayes,
@@ -878,6 +884,90 @@ def get_division_list(
     )
     if opening is None:
         return _build_unreadable_list()
+    return _read_list_at_opening(
+        items, opening, ayes, noes, abstentions, absent, paired
+    )
+
+
+def _get_item_indexes_holding(items: list[_Item], text: str) -> list[int]:
+    wanted_text = _SPACE.join(text.split())
+    return [
+        item_index
+        for item_index, item in enumerate(items)
+        if wanted_text in _SPACE.join(item.text.split())
+    ]
+
+
+def _get_spoken_total_opening(
+    items: list[_Item], printed_counts: str, other_printed_counts: list[str]
+) -> Optional[_Opening]:
+    total_indexes = _get_item_indexes_holding(items, printed_counts)
+    if len(total_indexes) != 1:
+        return None
+    total_index = total_indexes[0]
+    openings_before_total = [
+        opening
+        for opening in _build_openings(items, _SPOKEN_TOTAL_OPENING_PATTERN)
+        if opening.item_index < total_index
+    ]
+    if not openings_before_total:
+        return None
+    opening = openings_before_total[-1]
+    if _is_opening_of_another_division(
+        items, opening, total_index, other_printed_counts
+    ):
+        return None
+    return opening
+
+
+def _is_opening_of_another_division(
+    items: list[_Item],
+    opening: _Opening,
+    total_index: int,
+    other_printed_counts: list[str],
+) -> bool:
+    if (
+        _OPENING_AYES_COUNT_PATTERN.search(_get_opening_tail(items, opening))
+        is not None
+    ):
+        return True
+    return any(
+        opening.item_index <= item_index < total_index
+        for other_counts in other_printed_counts
+        for item_index in _get_item_indexes_holding(items, other_counts)
+    )
+
+
+def get_spoken_total_division_list(
+    report_content: Optional[str],
+    printed_counts: str,
+    other_printed_counts: list[str],
+    ayes: Optional[int],
+    noes: Optional[int],
+    abstentions: Optional[int],
+    absent: Optional[int],
+    paired: Optional[int],
+) -> ParsedDivisionList:
+    if not report_content:
+        return ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])
+    items = _build_items(report_content)
+    opening = _get_spoken_total_opening(items, printed_counts, other_printed_counts)
+    if opening is None:
+        return ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])
+    return _read_list_at_opening(
+        items, opening, ayes, noes, abstentions, absent, paired
+    )
+
+
+def _read_list_at_opening(
+    items: list[_Item],
+    opening: _Opening,
+    ayes: Optional[int],
+    noes: Optional[int],
+    abstentions: Optional[int],
+    absent: Optional[int],
+    paired: Optional[int],
+) -> ParsedDivisionList:
     opening_item = items[opening.item_index]
     first_block_lines = (
         opening_item.text.split(_LINE_SEPARATOR)[opening.line_index + 1 :]

@@ -9,6 +9,7 @@ from services.division_list import (
     DivisionCounts,
     ParsedDivisionList,
     get_division_list,
+    get_spoken_total_division_list,
 )
 
 _FIXTURE_DIRECTORY = Path(__file__).parent / "division_fixtures"
@@ -1012,3 +1013,73 @@ def test_a_cell_with_no_comma_one_place_right_of_the_name_above_still_joins_it()
         (DivisionVoteChoice.AYE, "Mohd. Ariff bin Suradi."),
         (DivisionVoteChoice.AYE, "Tan Ah Kow"),
     ]
+
+
+def _assert_spoken_total_fixture_is_stored(name: str) -> None:
+    html, expected = _read_fixture(name)
+
+    parsed_list = get_spoken_total_division_list(
+        html,
+        expected["printed_counts"],
+        [],
+        expected["ayes"],
+        expected["noes"],
+        expected["abstentions"],
+        expected["absent"],
+        expected["paired"],
+    )
+
+    assert parsed_list.list_status == DivisionListStatus.STORED
+    assert parsed_list.printed_list is not None
+    assert _get_names(parsed_list) == [
+        (DivisionVoteChoice(vote_choice), printed_name)
+        for vote_choice, printed_name in expected["expected_names"]
+    ]
+
+
+def test_19_december_1961_reads_the_list_printed_before_the_spoken_total() -> None:
+    _assert_spoken_total_fixture_is_stored(
+        "hansard_list_1961_12_19_list_before_a_spoken_total"
+    )
+
+
+def test_29_november_1961_reads_the_list_after_the_voting_was_as_follows() -> None:
+    _assert_spoken_total_fixture_is_stored(
+        "hansard_list_1961_11_29_voting_was_as_follows"
+    )
+
+
+def test_a_spoken_total_after_an_opening_that_prints_counts_reads_no_list() -> None:
+    html = (
+        "<p>The House divided: Ayes, 2; Noes, 1.</p>"
+        + _get_pre_html("  Ayes        Noes", "Tan Ah Kow    Lim Ah Bee", "Ong Ah Lek")
+        + "<p>There are 2 Ayes and 1 No.</p>"
+    )
+
+    parsed_list = get_spoken_total_division_list(
+        html, "There are 2 Ayes and 1 No", [], 2, 1, None, None, None
+    )
+
+    assert parsed_list == ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])
+
+
+def test_a_spoken_total_after_another_divisions_total_reads_no_list() -> None:
+    html = (
+        "<p>The House divided:</p>"
+        + _get_pre_html("  Ayes        Noes", "Tan Ah Kow    Lim Ah Bee", "Ong Ah Lek")
+        + "<p>There are 2 Ayes and 1 No.</p>"
+        + "<p>There are 3 Ayes and 1 No.</p>"
+    )
+
+    parsed_list = get_spoken_total_division_list(
+        html,
+        "There are 3 Ayes and 1 No",
+        ["There are 2 Ayes and 1 No"],
+        3,
+        1,
+        None,
+        None,
+        None,
+    )
+
+    assert parsed_list == ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])

@@ -1,0 +1,215 @@
+{
+ "why": "An opening that prints no counts, then the list, a point of order and the Chair's spoken total: the list is the total's (report 38974, 19 December 1961).",
+ "printed_counts": "There are 13 Ayes, 26 Noes, 10 Absent, and 2 paired",
+ "ayes": 13,
+ "noes": 26,
+ "abstentions": null,
+ "absent": 10,
+ "paired": 2,
+ "expected_names": [
+  [
+   "AYE",
+   "Chan Sun Wing."
+  ],
+  [
+   "NO",
+   "Ahmad Jabri bin Mohammad Akib."
+  ],
+  [
+   "AYE",
+   "Fung Yin Ching, Miss."
+  ],
+  [
+   "NO",
+   "Buang bin Omar Junid."
+  ],
+  [
+   "AYE",
+   "Lee Siew Choh."
+  ],
+  [
+   "AYE",
+   "Leong Keng Seng."
+  ],
+  [
+   "NO",
+   "Chan Chee Seng."
+  ],
+  [
+   "AYE",
+   "Lin You Eng."
+  ],
+  [
+   "NO",
+   "Chan Choy Siong, Madam."
+  ],
+  [
+   "AYE",
+   "Low Por Tuck."
+  ],
+  [
+   "AYE",
+   "Ng Teng Kian."
+  ],
+  [
+   "NO",
+   "Chor Yeok Eng."
+  ],
+  [
+   "AYE",
+   "Ong Chang Sam."
+  ],
+  [
+   "NO",
+   "Goh Chew Chua."
+  ],
+  [
+   "AYE",
+   "Ong Eng Guan."
+  ],
+  [
+   "NO",
+   "Goh Keng Swee."
+  ],
+  [
+   "AYE",
+   "Sheng Nam Chin."
+  ],
+  [
+   "NO",
+   "Hoe Puay Choo, Madam."
+  ],
+  [
+   "AYE",
+   "Tan Cheng Tong."
+  ],
+  [
+   "AYE",
+   "Tee Kim Leng."
+  ],
+  [
+   "NO",
+   "Kandasamy, G."
+  ],
+  [
+   "AYE",
+   "Wong Soon Fong."
+  ],
+  [
+   "NO",
+   "Lee Khoon Choy."
+  ],
+  [
+   "NO",
+   "Lee Teck Him."
+  ],
+  [
+   "NO",
+   "Lim Cheng Lock."
+  ],
+  [
+   "NO",
+   "Mammen, John."
+  ],
+  [
+   "NO",
+   "Mohd. Ali bin Alwi."
+  ],
+  [
+   "NO",
+   "Mohd. Ariff bin Suradi."
+  ],
+  [
+   "NO",
+   "M. Ismail Rahim."
+  ],
+  [
+   "NO",
+   "Ong Pang Boon."
+  ],
+  [
+   "NO",
+   "Ramaswamy, S."
+  ],
+  [
+   "NO",
+   "Sahorah binte Ahmat, Madam."
+  ],
+  [
+   "NO",
+   "Seow Peck Leng, Mrs"
+  ],
+  [
+   "NO",
+   "Tan Kia Gan."
+  ],
+  [
+   "NO",
+   "Thio Chan Bee."
+  ],
+  [
+   "NO",
+   "Toh Chin Chye."
+  ],
+  [
+   "NO",
+   "Wee Toon Boon."
+  ],
+  [
+   "NO",
+   "Yaacob bin Mohamed."
+  ],
+  [
+   "NO",
+   "Yong Nyuk Lin."
+  ],
+  [
+   "PAIRED",
+   "Byrne, K. M. (Absent)."
+  ],
+  [
+   "PAIRED",
+   "Lingam, S. V. (Absent)."
+  ],
+  [
+   "ABSENT",
+   "Abdul Hamid bin Haji Jumat."
+  ],
+  [
+   "ABSENT",
+   "Ahmad Bin Ibrahim."
+  ],
+  [
+   "ABSENT",
+   "Bani, S. T."
+  ],
+  [
+   "ABSENT",
+   "Koh, C. H."
+  ],
+  [
+   "ABSENT",
+   "Lee Kuan Yew."
+  ],
+  [
+   "ABSENT",
+   "Lim Yew Hock."
+  ],
+  [
+   "ABSENT",
+   "Marshall, David."
+  ],
+  [
+   "ABSENT",
+   "Rajah, A. P."
+  ],
+  [
+   "ABSENT",
+   "Rajaratnam, S."
+  ],
+  [
+   "ABSENT",
+   "Teo Hock Guan."
+  ]
+ ]
+}

@@ -37,6 +37,7 @@ from services.division_list import (
     DivisionCounts,
     ParsedDivisionList,
     get_division_list,
+    get_spoken_total_division_list,
 )
 from services.party_affiliation import get_party_on_date
 from services.speaker_link import (
@@ -164,33 +165,40 @@ def _read_report_divisions(
     ]
     read_divisions: list[_ReadDivision] = []
     for parsed_division in report_divisions.divisions:
-        if parsed_division.count_source != DivisionCountSource.PRINTED_LINE:
-            read_divisions.append(
-                _ReadDivision(
-                    report_row,
-                    parsed_division,
-                    ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, []),
-                    [],
-                )
+        if parsed_division.count_source == DivisionCountSource.PRINTED_LINE:
+            division_index = printed_line_numbers.index(
+                parsed_division.report_division_number
             )
-            continue
-        division_index = printed_line_numbers.index(
-            parsed_division.report_division_number
-        )
-        division_list = get_division_list(
-            content,
-            division_index,
-            [
-                DivisionCounts(other_division.ayes, other_division.noes)
-                for other_index, other_division in enumerate(printed_line_divisions)
-                if other_index != division_index
-            ],
-            parsed_division.ayes,
-            parsed_division.noes,
-            parsed_division.abstentions,
-            parsed_division.absent,
-            parsed_division.paired,
-        )
+            division_list = get_division_list(
+                content,
+                division_index,
+                [
+                    DivisionCounts(other_division.ayes, other_division.noes)
+                    for other_index, other_division in enumerate(printed_line_divisions)
+                    if other_index != division_index
+                ],
+                parsed_division.ayes,
+                parsed_division.noes,
+                parsed_division.abstentions,
+                parsed_division.absent,
+                parsed_division.paired,
+            )
+        else:
+            division_list = get_spoken_total_division_list(
+                content,
+                parsed_division.printed_counts,
+                [
+                    other_division.printed_counts
+                    for other_division in report_divisions.divisions
+                    if other_division.report_division_number
+                    != parsed_division.report_division_number
+                ],
+                parsed_division.ayes,
+                parsed_division.noes,
+                parsed_division.abstentions,
+                parsed_division.absent,
+                parsed_division.paired,
+            )
         read_divisions.append(
             _ReadDivision(
                 report_row,
@@ -278,12 +286,7 @@ def _plan_report_batch(
             [
                 report_row.id
                 for report_row in report_rows
-                if any(
-                    parsed_division.count_source == DivisionCountSource.PRINTED_LINE
-                    for parsed_division in report_id_to_report_divisions[
-                        report_row.id
-                    ].divisions
-                )
+                if report_id_to_report_divisions[report_row.id].divisions
             ]
         )
     }

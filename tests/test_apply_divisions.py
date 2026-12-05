@@ -725,7 +725,7 @@ def test_an_unreadable_list_stores_the_division_and_no_vote_rows(
     assert _get_hansard_votes(scratch_session) == []
 
 
-def test_a_spoken_total_division_is_not_printed_and_reads_no_content(
+def test_a_spoken_total_the_content_does_not_hold_is_not_printed(
     scratch_session: Session,
 ) -> None:
     report = add_division_report(
@@ -747,6 +747,41 @@ def test_a_spoken_total_division_is_not_printed_and_reads_no_content(
     assert planned_division.list_status == DivisionListStatus.NOT_PRINTED
     assert planned_division.printed_list is None
     assert planned_division.votes == []
+
+
+_SPOKEN_TOTAL_LIST_NAME_COUNT = 51
+
+
+def test_a_spoken_total_plans_the_vote_rows_of_the_list_printed_before_it(
+    scratch_session: Session,
+) -> None:
+    report = add_division_report(
+        scratch_session, _LIST_REPORT_ID, datetime(1961, 12, 19), parliament_number=0
+    )
+    report.content = (
+        _FIXTURE_DIRECTORY / "hansard_list_1961_12_19_list_before_a_spoken_total.html"
+    ).read_text(encoding="utf-8")
+    add_division_speech_rows(
+        scratch_session,
+        report,
+        [
+            (SpeechKind.PROCEDURAL, None, "The House divided:"),
+            (
+                SpeechKind.SPEECH,
+                None,
+                "There are 13 Ayes, 26 Noes, 10 Absent, and 2 paired.",
+            ),
+        ],
+    )
+    scratch_session.commit()
+    assert report.id is not None
+
+    plan = get_division_plan(scratch_session, [report.id])
+
+    (planned_division,) = plan.divisions
+    assert planned_division.count_source == DivisionCountSource.SPOKEN_TOTAL
+    assert planned_division.list_status == DivisionListStatus.STORED
+    assert len(planned_division.votes) == _SPOKEN_TOTAL_LIST_NAME_COUNT
 
 
 def test_populate_divisions_inserts_vote_rows_and_emits_no_delete(
