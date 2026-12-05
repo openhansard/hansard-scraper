@@ -12,11 +12,12 @@ from populate.written_tables import vacuum_analyze_written_tables
 from services.speaker import (
     build_speaker,
     build_speaker_results,
+    drop_skipped_speaker_results,
     get_name_parliament_to_is_legislative_assembly,
     get_name_parliament_to_party,
 )
 from settings import settings
-from utils.data_files import get_speaker_overrides
+from utils.data_files import get_skipped_scraped_speakers, get_speaker_overrides
 from utils.write_target import validate_can_write
 
 
@@ -29,8 +30,9 @@ def store_new_speakers(
     }
     speaker_results = [
         speaker_result
-        for speaker_result in build_speaker_results(
-            get_parliament_member_list_response()
+        for speaker_result in drop_skipped_speaker_results(
+            build_speaker_results(get_parliament_member_list_response()),
+            get_skipped_scraped_speakers(),
         )
         if speaker_result.parliament_number == parliament_number
     ]

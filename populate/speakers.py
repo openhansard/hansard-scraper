@@ -6,14 +6,18 @@ from logs import logger
 from services.speaker import (
     build_speaker,
     build_speaker_results,
+    drop_skipped_speaker_results,
     get_name_parliament_to_is_legislative_assembly,
     get_name_parliament_to_party,
 )
-from utils.data_files import get_speaker_overrides
+from utils.data_files import get_skipped_scraped_speakers, get_speaker_overrides
 
 
 def populate_speakers(session: Session, is_commit: bool) -> None:
-    speaker_results = build_speaker_results(get_parliament_member_list_response())
+    speaker_results = drop_skipped_speaker_results(
+        build_speaker_results(get_parliament_member_list_response()),
+        get_skipped_scraped_speakers(),
+    )
     speaker_overrides = get_speaker_overrides()
     name_parliament_to_is_legislative_assembly = (
         get_name_parliament_to_is_legislative_assembly(speaker_overrides)

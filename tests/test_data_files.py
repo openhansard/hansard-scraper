@@ -31,6 +31,7 @@ from schemas.party_affiliation import PartyAffiliationMemberships
 from schemas.person_decision import PersonDecision, PersonDecisions
 from schemas.person_name_spelling import PersonNameSpellingEntries
 from schemas.report_link_title_correction import ReportLinkTitleCorrections
+from schemas.skipped_scraped_speaker import SkippedScrapedSpeakers
 from schemas.speaker_override import SpeakerOverrides
 from schemas.unlabelled_speech import UnlabelledSpeechRanges
 from utils.data_files import (
@@ -54,6 +55,7 @@ from utils.data_files import (
     get_person_decisions,
     get_person_name_spellings,
     get_report_link_title_corrections,
+    get_skipped_scraped_speakers,
     get_speaker_overrides,
     get_unlabelled_speech_ranges,
     get_unscraped_members,
@@ -80,6 +82,7 @@ _DATA_FILE_SCHEMAS = (
     ("person_decisions.json", PersonDecisions),
     ("person_name_spellings.json", PersonNameSpellingEntries),
     ("report_link_title_corrections.json", ReportLinkTitleCorrections),
+    ("skipped_scraped_speakers.json", SkippedScrapedSpeakers),
     ("speaker_overrides.json", SpeakerOverrides),
     ("unlabelled_speech.json", UnlabelledSpeechRanges),
     ("unscraped_members.json", HandKeptMembers),
@@ -104,6 +107,7 @@ _DATA_FILE_GETTERS = (
     get_person_decisions,
     get_person_name_spellings,
     get_report_link_title_corrections,
+    get_skipped_scraped_speakers,
     get_speaker_overrides,
     get_unlabelled_speech_ranges,
     get_unscraped_members,

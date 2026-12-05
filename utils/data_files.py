@@ -44,6 +44,10 @@ from schemas.report_link_title_correction import (
     ReportLinkTitleCorrection,
     ReportLinkTitleCorrections,
 )
+from schemas.skipped_scraped_speaker import (
+    SkippedScrapedSpeaker,
+    SkippedScrapedSpeakers,
+)
 from schemas.speaker_override import SpeakerOverrides
 from schemas.unlabelled_speech import (
     UnlabelledSpeechRange,
@@ -57,6 +61,7 @@ _CONSTITUENCY_NAMES_FILE = _DATA_DIRECTORY / "constituency_names.json"
 _COLONIAL_MEMBERS_FILE = _DATA_DIRECTORY / "colonial_la_members.json"
 _UNSCRAPED_MEMBERS_FILE = _DATA_DIRECTORY / "unscraped_members.json"
 _SPEAKER_OVERRIDES_FILE = _DATA_DIRECTORY / "speaker_overrides.json"
+_SKIPPED_SCRAPED_SPEAKERS_FILE = _DATA_DIRECTORY / "skipped_scraped_speakers.json"
 _HAND_KEPT_ACT_LINKS_FILE = _DATA_DIRECTORY / "hand_kept_act_links.json"
 _HAND_KEPT_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_bills.json"
 _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
@@ -110,6 +115,10 @@ def get_unscraped_members() -> list[HandKeptMember]:
 
 def get_speaker_overrides() -> SpeakerOverrides:
     return _read_data_file(_SPEAKER_OVERRIDES_FILE, SpeakerOverrides)
+
+
+def get_skipped_scraped_speakers() -> list[SkippedScrapedSpeaker]:
+    return _read_data_file(_SKIPPED_SCRAPED_SPEAKERS_FILE, SkippedScrapedSpeakers).root
 
 
 def get_heads_of_state() -> list[HeadOfState]:

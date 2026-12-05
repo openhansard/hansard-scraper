@@ -8,6 +8,7 @@ from exceptions import HansardMemberListError, HansardWriteCheckError
 from schemas.hand_kept_member import HandKeptMember
 from schemas.head_of_state import HeadOfState
 from schemas.parliament_member_list_response import ParliamentMemberListResponse
+from schemas.skipped_scraped_speaker import SkippedScrapedSpeaker
 from schemas.speaker import SpeakerResult
 from schemas.speaker_override import PartyOverride, SpeakerOverrides
 from utils.speaker_resolution_constants import COLONIAL_PARLIAMENT_NUMBER
@@ -84,6 +85,21 @@ def build_speaker_results(
             for parliament_number in parliament_numbers
         )
     return sorted(speaker_results, key=attrgetter("parliament_number"))
+
+
+def drop_skipped_speaker_results(
+    speaker_results: list[SpeakerResult],
+    skipped_scraped_speakers: list[SkippedScrapedSpeaker],
+) -> list[SpeakerResult]:
+    skipped_keys = {
+        (skipped_scraped_speaker.name, skipped_scraped_speaker.parliament_number)
+        for skipped_scraped_speaker in skipped_scraped_speakers
+    }
+    return [
+        speaker_result
+        for speaker_result in speaker_results
+        if (speaker_result.name, speaker_result.parliament_number) not in skipped_keys
+    ]
 
 
 def get_name_parliament_to_is_legislative_assembly(
