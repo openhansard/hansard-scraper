@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
@@ -315,6 +316,29 @@ def test_plan_leaves_out_an_address_no_stored_row_holds(
         f"Left out, held by no stored file or pointer: 1: {_UNSTORED_VALUE}"
         in log_recorder.messages
     )
+
+
+def test_plan_refuses_a_check_time_without_a_time_zone(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed(scratch_session)
+    plan_path = tmp_path / _PLAN_FILE_NAME
+    naive_line = _get_result_line(
+        _UNSTORED_VALUE,
+        "DATED_VERNACULAR",
+        "2026-11-29T19:50:21",
+        "ANSWERED",
+        200,
+        "application/pdf",
+        is_body_empty=False,
+    )
+
+    with pytest.raises(ValidationError, match="timezone"):
+        apply_attached_file_address_checks(
+            _write_results(tmp_path, (naive_line,)), None, plan_path, is_commit=False
+        )
+
+    assert not plan_path.exists()
 
 
 def test_commit_writes_the_plan_and_a_second_commit_adds_nothing(

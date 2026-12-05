@@ -1,7 +1,6 @@
-from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, RootModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, RootModel
 
 from enums import (
     AttachedFileAddressFinding,
@@ -106,7 +105,7 @@ class AttachedFileAddressRunResult(BaseModel):
     value: str
     group: AttachedFileAddressGroup
     tables: list[str]
-    asked_at: datetime
+    asked_at: AwareDatetime
     finding: AttachedFileAddressFinding
     answer: SprsFileResponse
     known_bad_url: str
