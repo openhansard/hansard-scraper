@@ -1,0 +1,160 @@
+{
+ "why": "A third reading moved with \"I beg to move\" and taken straight to a division prints no put line, so the motion moved is the question (30 Aug 1985). Division 297 on the 3 Dec 2026 copy.",
+ "rows": [
+  [
+   130,
+   "UNCLASSIFIED",
+   null,
+   "Lim Boon Heng             Yap Giau Cheng, Eugene"
+  ],
+  [
+   131,
+   "UNCLASSIFIED",
+   null,
+   "Ng Kah Ting               Yatiman Yusof"
+  ],
+  [
+   132,
+   "UNCLASSIFIED",
+   null,
+   "Ong Pang Boon             Yeo Cheow Tong"
+  ],
+  [
+   133,
+   "UNCLASSIFIED",
+   null,
+   "Ong Teng Cheong           Yeo Choo Kok"
+  ],
+  [
+   134,
+   "UNCLASSIFIED",
+   null,
+   "Othman bin Haron          Yeo Ning Hong"
+  ],
+  [
+   135,
+   "UNCLASSIFIED",
+   null,
+   "Eusofe                  Yeo Toon Chia"
+  ],
+  [
+   136,
+   "UNCLASSIFIED",
+   null,
+   "Ow Chin Hock              Yu-Foo Yee Shoon"
+  ],
+  [
+   137,
+   "UNCLASSIFIED",
+   null,
+   "Phua Bah Lee              Zulkifli bin Mohammed"
+  ],
+  [
+   138,
+   "UNCLASSIFIED",
+   null,
+   "Sidek bin Saniff"
+  ],
+  [
+   139,
+   "UNCLASSIFIED",
+   null,
+   "Tan Cheng Bock                     Noes"
+  ],
+  [
+   140,
+   "UNCLASSIFIED",
+   null,
+   "Tan, Dixie"
+  ],
+  [
+   141,
+   "UNCLASSIFIED",
+   null,
+   "Tan Keng Yam, Tony        Chiam See Tong"
+  ],
+  [
+   142,
+   "UNCLASSIFIED",
+   null,
+   "Tan Tee Yong, Philip      Jeyaretnam, J.B."
+  ],
+  [
+   143,
+   "UNCLASSIFIED",
+   null,
+   "Tang Guan Seng"
+  ],
+  [
+   144,
+   "UNCLASSIFIED",
+   null,
+   "Tang See Chim                Abstention"
+  ],
+  [
+   145,
+   "UNCLASSIFIED",
+   null,
+   "Tay Eng Soon              Tan Soo Khoon"
+  ],
+  [
+   146,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "The Second Reading of the Bill has been carried by the votes of not less than two-thirds of the total number of Members of Parliament."
+  ],
+  [
+   147,
+   "PROCEDURAL",
+   null,
+   "Bill accordingly read a Second time and committed to a Committee of the whole House."
+  ],
+  [
+   148,
+   "PROCEDURAL",
+   null,
+   "The House immediately resolved itself into a Committee on the Bill. - [Prof. S. Jayakumarl."
+  ],
+  [
+   149,
+   "PROCEDURAL",
+   null,
+   "Bill considered in Committee and reported without amendment."
+  ],
+  [
+   150,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "Third Reading, what day?"
+  ],
+  [
+   151,
+   "SPEECH",
+   "Prof. Jayakumar",
+   "Now, Sir. I beg to move, \"That the Bill be now read a Third time.\""
+  ],
+  [
+   152,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "The procedure at the Second Reading will again be adopted here. Ring the Division bells."
+  ],
+  [
+   153,
+   "PROCEDURAL",
+   null,
+   "Division taken: Ayes, 69; Noes, 2; Abstention, 1."
+  ]
+ ],
+ "expected_questions": [
+  {
+   "count_ordinal": 153,
+   "previous_count_ordinal": null,
+   "question_text": "\"That the Bill be now read a Third time.\"",
+   "question_speech_ordinal": 151,
+   "question_source": "MOTION_MOVED",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

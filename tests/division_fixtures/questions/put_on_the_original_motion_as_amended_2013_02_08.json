@@ -1,0 +1,196 @@
+{
+ "why": "A put line that refers back to the motion as amended takes the chair's statement of it as the referred motion, past two questions put and agreed to on the voices (8 Feb 2013). Division 44 on the 3 Dec 2026 copy.",
+ "rows": [
+  [
+   145,
+   "PROCEDURAL",
+   null,
+   "_Question_ , _\"That the words proposed to be left out, be left out\", put and agreed to._"
+  ],
+  [
+   146,
+   "SPEECH",
+   "Mdm Speaker",
+   "I now come to the second amendment by Mr Liang Eng Hwa. The second amendment is that the words proposed by the Member be added at the end of the Motion."
+  ],
+  [
+   147,
+   "PROCEDURAL",
+   null,
+   "_Question_ , _\"That the words proposed to be added, be added\", put and agreed to._"
+  ],
+  [
+   148,
+   "SPEECH",
+   "Mdm Speaker",
+   "The Original Motion, as amended, is now before the House. The Question is:"
+  ],
+  [
+   149,
+   "PROCEDURAL",
+   null,
+   "\"That this House endorses Paper Cmd 1 of 2013 on 'A Sustainable Population for a Dynamic Singapore' as the roadmap to address Singapore's demographic challenge, and Paper Misc 1 of 2013 on 'A High Quality Living Environment for all Singaporeans' as the land use plan to support Singapore's future population projections; and supports maintaining a strong Singaporean core by encouraging more Singaporeans to get married and have children, supplemented by a calibrated pace of immigration to prevent the citizen population from shrinking; and recognises that the population projections beyond 2020 are for the purpose of land use and infrastructure planning, and not a population target; and calls on the Government to:"
+  ],
+  [
+   150,
+   "PROCEDURAL",
+   null,
+   "(a) place priority on resolving current strains on the infrastructure, particularly in transport;"
+  ],
+  [
+   151,
+   "PROCEDURAL",
+   null,
+   "(b) plan, invest in, and implement infrastructure development ahead of demand;"
+  ],
+  [
+   152,
+   "PROCEDURAL",
+   null,
+   "(c) ensure that the benefits of our population policies, such as better job opportunities and salaries, flow to Singaporeans; and"
+  ],
+  [
+   153,
+   "PROCEDURAL",
+   null,
+   "(d) carry out medium term reviews of our population policies and assumptions to take into account the changing needs of Singapore and Singaporeans, as well as changing domestic and external circumstances.\""
+  ],
+  [
+   154,
+   "SPEECH",
+   "Mdm Speaker",
+   "As many as are of that opinion say \"Aye\"."
+  ],
+  [
+   155,
+   "SPEECH",
+   "Some hon Members",
+   "Aye."
+  ],
+  [
+   156,
+   "SPEECH",
+   "Mr Low Thia Khiang (Aljunied)",
+   "Mdm Speaker, I call for a Division."
+  ],
+  [
+   157,
+   "SPEECH",
+   "Mdm Speaker",
+   "Instead of claiming a Division, would the Member wish for his dissent to be recorded?"
+  ],
+  [
+   158,
+   "SPEECH",
+   "Mr Low Thia Khiang",
+   "Madam, I wish to call for a Division on the Motion."
+  ],
+  [
+   159,
+   "SPEECH",
+   "Mdm Speaker",
+   "Will hon Members who support the Division please rise in their places?"
+  ],
+  [
+   160,
+   "PROCEDURAL",
+   null,
+   "_More than five hon Members rose in support of the call for Division_."
+  ],
+  [
+   161,
+   "SPEECH",
+   "Mdm Speaker",
+   "Thank you. You may be seated. Clerk, please ring the Division bells."
+  ],
+  [
+   162,
+   "PROCEDURAL",
+   null,
+   "After two minutes –"
+  ],
+  [
+   163,
+   "SPEECH",
+   "Mdm Speaker",
+   "Serjeant-at-Arms, lock the doors, please."
+  ],
+  [
+   164,
+   "PROCEDURAL",
+   null,
+   "_Question put on the Original Motion, as amended._"
+  ],
+  [
+   165,
+   "SPEECH",
+   "Mdm Speaker",
+   "Take a Division. Before I proceed to start the electronic voting, Members are advised to read the instructions for voting which are found in the left compartment of their seats, where the earpieces are placed. Members, you may now begin to vote."
+  ],
+  [
+   166,
+   "SPEECH",
+   "Mdm Speaker",
+   "There is one Member who did not vote. Yes, Mr Chen Show Mao, would you like to vote now? Please indicate your vote."
+  ],
+  [
+   167,
+   "SPEECH",
+   "Mr Chen Show Mao (Aljunied)",
+   "Yes, Madam. \"No\" for me."
+  ],
+  [
+   168,
+   "SPEECH",
+   "Mdm Speaker",
+   "There is one more Member whose vote is not recorded. Mr Pritam Singh, would you like to indicate your vote?"
+  ],
+  [
+   169,
+   "SPEECH",
+   "Mr Pritam Singh (Aljunied)",
+   "I have."
+  ],
+  [
+   170,
+   "SPEECH",
+   "Mdm Speaker",
+   "But it is not recorded on the screen. You can indicate your vote orally."
+  ],
+  [
+   171,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "The light is not coming on."
+  ],
+  [
+   172,
+   "SPEECH",
+   "Mdm Speaker",
+   "It has passed the time for the electronic voting. Mr Pritam Singh, would you like to indicate your vote now?"
+  ],
+  [
+   173,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "I have pressed \"no\", Mdm Speaker, it is an unequivocal \"no\"."
+  ],
+  [
+   174,
+   "SPEECH",
+   "Mdm Speaker",
+   "There are 77 Ayes, 13 Noes, and one Abstention."
+  ]
+ ],
+ "expected_questions": [
+  {
+   "count_ordinal": 174,
+   "previous_count_ordinal": null,
+   "question_text": "_Question put on the Original Motion, as amended._",
+   "question_speech_ordinal": 164,
+   "question_source": "PUT_LINE",
+   "question_referred_text": "The Question is:\n\"That this House endorses Paper Cmd 1 of 2013 on 'A Sustainable Population for a Dynamic Singapore' as the roadmap to address Singapore's demographic challenge, and Paper Misc 1 of 2013 on 'A High Quality Living Environment for all Singaporeans' as the land use plan to support Singapore's future population projections; and supports maintaining a strong Singaporean core by encouraging more Singaporeans to get married and have children, supplemented by a calibrated pace of immigration to prevent the citizen population from shrinking; and recognises that the population projections beyond 2020 are for the purpose of land use and infrastructure planning, and not a population target; and calls on the Government to:\n(a) place priority on resolving current strains on the infrastructure, particularly in transport;\n(b) plan, invest in, and implement infrastructure development ahead of demand;\n(c) ensure that the benefits of our population policies, such as better job opportunities and salaries, flow to Singaporeans; and\n(d) carry out medium term reviews of our population policies and assumptions to take into account the changing needs of Singapore and Singaporeans, as well as changing domestic and external circumstances.\"",
+   "question_referred_speech_ordinal": 148
+  }
+ ]
+}

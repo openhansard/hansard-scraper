@@ -1,0 +1,94 @@
+{
+ "why": "\"agreed to\" inside the motion's own words does not read as a decision on the voices (6 Dec 1961). Division 214 on the 3 Dec 2026 copy.",
+ "rows": [
+  [
+   1,
+   "SPEECH",
+   "Mr Speaker",
+   "On item 3, the motion in the name of the Prime Minister*, will the Prime Minister move simpliciter?"
+  ],
+  [
+   2,
+   "EDITORIAL_NOTE",
+   null,
+   "* See Column 1525"
+  ],
+  [
+   3,
+   "EDITORIAL_NOTE",
+   null,
+   "* The motion reads as follows:"
+  ],
+  [
+   4,
+   "EDITORIAL_NOTE",
+   null,
+   "That this House accepts the heads of agreement set out in the White Paper Cmd. 33 of 1961 agreed to between the Governments of the State of Singapore and the Federation of Malaya as a working basis for a reunification of the two territories."
+  ],
+  [
+   5,
+   "SPEECH",
+   "The Prime Minister",
+   "Mr Speaker, Sir, I move simpliciter*."
+  ],
+  [
+   6,
+   "SPEECH",
+   "Mr Speaker",
+   "The motion has been moved. Will the Member for Farrer Park now move simpliciter his amendment?"
+  ],
+  [
+   7,
+   "SPEECH",
+   "Mr Rajah",
+   "Mr Speaker, Sir, I move the amendment* simpliciter."
+  ],
+  [
+   8,
+   "SPEECH",
+   "Mr Speaker",
+   "The Question is, \"That this House accepts the heads of agreement set out in the White Paper Cmd. 33 of 1961 agreed to between the Governments of the State of Singapore and the Federation of Malaya as a working basis for a reunification of the two territories. Since which an amendment has been moved,"
+  ],
+  [
+   9,
+   "SPEECH",
+   "Mr Speaker",
+   "* After \"That\" in line 1, to insert the words, \"as an immediate practical step towards the ideal goal of complete merger\"."
+  ],
+  [
+   10,
+   "PROCEDURAL",
+   null,
+   "Amendment agreed to."
+  ],
+  [
+   11,
+   "PROCEDURAL",
+   null,
+   "Question, as amended, put, \"That as an immediate practical step towards the ideal goal of complete merger this House accepts the heads of agreement set out in the White Paper Cmd. 33 of 1961 agreed to between the Governments of the State of Singapore and the Federation of Malaya as a working basis for a reunification of the two territories.\""
+  ],
+  [
+   12,
+   "SPEECH",
+   "The Prime Minister",
+   "Division."
+  ],
+  [
+   13,
+   "PROCEDURAL",
+   null,
+   "The House divided: Ayes, 33; No, Nil; Absent, 18."
+  ]
+ ],
+ "expected_questions": [
+  {
+   "count_ordinal": 13,
+   "previous_count_ordinal": null,
+   "question_text": "Question, as amended, put, \"That as an immediate practical step towards the ideal goal of complete merger this House accepts the heads of agreement set out in the White Paper Cmd. 33 of 1961 agreed to between the Governments of the State of Singapore and the Federation of Malaya as a working basis for a reunification of the two territories.\"",
+   "question_speech_ordinal": 11,
+   "question_source": "PUT_LINE",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

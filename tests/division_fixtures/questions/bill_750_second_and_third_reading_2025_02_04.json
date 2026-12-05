@@ -1,0 +1,205 @@
+{
+ "why": "The two divisions on bill-750 put different questions: the second reading and then the third reading (Constitution of the Republic of Singapore (Amendment) Bill, 4 Feb 2025). Division 1, 2 on the 3 Dec 2026 copy.",
+ "rows": [
+  [
+   1,
+   "PROCEDURAL",
+   null,
+   "Order for Second Reading read."
+  ],
+  [
+   2,
+   "SPEECH",
+   "The Minister of State for Home Affairs (Ms Sun Xueling) (for the Minister for Home Affairs)",
+   "Mr Speaker, on behalf of the Minister for Home Affairs, I move, \"That the Bill be now read a Second time.\""
+  ],
+  [
+   3,
+   "SPEECH",
+   "The Minister of State for Home Affairs (Ms Sun Xueling) (for the Minister for Home Affairs)",
+   "The Constitution of the Republic of Singapore (Amendment) Bill is linked to the previous Bill on the Maintenance of Racial Harmony Bill. In the Second Reading speeches for that Bill and the debate we just had, the Minister for Home Affairs and I have explained the main amendments proposed in both Bills."
+  ],
+  [
+   4,
+   "SPEECH",
+   "The Minister of State for Home Affairs (Ms Sun Xueling) (for the Minister for Home Affairs)",
+   "Although Members have already raised their questions and expressed their views on both Bills during the earlier debate, I welcome Members to raise any additional questions they may have on the Constitution of the Republic of Singapore (Amendment) Bill. Mr Speaker, I seek to move."
+  ],
+  [
+   5,
+   "SPEECH",
+   "Mr Speaker",
+   "Are there any clarifications for Minister or Minister of State? I see none."
+  ],
+  [
+   6,
+   "SPEECH",
+   "Mr Speaker",
+   "The Question is, \"That the Bill be now read a Second time.\""
+  ],
+  [
+   7,
+   "SPEECH",
+   "Mr Speaker",
+   "Pursuant to Article 5(2) of the Constitution, a vote is taken to ascertain that the Second Reading of the Bill is supported by the votes of not less than two-thirds of the total number of Elected and Non-Constituency Members of Parliament, which is 60 Members."
+  ],
+  [
+   8,
+   "SPEECH",
+   "Mr Speaker",
+   "Clerk, ring the division bells."
+  ],
+  [
+   9,
+   "PROCEDURAL",
+   null,
+   "After two minutes –"
+  ],
+  [
+   10,
+   "SPEECH",
+   "Mr Speaker",
+   "Serjeant‐at‐Arms, lock the doors."
+  ],
+  [
+   11,
+   "SPEECH",
+   "Mr Speaker",
+   "Before I proceed to start the electronic voting, may I remind Members that they are to be seated at their designated seats and that they should only vote when the voting buttons on their arm rest start to blink."
+  ],
+  [
+   12,
+   "PROCEDURAL",
+   null,
+   "Question put, \"That the Bill be now read a Second time.\""
+  ],
+  [
+   13,
+   "SPEECH",
+   "Mr Speaker",
+   "Take a vote. You may now begin to vote. May I remind Members to depress their vote buttons firmly, in order to register their vote in the system. Members are advised to check that their names are registered according to their vote indication when the voting results are shown on the display screens."
+  ],
+  [
+   14,
+   "SPEECH",
+   "Mr Speaker",
+   "Before I proceed to declare the results of the vote, are there any Members who wish to claim that his or her vote has not been displayed or displayed incorrectly on the screens?"
+  ],
+  [
+   15,
+   "SPEECH",
+   "Mr Speaker",
+   "I will proceed to declare the voting results now. There are 78 \"Ayes\"; seven \"Noes\"; zero \"Abstentions\". The Second Reading of the Bill has been carried by the votes of not less than two-thirds of the total number of Elected and Non-Constituency Members of Parliament."
+  ],
+  [
+   16,
+   "PROCEDURAL",
+   null,
+   "Bill accordingly read a Second time and committed to a Committee of the whole House."
+  ],
+  [
+   17,
+   "PROCEDURAL",
+   null,
+   "The House immediately resolved itself into a Committee on the Bill. – [Ms Sun Xueling]."
+  ],
+  [
+   18,
+   "PROCEDURAL",
+   null,
+   "Bill considered in Committee; reported without amendment."
+  ],
+  [
+   19,
+   "SPEECH",
+   "Mr Speaker",
+   "Third Reading, what day?"
+  ],
+  [
+   20,
+   "SPEECH",
+   "Ms Sun Xueling",
+   "Now, Sir, I move, \"That the Bill be now read a Third time.\""
+  ],
+  [
+   21,
+   "SPEECH",
+   "Mr Speaker",
+   "The Question is, \"That the Bill be now read a Third time.\""
+  ],
+  [
+   22,
+   "SPEECH",
+   "Mr Speaker",
+   "Pursuant to Article 5(2) of the Constitution, a vote is taken to ascertain that the Third Reading of the Bill is supported by the votes of not less than two-thirds of the total number of Elected and Non-Constituency Members of Parliament, which is 60 Members."
+  ],
+  [
+   23,
+   "SPEECH",
+   "Mr Speaker",
+   "Clerk, ring the division bells."
+  ],
+  [
+   24,
+   "PROCEDURAL",
+   null,
+   "After one minute –"
+  ],
+  [
+   25,
+   "SPEECH",
+   "Mr Speaker",
+   "Serjeant-at-Arms, lock the doors."
+  ],
+  [
+   26,
+   "SPEECH",
+   "Mr Speaker",
+   "Before I proceed to start the electronic voting, may I remind Members that they are to be seated at their designated seats and should only vote when the voting buttons on their arm rest start to blink."
+  ],
+  [
+   27,
+   "PROCEDURAL",
+   null,
+   "Question put, \"That the Bill be now read a Third time.\""
+  ],
+  [
+   28,
+   "SPEECH",
+   "Mr Speaker",
+   "Take a vote. You may now begin to vote. Again, I remind Members to depress their vote buttons firmly in order to register their vote in the system. Members are advised to check that their names are registered according to their vote indication when the voting results are shown on the display screens."
+  ],
+  [
+   29,
+   "SPEECH",
+   "Mr Speaker",
+   "Before I proceed to declare the results of the vote, are there any Members who wish to claim that his or her vote has not been displayed or has been displayed incorrectly on the screens? I do not see any."
+  ],
+  [
+   30,
+   "SPEECH",
+   "Mr Speaker",
+   "I will proceed to declare the voting results now. There are 78 \"Ayes\"; 7 \"Noes\"; and zero \"Abstentions\". The Third Reading of the Bill has been carried by the votes of not less than two-thirds of the total number of Elected and Non-Constituency Members of Parliament."
+  ]
+ ],
+ "expected_questions": [
+  {
+   "count_ordinal": 15,
+   "previous_count_ordinal": null,
+   "question_text": "Question put, \"That the Bill be now read a Second time.\"",
+   "question_speech_ordinal": 12,
+   "question_source": "PUT_LINE",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  },
+  {
+   "count_ordinal": 30,
+   "previous_count_ordinal": 15,
+   "question_text": "Question put, \"That the Bill be now read a Third time.\"",
+   "question_speech_ordinal": 27,
+   "question_source": "PUT_LINE",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}
