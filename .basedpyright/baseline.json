@@ -810,16 +810,16 @@
             {
                 "code": "reportCallIssue",
                 "range": {
-                    "startColumn": 8,
-                    "endColumn": 36,
+                    "startColumn": 15,
+                    "endColumn": 43,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 26,
-                    "endColumn": 35,
+                    "startColumn": 33,
+                    "endColumn": 42,
                     "lineCount": 1
                 }
             }
@@ -860,16 +860,16 @@
             {
                 "code": "reportCallIssue",
                 "range": {
-                    "startColumn": 8,
-                    "endColumn": 36,
+                    "startColumn": 15,
+                    "endColumn": 43,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 26,
-                    "endColumn": 35,
+                    "startColumn": 33,
+                    "endColumn": 42,
                     "lineCount": 1
                 }
             }
