@@ -32,13 +32,6 @@ class SittingMarkdownRow:
 
 
 @dataclass(frozen=True)
-class SittingTextRow:
-    id: int
-    html_full_content: Optional[str]
-    markdown_content: Optional[str]
-
-
-@dataclass(frozen=True)
 class SittingDateMarkdownRow:
     sitting_date: str
     markdown_content: str
@@ -229,14 +222,6 @@ class CRUDSitting:
             .execution_options(yield_per=_STREAM_BATCH)
         )
         return (SittingNumberRow(*row) for row in self.session.exec(statement))
-
-    def get_text_rows(self) -> Iterable[SittingTextRow]:
-        statement = (
-            select(Sitting.id, Sitting.html_full_content, Sitting.markdown_content)
-            .order_by(Sitting.id)
-            .execution_options(yield_per=_STREAM_BATCH)
-        )
-        return (SittingTextRow(*row) for row in self.session.exec(statement))
 
     def get_markdown_rows_by_markdown_content_regex(
         self, pattern: str

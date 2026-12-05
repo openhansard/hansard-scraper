@@ -73,14 +73,6 @@ class SpeechReportTypeRow:
 
 
 @dataclass(frozen=True)
-class SpeechParliamentRow:
-    id: int
-    speaker: str
-    report_type: str
-    parliament_number: int
-
-
-@dataclass(frozen=True)
 class SpeechLinkRow:
     report_id: int
     ordinal: int
@@ -106,14 +98,6 @@ class SpeechCitationRow:
 class SpeechLabelRow:
     id: int
     speaker: str
-
-
-@dataclass(frozen=True)
-class SpeechTextRow:
-    id: int
-    report_id: int
-    speaker: Optional[str]
-    transcript: str
 
 
 @dataclass(frozen=True)
@@ -553,14 +537,6 @@ class CRUDSpeech:
             SpeechParliamentLabelRow(*row) for row in self.session.exec(statement).all()
         ]
 
-    def get_text_rows(self) -> Iterable[SpeechTextRow]:
-        statement = (
-            select(Speech.id, Speech.report_id, Speech.speaker, Speech.transcript)
-            .order_by(Speech.id)
-            .execution_options(yield_per=_STREAM_BATCH)
-        )
-        return (SpeechTextRow(*row) for row in self.session.exec(statement))
-
     def get_transcript_rows_by_transcript_regex(
         self, pattern: str
     ) -> list[SpeechTranscriptRow]:
@@ -692,19 +668,6 @@ class CRUDSpeech:
             .with_for_update()
         )
         return [SpeechSpeakerIdRow(*row) for row in self.session.exec(statement).all()]
-
-    def get_parliament_rows_by_speaker_not_null_and_parliament_number(
-        self, parliament_number: int
-    ) -> list[SpeechParliamentRow]:
-        statement = (
-            select(
-                Speech.id, Speech.speaker, Report.report_type, Report.parliament_number
-            )
-            .join(Report)
-            .where(Speech.speaker.is_not(None))
-            .where(Report.parliament_number == parliament_number)
-        )
-        return [SpeechParliamentRow(*row) for row in self.session.exec(statement).all()]
 
     def delete_by_report_ids(self, report_ids: list[int]) -> int:
         statement = delete(Speech).where(col(Speech.report_id).in_(report_ids))

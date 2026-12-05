@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable, Optional, Sequence
+from typing import Optional, Sequence
 
 import sqlalchemy
 from sqlalchemy import SQLColumnExpression, not_, text
@@ -58,15 +58,6 @@ class ReportFrameRow:
 class ReportMarkdownRow:
     id: int
     sitting_date: datetime
-    markdown_content: Optional[str]
-
-
-@dataclass(frozen=True)
-class ReportTextRow:
-    id: int
-    title: str
-    subtitle: Optional[str]
-    content: Optional[str]
     markdown_content: Optional[str]
 
 
@@ -423,20 +414,6 @@ class CRUDReport:
             .order_by(Report.id)
         )
         return [ReportMarkdownRow(*row) for row in self.session.exec(statement).all()]
-
-    def get_text_rows(self) -> Iterable[ReportTextRow]:
-        statement = (
-            select(
-                Report.id,
-                Report.title,
-                Report.subtitle,
-                Report.content,
-                Report.markdown_content,
-            )
-            .order_by(Report.id)
-            .execution_options(yield_per=_STREAM_BATCH)
-        )
-        return (ReportTextRow(*row) for row in self.session.exec(statement))
 
     def get_markdown_rows_by_markdown_content_regex(
         self, pattern: str
