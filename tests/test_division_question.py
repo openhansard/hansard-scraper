@@ -157,9 +157,10 @@ def test_count_ordinal_missing_from_rows_is_not_read() -> None:
 
 def test_put_line_wins_over_the_chair_restating_it_with_the_count() -> None:
     # Division 9, 15 Aug 2016: the Speaker restates the question when declaring the count
+    put_line_ordinal = 239
     speech_parse_rows = [
         _build_speech_parse_row(
-            239,
+            put_line_ordinal,
             SpeechKind.PROCEDURAL,
             None,
             'Question put, "That the Bill be now read a Third time."',
@@ -185,14 +186,15 @@ def test_put_line_wins_over_the_chair_restating_it_with_the_count() -> None:
         division_question.question_text
         == 'Question put, "That the Bill be now read a Third time."'
     )
-    assert division_question.question_speech_ordinal == 239
+    assert division_question.question_speech_ordinal == put_line_ordinal
 
 
 def test_chair_statement_wins_over_a_bare_put_line_before_it() -> None:
+    chair_statement_ordinal = 2
     speech_parse_rows = [
         _build_speech_parse_row(1, SpeechKind.PROCEDURAL, None, "Question put."),
         _build_speech_parse_row(
-            2,
+            chair_statement_ordinal,
             SpeechKind.SPEECH,
             "Mr Speaker",
             'The Question is, "That the Bill be now read a Second time."',
@@ -205,7 +207,7 @@ def test_chair_statement_wins_over_a_bare_put_line_before_it() -> None:
     division_question = get_division_question(speech_parse_rows, 3, None)
 
     assert division_question.question_source == DivisionQuestionSource.CHAIR_STATEMENT
-    assert division_question.question_speech_ordinal == 2
+    assert division_question.question_speech_ordinal == chair_statement_ordinal
 
 
 def _read_referred_motion(
@@ -328,6 +330,7 @@ def test_referred_motion_is_read_from_the_mover(
 
 def test_referred_motion_is_read_from_the_chair_quoting_it() -> None:
     # Division 198, 30 Jan 1962: the Speaker reads out the Original Question as further amended
+    motion_ordinal = 219
     motion = '"That, in pursuance of the national objective of a united Malayan nation, this House declares its support."'
     speech_parse_rows = [
         _build_speech_parse_row(
@@ -339,7 +342,9 @@ def test_referred_motion_is_read_from_the_chair_quoting_it() -> None:
             "Mr Speaker",
             "The question now is the Original Question as further amended:",
         ),
-        _build_speech_parse_row(219, SpeechKind.SPEECH, "Mr Speaker", motion),
+        _build_speech_parse_row(
+            motion_ordinal, SpeechKind.SPEECH, "Mr Speaker", motion
+        ),
         _build_speech_parse_row(220, SpeechKind.PROCEDURAL, None, "Question put."),
         _build_speech_parse_row(
             222,
@@ -353,7 +358,7 @@ def test_referred_motion_is_read_from_the_chair_quoting_it() -> None:
 
     assert division_question.question_text == "Question put."
     assert division_question.question_referred_text == motion
-    assert division_question.question_referred_speech_ordinal == 219
+    assert division_question.question_referred_speech_ordinal == motion_ordinal
 
 
 def test_chair_saying_that_is_not_a_motion() -> None:
