@@ -13,7 +13,6 @@ from utils.text import HTML_TAG_PATTERN
 _ASSENT_PLACE = 0
 _SPACE = " "
 _RUN_WORD_COUNT = 12
-_NOT_FOUND = -1
 _TABLE_PATTERN = r"<table.*?</table>"
 _NON_ALPHANUMERIC_PATTERN = r"[^a-z0-9]+"
 
@@ -156,9 +155,9 @@ def _build_sitting_words(html_full_content: str) -> SittingWords:
 
 def _get_unique_run_place(sitting_words: SittingWords, run_text: str) -> Optional[int]:
     first_hit = sitting_words.joined_text.find(run_text)
-    if first_hit == _NOT_FOUND:
+    if first_hit == -1:
         return None
-    if sitting_words.joined_text.find(run_text, first_hit + 1) != _NOT_FOUND:
+    if sitting_words.joined_text.find(run_text, first_hit + 1) != -1:
         return None
     return bisect_left(sitting_words.word_starts, first_hit + 1)
 
