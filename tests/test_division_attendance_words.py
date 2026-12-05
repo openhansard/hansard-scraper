@@ -25,6 +25,10 @@ _SPEAKER_ID_TO_NAME = {
     14: "Abdul Hamid Bin Haji Jumat",
     15: "Mohammad Ali",
     16: "Muhammad Ali Bin Yusof",
+    17: "Wan Hussin Zoohri",
+    18: "Chiam See Tong",
+    19: "Tan Kia Gan",
+    20: "Mohd Ali Bin Alwi",
 }
 
 
@@ -98,8 +102,27 @@ def test_haji_in_the_roster_name_is_left_out_too() -> None:
     assert _resolve(["Abdul Hamid bin Jumat"], {14, 7}) == [_attendance_match(14)]
 
 
+def test_bin_is_left_out_on_both_sides() -> None:
+    assert _resolve(["Wan Hussin bin Haji Zoohri"], {17, 7}) == [_attendance_match(17)]
+    assert _resolve(["Mohd Ali Alwi"], {20, 7}) == [_attendance_match(20)]
+
+
+def test_mr_madam_and_dato_are_left_out_before_the_words_are_compared() -> None:
+    assert _resolve(["Mr Chiam See Tong"], {18, 7}) == [_attendance_match(18)]
+    assert _resolve(["Madam. Tan Kia Gan."], {19, 6}) == [_attendance_match(19)]
+    assert _resolve(["Dato Abdul Hamid bin Haji Jumat"], {14, 7}) == [
+        _attendance_match(14)
+    ]
+
+
+def test_full_stop_between_two_words_reads_as_a_space() -> None:
+    assert _resolve(["Mohd.Ali bin Alwi"], {20, 7}) == [_attendance_match(20)]
+
+
 def test_name_left_with_one_word_after_the_title_goes_links_nobody() -> None:
     assert _resolve(["Haji Saidi"], {11, 7}) == [None]
+    assert _resolve(["Mr Chiam"], {18, 7}) == [None]
+    assert _resolve(["Bin Zoohri"], {17, 7}) == [None]
 
 
 def test_name_two_attendees_hold_once_the_spellings_fold_links_nobody() -> None:

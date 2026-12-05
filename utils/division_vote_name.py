@@ -30,7 +30,8 @@ _WHITESPACE_PATTERN = re.compile(r"\s+")
 _MOHAMED_SPELLINGS = frozenset(
     {"mohammed", "mohamad", "mohd", "mohammad", "muhammad", "muhamad"}
 )
-_HAJI_TITLES = frozenset({"haji", "hj", "al-haj"})
+_LEFT_OUT_WORDS = frozenset({"haji", "hj", "al-haj", "mr", "madam", "dato", "bin"})
+_GLUED_PERIOD_PATTERN = re.compile(r"(?<=[a-z]{2})\.(?=[a-z])")
 _MOHAMED = "mohamed"
 _SPACE = " "
 
@@ -79,6 +80,8 @@ def get_vote_lookup_keys(name: str) -> list[str]:
 def get_name_words(name: str) -> frozenset[str]:
     return frozenset(
         _MOHAMED if word in _MOHAMED_SPELLINGS else word
-        for word in period_normalize(name).replace(_COMMA, _SPACE).split()
-        if word not in _HAJI_TITLES
+        for word in _GLUED_PERIOD_PATTERN.sub(_SPACE, period_normalize(name))
+        .replace(_COMMA, _SPACE)
+        .split()
+        if word not in _LEFT_OUT_WORDS
     )
