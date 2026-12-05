@@ -70,9 +70,9 @@ _MOVED_THAT_PATTERN = re.compile(
 _MOVED_AMENDMENT_PATTERN = re.compile(r"^[\"“'‘]?\s*(?:That|In|To)\b")
 _MOTION_LIST_ENDINGS = (":", ";")
 _CHAIR_READ_MOTION_PATTERN = re.compile(
-    r"^[\"“'‘]?\s*That\s+(?:this|the)\s+"
+    r"^(?:[\"“'‘]\s*That\b|That\s+(?:this|the)\s+"
     r"(?:House|Assembly|Parliament|Committee|Bill|words?|clause|sum|total|figure"
-    r"|new|question|debate|Chairman|ruling)\b"
+    r"|new|question|debate|Chairman|ruling)\b)"
 )
 _MOTION_FOOTNOTE_PATTERN = re.compile(
     r"^\*?\s*the\s+motion\s+reads\s+as\s+follows\b", re.IGNORECASE

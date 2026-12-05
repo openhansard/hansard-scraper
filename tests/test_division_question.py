@@ -324,3 +324,52 @@ def test_referred_motion_is_read_from_the_mover(
     expected_ordinal: Optional[int],
 ) -> None:
     assert _read_referred_motion(mover_rows) == (expected_text, expected_ordinal)
+
+
+def test_referred_motion_is_read_from_the_chair_quoting_it() -> None:
+    # Division 198, 30 Jan 1962: the Speaker reads out the Original Question as further amended
+    motion = '"That, in pursuance of the national objective of a united Malayan nation, this House declares its support."'
+    speech_parse_rows = [
+        _build_speech_parse_row(
+            217, SpeechKind.PROCEDURAL, None, "Amendment accordingly agreed to."
+        ),
+        _build_speech_parse_row(
+            218,
+            SpeechKind.SPEECH,
+            "Mr Speaker",
+            "The question now is the Original Question as further amended:",
+        ),
+        _build_speech_parse_row(219, SpeechKind.SPEECH, "Mr Speaker", motion),
+        _build_speech_parse_row(220, SpeechKind.PROCEDURAL, None, "Question put."),
+        _build_speech_parse_row(
+            222,
+            SpeechKind.PROCEDURAL,
+            None,
+            "The House divided: Ayes, 35; Noes, 13; Absent, 3; Abstentions, Nil.",
+        ),
+    ]
+
+    division_question = get_division_question(speech_parse_rows, 222, None)
+
+    assert division_question.question_text == "Question put."
+    assert division_question.question_referred_text == motion
+    assert division_question.question_referred_speech_ordinal == 219
+
+
+def test_chair_saying_that_is_not_a_motion() -> None:
+    speech_parse_rows = [
+        _build_speech_parse_row(
+            58, SpeechKind.SPEECH, "The Chairman", "That is not a point of order."
+        ),
+        _build_speech_parse_row(61, SpeechKind.PROCEDURAL, None, "Question put."),
+        _build_speech_parse_row(
+            64,
+            SpeechKind.PROCEDURAL,
+            None,
+            "The House divided: Ayes, 8; Noes, 15; Abstentions, 6.",
+        ),
+    ]
+
+    division_question = get_division_question(speech_parse_rows, 64, None)
+
+    assert division_question.question_referred_text is None
