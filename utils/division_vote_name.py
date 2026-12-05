@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 
 from enums import DivisionVoteChoice
+from utils.names import period_normalize
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,9 @@ _GLUED_CAPITAL_PATTERN = re.compile(r"([a-z])([A-Z])")
 _TRAILING_TITLE_PATTERN = re.compile(r",?\s+(?:Madam|Miss|Mdm|Mrs)$")
 _SINGLE_LETTER_RUN_PATTERN = re.compile(r"\b[A-Z](?:\s+[A-Z])+\b")
 _WHITESPACE_PATTERN = re.compile(r"\s+")
+_MOHAMED_SPELLINGS = frozenset({"mohammed", "mohamad", "mohd"})
+_MOHAMED = "mohamed"
+_SPACE = " "
 
 
 def _strip_final_period(name: str) -> str:
@@ -67,3 +71,10 @@ def _join_single_letters(key: str) -> str:
 def get_vote_lookup_keys(name: str) -> list[str]:
     key = _clean_lookup_key(name)
     return list(dict.fromkeys((key, _join_single_letters(key))))
+
+
+def get_name_words(name: str) -> frozenset[str]:
+    return frozenset(
+        _MOHAMED if word in _MOHAMED_SPELLINGS else word
+        for word in period_normalize(name).replace(_COMMA, _SPACE).split()
+    )

@@ -11,12 +11,14 @@ from sqlmodel import Session, func, select
 
 import scripts.apply_divisions as apply_divisions_script
 from crud.division_party_count import CRUDDivisionPartyCount
+from database.attendance import Attendance
 from database.division import Division
 from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
 from database.report import Report
+from database.sitting import Sitting
 from database.speaker import Speaker
 from database.speech import Speech
 from enums import (
@@ -32,6 +34,7 @@ from enums import (
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from populate.divisions import get_division_plan, populate_divisions
 from schemas.division_plan import DivisionPlan
+from schemas.minutes_division_plan import PlannedDivisionVote
 from scripts.apply_divisions import apply_divisions
 from tests.division_seed import add_division_report, add_division_speech_rows
 
@@ -945,3 +948,80 @@ def test_detach_paired_deletes_the_hansard_breakdown(
 
     assert _get_party_count_division_ids(scratch_session) == []
     assert scratch_session.get(Division, division_id) is not None
+
+
+_ATTENDANCE_WORDS_REPORT_ID = "report-attendance-words"
+_ATTENDANCE_WORDS_PARLIAMENT_NUMBER = 10
+_ATTENDANCE_WORDS_PRINTED_NAME = "Mohamad Maidin B P M"
+_ATTENDANCE_WORDS_ROSTER_NAME = "Mohamed Maidin BPM"
+_ATTENDANCE_WORDS_LINE = "Division taken: Ayes, 58; Noes, 5; Abstention, Nil."
+
+
+def _get_attendance_words_vote(
+    session: Session, is_attending: bool
+) -> tuple[int, PlannedDivisionVote]:
+    speaker = Speaker(
+        name=_ATTENDANCE_WORDS_ROSTER_NAME,
+        party="PAP",
+        is_legislative_assembly=False,
+        parliament_number=_ATTENDANCE_WORDS_PARLIAMENT_NUMBER,
+    )
+    session.add(speaker)
+    session.add(
+        Sitting(
+            id=1,
+            parlement_no=_ATTENDANCE_WORDS_PARLIAMENT_NUMBER,
+            sitting_date="05-04-2002",
+        )
+    )
+    session.flush()
+    assert speaker.id is not None
+    if is_attending:
+        session.add(
+            Attendance(
+                sitting_id=1,
+                speaker_name="Mr Mohamad Maidin B P M",
+                attendance=True,
+                speaker_id=speaker.id,
+            )
+        )
+    report = add_division_report(
+        session,
+        _ATTENDANCE_WORDS_REPORT_ID,
+        datetime(2002, 4, 5),
+        parliament_number=_ATTENDANCE_WORDS_PARLIAMENT_NUMBER,
+    )
+    report.content = (_FIXTURE_DIRECTORY / "hansard_list_2002_04_05.html").read_text(
+        encoding="utf-8"
+    )
+    add_division_speech_rows(
+        session, report, [(SpeechKind.PROCEDURAL, None, _ATTENDANCE_WORDS_LINE)]
+    )
+    session.commit()
+    assert report.id is not None
+    plan = get_division_plan(session, [report.id])
+    (vote,) = [
+        vote
+        for vote in plan.divisions[0].votes
+        if vote.printed_name == _ATTENDANCE_WORDS_PRINTED_NAME
+    ]
+    return speaker.id, vote
+
+
+def test_a_name_one_attendee_holds_every_word_of_links_by_attendance_words(
+    scratch_session: Session,
+) -> None:
+    speaker_id, vote = _get_attendance_words_vote(scratch_session, is_attending=True)
+
+    assert vote.speaker_id == speaker_id
+    assert vote.name_rule == DivisionVoteNameRule.ATTENDANCE_WORDS
+    assert vote.party == "PAP"
+
+
+def test_a_name_whose_member_is_off_the_attendance_list_stays_unlinked(
+    scratch_session: Session,
+) -> None:
+    _, vote = _get_attendance_words_vote(scratch_session, is_attending=False)
+
+    assert vote.speaker_id is None
+    assert vote.name_rule is None

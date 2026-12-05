@@ -12,12 +12,14 @@ from sqlmodel import Session, func, select
 
 import scripts.apply_minutes_divisions as apply_minutes_divisions_script
 from crud.division_party_count import CRUDDivisionPartyCount
+from database.attendance import Attendance
 from database.division import Division
 from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
 from database.report import Report
+from database.sitting import Sitting
 from database.speaker import Speaker
 from enums import (
     DivisionCountSource,
@@ -800,3 +802,61 @@ def test_a_rerun_after_a_breakdown_exists_deletes_the_breakdown_before_the_minut
 
     assert _get_count(scratch_session, Division) == _DIVISION_COUNT
     assert _get_count(scratch_session, DivisionPartyCount) == 0
+
+
+_ATTENDANCE_WORDS_PRINTED_NAME = "Tan, Jessica"
+_ATTENDANCE_WORDS_ROSTER_NAME = "Jessica Tan Soon Neo"
+_ATTENDANCE_WORDS_MINUTES_TEXT = """
+On Question put, a division was taken: Ayes 2, Noes 1.
+
+Ayes                          Noes
+
+Tan, Jessica                  Pritam Singh
+Lee Hsien Loong
+"""
+
+
+def test_a_minutes_name_one_attendee_holds_every_word_of_links_by_attendance_words(
+    scratch_session: Session,
+) -> None:
+    _add_speakers(scratch_session)
+    speaker = Speaker(
+        name=_ATTENDANCE_WORDS_ROSTER_NAME,
+        party="PAP",
+        is_legislative_assembly=False,
+        parliament_number=_PARLIAMENT_NUMBER,
+    )
+    scratch_session.add(speaker)
+    scratch_session.add(
+        Sitting(id=1, parlement_no=_PARLIAMENT_NUMBER, sitting_date="04-10-2021")
+    )
+    scratch_session.flush()
+    assert speaker.id is not None
+    scratch_session.add(
+        Attendance(
+            sitting_id=1,
+            speaker_name="Ms Jessica Tan Soon Neo",
+            attendance=True,
+            speaker_id=speaker.id,
+        )
+    )
+    add_division_report(
+        scratch_session,
+        _REPORT_ID,
+        datetime(2021, 10, 4),
+        parliament_number=_PARLIAMENT_NUMBER,
+    )
+    minutes_id = _add_minutes(
+        scratch_session, _SITTING_DATE, _ATTENDANCE_WORDS_MINUTES_TEXT
+    )
+    scratch_session.commit()
+
+    plan = get_minutes_division_plan(scratch_session, [minutes_id])
+
+    (vote,) = [
+        vote
+        for vote in plan.minutes_divisions[0].votes
+        if vote.printed_name == _ATTENDANCE_WORDS_PRINTED_NAME
+    ]
+    assert vote.speaker_id == speaker.id
+    assert vote.name_rule == DivisionVoteNameRule.ATTENDANCE_WORDS

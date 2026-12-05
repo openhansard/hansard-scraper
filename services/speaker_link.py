@@ -4,6 +4,7 @@ import bisect
 import json
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -15,7 +16,11 @@ from enums import DivisionVoteNameRule, ReportVersion, SpeechKind
 from exceptions import HansardUnlabelledSpeechError
 from schemas.hansard_report_response import HansardReportSection
 from schemas.unlabelled_speech import UnlabelledSpeechRange
-from utils.division_vote_name import ParsedVoteName
+from utils.division_vote_name import (
+    ParsedVoteName,
+    get_name_words,
+    get_vote_lookup_keys,
+)
 from utils.markdown_parser import (
     ASTERISK,
     BYTE_ORDER_MARK,
@@ -56,6 +61,7 @@ class ChairRole(StrEnum):
 
 
 CHAIRMAN_RE = re.compile(r"^(?:the ?|mr ?)?chairman:?$", re.IGNORECASE)
+_ATTENDANCE_WORDS_MIN_WORD_COUNT = 2
 _ANNOTATION_RE = re.compile(
     r"\[([^\]\[]{0,90}?)\s*(?:temporarily\s+)?in the Chair\]", re.IGNORECASE
 )
@@ -725,11 +731,13 @@ class VoteNameLookups:
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
     speaker_id_to_person_id: dict[int, Optional[int]]
     speaker_id_to_party: dict[int, str]
+    speaker_id_to_name_words: dict[int, frozenset[str]]
 
 
 @dataclass(frozen=True)
 class ResolvedVoteName:
     name: ParsedVoteName
+    name_to_resolve: str
     vote_speaker_match: Optional[VoteSpeakerMatch]
 
 
@@ -770,6 +778,62 @@ def resolve_vote_speaker(
     if len(vote_speaker_matches) > 1 and (len(person_ids) != 1 or None in person_ids):
         return None
     return vote_speaker_matches[0]
+
+
+def _get_attendance_word_speaker_id(
+    name_to_resolve: str,
+    candidate_speaker_ids: frozenset[int],
+    speaker_id_to_name_words: dict[int, frozenset[str]],
+) -> Optional[int]:
+    matching_speaker_ids = {
+        speaker_id
+        for lookup_key in get_vote_lookup_keys(name_to_resolve)
+        if len(printed_words := get_name_words(lookup_key))
+        >= _ATTENDANCE_WORDS_MIN_WORD_COUNT
+        for speaker_id in candidate_speaker_ids
+        if printed_words <= speaker_id_to_name_words.get(speaker_id, frozenset())
+    }
+    if len(matching_speaker_ids) != 1:
+        return None
+    return next(iter(matching_speaker_ids))
+
+
+# NOTE: tried only after the strict tiers. Candidates are the sitting's attendance Memberships not linked in this list; a name links only when one candidate's roster name holds all its words, and two names that take the same candidate both stay unlinked.
+def resolve_by_attendance_words(
+    resolved_names: list[ResolvedVoteName],
+    attendee_speaker_ids: frozenset[int],
+    speaker_id_to_name_words: dict[int, frozenset[str]],
+) -> list[ResolvedVoteName]:
+    candidate_speaker_ids = attendee_speaker_ids - {
+        resolved_name.vote_speaker_match.speaker_id
+        for resolved_name in resolved_names
+        if resolved_name.vote_speaker_match is not None
+    }
+    index_to_speaker_id: dict[int, int] = {}
+    for index, resolved_name in enumerate(resolved_names):
+        if resolved_name.vote_speaker_match is not None:
+            continue
+        speaker_id = _get_attendance_word_speaker_id(
+            resolved_name.name_to_resolve,
+            candidate_speaker_ids,
+            speaker_id_to_name_words,
+        )
+        if speaker_id is not None:
+            index_to_speaker_id[index] = speaker_id
+    speaker_id_to_name_count = Counter(index_to_speaker_id.values())
+    return [
+        ResolvedVoteName(
+            name=resolved_name.name,
+            name_to_resolve=resolved_name.name_to_resolve,
+            vote_speaker_match=VoteSpeakerMatch(
+                index_to_speaker_id[index], DivisionVoteNameRule.ATTENDANCE_WORDS
+            ),
+        )
+        if index in index_to_speaker_id
+        and speaker_id_to_name_count[index_to_speaker_id[index]] == 1
+        else resolved_name
+        for index, resolved_name in enumerate(resolved_names)
+    ]
 
 
 def _get_presiding_officer_id(

@@ -1,0 +1,117 @@
+from typing import Optional
+
+from enums import DivisionVoteChoice, DivisionVoteNameRule
+from services.speaker_link import (
+    ResolvedVoteName,
+    VoteSpeakerMatch,
+    resolve_by_attendance_words,
+)
+from utils.division_vote_name import ParsedVoteName, get_name_words
+
+_SPEAKER_ID_TO_NAME = {
+    1: "Jessica Tan Soon Neo",
+    2: "Grace Fu Hai Yien",
+    3: "Zulkifli Bin Mohamed",
+    4: "Mohamed Maidin BPM",
+    5: "Masagos Zulkifli Bin Masagos Mohamad",
+    6: "Tan Soo Khoon",
+    7: "Wong Kan Seng",
+    8: "Sahorah Binte Ahmat",
+    9: "Desmond Lee",
+    10: "Desmond Tan",
+}
+
+
+def _resolve(
+    printed_names: list[str],
+    attendee_speaker_ids: set[int],
+    strict_speaker_ids: Optional[dict[str, int]] = None,
+) -> list[Optional[VoteSpeakerMatch]]:
+    strict_speaker_ids = strict_speaker_ids or {}
+    resolved_names = [
+        ResolvedVoteName(
+            name=ParsedVoteName(ordinal, printed_name, DivisionVoteChoice.AYE),
+            name_to_resolve=printed_name,
+            vote_speaker_match=(
+                VoteSpeakerMatch(
+                    strict_speaker_ids[printed_name], DivisionVoteNameRule.EXACT
+                )
+                if printed_name in strict_speaker_ids
+                else None
+            ),
+        )
+        for ordinal, printed_name in enumerate(printed_names, start=1)
+    ]
+    return [
+        resolved_name.vote_speaker_match
+        for resolved_name in resolve_by_attendance_words(
+            resolved_names,
+            frozenset(attendee_speaker_ids),
+            {
+                speaker_id: get_name_words(name)
+                for speaker_id, name in _SPEAKER_ID_TO_NAME.items()
+            },
+        )
+    ]
+
+
+def _attendance_match(speaker_id: int) -> VoteSpeakerMatch:
+    return VoteSpeakerMatch(speaker_id, DivisionVoteNameRule.ATTENDANCE_WORDS)
+
+
+def test_surname_first_short_name_links_to_the_one_attendee_holding_its_words() -> None:
+    assert _resolve(["Tan, Jessica"], {1, 6}) == [_attendance_match(1)]
+
+
+def test_short_name_links_to_the_one_attendee_holding_its_words() -> None:
+    assert _resolve(["Grace Fu", "Masagos Zulkifli"], {2, 5, 7}) == [
+        _attendance_match(2),
+        _attendance_match(5),
+    ]
+
+
+def test_mohammed_mohamad_and_mohd_fold_to_one_spelling() -> None:
+    assert _resolve(["Zulkifli bin Mohammed"], {3, 7}) == [_attendance_match(3)]
+
+
+def test_run_of_single_letters_is_joined_before_the_words_are_compared() -> None:
+    assert _resolve(["Mohamad Maidin B P M"], {4, 7}) == [_attendance_match(4)]
+
+
+def test_name_whose_member_is_not_on_the_attendance_list_links_nobody() -> None:
+    assert _resolve(["Tan, Jessica"], {6, 7}) == [None]
+
+
+def test_misspelt_name_of_a_member_missing_from_the_attendance_list_links_nobody() -> (
+    None
+):
+    assert _resolve(["Sohorah binte Ahmat, Madam"], {2, 6, 7}) == [None]
+
+
+def test_name_two_attendees_hold_links_nobody() -> None:
+    assert _resolve(["Desmond"], {9, 10}) == [None]
+    assert _resolve(["Tan, Desmond"], {9, 10}) == [_attendance_match(10)]
+    assert _resolve(["Desmond Lee Tan"], {9, 10}) == [None]
+
+
+def test_one_word_name_links_nobody() -> None:
+    assert _resolve(["Jessica"], {1, 6}) == [None]
+
+
+def test_attendee_already_linked_in_the_list_is_not_a_candidate() -> None:
+    assert _resolve(
+        ["Tan Soo Khoon", "Tan, Jessica"], {1, 6}, {"Tan Soo Khoon": 6}
+    ) == [VoteSpeakerMatch(6, DivisionVoteNameRule.EXACT), _attendance_match(1)]
+    assert _resolve(
+        ["Jessica Tan Soon Neo", "Tan, Jessica"], {1, 6}, {"Jessica Tan Soon Neo": 1}
+    ) == [VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT), None]
+
+
+def test_two_names_that_would_take_the_same_attendee_link_nobody() -> None:
+    assert _resolve(["Tan, Jessica", "Jessica Tan"], {1, 6}) == [None, None]
+
+
+def test_word_rule_is_not_tried_when_a_strict_tier_links() -> None:
+    assert _resolve(["Wong Kan Seng"], {7}, {"Wong Kan Seng": 7}) == [
+        VoteSpeakerMatch(7, DivisionVoteNameRule.EXACT)
+    ]

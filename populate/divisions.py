@@ -24,6 +24,7 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
 from schemas.division_plan import DivisionPlan, PlannedDivision, PlannedUnreadRow
 from schemas.minutes_division_plan import PlannedDivisionVote
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
@@ -43,11 +44,16 @@ from services.party_affiliation import get_party_on_date
 from services.speaker_link import (
     ResolvedVoteName,
     VoteNameLookups,
+    resolve_by_attendance_words,
     resolve_vote_speaker,
 )
 from utils.division_detachment import DivisionDetachment
 from utils.division_update import DivisionUpdate
-from utils.division_vote_name import ParsedVoteName, get_name_to_resolve
+from utils.division_vote_name import (
+    ParsedVoteName,
+    get_name_to_resolve,
+    get_name_words,
+)
 from utils.sitting_dates import get_decade_label
 
 _REPORT_BATCH = 200
@@ -123,32 +129,47 @@ def _build_name_lookups(session: Session) -> VoteNameLookups:
         speaker_id_to_party={
             speaker.id: speaker.party for speaker in speakers if speaker.id is not None
         },
+        speaker_id_to_name_words={
+            speaker.id: get_name_words(speaker.name)
+            for speaker in speakers
+            if speaker.id is not None
+        },
     )
 
 
 def _resolve_names(
-    names: list[ParsedVoteName], parliament_number: int, name_lookups: VoteNameLookups
+    names: list[ParsedVoteName],
+    parliament_number: int,
+    attendee_speaker_ids: frozenset[int],
+    name_lookups: VoteNameLookups,
 ) -> list[ResolvedVoteName]:
-    return [
-        ResolvedVoteName(
-            name,
-            resolve_vote_speaker(
-                get_name_to_resolve(name.printed_name),
-                parliament_number,
-                name_lookups.speaker_lookups,
-                name_lookups.inverted_name_to_canonical,
-                name_lookups.name_parliament_number_to_speaker_id,
-                name_lookups.speaker_id_to_person_id,
-            ),
+    resolved_names: list[ResolvedVoteName] = []
+    for name in names:
+        name_to_resolve = get_name_to_resolve(name.printed_name)
+        resolved_names.append(
+            ResolvedVoteName(
+                name=name,
+                name_to_resolve=name_to_resolve,
+                vote_speaker_match=resolve_vote_speaker(
+                    name_to_resolve,
+                    parliament_number,
+                    name_lookups.speaker_lookups,
+                    name_lookups.inverted_name_to_canonical,
+                    name_lookups.name_parliament_number_to_speaker_id,
+                    name_lookups.speaker_id_to_person_id,
+                ),
+            )
         )
-        for name in names
-    ]
+    return resolve_by_attendance_words(
+        resolved_names, attendee_speaker_ids, name_lookups.speaker_id_to_name_words
+    )
 
 
 def _read_report_divisions(
     report_row: ReportDivisionRow,
     report_divisions: ReportDivisions,
     content: Optional[str],
+    attendee_speaker_ids: frozenset[int],
     name_lookups: VoteNameLookups,
 ) -> list[_ReadDivision]:
     printed_line_divisions = [
@@ -205,7 +226,10 @@ def _read_report_divisions(
                 parsed_division,
                 division_list,
                 _resolve_names(
-                    division_list.names, report_row.parliament_number, name_lookups
+                    division_list.names,
+                    report_row.parliament_number,
+                    attendee_speaker_ids,
+                    name_lookups,
                 ),
             )
         )
@@ -290,6 +314,9 @@ def _plan_report_batch(
             ]
         )
     }
+    sitting_date_to_attendee_speaker_ids = get_sitting_date_to_attendee_speaker_ids(
+        session, [report_row.sitting_date.date() for report_row in report_rows]
+    )
     read_divisions = [
         read_division
         for report_row in report_rows
@@ -297,6 +324,9 @@ def _plan_report_batch(
             report_row,
             report_id_to_report_divisions[report_row.id],
             report_id_to_content.get(report_row.id),
+            sitting_date_to_attendee_speaker_ids.get(
+                report_row.sitting_date.date(), frozenset()
+            ),
             name_lookups,
         )
     ]

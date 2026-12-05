@@ -28,6 +28,7 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
 from schemas.minutes_division_plan import (
     MinutesDivisionPlan,
     PlannedDivisionVote,
@@ -48,9 +49,10 @@ from services.party_affiliation import get_party_on_date
 from services.speaker_link import (
     ResolvedVoteName,
     VoteNameLookups,
+    resolve_by_attendance_words,
     resolve_vote_speaker,
 )
-from utils.division_vote_name import ParsedVoteName
+from utils.division_vote_name import ParsedVoteName, get_name_words
 
 MINUTES_DIVISION_FIRST_DATE = date(2008, 10, 1)
 _MINUTES_BATCH = 50
@@ -117,26 +119,39 @@ def _build_name_lookups(session: Session) -> VoteNameLookups:
         speaker_id_to_party={
             speaker.id: speaker.party for speaker in speakers if speaker.id is not None
         },
+        speaker_id_to_name_words={
+            speaker.id: get_name_words(speaker.name)
+            for speaker in speakers
+            if speaker.id is not None
+        },
     )
 
 
 def _resolve_names(
-    names: list[ParsedVoteName], parliament_number: int, name_lookups: VoteNameLookups
+    names: list[ParsedVoteName],
+    parliament_number: int,
+    attendee_speaker_ids: frozenset[int],
+    name_lookups: VoteNameLookups,
 ) -> list[ResolvedVoteName]:
-    return [
-        ResolvedVoteName(
-            name,
-            resolve_vote_speaker(
-                name.printed_name,
-                parliament_number,
-                name_lookups.speaker_lookups,
-                name_lookups.inverted_name_to_canonical,
-                name_lookups.name_parliament_number_to_speaker_id,
-                name_lookups.speaker_id_to_person_id,
-            ),
-        )
-        for name in names
-    ]
+    return resolve_by_attendance_words(
+        [
+            ResolvedVoteName(
+                name=name,
+                name_to_resolve=name.printed_name,
+                vote_speaker_match=resolve_vote_speaker(
+                    name.printed_name,
+                    parliament_number,
+                    name_lookups.speaker_lookups,
+                    name_lookups.inverted_name_to_canonical,
+                    name_lookups.name_parliament_number_to_speaker_id,
+                    name_lookups.speaker_id_to_person_id,
+                ),
+            )
+            for name in names
+        ],
+        attendee_speaker_ids,
+        name_lookups.speaker_id_to_name_words,
+    )
 
 
 def _build_planned_votes(
@@ -278,6 +293,9 @@ def _plan_minutes_batch(
         sitting_date_to_parliament_numbers[report.sitting_date.date()].add(
             report.parliament_number
         )
+    sitting_date_to_attendee_speaker_ids = get_sitting_date_to_attendee_speaker_ids(
+        session, [minutes.sitting_date for minutes in batch_minutes]
+    )
     minutes_ids: list[int] = []
     minutes_to_review: list[PlannedMinutesReview] = []
     batch_parsed_minutes: list[_ParsedMinutes] = []
@@ -325,7 +343,12 @@ def _plan_minutes_batch(
                 minutes_text_divisions.divisions,
                 {
                     parsed_division.ordinal: _resolve_names(
-                        parsed_division.names, parliament_number, name_lookups
+                        parsed_division.names,
+                        parliament_number,
+                        sitting_date_to_attendee_speaker_ids.get(
+                            minutes.sitting_date, frozenset()
+                        ),
+                        name_lookups,
                     )
                     for parsed_division in minutes_text_divisions.divisions
                 },

@@ -617,6 +617,7 @@ class DivisionVoteNameRule(StrEnum):
     BIN_FREE = "BIN_FREE"
     SAME_WORDS = "SAME_WORDS"
     HAND_LIST = "HAND_LIST"
+    ATTENDANCE_WORDS = "ATTENDANCE_WORDS"
 
 
 class UnreadDivisionReason(StrEnum):
