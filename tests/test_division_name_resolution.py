@@ -142,10 +142,12 @@ def test_name_with_a_haji_inserted_does_not_link() -> None:
     assert _resolve("Ali Haji Hassan", _PARLIAMENT_NUMBER, speakers) is None
 
 
-def test_glued_camel_case_name_does_not_link() -> None:
-    speakers = [_build_speaker(1, "Tan Wei Ming", _PARLIAMENT_NUMBER)]
+def test_glued_capital_name_links_once_split() -> None:
+    speakers = [_build_speaker(1, "Wong Kan Seng", 11)]
 
-    assert _resolve("TanWeiMing", _PARLIAMENT_NUMBER, speakers) is None
+    assert _resolve("WongKan Seng", 11, speakers) == (
+        VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT)
+    )
 
 
 def test_name_two_members_fit_does_not_link() -> None:
@@ -220,3 +222,89 @@ def test_resolve_canonical_name_still_links_a_subset_name() -> None:
         )
         == "Eugene Tan K Boon"
     )
+
+
+def test_full_stop_after_a_word_is_dropped_from_the_lookup_key() -> None:
+    speakers = [_build_speaker(1, "Mohd Ali Bin Alwi", _COLONIAL_PARLIAMENT_NUMBER)]
+
+    assert _resolve(
+        get_name_to_resolve("Mohd. Ali bin Alwi."),
+        _COLONIAL_PARLIAMENT_NUMBER,
+        speakers,
+    ) == VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT)
+
+
+def test_hand_listed_name_links_from_the_surname_first_form() -> None:
+    speakers = [_build_speaker(1, "David Marshall", _COLONIAL_PARLIAMENT_NUMBER)]
+
+    assert _resolve(
+        get_name_to_resolve("Marshall, D. S."), _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(1, DivisionVoteNameRule.HAND_LIST)
+
+
+def test_full_stop_after_a_surname_is_read_as_a_comma() -> None:
+    speakers = [_build_speaker(1, "Jumabhoy, J.M.", _COLONIAL_PARLIAMENT_NUMBER)]
+
+    assert _resolve(
+        get_name_to_resolve("Jumabhoy. J. M."), _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT)
+
+
+def test_missing_space_after_a_comma_is_added() -> None:
+    speakers = [_build_speaker(1, "Jumabhoy, R.", _COLONIAL_PARLIAMENT_NUMBER)]
+
+    assert _resolve(
+        get_name_to_resolve("Jumabhoy,R."), _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT)
+
+
+def test_trailing_title_and_absent_note_are_dropped_from_the_lookup_key() -> None:
+    speakers = [
+        _build_speaker(1, "Sahorah Binte Ahmat", _COLONIAL_PARLIAMENT_NUMBER),
+        _build_speaker(2, "Chan Choy Siong", _COLONIAL_PARLIAMENT_NUMBER),
+        _build_speaker(3, "Hoe Puay Choo", _COLONIAL_PARLIAMENT_NUMBER),
+    ]
+
+    assert _resolve(
+        "Sahorah binte Ahmat,Madam.", _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT)
+    assert _resolve(
+        "Chan Choy Siong, Madam. (absent).", _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(2, DivisionVoteNameRule.EXACT)
+    assert _resolve(
+        "Hoe Puay Choo Mdm", _COLONIAL_PARLIAMENT_NUMBER, speakers
+    ) == VoteSpeakerMatch(3, DivisionVoteNameRule.EXACT)
+
+
+def test_trailing_quote_is_dropped_from_the_lookup_key() -> None:
+    speakers = [_build_speaker(1, "Goh Keng Swee", 1)]
+
+    assert _resolve("Goh Keng Swee'", 1, speakers) == VoteSpeakerMatch(
+        1, DivisionVoteNameRule.EXACT
+    )
+
+
+def test_run_of_single_letters_is_joined() -> None:
+    speakers = [_build_speaker(1, "Mohamad Maidin BPM", 8)]
+
+    assert _resolve("Mohamad Maidin B P M", 8, speakers) == VoteSpeakerMatch(
+        1, DivisionVoteNameRule.EXACT
+    )
+
+
+def test_misspelt_name_stays_unlinked_after_the_clean_up() -> None:
+    speakers = [_build_speaker(1, "Sahorah Binte Ahmat", _COLONIAL_PARLIAMENT_NUMBER)]
+
+    assert (
+        _resolve("Sohorah binte Ahmat, Madam", _COLONIAL_PARLIAMENT_NUMBER, speakers)
+        is None
+    )
+
+
+def test_clean_key_matching_a_second_member_links_nobody() -> None:
+    speakers = [
+        _build_speaker(1, "Tan Wei Ming.", _PARLIAMENT_NUMBER),
+        _build_speaker(2, "Tan Wei Ming", _PARLIAMENT_NUMBER),
+    ]
+
+    assert _resolve("Tan Wei Ming.", _PARLIAMENT_NUMBER, speakers) is None

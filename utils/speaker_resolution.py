@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from enums import DivisionVoteNameRule
+from utils.division_vote_name import get_vote_lookup_keys
 from utils.names import (
     invert_to_natural,
     normalize_name,
@@ -469,12 +470,12 @@ def _build_strict_matches(
     ]
 
 
-def resolve_strict_canonical_name(
+def _build_name_form_matches(
     name: str,
     parliament_number: int,
     lookups: SpeakerLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
-) -> Optional[StrictNameMatch]:
+) -> list[StrictNameMatch]:
     matches: list[StrictNameMatch] = []
     hand_listed_name = NAME_PARLIAMENT_TO_CANONICAL_SPEAKER.get(
         (period_normalize(name), parliament_number)
@@ -510,6 +511,32 @@ def resolve_strict_canonical_name(
                 DivisionVoteNameRule.INVERTED,
             )
         )
+        hand_listed_natural_name = NAME_PARLIAMENT_TO_CANONICAL_SPEAKER.get(
+            (period_normalize(natural_name), parliament_number)
+        )
+        if hand_listed_natural_name is not None:
+            matches.append(
+                StrictNameMatch(
+                    hand_listed_natural_name, DivisionVoteNameRule.HAND_LIST
+                )
+            )
+    return matches
+
+
+# NOTE: the printed form's matches come first, so a link it makes keeps its rule; every form must agree on one Member.
+def resolve_strict_canonical_name(
+    name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    inverted_name_to_canonical: dict[tuple[str, int], str],
+) -> Optional[StrictNameMatch]:
+    matches = [
+        match
+        for name_form in dict.fromkeys((name, *get_vote_lookup_keys(name)))
+        for match in _build_name_form_matches(
+            name_form, parliament_number, lookups, inverted_name_to_canonical
+        )
+    ]
     if len({match.canonical_name for match in matches}) != 1:
         return None
     return matches[0]
