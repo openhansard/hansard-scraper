@@ -1024,7 +1024,9 @@ def _build_during_months_printings(
             int(match.group("end_year")), _get_month(match.group("end_month")), day=1
         )
     )
-    if end_month_date not in (start_date, _add_calendar_months(start_date, 1)):
+    if end_month_date != start_date and end_month_date != _add_calendar_months(
+        start_date, 1
+    ):
         return [_UNREAD_PRINTING]
     return [
         _build_month_printing(
