@@ -7,6 +7,7 @@ from crud.leave_period_printing import (
     LeavePeriodPrintingCheckRow,
 )
 from database.init import build_repeatable_read_engine
+from enums import LeaveNameSource
 from exceptions import HansardLeaveReadingCheckError
 from logs import logger
 from settings import settings
@@ -42,12 +43,24 @@ def get_cut_copy_rows(
     ]
 
 
+def get_nameless_unread_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.name_source == LeaveNameSource.NONE
+        and check_row.start_date is None
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         check_rows = CRUDLeavePeriodPrinting(session).get_check_rows()
     case_to_fault_rows = {
         "a cut copy of the next entry's opening": get_cut_copy_rows(check_rows),
+        "a line with no name and no dates": get_nameless_unread_rows(check_rows),
     }
     fault_count = 0
     for case, fault_rows in case_to_fault_rows.items():

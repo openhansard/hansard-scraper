@@ -3,7 +3,7 @@ from datetime import date
 
 from crud.leave_period_printing import LeavePeriodPrintingCheckRow
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
-from scripts.check_leave_readings import get_cut_copy_rows
+from scripts.check_leave_readings import get_cut_copy_rows, get_nameless_unread_rows
 
 _FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
 _PROSE_ROW = LeavePeriodPrintingCheckRow(
@@ -59,3 +59,25 @@ def test_two_printings_of_one_line_are_no_fault() -> None:
     second_row = replace(_PROSE_ROW, id=2, ordinal=2)
 
     assert get_cut_copy_rows([_PROSE_ROW, second_row]) == []
+
+
+def test_a_printing_with_no_name_and_no_dates_is_a_fault() -> None:
+    nameless_row = replace(
+        _PROSE_ROW,
+        printed_name=None,
+        name_source=LeaveNameSource.NONE,
+        entry_format=LeaveEntryFormat.UNREAD,
+        year_source=None,
+        start_date=None,
+        end_date=None,
+    )
+
+    assert get_nameless_unread_rows([nameless_row, _PROSE_ROW]) == [nameless_row]
+
+
+def test_a_dated_printing_with_no_name_is_no_fault() -> None:
+    nameless_row = replace(
+        _PROSE_ROW, printed_name=None, name_source=LeaveNameSource.NONE
+    )
+
+    assert get_nameless_unread_rows([nameless_row]) == []

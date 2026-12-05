@@ -219,6 +219,18 @@ def test_a_line_equal_to_the_next_is_kept() -> None:
     assert get_leave_sections(markdown_content) == [[_ENTRY_LINE, _ENTRY_LINE]]
 
 
+# NOTE: trimmed from sitting of 26 August 1966
+def test_a_list_mark_heading_in_a_table_cell_ends_the_section() -> None:
+    markdown_content = _get_markdown(
+        "Permission to Member to be Absent",
+        _ENTRY_LINE,
+        "|  | +ASSENTS TO BILLS PASSED",
+        "23rd August, 1966",
+    )
+
+    assert get_leave_sections(markdown_content) == [[_ENTRY_LINE]]
+
+
 def test_a_line_without_an_open_prose_entry_is_kept_alone() -> None:
     markdown_content = _get_markdown(
         "Permission to Members to be Absent", "from 3rd to 10th June", "and more"

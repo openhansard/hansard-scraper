@@ -49,6 +49,7 @@ _SIGNATURE_LINE_RE = re.compile(r"^\|?\s*_?(?:Deputy )?Speaker")
 _CAPITAL_SIGNATURE_LINE_RE = re.compile(r"^\|\s*\|?\s*\(?[A-Z .]{6,}\)?,?\s*$")
 _GLUED_BOLD_HEADING_RE = re.compile(r"\s*\*\*[A-Z].*$")
 _NUMBERED_ITEM_LINE_RE = re.compile(r"^\([ivxlc]+\)\s")
+_LIST_MARK_HEADING_LINE_RE = re.compile(r"^\|[\s|]*[+*]\s*[A-Z][A-Z ,'()&-]*[A-Z)]$")
 _PREAMBLE_LINE_RE = re.compile(
     r"^(?:Under the provisions?\b|The following Member|\*\*Mr Speaker|Mr Speaker|I have|---)"
 )
@@ -203,6 +204,8 @@ def _is_section_end(line: str, is_entry_seen: bool) -> bool:
     if _CAPITAL_SIGNATURE_LINE_RE.match(line):
         return True
     if _NUMBERED_ITEM_LINE_RE.match(line):
+        return True
+    if _LIST_MARK_HEADING_LINE_RE.match(line):
         return True
     return is_entry_seen and line.startswith(_BOLD_MARKER)
 
