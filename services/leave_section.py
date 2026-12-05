@@ -188,6 +188,9 @@ _TABLE_HEADING_FRAGMENT_RE = re.compile(r"^\(?\d{4}(?:/\d{2,4})?\)?\s*\*{0,2}$")
 _TABLE_DATE_TOKEN_RE = re.compile(r"\b\d{1,2}\s+[A-Za-z]")
 _ONE_DAY_MARK_RE = re.compile(r"^(?:-+|–|—)$")
 _MAX_CUT_COPY_LINES = 3
+_BARE_DAYS_TABLE_ROW_RE = re.compile(
+    r"^\s*(?:\|\s*)*(?P<name>[^|\d]*?)\s*\|[\s|]*(?P<from>\d{1,2})[\s|]+(?P<to>\d{1,2})[\s|]*$"
+)
 
 
 def _get_misprint_pattern(leave_date_misprint: LeaveDateMisprint) -> str:
@@ -1182,6 +1185,7 @@ class _TableSection:
     heading_text: str = ""
     is_row_seen: bool = False
     last_printed_name: Optional[str] = None
+    last_read_entry: Optional[LeaveEntry] = None
 
 
 @dataclass(frozen=True)
@@ -1377,6 +1381,44 @@ def _build_table_printing(
     )
 
 
+def _build_bare_days_printing(
+    bare_days_match: re.Match,
+    printed_line: str,
+    reading_line: str,
+    last_read_entry: Optional[LeaveEntry],
+) -> _PrintingDates:
+    if last_read_entry is None:
+        return _UNREAD_PRINTING
+    if last_read_entry.leave_dates is None:
+        return _UNREAD_PRINTING
+    above_start_date = last_read_entry.leave_dates.start_date
+    start_day = int(bare_days_match.group("from"))
+    end_day = int(bare_days_match.group("to"))
+    if start_day < above_start_date.day:
+        return _UNREAD_PRINTING
+    start_month_date = date(above_start_date.year, above_start_date.month, day=1)
+    end_month_date = (
+        start_month_date
+        if end_day >= start_day
+        else _add_calendar_months(start_month_date, 1)
+    )
+    try:
+        leave_dates = LeaveDates(
+            date(start_month_date.year, start_month_date.month, start_day),
+            date(end_month_date.year, end_month_date.month, end_day),
+        )
+    except ValueError:
+        return _UNREAD_PRINTING
+    return _PrintingDates(
+        LeaveEntryFormat.TABLE_ROW,
+        _get_unchanged_text(printed_line, reading_line, *bare_days_match.span("from")),
+        _get_unchanged_text(printed_line, reading_line, *bare_days_match.span("to")),
+        leave_dates,
+        last_read_entry.year_source,
+        None,
+    )
+
+
 def _build_table_entry(
     ordinal: int,
     printed_line: str,
@@ -1422,7 +1464,7 @@ def _parse_table_entries(
         table_ranges: list[tuple[str, str]] = [_FIRST_TABLE_RANGE]
         if row_match.groupdict().get(_SECOND_TABLE_FROM_GROUP) is not None:
             table_ranges.append(_SECOND_TABLE_RANGE)
-        return [
+        table_entries = [
             _build_table_entry(
                 ordinal + range_index,
                 printed_line,
@@ -1439,6 +1481,27 @@ def _parse_table_entries(
                 ),
             )
             for range_index, (from_group, to_group) in enumerate(table_ranges)
+        ]
+        for table_entry in table_entries:
+            if table_entry.leave_dates is not None:
+                table_section.last_read_entry = table_entry
+        return table_entries
+    bare_days_match = _BARE_DAYS_TABLE_ROW_RE.match(reading_line)
+    if bare_days_match is not None:
+        table_section.is_row_seen = True
+        return [
+            _build_table_entry(
+                ordinal,
+                printed_line,
+                _take_table_row_name(table_section, bare_days_match.group("name")),
+                _build_table_heading(table_section.heading_text),
+                _build_bare_days_printing(
+                    bare_days_match,
+                    printed_line,
+                    reading_line,
+                    table_section.last_read_entry,
+                ),
+            )
         ]
     if _TABLE_HEADING_FRAGMENT_RE.match(printed_line):
         _add_table_heading_text(table_section, printed_line)

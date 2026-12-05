@@ -20,6 +20,7 @@ _MONTH_PHRASE_RE = re.compile(
     rf"\bduring\s+{_MONTH_PATTERN}\b|\bto\s+the\s+(?:end|first\s+week)\s+(?:of|in)\s+{_MONTH_PATTERN}\b",
     re.IGNORECASE,
 )
+_BARE_DAYS_TABLE_ROW_RE = re.compile(r"^[^|\d]*\|[\s|]*\d{1,2}[\s|]+\d{1,2}[\s|]*$")
 _OPEN_ENDED_GRANT_RE = re.compile(
     r"\ball\s+future\s+(?:[A-Za-z]+\s+)?sittings\b.*?\buntil\s+such\s+time\s+as\b",
     re.IGNORECASE,
@@ -88,6 +89,18 @@ def get_unread_open_ended_rows(
     ]
 
 
+def get_unread_bare_days_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+) -> list[LeavePeriodPrintingCheckRow]:
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.entry_format == LeaveEntryFormat.UNREAD
+        and check_row.printed_line is not None
+        and _BARE_DAYS_TABLE_ROW_RE.match(check_row.printed_line)
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
@@ -97,6 +110,7 @@ def check_leave_readings() -> None:
         "a line with no name and no dates": get_nameless_unread_rows(check_rows),
         "an unread month phrase": get_unread_month_phrase_rows(check_rows),
         "an unread open-ended grant": get_unread_open_ended_rows(check_rows),
+        "an unread table row of bare days": get_unread_bare_days_rows(check_rows),
     }
     fault_count = 0
     for case, fault_rows in case_to_fault_rows.items():

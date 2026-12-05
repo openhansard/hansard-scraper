@@ -6,6 +6,7 @@ from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
 from scripts.check_leave_readings import (
     get_cut_copy_rows,
     get_nameless_unread_rows,
+    get_unread_bare_days_rows,
     get_unread_month_phrase_rows,
     get_unread_open_ended_rows,
 )
@@ -115,3 +116,13 @@ def test_an_unread_open_ended_grant_is_a_fault() -> None:
     )
 
     assert get_unread_open_ended_rows([unread_row, _PROSE_ROW]) == [unread_row]
+
+
+def test_an_unread_table_row_of_bare_days_is_a_fault() -> None:
+    unread_row = replace(
+        _PROSE_ROW,
+        printed_line="Dr Ow Chin Hock| | 4 13",
+        entry_format=LeaveEntryFormat.UNREAD,
+    )
+
+    assert get_unread_bare_days_rows([unread_row, _PROSE_ROW]) == [unread_row]

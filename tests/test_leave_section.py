@@ -2342,3 +2342,70 @@ def test_an_open_ended_grant_starts_at_a_date_it_prints() -> None:
             LeaveYearSource.PRINTED_IN_ENTRY,
         )
     ]
+
+
+_DATE_ORDER_TABLE_LINES = (
+    "Name| From| To",
+    "| (1998)| (1998)",
+    "Mr Mah Bow Tan| 30 Jun| 2 Jul",
+    "Dr S Vasoo| 3 Jul| 10 Jul",
+)
+
+
+# NOTE: trimmed from sitting of 29 June 1998
+def test_a_table_row_of_bare_days_takes_the_month_of_the_row_above() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            *_DATE_ORDER_TABLE_LINES,
+            "Dr Ow Chin Hock| | 4 13",
+            "Mr Lee| 28| 2",
+        ),
+        date(1998, 6, 29),
+        [],
+        [],
+        [],
+    )
+
+    assert [
+        (
+            leave_entry.printed_name,
+            leave_entry.leave_dates,
+            leave_entry.printed_from,
+            leave_entry.printed_to,
+            leave_entry.year_source,
+        )
+        for leave_entry in leave_entries[2:]
+    ] == [
+        (
+            "Dr Ow Chin Hock",
+            LeaveDates(date(1998, 7, 4), date(1998, 7, 13)),
+            "4",
+            "13",
+            LeaveYearSource.PRINTED_COLUMN_HEADING,
+        ),
+        (
+            "Mr Lee",
+            LeaveDates(date(1998, 7, 28), date(1998, 8, 2)),
+            "28",
+            "2",
+            LeaveYearSource.PRINTED_COLUMN_HEADING,
+        ),
+    ]
+
+
+def test_a_table_row_of_bare_days_before_the_row_above_is_unread() -> None:
+    leave_entries = build_leave_entries_from_markdown(
+        _get_markdown(
+            "Permission to Members to be Absent",
+            *_DATE_ORDER_TABLE_LINES,
+            "Dr Ow Chin Hock| | 1 13",
+        ),
+        date(1998, 6, 29),
+        [],
+        [],
+        [],
+    )
+
+    assert leave_entries[-1].entry_format == LeaveEntryFormat.UNREAD
+    assert leave_entries[-1].printed_name == "Dr Ow Chin Hock"
