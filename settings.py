@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env")
 
-    database_url: str = "postgresql://user:password@localhost:5432/postgres"
+    database_url: str = "postgresql://user:password@localhost:5438/postgres"
 
     sitting_date_format_change: date = date(2015, 8, 18)
 

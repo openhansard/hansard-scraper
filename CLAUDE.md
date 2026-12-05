@@ -146,7 +146,7 @@ Two-tier design: every data source has a **raw response table** and an **entity 
 
 ### Environment
 
-Requires a `DATABASE_URL` env var (or `.env` file). Falls back to `postgresql://user:password@localhost:5432/postgres`.
+Requires a `DATABASE_URL` env var (or `.env` file). Falls back to `postgresql://user:password@localhost:5438/postgres`, the `docker-compose` database.
 
 All configurable URLs and search date bounds live in `settings.py` (`AppSettings`).
 
