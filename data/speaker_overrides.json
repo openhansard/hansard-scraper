@@ -197,6 +197,13 @@
       "reason": "Won a seat at the 1963 general election (ELD) and is on 25 attendance lists of 1963 to 1965 Assembly sittings; the source does not flag this Membership."
     },
     {
+      "name": "Yusof bin Ishak",
+      "parliament_number": 1,
+      "source_is_legislative_assembly": true,
+      "is_legislative_assembly": false,
+      "reason": "Never held a seat: Yang di-Pertuan Negara from 1959 and President from 1965 to 1970. Stored rows from an older scrape of parliament.gov.sg carry the flag; a row built from data/heads_of_state.json is already false."
+    },
+    {
       "name": "Buang Bin Omar Junid",
       "parliament_number": 2,
       "source_is_legislative_assembly": true,

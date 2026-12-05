@@ -14,6 +14,7 @@ from schemas.speaker_override import (
     PartyOverride,
     SpeakerOverrides,
 )
+from utils.data_files import get_speaker_overrides
 
 _PROTECTED_DATABASE_URL = "postgresql://user:password@localhost:5432/hansard"
 _OLD_PARTY = "Labour Front"
@@ -181,3 +182,22 @@ def test_commit_refuses_the_protected_local_port_and_writes_nothing(
         )
 
     assert _get_stored_rows(scratch_session, seeded) == _BEFORE
+
+
+@pytest.mark.parametrize(("stored_flag", "change_count"), [(True, 1), (False, 0)])
+def test_yusof_bin_ishak_override_clears_a_scraped_flag_and_leaves_a_rebuilt_row_alone(
+    stored_flag: bool, change_count: int
+) -> None:
+    speaker = _build_speaker("Yusof bin Ishak", 1, "Non-partisan", stored_flag)
+
+    yusof_overrides = [
+        override
+        for override in get_speaker_overrides().legislative_assembly_overrides
+        if override.name == speaker.name
+    ]
+
+    flag_changes = apply_speaker_overrides_script._build_flag_changes(  # pyright: ignore[reportPrivateUsage]
+        [speaker], yusof_overrides
+    )
+
+    assert len(flag_changes) == change_count
