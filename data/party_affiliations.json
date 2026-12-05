@@ -17,7 +17,7 @@
         "started_on_precision": "DAY",
         "event": "Called the People's Action Party his party in the House on 12 September 1957.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 40719
+        "source_report_id": "00068920-ZZ.00048428-ZZ_1#id006_19570912_S0003_T00031-motion#"
       }
     ]
   },
@@ -39,7 +39,7 @@
         "started_on_precision": "DAY",
         "event": "Francis Thomas told the House on 19 March 1959 that Chew Swee Kee had been Minister for Education of the Singapore People's Alliance and a member of the party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39918
+        "source_report_id": "00068956-ZZ.00049418-ZZ_1#id003_19590319_S0003_T00061-motion#"
       }
     ]
   },
@@ -69,7 +69,7 @@
         "started_on_precision": "DAY",
         "event": "Left the Workers' Party, as Tun Lim Yew Hock told the House on 31 July 1963.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 38392
+        "source_report_id": "00069102-ZZ.00051653-ZZ_1#id003_19630731_S0003_T00041-motion#"
       }
     ]
   },
@@ -91,7 +91,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke for the Barisan Sosialis as her own party in the House on 29 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39107
+        "source_report_id": "00069033-ZZ.00050639-ZZ_1#id005_19611129_S0002_T00031-motion#"
       }
     ]
   },
@@ -113,7 +113,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       },
       {
         "party": "Singapore People's Alliance",
@@ -143,7 +143,7 @@
         "started_on_precision": "DAY",
         "event": "Told the House on 4 July 1962 that she had conveyed her intention to leave the People's Action Party to its Chairman the day before.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 38717
+        "source_report_id": "00069077-ZZ.00051219-ZZ_1#id003_19620704_S0002_T00022-bill#"
       }
     ]
   },
@@ -165,7 +165,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       }
     ]
   },
@@ -209,7 +209,7 @@
         "started_on_precision": "DAY",
         "event": "Told the House on 8 February 1956 that he was one of the members of the Liberal Socialist Party, formed by the merger of the Singapore Progressive Party and the Democratic Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       }
     ]
   },
@@ -231,7 +231,7 @@
         "started_on_precision": "DAY",
         "event": "The Prime Minister called him the former Singapore People's Alliance Member for Joo Chiat on 3 August 1960.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39548
+        "source_report_id": "00068990-ZZ.00049975-ZZ_1#id034_19600803_S0008_T00341-yang-di-message#"
       }
     ]
   },
@@ -253,7 +253,7 @@
         "started_on_precision": "DAY",
         "event": "Francis Thomas told the House on 6 November 1956 that he had left the Labour Front and crossed to the Opposition.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41191
+        "source_report_id": "00068891-ZZ.00047831-ZZ_1#id004_19561106_S0002_T00032-motion#"
       }
     ]
   },
@@ -275,7 +275,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke in the House on 5 March 1957 of the five Independents and of his own claim for a place at the All-Party Conference.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 40942
+        "source_report_id": "00068903-ZZ.00048123-ZZ_1#id003_19570305_S0002_T00022-motion#"
       },
       {
         "party": "Singapore People's Alliance",
@@ -283,7 +283,7 @@
         "started_on_precision": "DAY",
         "event": "Lee Kuan Yew told the House on 12 December 1958 that the Member for Queenstown had just joined the Singapore People's Alliance.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 40110
+        "source_report_id": "00068943-ZZ.00049150-ZZ_1#id008_19581212_S0003_T00031-bill#"
       },
       {
         "party": "Independent",
@@ -313,7 +313,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 20 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39138
+        "source_report_id": "00069026-ZZ.00050590-ZZ_1#id014_19611120_S0003_T00101-motion#"
       }
     ]
   },
@@ -335,7 +335,7 @@
         "started_on_precision": "DAY",
         "event": "Yong Nyuk Lin named him in the House on 27 November 1961 among the Barisan Sosialis representatives, after he left the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39116
+        "source_report_id": "00069031-ZZ.00050620-ZZ_1#id004_19611127_S0004_T00041-ministerial-statement#"
       }
     ]
   },
@@ -357,7 +357,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       },
       {
         "party": "Independent",
@@ -365,7 +365,7 @@
         "started_on_precision": "DAY",
         "event": "Told the House on 6 June 1956 that from that day he belonged to no political party.",
         "is_started_on_upper_bound": false,
-        "source_report_id": 41309
+        "source_report_id": "00068882-ZZ.00047678-ZZ_1#id014_19560606_S0006_T00122-motion#"
       }
     ]
   },
@@ -387,7 +387,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, and he told the House on 8 February 1956 that he stood for the new party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       },
       {
         "party": "Singapore People's Alliance",
@@ -417,7 +417,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       },
       {
         "party": "Singapore People's Alliance",
@@ -425,7 +425,7 @@
         "started_on_precision": "DAY",
         "event": "Called the Singapore People's Alliance \"our Party\" in the House on 19 March 1959.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39918
+        "source_report_id": "00068956-ZZ.00049418-ZZ_1#id003_19590319_S0003_T00061-motion#"
       }
     ]
   },
@@ -447,7 +447,7 @@
         "started_on_precision": "DAY",
         "event": "As Chief Minister, told the House on 11 February 1959 that the Singapore People's Alliance was bound to win the election.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 34816
+        "source_report_id": "00068952-ZZ.00049334-ZZ_1#id018_19590211_S0003_T00131-bill#"
       }
     ]
   },
@@ -469,7 +469,7 @@
         "started_on_precision": "DAY",
         "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39115
+        "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
   },
@@ -491,7 +491,7 @@
         "started_on_precision": "DAY",
         "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39115
+        "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
   },
@@ -557,7 +557,7 @@
         "started_on_precision": "DAY",
         "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 34339
+        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
       },
       {
         "party": "United People's Party",
@@ -565,7 +565,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke in the House on 5 December 1961 for the United People's Party, saying one of its platforms was merger and that its members wanted a genuine merger.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39090
+        "source_report_id": "00069037-ZZ.00050671-ZZ_1#id004_19611205_S0003_T00031-motion#"
       }
     ]
   },
@@ -587,7 +587,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39113
+        "source_report_id": "00069032-ZZ.00050629-ZZ_1#id005_19611128_S0004_T00041-motion#"
       }
     ]
   },
@@ -609,7 +609,7 @@
         "started_on_precision": "DAY",
         "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 34339
+        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
       },
       {
         "party": "Independent",
@@ -625,7 +625,7 @@
         "started_on_precision": "DAY",
         "event": "Goh Keng Swee told the House on 20 July 1961 that Ong Eng Guan had formed the United People's Party and applied to register it.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39219
+        "source_report_id": "00069022-ZZ.00050472-ZZ_1#id004_19610720_S0003_T00031-motion#"
       }
     ]
   },
@@ -647,7 +647,7 @@
         "started_on_precision": "DAY",
         "event": "Described himself in the House on 17 December 1957 as one of the Independent Members.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 40578
+        "source_report_id": "00068926-ZZ.00048588-ZZ_1#id002_19571217_S0002_T00042-budget#"
       },
       {
         "party": "Citizens' Party",
@@ -677,7 +677,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 17 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39169
+        "source_report_id": "00069025-ZZ.00050571-ZZ_1#id059_19611117_S0002_T00021-bill#"
       }
     ]
   },
@@ -699,7 +699,7 @@
         "started_on_precision": "DAY",
         "event": "Said in the House on 19 March 1959 that he was a member of the Singapore People's Alliance.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39918
+        "source_report_id": "00068956-ZZ.00049418-ZZ_1#id003_19590319_S0003_T00061-motion#"
       }
     ]
   },
@@ -743,7 +743,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 1 December 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39097
+        "source_report_id": "00069035-ZZ.00050654-ZZ_1#id004_19611201_S0003_T00031-motion#"
       }
     ]
   },
@@ -765,7 +765,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 24 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39119
+        "source_report_id": "00069030-ZZ.00050612-ZZ_1#id003_19611124_S0002_T00021-motion#"
       }
     ]
   },
@@ -787,7 +787,7 @@
         "started_on_precision": "DAY",
         "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41410
+        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
       },
       {
         "party": "Independent",
@@ -817,7 +817,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke in the House on 1 June 1960 on behalf of the Singapore People's Alliance, which he called his party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39558
+        "source_report_id": "00068988-ZZ.00049931-ZZ_1#id005_19600601_S0001_T00011-admin-oaths#"
       }
     ]
   },
@@ -839,7 +839,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 22 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 41998
+        "source_report_id": "00069028-ZZ.00050601-ZZ_1#id002_19611122_S0002_T00022-motion#"
       }
     ]
   },
@@ -861,7 +861,7 @@
         "started_on_precision": "DAY",
         "event": "The Prime Minister named him in the House on 27 November 1961 as Editor-in-chief of the Barisan Sosialis party organ, after he left the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39116
+        "source_report_id": "00069031-ZZ.00050620-ZZ_1#id004_19611127_S0004_T00041-ministerial-statement#"
       }
     ]
   },
@@ -883,7 +883,7 @@
         "started_on_precision": "DAY",
         "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 34339
+        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
       },
       {
         "party": "United People's Party",
@@ -891,7 +891,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke in the House on 20 December 1961 for the United People's Party, saying its representatives were consistent and disciplined.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 38966
+        "source_report_id": "00069050-ZZ.00050852-ZZ_1#id009_19611220_S0004_T00091-yang-di-message#"
       },
       {
         "party": "People's Action Party",
@@ -899,7 +899,7 @@
         "started_on_precision": "DAY",
         "event": "Rajah told the House on 31 July 1963 that the Member for Aljunied had left the People's Action Party, crossed to his side and gone back, and was now in the party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 38392
+        "source_report_id": "00069102-ZZ.00051653-ZZ_1#id003_19630731_S0003_T00041-motion#"
       }
     ]
   },
@@ -921,7 +921,7 @@
         "started_on_precision": "DAY",
         "event": "Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39113
+        "source_report_id": "00069032-ZZ.00050629-ZZ_1#id005_19611128_S0004_T00041-motion#"
       }
     ]
   },
@@ -943,7 +943,7 @@
         "started_on_precision": "DAY",
         "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
         "is_started_on_upper_bound": true,
-        "source_report_id": 39115
+        "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
   },

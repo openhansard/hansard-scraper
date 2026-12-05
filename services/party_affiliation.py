@@ -1,12 +1,17 @@
 from dataclasses import dataclass
 from datetime import date
 from itertools import pairwise
+from typing import Optional
 
 from database.party_affiliation import PartyAffiliation
+from database.report import Report
 from database.speaker import Speaker
 from enums import DatePrecision
 from exceptions import HansardPartyAffiliationError, HansardWriteCheckError
-from schemas.party_affiliation import MembershipPartyAffiliations
+from schemas.party_affiliation import (
+    MembershipPartyAffiliations,
+    PartyAffiliationSpan,
+)
 
 
 def _get_content(party_affiliation: PartyAffiliation) -> dict[str, object]:
@@ -54,9 +59,49 @@ def _validate_can_build_spans(membership: MembershipPartyAffiliations) -> None:
             )
 
 
+def get_source_report_ids(
+    memberships: list[MembershipPartyAffiliations],
+) -> list[str]:
+    return sorted(
+        {
+            span.source_report_id
+            for membership in memberships
+            for span in membership.affiliations
+            if span.source_report_id is not None
+        }
+    )
+
+
+def _validate_source_reports_are_stored(
+    memberships: list[MembershipPartyAffiliations], source_reports: list[Report]
+) -> None:
+    stored_report_ids = {report.report_id for report in source_reports}
+    unstored_report_ids = [
+        report_id
+        for report_id in get_source_report_ids(memberships)
+        if report_id not in stored_report_ids
+    ]
+    if unstored_report_ids:
+        raise HansardPartyAffiliationError(
+            f"No report row for {len(unstored_report_ids)} source reports: {', '.join(unstored_report_ids)}"
+        )
+
+
+def _get_source_report_row_id(
+    span: PartyAffiliationSpan, report_id_to_row_id: dict[str, Optional[int]]
+) -> Optional[int]:
+    if span.source_report_id is None:
+        return None
+    return report_id_to_row_id[span.source_report_id]
+
+
 def build_party_affiliations(
-    memberships: list[MembershipPartyAffiliations], speakers: list[Speaker]
+    memberships: list[MembershipPartyAffiliations],
+    speakers: list[Speaker],
+    source_reports: list[Report],
 ) -> list[PartyAffiliation]:
+    _validate_source_reports_are_stored(memberships, source_reports)
+    report_id_to_row_id = {report.report_id: report.id for report in source_reports}
     party_affiliations = []
     for membership in memberships:
         speaker = _get_validated_speaker(membership, speakers)
@@ -69,7 +114,7 @@ def build_party_affiliations(
                 event=span.event,
                 source_url=span.source_url,
                 is_started_on_upper_bound=span.is_started_on_upper_bound,
-                source_report_id=span.source_report_id,
+                source_report_id=_get_source_report_row_id(span, report_id_to_row_id),
                 speaker_id=speaker.id,
             )
             for span in membership.affiliations

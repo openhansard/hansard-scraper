@@ -3,6 +3,7 @@ import argparse
 from sqlmodel import Session
 
 from crud.party_affiliation import CRUDPartyAffiliation
+from crud.report import CRUDReport
 from crud.speaker import CRUDSpeaker
 from database.init import engine
 from database.party_affiliation import PartyAffiliation
@@ -11,6 +12,7 @@ from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
 from services.party_affiliation import (
     build_party_affiliations,
+    get_source_report_ids,
     get_unstored_party_affiliations,
 )
 from settings import settings
@@ -24,7 +26,9 @@ def load_party_affiliations(is_commit: bool) -> None:
     memberships = get_party_affiliations()
     with Session(engine) as session:
         party_affiliations = build_party_affiliations(
-            memberships, CRUDSpeaker(session).get_all()
+            memberships,
+            CRUDSpeaker(session).get_all(),
+            CRUDReport(session).get_by_report_ids(get_source_report_ids(memberships)),
         )
         speaker_ids = [
             party_affiliation.speaker_id for party_affiliation in party_affiliations

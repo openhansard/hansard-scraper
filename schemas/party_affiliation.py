@@ -26,7 +26,7 @@ class PartyAffiliationSpan(BaseModel):
     event: str
     is_started_on_upper_bound: bool
     source_url: Optional[str] = None
-    source_report_id: Optional[int] = None
+    source_report_id: Optional[str] = None
 
     @field_validator("started_on", mode="before")
     @classmethod
