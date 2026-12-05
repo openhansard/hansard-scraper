@@ -116,7 +116,7 @@ def _get_plan(
     )
 
 
-def _get_key_row(
+def _build_key_row(
     planned_address_check: PlannedAttachedFileAddressCheck,
 ) -> AttachedFileAddressCheckKeyRow:
     return AttachedFileAddressCheckKeyRow(
@@ -146,7 +146,7 @@ def _get_address_checks_to_add(
     return [
         planned_address_check
         for planned_address_check in plan.address_checks
-        if _get_key_row(planned_address_check) not in stored_key_rows
+        if _build_key_row(planned_address_check) not in stored_key_rows
     ]
 
 
@@ -211,7 +211,7 @@ def apply_attached_file_address_checks(
             ]
         )
         planned_key_rows = {
-            _get_key_row(planned_address_check)
+            _build_key_row(planned_address_check)
             for planned_address_check in plan.address_checks
         }
         stored_planned_count = len(
