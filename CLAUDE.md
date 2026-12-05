@@ -50,7 +50,7 @@ python -m alembic revision --autogenerate -m "describe change"  # generate a new
 python -m alembic downgrade -1          # roll back one migration
 
 # Scrape speakers by parliament (run separately, not part of script.py)
-python scripts/scrape_speakers_by_parliament.py          # a dry run; add --commit to write
+python -m scripts.scrape_speakers_by_parliament          # a dry run; add --commit to write
 
 # Daily refresh: adds new sittings, reports and speech rows (--allow-parliament N accepts one new Parliament, for a supervised backfill)
 python refresh.py
@@ -65,7 +65,7 @@ python refresh_minutes.py
 python refresh_select_committee_reports.py
 
 # Load one Parliament's members into the Speaker table (a dry run unless --commit)
-python scripts/load_parliament_speakers.py --parliament N
+python -m scripts.load_parliament_speakers --parliament N
 ```
 
 `poetry run pytest` runs the golden fixtures in `tests/`: each is a trimmed source HTML excerpt plus the speech rows the parser must produce. Each parser fix adds a fixture for the defect it closes. Tests run only against the scratch database on port 5435 (`hansard_launch`), and build their own schema there; `tests/conftest.py` refuses any other target.
