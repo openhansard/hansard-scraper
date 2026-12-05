@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -9,7 +9,7 @@ class AppSettings(BaseSettings):
 
     database_url: str = "postgresql://user:password@localhost:5432/postgres"
 
-    sitting_date_format_change: datetime = datetime(2015, 8, 18)
+    sitting_date_format_change: date = date(2015, 8, 18)
 
     parliament_speakers_url: str = (
         "https://www.parliament.gov.sg/history/list-of-mps-by-parliament"
