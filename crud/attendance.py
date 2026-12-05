@@ -335,7 +335,9 @@ class CRUDAttendance:
 
         return update_result.rowcount
 
-    def set_is_present_bulk(self, attendance_id_to_is_present: dict[int, bool]) -> int:
+    def set_is_present_bulk(
+        self, attendance_id_to_is_present: dict[int, Optional[bool]]
+    ) -> int:
         if not attendance_id_to_is_present:
             return 0
 

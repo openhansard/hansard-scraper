@@ -3,6 +3,7 @@ import json
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
+from typing import Optional
 
 from sqlmodel import Session
 
@@ -54,7 +55,7 @@ def get_planned_changes(
 def _validate_rows_hold(
     session: Session,
     presence_changes: list[AttendancePresenceChange],
-    is_after: bool,
+    attendance_id_to_is_present: dict[int, Optional[bool]],
 ) -> None:
     attendances = CRUDAttendance(session).get_by_ids_for_update(
         [presence_change.id for presence_change in presence_changes]
@@ -71,9 +72,7 @@ def _validate_rows_hold(
             presence_change.speaker_name,
             presence_change.location_name,
             presence_change.speaker_id,
-            presence_change.is_present_after
-            if is_after
-            else presence_change.is_present_before,
+            attendance_id_to_is_present[presence_change.id],
         )
         stored = (
             attendance.sitting_id,
@@ -121,20 +120,29 @@ def apply_attendance_presence(
             asdict(presence_change) for presence_change in presence_changes
         ] != reviewed_plan:
             raise HansardWriteCheckError("The plan differs from the reviewed plan")
-        _validate_rows_hold(session, presence_changes, is_after=False)
-        updated_count = CRUDAttendance(session).set_is_present_bulk(
+        _validate_rows_hold(
+            session,
+            presence_changes,
             {
-                presence_change.id: presence_change.is_present_after
+                presence_change.id: presence_change.is_present_before
                 for presence_change in presence_changes
-                if presence_change.is_present_after is not None
-            }
+            },
+        )
+        attendance_id_to_is_present_after = {
+            presence_change.id: presence_change.is_present_after
+            for presence_change in presence_changes
+        }
+        updated_count = CRUDAttendance(session).set_is_present_bulk(
+            attendance_id_to_is_present_after
         )
         if updated_count != len(presence_changes):
             raise HansardWriteCheckError(
                 f"Updated {updated_count} attendance rows, planned {len(presence_changes)}"
             )
         session.expire_all()
-        _validate_rows_hold(session, presence_changes, is_after=True)
+        _validate_rows_hold(
+            session, presence_changes, attendance_id_to_is_present_after
+        )
         session.commit()
         logger.info(f"Committed: {len(presence_changes)} presence changes")
         vacuum_analyze_written_tables(session, [Attendance.__tablename__])
