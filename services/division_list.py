@@ -44,6 +44,8 @@ _WRAP_WORDS = frozenset({"bin", "binte", "bte", "bt", "b", "s/o", "d/o"})
 _HAJI = "haji"
 _BIN_ABBREVIATION = "b"
 _INITIALS_SEPARATOR = ","
+_OPEN_BRACKET = "("
+_CLOSE_BRACKET = ")"
 _TAB_SIZE = 8
 _MIN_GUTTER_WIDTH = 2
 _MIN_NARROW_GUTTER_LINES = 12
@@ -320,6 +322,10 @@ def _is_wrap_open(name: str) -> bool:
     return last_word in _WRAP_WORDS
 
 
+def _has_open_bracket(name: str) -> bool:
+    return name.count(_OPEN_BRACKET) > name.count(_CLOSE_BRACKET)
+
+
 def _set_section(state: _ListState, column: int, heading_word: str) -> None:
     state.column_to_section[column] = _HEADING_WORD_TO_VOTE_CHOICE[heading_word.lower()]
     state.column_to_name_index.pop(column, None)
@@ -384,6 +390,9 @@ def _add_cell(
         if previous_name.is_wrap_open:
             previous_name.printed_name = f"{previous_name.printed_name} {cell}"
             previous_name.is_wrap_open = False
+            return
+        if _has_open_bracket(previous_name.printed_name):
+            previous_name.printed_name = f"{previous_name.printed_name} {cell}"
             return
     state.names.append(_NameDraft(cell, section, _is_wrap_open(cell)))
     state.column_to_name_index[column] = len(state.names) - 1

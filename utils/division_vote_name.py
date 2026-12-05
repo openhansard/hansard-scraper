@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 from enums import DivisionVoteChoice
@@ -11,6 +12,7 @@ class ParsedVoteName:
 
 
 _TRAILING_TITLES = frozenset({"madam", "miss", "mrs", "mr", "dr"})
+_TRAILING_NOTE_PATTERN = re.compile(r"\s+\([^()]*\)[.,]?$")
 _PERIOD = "."
 _COMMA = ","
 
@@ -26,7 +28,7 @@ def _strip_final_period(name: str) -> str:
 
 
 def get_name_to_resolve(printed_name: str) -> str:
-    name = _strip_final_period(printed_name.strip())
+    name = _strip_final_period(_TRAILING_NOTE_PATTERN.sub("", printed_name.strip()))
     words = name.split()
     if len(words) > 1 and words[-1].rstrip(_PERIOD).lower() in _TRAILING_TITLES:
         name = _strip_final_period(name[: -len(words[-1])].strip().rstrip(_COMMA))

@@ -1,0 +1,215 @@
+{
+ "why": "A name's bracketed note wraps onto a second line, \"Lee Kuan Yew (paired with Mr\" then \"A. P. Rajah).\", and the second line joins the name (report 38775, 18 April 1962).",
+ "printed_counts": "There are 23 Ayes; 16 Noes; 6 Abstentions and 6 Absent",
+ "ayes": 23,
+ "noes": 16,
+ "abstentions": 6,
+ "absent": 6,
+ "paired": null,
+ "expected_names": [
+  [
+   "AYE",
+   "Buang bin Omar Junid."
+  ],
+  [
+   "NO",
+   "Chan Sun Wing"
+  ],
+  [
+   "AYE",
+   "Byrne, K. M."
+  ],
+  [
+   "NO",
+   "Fung Yin Ching, Miss"
+  ],
+  [
+   "AYE",
+   "Chan Chee Seng."
+  ],
+  [
+   "NO",
+   "Lee Siew Choh"
+  ],
+  [
+   "AYE",
+   "Chan Choy Siong. Madam."
+  ],
+  [
+   "NO",
+   "Leong Keng Seng"
+  ],
+  [
+   "NO",
+   "Lin You Eng"
+  ],
+  [
+   "AYE",
+   "Chor Yeok Eng."
+  ],
+  [
+   "NO",
+   "Lingam, S.V"
+  ],
+  [
+   "AYE",
+   "Goh Chew Chua."
+  ],
+  [
+   "NO",
+   "Low Por Tuck"
+  ],
+  [
+   "AYE",
+   "Goh Keng Swee."
+  ],
+  [
+   "NO",
+   "Marshall, David"
+  ],
+  [
+   "AYE",
+   "Hoe Puay Choo, Madam."
+  ],
+  [
+   "NO",
+   "Ng Teng Kian"
+  ],
+  [
+   "NO",
+   "Ong Chang Sam"
+  ],
+  [
+   "AYE",
+   "Kandasamy, G."
+  ],
+  [
+   "NO",
+   "Ong Eng Guan"
+  ],
+  [
+   "AYE",
+   "Lee Khoon Choy."
+  ],
+  [
+   "NO",
+   "Sheng Nam Chin"
+  ],
+  [
+   "AYE",
+   "Lee Teck Him."
+  ],
+  [
+   "NO",
+   "Tan Cheng Tong"
+  ],
+  [
+   "AYE",
+   "Lim Cheng Lock."
+  ],
+  [
+   "NO",
+   "Tee Kim Leng"
+  ],
+  [
+   "AYE",
+   "Mammen, John."
+  ],
+  [
+   "NO",
+   "Teo Hock Guan"
+  ],
+  [
+   "AYE",
+   "Mohd. Ariff bin Suradi"
+  ],
+  [
+   "NO",
+   "Wong Soon Fong"
+  ],
+  [
+   "AYE",
+   "M. Ismail Rahim."
+  ],
+  [
+   "AYE",
+   "Ong Pang Boon."
+  ],
+  [
+   "AYE",
+   "Rajaratnam, S."
+  ],
+  [
+   "AYE",
+   "Ramaswamy, S."
+  ],
+  [
+   "AYE",
+   "Sahorah binte Ahmat, Madam."
+  ],
+  [
+   "ABSENT",
+   "Ahmad bin Ibrahim"
+  ],
+  [
+   "ABSENT",
+   "Bani, S. T."
+  ],
+  [
+   "AYE",
+   "Tan Kia Gan."
+  ],
+  [
+   "ABSENT",
+   "Koh, C. H."
+  ],
+  [
+   "AYE",
+   "Toh Chin Chye."
+  ],
+  [
+   "ABSENT",
+   "Lee Kuan Yew (paired with Mr A. P. Rajah)."
+  ],
+  [
+   "AYE",
+   "Wee Toon Boon."
+  ],
+  [
+   "AYE",
+   "Yaacob bin Mohamed."
+  ],
+  [
+   "ABSENT",
+   "Rajah, A. P."
+  ],
+  [
+   "ABSENT",
+   "Yong Nyuk Lin."
+  ],
+  [
+   "ABSTAIN",
+   "Abdul Hamid bin Haji Jumat."
+  ],
+  [
+   "ABSTAIN",
+   "Ahmad Jabri bin Mohammad Akib."
+  ],
+  [
+   "ABSTAIN",
+   "Lim Yew Hock."
+  ],
+  [
+   "ABSTAIN",
+   "Mohamed Ali bin Alwi."
+  ],
+  [
+   "ABSTAIN",
+   "Seow Peck Leng, Mrs."
+  ],
+  [
+   "ABSTAIN",
+   "Thio Chan Bee."
+  ]
+ ]
+}

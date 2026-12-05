@@ -1083,3 +1083,9 @@ def test_a_spoken_total_after_another_divisions_total_reads_no_list() -> None:
     )
 
     assert parsed_list == ParsedDivisionList(DivisionListStatus.NOT_PRINTED, None, [])
+
+
+def test_18_april_1962_joins_a_bracketed_note_that_wraps_onto_the_next_line() -> None:
+    _assert_spoken_total_fixture_is_stored(
+        "hansard_list_1962_04_18_bracketed_note_wraps"
+    )

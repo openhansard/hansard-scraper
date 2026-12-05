@@ -747,7 +747,7 @@ One row per entry of a minutes attendance list (PRESENT and ABSENT) that prints 
 
 ### DivisionVote
 
-One row per printed name in a division's list, from the Hansard (`list_source` HANSARD) or the minutes (`MINUTES`). Rows with `vote_choice` ABSENT or PAIRED are stored because the record prints them, and they are not votes. The party breakdown counts only AYE, NO and ABSTAIN. A printed name links to a `Speaker` only by `name_rule` EXACT, INVERTED, BIN_FREE, SAME_WORDS or HAND_LIST, never by subset, prefix, or surname; a name that matches no single Member stays with no link. `party` is the Member's party on the sitting date, and `is_party_uncertain` is true when the party history does not settle it. Spoken corrections to a list are not applied.
+One row per printed name in a division's list, from the Hansard (`list_source` HANSARD) or the minutes (`MINUTES`). Rows with `vote_choice` ABSENT or PAIRED are stored because the record prints them, and they are not votes. The party breakdown counts only AYE, NO and ABSTAIN. A printed name links to a `Speaker` only by `name_rule` EXACT, INVERTED, BIN_FREE, SAME_WORDS or HAND_LIST, never by subset, prefix, or surname; a name that matches no single Member stays with no link. Before a name is linked, a bracketed note at its end ("Byrne, K. M. (Absent).") is dropped; `printed_name` keeps it. `party` is the Member's party on the sitting date, and `is_party_uncertain` is true when the party history does not settle it. Spoken corrections to a list are not applied.
 
 | Field | Type | Meaning |
 |---|---|---|
