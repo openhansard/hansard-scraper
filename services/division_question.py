@@ -80,6 +80,9 @@ _DIVIDED_OPENING_PATTERN = re.compile(
     r"^(?:the\s+(?:house|committee)\s+divided|division\s+taken)\b", re.IGNORECASE
 )
 _LETTER_PATTERN = re.compile(r"[A-Za-z]")
+_EMPHASIS_MARK_PATTERN = re.compile(r"(?<!\w)_|_(?!\w)")
+_FOOTNOTE_MARK_PATTERN = re.compile(r"(?<=\w)\*")
+_STRAY_OPENING_MARK = "`"
 
 
 @dataclass(frozen=True)
@@ -109,6 +112,11 @@ _NOT_READ = DivisionQuestion(None, None, DivisionQuestionSource.NOT_READ, None, 
 
 def _get_unmarked_text(transcript: str) -> str:
     return transcript.strip().lstrip(_LEADING_MARKUP_CHARACTERS)
+
+
+def _get_printed_words(text: str) -> str:
+    unmarked_text = _FOOTNOTE_MARK_PATTERN.sub("", _EMPHASIS_MARK_PATTERN.sub("", text))
+    return unmarked_text.strip().removeprefix(_STRAY_OPENING_MARK).strip()
 
 
 def _is_chair_row(speech_parse_row: SpeechParseRow) -> bool:
@@ -495,7 +503,7 @@ def get_division_question(
         if window_motion is None:
             return _NOT_READ
         return DivisionQuestion(
-            window_motion.text,
+            _get_printed_words(window_motion.text),
             window_motion.speech_ordinal,
             DivisionQuestionSource.MOTION_MOVED,
             None,
@@ -503,7 +511,7 @@ def get_division_question(
         )
     if question_line.is_stating_motion:
         return DivisionQuestion(
-            question_line.read_text.text,
+            _get_printed_words(question_line.read_text.text),
             question_line.read_text.speech_ordinal,
             question_line.source,
             None,
@@ -523,16 +531,16 @@ def get_division_question(
     )
     if referred_motion is None:
         return DivisionQuestion(
-            question_line.read_text.text,
+            _get_printed_words(question_line.read_text.text),
             question_line.read_text.speech_ordinal,
             question_line.source,
             None,
             None,
         )
     return DivisionQuestion(
-        question_line.read_text.text,
+        _get_printed_words(question_line.read_text.text),
         question_line.read_text.speech_ordinal,
         question_line.source,
-        referred_motion.text,
+        _get_printed_words(referred_motion.text),
         referred_motion.speech_ordinal,
     )
