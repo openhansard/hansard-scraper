@@ -21,7 +21,7 @@ from utils.parliament_numbers import VOLUME_TO_PARLIAMENT, infer_parliament
 from utils.speaker_resolution import NAME_PARLIAMENT_TO_CANONICAL_SPEAKER
 from utils.speaker_resolution_constants import COLONIAL_PARLIAMENT_NUMBER
 
-_ASSEMBLY_ONLY_ROW_COUNT = 71
+_ASSEMBLY_ONLY_ROW_COUNT = 72
 _DUAL_COLONIAL_NAMES = frozenset({"Devan Nair, Mrs", "Lim Huan Boon"})
 _REKEYED_NAME_COUNT = 12
 _LAST_ASSEMBLY_VOLUME = 23
@@ -104,7 +104,7 @@ def test_rows_in_both_parliaments_raise() -> None:
         get_parliament_changes(speakers, [_build_member("David Marshall", 0)], [])
 
 
-def test_data_files_put_71_assembly_only_rows_in_parliament_zero_and_the_two_dual_members_in_parliament_one() -> (
+def test_data_files_put_72_assembly_only_rows_in_parliament_zero_and_the_two_dual_members_in_parliament_one() -> (
     None
 ):
     colonial_members = get_colonial_members()
@@ -224,3 +224,31 @@ def test_the_chief_minister_of_7_june_1956_is_david_marshall() -> None:
     assert resolve_speech_rows(
         speech_speaker_rows, lookups, name_parliament_number_to_speaker_id
     ).id_to_speaker_id == {10: 1, 11: 1, 12: 2, 13: 2}
+
+
+def test_a_v_winslow_of_the_colonial_roster_links_in_attendance_and_speech() -> None:
+    winslow = next(
+        member for member in get_colonial_members() if member.name == "Winslow, A.V."
+    )
+    speakers = [_build_speaker(7, winslow.name, winslow.parliament_number)]
+    lookups = build_speaker_lookups(speakers)
+    name_parliament_number_to_speaker_id = {(winslow.name, 0): 7}
+
+    assert resolve_attendance_rows(
+        [AttendanceSpeakerRow(1, "A.V. Winslow", None, 11)],
+        lookups,
+        name_parliament_number_to_speaker_id,
+    ).id_to_speaker_id == {1: 7}
+    assert resolve_speech_rows(
+        [
+            SpeechSpeakerRow(
+                2,
+                "The Acting Attorney-General (Mr A. V. Winslow)",
+                0,
+                datetime(1958, 1, 8),
+            ),
+            SpeechSpeakerRow(3, "Mr Winslow", 0, datetime(1958, 1, 8)),
+        ],
+        lookups,
+        name_parliament_number_to_speaker_id,
+    ).id_to_speaker_id == {2: 7, 3: 7}
