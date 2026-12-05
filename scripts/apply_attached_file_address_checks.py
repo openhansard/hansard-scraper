@@ -124,17 +124,21 @@ def _build_key_row(
     )
 
 
+def _get_planned_download_values(plan: AttachedFileAddressCheckPlan) -> list[str]:
+    return sorted(
+        {
+            planned_address_check.download_value
+            for planned_address_check in plan.address_checks
+        }
+    )
+
+
 def _get_stored_key_rows(
     session: Session, plan: AttachedFileAddressCheckPlan
 ) -> set[AttachedFileAddressCheckKeyRow]:
     return set(
         CRUDAttachedFileAddressCheck(session).get_key_rows_by_download_values(
-            sorted(
-                {
-                    planned_address_check.download_value
-                    for planned_address_check in plan.address_checks
-                }
-            )
+            _get_planned_download_values(plan)
         )
     )
 
@@ -148,6 +152,20 @@ def _get_address_checks_to_add(
         for planned_address_check in plan.address_checks
         if _build_key_row(planned_address_check) not in stored_key_rows
     ]
+
+
+def _validate_can_commit_address_checks(
+    session: Session, plan: AttachedFileAddressCheckPlan
+) -> None:
+    planned_key_rows = {
+        _build_key_row(planned_address_check)
+        for planned_address_check in plan.address_checks
+    }
+    stored_planned_count = len(planned_key_rows & _get_stored_key_rows(session, plan))
+    if stored_planned_count != len(planned_key_rows):
+        raise HansardWriteCheckError(
+            f"{stored_planned_count:,} of the {len(planned_key_rows):,} planned address checks are stored after the write"
+        )
 
 
 def _log_plan(
@@ -210,24 +228,12 @@ def apply_attached_file_address_checks(
                 for planned_address_check in address_checks_to_add
             ]
         )
-        planned_key_rows = {
-            _build_key_row(planned_address_check)
-            for planned_address_check in plan.address_checks
-        }
-        stored_planned_count = len(
-            planned_key_rows & _get_stored_key_rows(session, plan)
-        )
-        if stored_planned_count != len(planned_key_rows):
-            raise HansardWriteCheckError(
-                f"{stored_planned_count:,} of the {len(planned_key_rows):,} planned address checks are stored after the write"
-            )
+        _validate_can_commit_address_checks(session, plan)
         session.commit()
         logger.info(f"Committed: {len(address_checks_to_add):,} address checks added")
         latest_address_checks = CRUDAttachedFileAddressCheck(
             session
-        ).get_latest_by_download_values(
-            sorted({key_row.download_value for key_row in planned_key_rows})
-        )
+        ).get_latest_by_download_values(_get_planned_download_values(plan))
         failed_count = sum(
             latest_address_check.finding == AttachedFileAddressFinding.FAILED
             for latest_address_check in latest_address_checks
