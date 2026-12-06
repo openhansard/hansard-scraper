@@ -10,7 +10,6 @@ from schemas.attendance_cleanup import (
     AttendanceLocatedRowKey,
     AttendanceRemoval,
     AttendanceRowKey,
-    AttendanceSpeakerRole,
 )
 
 
@@ -27,7 +26,7 @@ class AttendanceUpdate:
 class AttendanceCleanupPlan:
     removal_id_to_reason: dict[int, AttendanceCleanupReason]
     updates: list[AttendanceUpdate]
-    already_clean_roles: list[AttendanceSpeakerRole]
+    already_clean_entries: list[AttendanceRowKey]
 
 
 @dataclass(frozen=True)
@@ -167,18 +166,26 @@ def build_attendance_cleanup_plan(
             continue
         removal_id_to_reason[entry_to_attendance[removal].id] = removal.reason
 
+    already_clean_entries: list[AttendanceRowKey] = []
     updates = []
     for correction in cleanup.corrections:
         if correction not in entry_to_attendance:
             continue
         attendance = entry_to_attendance[correction]
-        _validate_can_link_row(attendance)
         try:
             speaker_id = attendance_id_to_speaker_id[attendance.id]
         except KeyError as error:
             raise HansardWriteCheckError(
                 f"Attendance row {attendance.id}: no speaker row for {correction.speaker_name_after!r}"
             ) from error
+        # A row that already holds the after-values and the link (stage 8 links it now) needs nothing.
+        if (
+            _is_row_the_after_of_correction(attendance, correction)
+            and attendance.speaker_id == speaker_id
+        ):
+            already_clean_entries.append(correction)
+            continue
+        _validate_can_link_row(attendance)
         updates.append(
             AttendanceUpdate(
                 attendance.id,
@@ -189,7 +196,6 @@ def build_attendance_cleanup_plan(
             )
         )
 
-    already_clean_roles = []
     refused_descriptions = []
     for role in cleanup.speaker_roles:
         if role not in entry_to_attendance:
@@ -203,7 +209,7 @@ def build_attendance_cleanup_plan(
             ) from error
         if attendance.speaker_id is not None:
             if attendance.speaker_id == holder_id:
-                already_clean_roles.append(role)
+                already_clean_entries.append(role)
             else:
                 refused_descriptions.append(
                     f"{describe_cleanup_entry(role)}: row {attendance.id} is linked to speaker {attendance.speaker_id}, not the presiding officer {holder_id}"
@@ -235,4 +241,4 @@ def build_attendance_cleanup_plan(
             "The cleanup file names speaker rows linked to someone else: "
             + "; ".join(refused_descriptions)
         )
-    return AttendanceCleanupPlan(removal_id_to_reason, updates, already_clean_roles)
+    return AttendanceCleanupPlan(removal_id_to_reason, updates, already_clean_entries)

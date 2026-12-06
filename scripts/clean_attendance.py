@@ -226,9 +226,9 @@ def _log_plan(
     entries_to_do = [
         entry
         for entry in resolution.entry_to_attendance
-        if entry not in plan.already_clean_roles
+        if entry not in plan.already_clean_entries
     ]
-    entries_already_clean = [*resolution.already_clean, *plan.already_clean_roles]
+    entries_already_clean = [*resolution.already_clean, *plan.already_clean_entries]
     logger.info(
         f"To do: {len(entries_to_do)} entries ({_count_by_kind(entries_to_do)})"
     )

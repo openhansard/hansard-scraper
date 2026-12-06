@@ -399,6 +399,21 @@ def test_a_row_of_the_presiding_officer_that_is_itself_removed_does_not_count() 
     assert [update.id for update in plan.updates] == [1]
 
 
+def test_a_correction_whose_row_holds_the_after_values_and_the_link_is_already_clean() -> (
+    None
+):
+    correction = _build_attendance_correction()
+    cleanup = AttendanceCleanup(removals=[], corrections=[correction], speaker_roles=[])
+    stored_row = _build_attendance(1, "Wong Lin Ken", True, "Alexandra", speaker_id=5)
+
+    plan = build_attendance_cleanup_plan(
+        cleanup, {correction: stored_row}, {}, {1: 5}, {}
+    )
+
+    assert plan.already_clean_entries == [correction]
+    assert plan.updates == []
+
+
 def test_a_speaker_role_row_linked_to_the_presiding_officer_is_already_clean() -> None:
     role = _build_attendance_speaker_role()
     cleanup = AttendanceCleanup(removals=[], corrections=[], speaker_roles=[role])
@@ -414,7 +429,7 @@ def test_a_speaker_role_row_linked_to_the_presiding_officer_is_already_clean() -
         {_HOLDER_ID: _HOLDER_NAME},
     )
 
-    assert plan.already_clean_roles == [role]
+    assert plan.already_clean_entries == [role]
     assert plan.removal_id_to_reason == {}
     assert plan.updates == []
 
