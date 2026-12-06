@@ -1,0 +1,185 @@
+{
+  "round_number": 1,
+  "plants": [
+    {
+      "speech_id": 284879,
+      "kind": "WRONG_MEMBER",
+      "original": "Lim Yew Hock",
+      "planted": "Sahorah Binte Ahmat"
+    },
+    {
+      "speech_id": 562217,
+      "kind": "WRONG_MEMBER",
+      "original": "Yeo Ning Hong",
+      "planted": "Zulkifli Bin Mohamed"
+    },
+    {
+      "speech_id": 1396307,
+      "kind": "WRONG_MEMBER",
+      "original": "Saktiandi Supaat",
+      "planted": "Cheryl Chan Wei Ling"
+    },
+    {
+      "speech_id": 742632,
+      "kind": "WRONG_MEMBER",
+      "original": "Lee Bee Wah",
+      "planted": "Paulin Tay Straughan"
+    },
+    {
+      "speech_id": 1277592,
+      "kind": "WRONG_MEMBER",
+      "original": "Sun Xueling",
+      "planted": "Chia Yong Yong"
+    },
+    {
+      "speech_id": 549748,
+      "kind": "WRONG_MEMBER",
+      "original": "Wee Kim Wee",
+      "planted": "Peh Chin Hua"
+    },
+    {
+      "speech_id": 524203,
+      "kind": "WRONG_MEMBER",
+      "original": "Ow Chin Hock",
+      "planted": "Ibrahim Othman"
+    },
+    {
+      "speech_id": 1318237,
+      "kind": "WRONG_MEMBER",
+      "original": "Anthea Ong",
+      "planted": "Terence Ho Wee San"
+    },
+    {
+      "speech_id": 1465789,
+      "kind": "WRONG_MEMBER",
+      "original": "Chan Chun Sing",
+      "planted": "Hawazi Daipi"
+    },
+    {
+      "speech_id": 378359,
+      "kind": "WRONG_MEMBER",
+      "original": "Ho Geok Choo",
+      "planted": "Chiam See Tong"
+    },
+    {
+      "speech_id": 1042815,
+      "kind": "WRONG_MEMBER",
+      "original": "Hon Sui Sen",
+      "planted": "Chai Chong Yii"
+    },
+    {
+      "speech_id": 903642,
+      "kind": "WRONG_MEMBER",
+      "original": "Chen Seow Phun, John, Dr",
+      "planted": "Cheo Chai Chen"
+    },
+    {
+      "speech_id": 413073,
+      "kind": "WRONG_MEMBER",
+      "original": "Lily Neo",
+      "planted": "Sin Boon Ann"
+    },
+    {
+      "speech_id": 1158786,
+      "kind": "WRONG_MEMBER",
+      "original": "Tan Kiat How",
+      "planted": "Zaqy Mohamad"
+    },
+    {
+      "speech_id": 159279,
+      "kind": "WRONG_MEMBER",
+      "original": "Lee Yock Suan",
+      "planted": "Chen Tien Lap, Bernard"
+    },
+    {
+      "speech_id": 326958,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Chew Swee Kee"
+    },
+    {
+      "speech_id": 1261617,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Lawrence Wong"
+    },
+    {
+      "speech_id": 1433892,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Tharman Shanmugaratnam"
+    },
+    {
+      "speech_id": 903998,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Teo Chee Hean"
+    },
+    {
+      "speech_id": 211447,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Chua Sian Chin"
+    },
+    {
+      "speech_id": 999056,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "A.P. Rajah"
+    },
+    {
+      "speech_id": 220674,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Sia Kah Hui"
+    },
+    {
+      "speech_id": 1400810,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Lawrence Wong"
+    },
+    {
+      "speech_id": 330360,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Butterfield, C.H."
+    },
+    {
+      "speech_id": 430594,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Wong Kan Seng"
+    },
+    {
+      "speech_id": 965860,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Mohd Ali Bin Alwi"
+    },
+    {
+      "speech_id": 978644,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Hart, T.M."
+    },
+    {
+      "speech_id": 781310,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "R Ravindran"
+    },
+    {
+      "speech_id": 1071946,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "S. Dhanabalan"
+    },
+    {
+      "speech_id": 937059,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Barker, E.W."
+    }
+  ]
+}

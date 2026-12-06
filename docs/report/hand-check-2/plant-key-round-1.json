@@ -1,0 +1,185 @@
+{
+  "round_number": 1,
+  "plants": [
+    {
+      "speech_id": 616207,
+      "kind": "WRONG_MEMBER",
+      "original": "Govindaswamy, P.",
+      "planted": "Lim Kim San"
+    },
+    {
+      "speech_id": 925480,
+      "kind": "WRONG_MEMBER",
+      "original": "Teo Ho Pin",
+      "planted": "Othman Bin Haron Eusofe"
+    },
+    {
+      "speech_id": 1175610,
+      "kind": "WRONG_MEMBER",
+      "original": "Low Yen Ling",
+      "planted": "Cheng Hsing Yao"
+    },
+    {
+      "speech_id": 988018,
+      "kind": "WRONG_MEMBER",
+      "original": "David Marshall",
+      "planted": "Ong Eng Guan"
+    },
+    {
+      "speech_id": 607394,
+      "kind": "WRONG_MEMBER",
+      "original": "Yap Giau Cheng, Eugene",
+      "planted": "Conceicao, J.F."
+    },
+    {
+      "speech_id": 982736,
+      "kind": "WRONG_MEMBER",
+      "original": "Hu Tsu Tau, Richard",
+      "planted": "Ahmad Mattar"
+    },
+    {
+      "speech_id": 826773,
+      "kind": "WRONG_MEMBER",
+      "original": "J B Jeyaretnam",
+      "planted": "Chandra Das, S."
+    },
+    {
+      "speech_id": 1262083,
+      "kind": "WRONG_MEMBER",
+      "original": "Lim Biow Chuan",
+      "planted": "Tan Yia Swam"
+    },
+    {
+      "speech_id": 1244216,
+      "kind": "WRONG_MEMBER",
+      "original": "Gerald Giam Yean Song",
+      "planted": "Hoon Hian Teck"
+    },
+    {
+      "speech_id": 1423092,
+      "kind": "WRONG_MEMBER",
+      "original": "Ng Eng Hen",
+      "planted": "Yaw Shin Leong"
+    },
+    {
+      "speech_id": 79496,
+      "kind": "WRONG_MEMBER",
+      "original": "Lee Hsien Loong",
+      "planted": "Othman Bin Haron Eusofe"
+    },
+    {
+      "speech_id": 856495,
+      "kind": "WRONG_MEMBER",
+      "original": "Seow Peck Leng",
+      "planted": "Shanks, E.P."
+    },
+    {
+      "speech_id": 961181,
+      "kind": "WRONG_MEMBER",
+      "original": "Ong Leong Boon",
+      "planted": "Govindaswamy, P."
+    },
+    {
+      "speech_id": 178076,
+      "kind": "WRONG_MEMBER",
+      "original": "Hu Tsu Tau, Richard",
+      "planted": "Tay Eng Soon"
+    },
+    {
+      "speech_id": 1201714,
+      "kind": "WRONG_MEMBER",
+      "original": "Leong Mun Wai",
+      "planted": "Patrick Tay Teck Guan"
+    },
+    {
+      "speech_id": 168886,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Hu Tsu Tau, Richard"
+    },
+    {
+      "speech_id": 1307534,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Amrin Amin"
+    },
+    {
+      "speech_id": 636657,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Teong Eng Siong"
+    },
+    {
+      "speech_id": 780049,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Ahmad Khalis bin Abdul Gahni"
+    },
+    {
+      "speech_id": 379055,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Lim Hwee Hua"
+    },
+    {
+      "speech_id": 335335,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Abdul Hamid Bin Haji Jumat"
+    },
+    {
+      "speech_id": 222633,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Hon Sui Sen"
+    },
+    {
+      "speech_id": 220442,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Hon Sui Sen"
+    },
+    {
+      "speech_id": 127937,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Teo Chee Hean"
+    },
+    {
+      "speech_id": 1093772,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Barker, E.W."
+    },
+    {
+      "speech_id": 1335202,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Ng Chee Meng"
+    },
+    {
+      "speech_id": 1051578,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Lim Swee Say"
+    },
+    {
+      "speech_id": 961043,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Hon Sui Sen"
+    },
+    {
+      "speech_id": 867879,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Braga, A.J."
+    },
+    {
+      "speech_id": 871912,
+      "kind": "CREDITED_NON_SPEECH_LINE",
+      "original": "",
+      "planted": "Lim Choon Mong"
+    }
+  ]
+}
