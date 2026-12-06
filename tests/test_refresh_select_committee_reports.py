@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from typing import Optional
 
 import pytest
 from loguru import logger
+from pydantic import ValidationError
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, func, select
@@ -143,7 +145,7 @@ def no_hand_kept_entries(monkeypatch: pytest.MonkeyPatch) -> None:
 def fake_list(monkeypatch: pytest.MonkeyPatch) -> _FakeList:
     fake_list = _FakeList()
     monkeypatch.setattr(
-        select_committee_step,
+        refresh_select_committee_reports,
         "get_select_committee_search_rows",
         fake_list.get_select_committee_search_rows,
     )
@@ -331,6 +333,77 @@ def test_an_unexpected_failure_alerts_its_type_and_propagates(
         refresh_select_committee_reports.refresh_select_committee_reports(_NOW, True)
 
     assert alerts.messages == ["Select Committee report run failed. RuntimeError"]
+
+
+def _write_listing_file(listing_file: Path) -> None:
+    listing_file.write_text(
+        json.dumps(
+            [
+                {
+                    "reportId": _LUXURY_TAX_REPORT_ID,
+                    "reportTitle": _LUXURY_TAX_REPORT_TITLE,
+                    "presentationDate": _PRESENTATION_DATE,
+                    "parlText": "Seventh Parliament",
+                    "sessionText": "1",
+                    "reportPath": "unread-extra-field",
+                }
+            ]
+        )
+    )
+
+
+def test_a_listing_file_commit_run_links_without_fetching_or_telegram(
+    scratch_session: Session,
+    fake_list: _FakeList,
+    alerts: _AlertRecorder,
+    logged_messages: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(settings, "telegram_bot_token", None)
+    monkeypatch.setattr(settings, "telegram_chat_id", None)
+    listing_file = tmp_path / "list.json"
+    _write_listing_file(listing_file)
+    _seed_bill(scratch_session, _LUXURY_TAX_TITLE, _LUXURY_TAX_SPRS_REPORT_ID)
+
+    refresh_select_committee_reports.refresh_select_committee_reports(
+        _NOW, True, listing_file
+    )
+
+    assert fake_list.to_dates == []
+    assert _get_row_count(scratch_session, SelectCommitteeReport) == 1
+    assert _get_row_count(scratch_session, SelectCommitteeReportBill) == 1
+    assert alerts.messages == []
+    assert any(str(listing_file) in message for message in logged_messages)
+
+
+def test_a_listing_file_dry_run_writes_nothing(
+    scratch_session: Session, fake_list: _FakeList, tmp_path: Path
+) -> None:
+    listing_file = tmp_path / "list.json"
+    _write_listing_file(listing_file)
+
+    refresh_select_committee_reports.refresh_select_committee_reports(
+        _NOW, False, listing_file
+    )
+
+    assert fake_list.to_dates == []
+    assert _get_row_count(scratch_session, SelectCommitteeReport) == 0
+
+
+def test_a_bad_listing_file_raises_with_no_alert(
+    scratch_session: Session, alerts: _AlertRecorder, tmp_path: Path
+) -> None:
+    listing_file = tmp_path / "list.json"
+    listing_file.write_text("[{}]")
+
+    with pytest.raises(ValidationError):
+        refresh_select_committee_reports.refresh_select_committee_reports(
+            _NOW, True, listing_file
+        )
+
+    assert alerts.messages == []
+    assert _get_row_count(scratch_session, SelectCommitteeReport) == 0
 
 
 @pytest.mark.parametrize("unset_setting", ["telegram_bot_token", "telegram_chat_id"])

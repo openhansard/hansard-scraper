@@ -1,7 +1,9 @@
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 
+from pydantic import TypeAdapter
 from sqlmodel import Session
 
 import database.speech  # noqa: F401 registers Speech so the Report relationship resolves
@@ -11,6 +13,7 @@ from exceptions import (
     HansardSelectCommitteeListUnavailableError,
     HansardSettingError,
 )
+from gateway.select_committee import get_select_committee_search_rows
 from gateway.telegram import send_telegram_message
 from logs import logger
 from populate.select_committee_reports import (
@@ -20,6 +23,7 @@ from populate.select_committee_reports import (
     get_select_committee_report_plan,
     write_select_committee_report_plan,
 )
+from schemas.select_committee_search_response import SelectCommitteeSearchRow
 from services.refresh import (
     build_select_committee_changes_message,
     build_select_committee_list_skipped_message,
@@ -30,6 +34,12 @@ from services.refresh import (
 )
 from settings import settings
 from utils.write_target import validate_can_write
+
+
+def _read_listing_file(listing_file: Path) -> list[SelectCommitteeSearchRow]:
+    return TypeAdapter(list[SelectCommitteeSearchRow]).validate_json(
+        listing_file.read_bytes()
+    )
 
 
 def _send_alert(text: str) -> None:
@@ -107,11 +117,39 @@ def _send_changes_alert(plan: SelectCommitteeReportPlan) -> None:
     )
 
 
-def refresh_select_committee_reports(now: datetime, is_commit: bool) -> None:
+def _refresh_from_listing_file(is_commit: bool, listing_file: Path) -> None:
+    search_rows = _read_listing_file(listing_file)
+    logger.info(
+        f"Parliament's list read from {listing_file}, not fetched: {len(search_rows):,} reports, as the file holds them"
+    )
+    if not is_commit:
+        with Session(build_read_only_engine(settings.database_url)) as session:
+            plan = get_select_committee_report_plan(session, search_rows)
+        _log_plan(plan)
+        logger.info("Dry run: nothing written")
+        return
+
+    validate_can_write(settings.database_url)
+    with Session(engine) as session:
+        plan = get_select_committee_report_plan(session, search_rows)
+        write_select_committee_report_plan(session, plan)
+        session.commit()
+        _log_plan(plan)
+
+
+def refresh_select_committee_reports(
+    now: datetime, is_commit: bool, listing_file: Path | None = None
+) -> None:
+    if listing_file is not None:
+        _refresh_from_listing_file(is_commit, listing_file)
+        return
+
     today = get_singapore_today(now)
     if not is_commit:
         with Session(build_read_only_engine(settings.database_url)) as session:
-            plan = get_select_committee_report_plan(session, today)
+            plan = get_select_committee_report_plan(
+                session, get_select_committee_search_rows(today)
+            )
         _log_plan(plan)
         logger.info("Dry run: nothing written")
         return
@@ -120,7 +158,9 @@ def refresh_select_committee_reports(now: datetime, is_commit: bool) -> None:
     validate_can_write(settings.database_url)
     with Session(engine) as session:
         try:
-            plan = get_select_committee_report_plan(session, today)
+            plan = get_select_committee_report_plan(
+                session, get_select_committee_search_rows(today)
+            )
             write_select_committee_report_plan(session, plan)
             session.commit()
             _log_plan(plan)
@@ -149,5 +189,12 @@ if __name__ == "__main__":
         action="store_true",
         help="write the reports and links in one transaction; without it the run reads the list and logs the plan",
     )
+    parser.add_argument(
+        "--listing-file",
+        type=Path,
+        help="read Parliament's list from this JSON file of rows instead of fetching it, for a database rebuild; sends no alert and lets errors raise",
+    )
     arguments = parser.parse_args()
-    refresh_select_committee_reports(datetime.now(timezone.utc), arguments.commit)
+    refresh_select_committee_reports(
+        datetime.now(timezone.utc), arguments.commit, arguments.listing_file
+    )

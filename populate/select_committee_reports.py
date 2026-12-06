@@ -1,6 +1,5 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
 
 from sqlmodel import Session
 
@@ -10,7 +9,6 @@ from crud.select_committee_report import CRUDSelectCommitteeReport
 from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from database.select_committee_report_bill import SelectCommitteeReportBill
 from enums import SelectCommitteeLinkRule
-from gateway.select_committee import get_select_committee_search_rows
 from schemas.select_committee_search_response import SelectCommitteeSearchRow
 from services.select_committee_link import (
     CandidateBill,
@@ -49,9 +47,8 @@ class SelectCommitteeReportPlan:
 
 
 def get_select_committee_report_plan(
-    session: Session, today: date
+    session: Session, search_rows: list[SelectCommitteeSearchRow]
 ) -> SelectCommitteeReportPlan:
-    search_rows = get_select_committee_search_rows(today)
     stored_report_rows = CRUDSelectCommitteeReport(session).get_rows()
     stored_parliament_report_ids = {
         stored_report_row.parliament_report_id
