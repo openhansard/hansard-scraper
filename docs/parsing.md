@@ -8,9 +8,9 @@ This page describes quirks in the raw application programming interface (API) re
 
 ### Two document format generations
 
-Report HTML has two formats, divided between Parliament 11 and Parliament 12 (~2012):
+Report HTML has two formats, divided at the sittings of 10 September 2012, inside Parliament 12. The parser picks the format by the report's `report_version`: `sprs2` before that date, `sprs3` from it.
 
-| | Old format (Parl ≤ 11) | New format (Parl 12+, ~2012+) |
+| | Old format (`sprs2`, before 10 September 2012) | New format (`sprs3`, from 10 September 2012) |
 |---|---|---|
 | Header | Single pipe-delimited row: `Section:| X | Title:| Y | MPs Speaking:| Z` | Markdown table, one field per row |
 | Title location | Italic (`_Title_`), open bold (`**TITLE  ` with no closing `**`), or plain text between `**` lines | Markdown heading: `# Title` |
@@ -145,12 +145,12 @@ Merge the multiple italic spans in vol 81+ adjournment lines. The result ends wi
 
 ## Sitting date API (`getHansardReport/`)
 
-The sitting date API has two response formats, depending on the date:
+The sitting date API has two response formats, depending on the date. `gateway/hansard_report.py` picks the format by the shape of the body: a `metadata` key means the new format.
 
-| Format | Parliaments | Date cutoff | Structure |
-|---|---|---|---|
-| Old | 9 to 12 | Before 18 Aug 2015 | Flat dict; all fields at top level |
-| New | 13+ | From 18 Aug 2015 | Nested: `metadata` object + child lists (`attendanceList`, `ptbaList`, `takesSectionVOList`, `annexureList`, `vernacularList`, `a2bList`) |
+| Format | Date cutoff | Structure |
+|---|---|---|
+| Old | Before 10 September 2012 | Flat dict; all fields at top level |
+| New | From 10 September 2012 | Nested: `metadata` object + child lists (`attendanceList`, `ptbaList`, `takesSectionVOList`, `annexureList`, `vernacularList`, `a2bList`) |
 
 `writtenAnswersVOList` and `writtenAnsNAVOList` are always empty in new-format responses: no tables needed.
 
