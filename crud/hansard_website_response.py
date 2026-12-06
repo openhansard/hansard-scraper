@@ -30,7 +30,10 @@ class CRUDHansardWebsiteResponse:
         self.session.flush()
 
     def get_all(self) -> list[HansardWebsiteResponse]:
-        statement = select(HansardWebsiteResponse)
+        # Ordered so that populate_reports keeps the same hit of a twice-listed report on every run
+        statement = select(HansardWebsiteResponse).order_by(
+            col(HansardWebsiteResponse.id)
+        )
         return list(self.session.exec(statement).all())
 
     def get_by_report_type(self, report_type: str) -> list[HansardWebsiteResponse]:
