@@ -89,6 +89,7 @@ class BillNumberCandidate:
     source: BillNumberSource
     earliest_first_reading_date: date
     latest_first_reading_date: date
+    url: str
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,7 @@ class BillGroup:
     act_number_source: Optional[ActNumberSource]
     repealed_act_url: Optional[str]
     repealed_act_url_source: Optional[RepealedActUrlSource]
+    bill_text_url: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -270,7 +272,7 @@ def is_publication_date_misprinted(bill_number: str, publication_date: date) -> 
 
 
 def build_listing_bill_number_candidate(
-    printed_title: str, bill_number: str, publication_date: date
+    printed_title: str, bill_number: str, publication_date: date, link: str
 ) -> BillNumberCandidate:
     return BillNumberCandidate(
         bill_number,
@@ -279,11 +281,12 @@ def build_listing_bill_number_candidate(
         publication_date
         - timedelta(days=_get_max_days_after_first_reading(publication_date)),
         publication_date,
+        _SSO_ORIGIN + link,
     )
 
 
 def build_egazette_bill_number_candidate(
-    printed_title: str, bill_number: str, first_reading_date: date
+    printed_title: str, bill_number: str, first_reading_date: date, url: str
 ) -> BillNumberCandidate:
     return BillNumberCandidate(
         bill_number,
@@ -291,6 +294,7 @@ def build_egazette_bill_number_candidate(
         BillNumberSource.EGAZETTE_BILLS_SUPPLEMENT,
         first_reading_date - timedelta(days=_MAX_DAYS_FROM_EGAZETTE_FIRST_READING),
         first_reading_date + timedelta(days=_MAX_DAYS_FROM_EGAZETTE_FIRST_READING),
+        url,
     )
 
 
@@ -625,6 +629,7 @@ def _build_bill_group(
         None if act_number_candidate is None else act_number_candidate.source,
         None if repealed_act_candidate is None else repealed_act_candidate.url,
         None if repealed_act_candidate is None else repealed_act_candidate.source,
+        None if bill_number_candidate is None else bill_number_candidate.url,
     )
 
 

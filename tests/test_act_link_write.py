@@ -46,6 +46,7 @@ def _build_planned_bill(
         act_number_source=None,
         repealed_act_url=None,
         repealed_act_url_source=None,
+        bill_text_url=None,
     )
 
 
@@ -354,6 +355,7 @@ def _build_stored_bill(bill_id: int, title: str = "a") -> BillRow:
         None,
         None,
         None,
+        None,
     )
 
 
@@ -470,6 +472,36 @@ def test_diff_updates_a_bill_whose_act_number_changes() -> None:
         (bill_update.id, bill_update.act_number, bill_update.act_number_source)
         for bill_update in act_link_write.bill_updates
     ] == [(10, "7/2025", ActNumberSource.ACTS_SUPPLEMENT_LISTING)]
+    assert get_first_difference(act_link_write) == (
+        "Stored bill 10 differs from the plan"
+    )
+
+
+def test_diff_updates_a_bill_whose_bill_text_url_changes() -> None:
+    planned_bill = _build_planned_bill("a", [1]).model_copy(
+        update={
+            "bill_text_url": "https://sso.agc.gov.sg/Bills-Supp/3-1988/Published/19890116?DocDate=19880307"
+        }
+    )
+
+    act_link_write = build_act_link_write(
+        [_build_stored_bill(10)],
+        [BillReportRow(1, 10, 1, BillReportRole.READING)],
+        [],
+        [],
+        [],
+        _build_plan([planned_bill], []),
+    )
+
+    assert [
+        (bill_update.id, bill_update.bill_text_url)
+        for bill_update in act_link_write.bill_updates
+    ] == [
+        (
+            10,
+            "https://sso.agc.gov.sg/Bills-Supp/3-1988/Published/19890116?DocDate=19880307",
+        )
+    ]
     assert get_first_difference(act_link_write) == (
         "Stored bill 10 differs from the plan"
     )

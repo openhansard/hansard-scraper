@@ -28,6 +28,7 @@ class Bill(SQLModel, table=True):
     act_number_source: Optional[ActNumberSource] = None
     repealed_act_url: Optional[str] = None
     repealed_act_url_source: Optional[RepealedActUrlSource] = None
+    bill_text_url: Optional[str] = None
 
     is_passed: bool
 

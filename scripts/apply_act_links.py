@@ -82,6 +82,9 @@ def _log_plan(plan: ActLinkPlan) -> None:
         f"Repealed Act links by source: {format_row_counts(Counter(planned_bill.repealed_act_url_source.value for planned_bill in plan.bills if planned_bill.repealed_act_url_source is not None))}; {sum(planned_bill.is_passed and planned_bill.repealed_act_url is None for planned_bill in plan.bills):,} passed bills without one"
     )
     logger.info(
+        f"Bill text links by source of the bill number: {format_row_counts(Counter(planned_bill.bill_number_source.value for planned_bill in plan.bills if planned_bill.bill_text_url is not None and planned_bill.bill_number_source is not None))}; {sum(planned_bill.bill_number is not None and planned_bill.bill_text_url is None for planned_bill in plan.bills):,} numbered bills without one"
+    )
+    logger.info(
         f"Budget reports linked to a supply bill: {len(plan.budget_report_links):,} of {plan.budget_report_count:,}"
     )
     logger.info(
@@ -194,6 +197,10 @@ def _validate_can_commit_act_links(session: Session, plan: ActLinkPlan) -> None:
             sum(
                 planned_bill.repealed_act_url is not None for planned_bill in plan.bills
             ),
+        ),
+        "bills with a bill text link": (
+            CRUDBill(session).get_count_by_bill_text_url_not_null(),
+            sum(planned_bill.bill_text_url is not None for planned_bill in plan.bills),
         ),
         "linked egazette supplements": (
             CRUDEgazetteSupplement(session).get_count_by_bill_id_not_null(),

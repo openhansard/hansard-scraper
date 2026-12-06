@@ -398,6 +398,7 @@ One row per bill, grouped by `services/bill.py` from the `bill` and `bill-intro`
 | `act_number_source` | ActNumberSource | `ActNumberSource`, Postgres type `actnumbersource`: `ACTS_SUPPLEMENT_LISTING`. |
 | `repealed_act_url` | str | Singapore Statutes Online (SSO) page of a repealed, spent, expired, or omitted Act. Set for a passed bill when exactly one distinct SSO code of `RepealedActEntry` rows has the bill's loose title key (status words removed) and fits its dates: an amendment bill must be enacted by its first report's year and repealed on or after its last report; any other bill must be enacted in its first or last report's year. It says only that the bill's title matches an Act SSO lists as repealed, spent, expired, or omitted and that the bill's dates fit that Act's enactment year and life. |
 | `repealed_act_url_source` | RepealedActUrlSource | `RepealedActUrlSource`, Postgres type `repealedacturlsource`: `REPEALED_ACTS_LISTING`. |
+| `bill_text_url` | str | Link to the Bill's text as first introduced, from the entry that gave `bill_number`: `https://sso.agc.gov.sg` plus the SSO Bills Supplement listing's link when the number comes from the listing, or the eGazette Bills Supplement PDF address (`EgazetteSupplement.url`) when it comes from the eGazette. NULL when the bill has no number. Set by `apply_act_links`; the daily refresh inserts a new bill with it NULL. |
 
 ### BillReport
 

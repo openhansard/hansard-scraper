@@ -47,6 +47,7 @@ def _build_stored_bill_row(
         None,
         None,
         None,
+        None,
     )
 
 

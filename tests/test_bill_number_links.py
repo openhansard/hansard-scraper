@@ -4,6 +4,7 @@ from pathlib import Path
 
 from sqlmodel import Session
 
+from crud.bill import CRUDBill
 from crud.egazette_supplement import CRUDEgazetteSupplement
 from database.bills_supplement import BillsSupplementCapture, BillsSupplementEntry
 from database.egazette_supplement import EgazetteSupplement
@@ -226,6 +227,9 @@ def test_the_plan_numbers_a_bill_from_the_listing_and_links_the_egazette_act(
     assert planned_bill.report_ids == report_ids
     assert planned_bill.bill_number == "49/2024"
     assert planned_bill.bill_number_source == BillNumberSource.BILLS_SUPPLEMENT_LISTING
+    assert planned_bill.bill_text_url == (
+        "https://sso.agc.gov.sg/Bills-Supp/49-2024/Published/20241112?DocDate=20241112"
+    )
     assert [
         (egazette_link.url, egazette_link.bill_index)
         for egazette_link in plan.egazette_links
@@ -248,6 +252,7 @@ def test_the_plan_numbers_a_bill_from_the_egazette_when_the_listing_lacks_it(
     (planned_bill,) = plan.bills
     assert planned_bill.bill_number == "49/2024"
     assert planned_bill.bill_number_source == BillNumberSource.EGAZETTE_BILLS_SUPPLEMENT
+    assert planned_bill.bill_text_url == _BILLS_URL
     (entry,) = plan.acts[0].entries
     assert entry.bill_index is None
     assert entry.bill_number_bill_index == 0
@@ -278,4 +283,10 @@ def test_the_write_sets_the_egazette_link_and_a_second_write_changes_nothing(
     )
     assert url_to_egazette_supplement[_BILLS_URL].bill_id is None
     assert CRUDEgazetteSupplement(scratch_session).get_count_by_bill_id_not_null() == 1
+    assert [
+        bill_row.bill_text_url for bill_row in CRUDBill(scratch_session).get_rows()
+    ] == [
+        "https://sso.agc.gov.sg/Bills-Supp/49-2024/Published/20241112?DocDate=20241112"
+    ]
+    assert CRUDBill(scratch_session).get_count_by_bill_text_url_not_null() == 1
     assert get_first_difference(get_act_link_write(scratch_session, plan)) is None

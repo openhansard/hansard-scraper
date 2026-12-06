@@ -121,6 +121,7 @@ def _build_bill(bill_id: int, title: str) -> BillRow:
         None,
         None,
         None,
+        None,
     )
 
 

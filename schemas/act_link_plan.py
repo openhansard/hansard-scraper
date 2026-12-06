@@ -30,6 +30,7 @@ class PlannedBill(BaseModel):
     act_number_source: Optional[ActNumberSource]
     repealed_act_url: Optional[str]
     repealed_act_url_source: Optional[RepealedActUrlSource]
+    bill_text_url: Optional[str]
 
 
 class PlannedSplitMerge(BaseModel):

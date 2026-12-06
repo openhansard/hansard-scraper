@@ -338,7 +338,10 @@ def _build_bill_number_candidates(
 ) -> list[BillNumberCandidate]:
     return [
         build_listing_bill_number_candidate(
-            entry_row.printed_title, entry_row.bill_number, entry_row.publication_date
+            entry_row.printed_title,
+            entry_row.bill_number,
+            entry_row.publication_date,
+            entry_row.link,
         )
         for entry_row in CRUDBillsSupplementEntry(session).get_rows()
         if not is_publication_date_misprinted(
@@ -349,6 +352,7 @@ def _build_bill_number_candidates(
             egazette_supplement_row.printed_title,
             egazette_supplement_row.bill_number,
             egazette_supplement_row.first_reading_date,
+            egazette_supplement_row.url,
         )
         for egazette_supplement_row in egazette_supplement_rows
         if egazette_supplement_row.supplement_kind == EgazetteSupplementKind.BILLS
@@ -701,6 +705,7 @@ def get_act_link_plan(
                 act_number_source=bill_group.act_number_source,
                 repealed_act_url=bill_group.repealed_act_url,
                 repealed_act_url_source=bill_group.repealed_act_url_source,
+                bill_text_url=bill_group.bill_text_url,
             )
             for bill_group in bill_grouping.bill_groups
         ],
@@ -761,6 +766,7 @@ def write_act_link_plan(
             act_number_source=plan.bills[bill_index].act_number_source,
             repealed_act_url=plan.bills[bill_index].repealed_act_url,
             repealed_act_url_source=plan.bills[bill_index].repealed_act_url_source,
+            bill_text_url=plan.bills[bill_index].bill_text_url,
         )
         for bill_index in act_link_write.bill_indexes_to_insert
     ]

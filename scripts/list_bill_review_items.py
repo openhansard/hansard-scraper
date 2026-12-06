@@ -309,7 +309,10 @@ def _build_supplement_entry_items(
     ):
         return items
     candidate = build_listing_bill_number_candidate(
-        entry_row.printed_title, entry_row.bill_number, entry_row.publication_date
+        entry_row.printed_title,
+        entry_row.bill_number,
+        entry_row.publication_date,
+        entry_row.link,
     )
     exact_bills = [
         review_bill

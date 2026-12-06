@@ -138,6 +138,7 @@ def build_act_link_write(
             or stored_bill.repealed_act_url != planned_bill.repealed_act_url
             or stored_bill.repealed_act_url_source
             != planned_bill.repealed_act_url_source
+            or stored_bill.bill_text_url != planned_bill.bill_text_url
         ):
             bill_updates.append(
                 BillUpdate(
@@ -154,6 +155,7 @@ def build_act_link_write(
                     act_number_source=planned_bill.act_number_source,
                     repealed_act_url=planned_bill.repealed_act_url,
                     repealed_act_url_source=planned_bill.repealed_act_url_source,
+                    bill_text_url=planned_bill.bill_text_url,
                 )
             )
     kept_bill_ids = set(kept_bill_index_to_id.values())

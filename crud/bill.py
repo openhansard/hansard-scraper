@@ -27,6 +27,7 @@ class BillRow:
     act_number_source: Optional[ActNumberSource]
     repealed_act_url: Optional[str]
     repealed_act_url_source: Optional[RepealedActUrlSource]
+    bill_text_url: Optional[str]
 
 
 class CRUDBill:
@@ -81,6 +82,14 @@ class CRUDBill:
         )
         return self.session.exec(statement).one()
 
+    def get_count_by_bill_text_url_not_null(self) -> int:
+        statement = (
+            select(func.count())
+            .select_from(Bill)
+            .where(col(Bill.bill_text_url).is_not(None))
+        )
+        return self.session.exec(statement).one()
+
     def get_rows(self) -> list[BillRow]:
         statement = sqlalchemy.select(
             col(Bill.id),
@@ -96,6 +105,7 @@ class CRUDBill:
             col(Bill.act_number_source),
             col(Bill.repealed_act_url),
             col(Bill.repealed_act_url_source),
+            col(Bill.bill_text_url),
         ).order_by(col(Bill.id))
         return [BillRow(*row) for row in self.session.execute(statement).all()]
 
@@ -120,6 +130,7 @@ class CRUDBill:
                     "act_number_source": bill_update.act_number_source,
                     "repealed_act_url": bill_update.repealed_act_url,
                     "repealed_act_url_source": bill_update.repealed_act_url_source,
+                    "bill_text_url": bill_update.bill_text_url,
                 }
                 for bill_update in bill_updates
             ],
@@ -141,6 +152,7 @@ class CRUDBill:
                 col(Bill.act_number_source),
                 col(Bill.repealed_act_url),
                 col(Bill.repealed_act_url_source),
+                col(Bill.bill_text_url),
             )
             .where(col(Bill.title_key).in_(title_keys))
             .order_by(col(Bill.id))

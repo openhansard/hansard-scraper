@@ -21,6 +21,9 @@ from services.bill import (
 )
 from services.hand_kept_report import ResolvedHandKeptBill
 
+_LISTING_LINK = "/Bills-Supp/30-2005/Published/20051018?DocDate=20051018"
+_EGAZETTE_URL = "https://assets.egazette.gov.sg/2024/Legislative%20Supplements/Bills%20Supplement/36.pdf"
+
 
 def _build_report_row(
     report_id: int, sitting_date: datetime, title: str
@@ -77,34 +80,39 @@ def test_supply_and_repeal_titles_take_a_class_and_other_titles_take_none() -> N
 
 def test_listing_candidate_window_follows_the_publication_year() -> None:
     assert build_listing_bill_number_candidate(
-        "Banking Ordinance", "148/1961", date(1961, 6, 26)
+        "Banking Ordinance", "148/1961", date(1961, 6, 26), _LISTING_LINK
     ) == BillNumberCandidate(
         "148/1961",
         "bankingbill",
         BillNumberSource.BILLS_SUPPLEMENT_LISTING,
         date(1961, 5, 22),
         date(1961, 6, 26),
+        "https://sso.agc.gov.sg/Bills-Supp/30-2005/Published/20051018?DocDate=20051018",
     )
     assert build_listing_bill_number_candidate(
-        "Supply Bill", "4/2026", date(2026, 2, 24)
+        "Supply Bill", "4/2026", date(2026, 2, 24), _LISTING_LINK
     ).earliest_first_reading_date == date(2026, 2, 20)
     assert build_listing_bill_number_candidate(
-        "Supply Bill", "1/1990", date(1990, 3, 10)
+        "Supply Bill", "1/1990", date(1990, 3, 10), _LISTING_LINK
     ).earliest_first_reading_date == date(1990, 3, 1)
     assert build_listing_bill_number_candidate(
-        "Supply Bill", "1/1970", date(1970, 3, 20)
+        "Supply Bill", "1/1970", date(1970, 3, 20), _LISTING_LINK
     ).earliest_first_reading_date == date(1970, 3, 2)
 
 
 def test_egazette_candidate_window_is_a_day_either_side_of_the_first_reading() -> None:
     assert build_egazette_bill_number_candidate(
-        "Enlistment and Other Matters (Amendment) Bill", "1/2024", date(2024, 1, 9)
+        "Enlistment and Other Matters (Amendment) Bill",
+        "1/2024",
+        date(2024, 1, 9),
+        _EGAZETTE_URL,
     ) == BillNumberCandidate(
         "1/2024",
         "enlistmentandothermattersamendmentbill",
         BillNumberSource.EGAZETTE_BILLS_SUPPLEMENT,
         date(2024, 1, 8),
         date(2024, 1, 10),
+        _EGAZETTE_URL,
     )
 
 
@@ -121,7 +129,10 @@ def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> N
         {2},
         [
             build_listing_bill_number_candidate(
-                "Moneylenders (Amendment) Bill", "30/2005", date(2005, 10, 18)
+                "Moneylenders (Amendment) Bill",
+                "30/2005",
+                date(2005, 10, 18),
+                _LISTING_LINK,
             )
         ],
     )
@@ -130,6 +141,7 @@ def test_a_listing_entry_numbers_the_bill_read_a_first_time_in_its_window() -> N
     assert bill_group.bill_number == "30/2005"
     assert bill_group.bill_number_source == BillNumberSource.BILLS_SUPPLEMENT_LISTING
     assert bill_group.bill_class is None
+    assert bill_group.bill_text_url == f"https://sso.agc.gov.sg{_LISTING_LINK}"
 
 
 def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
@@ -139,7 +151,10 @@ def test_an_entry_published_before_the_first_reading_numbers_nothing() -> None:
         {2},
         [
             build_listing_bill_number_candidate(
-                "Moneylenders (Amendment) Bill", "30/2005", date(2005, 10, 16)
+                "Moneylenders (Amendment) Bill",
+                "30/2005",
+                date(2005, 10, 16),
+                _LISTING_LINK,
             )
         ],
     )
@@ -154,7 +169,10 @@ def test_an_entry_published_after_the_window_numbers_nothing() -> None:
         {2},
         [
             build_listing_bill_number_candidate(
-                "Moneylenders (Amendment) Bill", "30/2005", date(2005, 10, 27)
+                "Moneylenders (Amendment) Bill",
+                "30/2005",
+                date(2005, 10, 27),
+                _LISTING_LINK,
             )
         ],
     )
@@ -169,15 +187,22 @@ def test_a_bill_matched_by_two_numbers_gets_none() -> None:
         {2},
         [
             build_listing_bill_number_candidate(
-                "Moneylenders (Amendment) Bill", "30/2005", date(2005, 10, 18)
+                "Moneylenders (Amendment) Bill",
+                "30/2005",
+                date(2005, 10, 18),
+                _LISTING_LINK,
             ),
             build_listing_bill_number_candidate(
-                "Moneylenders (Amendment) Bill", "31/2005", date(2005, 10, 18)
+                "Moneylenders (Amendment) Bill",
+                "31/2005",
+                date(2005, 10, 18),
+                _LISTING_LINK,
             ),
         ],
     )
 
     assert _get_only_bill_group(grouping).bill_number is None
+    assert _get_only_bill_group(grouping).bill_text_url is None
 
 
 def test_a_number_matching_two_bills_numbers_neither() -> None:
@@ -190,7 +215,10 @@ def test_a_number_matching_two_bills_numbers_neither() -> None:
         set(),
         [
             build_listing_bill_number_candidate(
-                "Road Traffic (Amendment) Bill", "34/1973", date(1973, 3, 10)
+                "Road Traffic (Amendment) Bill",
+                "34/1973",
+                date(1973, 3, 10),
+                _LISTING_LINK,
             )
         ],
     )
@@ -211,7 +239,7 @@ def test_an_egazette_number_fills_a_bill_the_listing_lacks() -> None:
         {2},
         [
             build_egazette_bill_number_candidate(
-                "Some Matters Bill", "36/2024", date(2024, 9, 9)
+                "Some Matters Bill", "36/2024", date(2024, 9, 9), _EGAZETTE_URL
             )
         ],
     )
@@ -219,6 +247,7 @@ def test_an_egazette_number_fills_a_bill_the_listing_lacks() -> None:
     bill_group = _get_only_bill_group(grouping)
     assert bill_group.bill_number == "36/2024"
     assert bill_group.bill_number_source == BillNumberSource.EGAZETTE_BILLS_SUPPLEMENT
+    assert bill_group.bill_text_url == _EGAZETTE_URL
 
 
 def test_the_listing_is_the_source_when_both_sources_give_the_same_number() -> None:
@@ -231,10 +260,10 @@ def test_the_listing_is_the_source_when_both_sources_give_the_same_number() -> N
         {2},
         [
             build_egazette_bill_number_candidate(
-                "Some Matters Bill", "36/2024", date(2024, 9, 9)
+                "Some Matters Bill", "36/2024", date(2024, 9, 9), _EGAZETTE_URL
             ),
             build_listing_bill_number_candidate(
-                "Some Matters Bill", "36/2024", date(2024, 9, 9)
+                "Some Matters Bill", "36/2024", date(2024, 9, 9), _LISTING_LINK
             ),
         ],
     )
@@ -242,6 +271,43 @@ def test_the_listing_is_the_source_when_both_sources_give_the_same_number() -> N
     assert (
         _get_only_bill_group(grouping).bill_number_source
         == BillNumberSource.BILLS_SUPPLEMENT_LISTING
+    )
+    assert (
+        _get_only_bill_group(grouping).bill_text_url
+        == f"https://sso.agc.gov.sg{_LISTING_LINK}"
+    )
+
+
+def test_a_number_with_two_listing_entries_links_the_entry_whose_title_matches() -> (
+    None
+):
+    grouping = _group_bills(
+        [
+            _build_report_row(1, datetime(2004, 2, 6), "Some Matters Bill"),
+            _build_report_row(2, datetime(2004, 3, 9), "Some Matters Bill"),
+        ],
+        {1},
+        {2},
+        [
+            build_listing_bill_number_candidate(
+                "Other Matters Bill",
+                "6/2004",
+                date(2004, 1, 7),
+                "/Bills-Supp/6-2004/Published/20040107?DocDate=20040107",
+            ),
+            build_listing_bill_number_candidate(
+                "Some Matters Bill",
+                "6/2004",
+                date(2004, 2, 7),
+                "/Bills-Supp/6-2004/Published/20040207?DocDate=20040207",
+            ),
+        ],
+    )
+
+    bill_group = _get_only_bill_group(grouping)
+    assert bill_group.bill_number == "6/2004"
+    assert bill_group.bill_text_url == (
+        "https://sso.agc.gov.sg/Bills-Supp/6-2004/Published/20040207?DocDate=20040207"
     )
 
 
@@ -259,7 +325,10 @@ def test_an_entry_title_matches_a_hansard_title_that_keeps_the_leading_the() -> 
         {2},
         [
             build_listing_bill_number_candidate(
-                "The Society of Saint Maur Bill", "20/1965", date(1965, 6, 3)
+                "The Society of Saint Maur Bill",
+                "20/1965",
+                date(1965, 6, 3),
+                _LISTING_LINK,
             )
         ],
     )
@@ -308,6 +377,7 @@ _CONSTITUTION_1987_CANDIDATE = build_listing_bill_number_candidate(
     "Constitution of the Republic of Singapore (Amendment No. 2) Bill",
     "24/1987",
     date(1987, 12, 1),
+    _LISTING_LINK,
 )
 
 
@@ -513,11 +583,13 @@ def test_two_bills_the_listing_numbers_differently_are_not_merged() -> None:
                 "Housing and Development (Amendment) Ordinance",
                 "183/1962",
                 date(1962, 6, 27),
+                _LISTING_LINK,
             ),
             build_listing_bill_number_candidate(
                 "Housing and Development (Amendment No. 2) Ordinance",
                 "12/1963",
                 date(1963, 11, 29),
+                _LISTING_LINK,
             ),
         ],
     )
@@ -540,10 +612,13 @@ def test_a_tail_read_after_its_own_listing_window_is_not_merged() -> None:
         {3},
         [
             build_listing_bill_number_candidate(
-                "Roads (Amendment) Bill", "10/2000", date(2000, 5, 9)
+                "Roads (Amendment) Bill", "10/2000", date(2000, 5, 9), _LISTING_LINK
             ),
             build_listing_bill_number_candidate(
-                "Roads (Amendment No. 2) Bill", "15/2001", date(2001, 2, 4)
+                "Roads (Amendment No. 2) Bill",
+                "15/2001",
+                date(2001, 2, 4),
+                _LISTING_LINK,
             ),
         ],
     )
