@@ -18,7 +18,7 @@ from services.attendance import (
     get_constituency_name,
     get_location_changes,
 )
-from utils.data_files import get_constituency_names
+from utils.data_files import get_colonial_members, get_constituency_names
 
 _ROW_NAME_COUNT = 53
 _ACTING_ROW_NAME_COUNT = 43
@@ -386,3 +386,19 @@ def test_location_changes_cover_the_rows_that_differ_and_are_empty_once_applied(
         for location_row in location_rows
     ]
     assert get_location_changes(applied_rows, lookups) == []
+
+
+def test_data_file_keys_the_winslow_rows_on_the_colonial_roster_name() -> None:
+    # 63eeb12 added his roster row, so stage 7 stores "Winslow, A.V." and the lookup keys on it
+    roster_name = next(
+        member.name for member in get_colonial_members() if "Winslow" in member.name
+    )
+    file_lookups = _build_file_lookups()
+
+    for sitting_date in ("4-12-1957", "8-1-1958"):
+        assert (
+            get_constituency_name(
+                "Acting", 0, sitting_date, roster_name, file_lookups.lookups
+            )
+            == "ex-officio"
+        )
