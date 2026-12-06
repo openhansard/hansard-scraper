@@ -37,25 +37,37 @@ def test_get_bill_number_raises_on_another_form() -> None:
         get_bill_number("Bill 19/2016")
 
 
-def test_get_publication_date_reads_the_digits_after_published() -> None:
+def test_get_publication_date_reads_the_docdate() -> None:
     link = "/Bills-Supp/19-2016/Published/20160711?DocDate=20160711"
 
     assert get_publication_date(link) == date(2016, 7, 11)
 
 
-def test_get_publication_date_raises_without_the_digits() -> None:
+def test_get_publication_date_ignores_a_later_bills_date_in_the_published_segment() -> (
+    None
+):
+    link = "/Bills-Supp/3-1988/Published/19890116?DocDate=19880307"
+
+    assert get_publication_date(link) == date(1988, 3, 7)
+
+
+def test_get_publication_date_raises_without_a_docdate() -> None:
     with pytest.raises(HansardBillsSupplementError, match="no publication date"):
-        get_publication_date("/Bills-Supp/19-2016/Published/?DocDate=20160711")
+        get_publication_date("/Bills-Supp/19-2016/Published/20160711")
 
 
 def test_get_publication_date_raises_on_an_impossible_date() -> None:
     with pytest.raises(HansardBillsSupplementError, match="impossible"):
-        get_publication_date("/Bills-Supp/19-2016/Published/20161399")
+        get_publication_date("/Bills-Supp/19-2016/Published/20160711?DocDate=20161399")
 
 
 def test_build_planned_entry_carries_the_number_and_date() -> None:
     listing_row = ListingRow(
-        "Title", "Bill 2 of 2026", "/b/Published/20260203", None, None
+        "Title",
+        "Bill 2 of 2026",
+        "/b/Published/20260203?DocDate=20260203",
+        None,
+        None,
     )
 
     planned_entry = build_planned_entry(listing_row, "https://archive/1")

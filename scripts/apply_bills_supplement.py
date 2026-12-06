@@ -13,6 +13,7 @@ from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.bills_supplements import (
     get_bills_supplement_plan,
+    get_publication_date_corrections,
     write_bills_supplement_plan,
 )
 from populate.written_tables import vacuum_analyze_written_tables
@@ -58,6 +59,9 @@ def _log_plan(session: Session, plan: BillsSupplementPlan) -> None:
     logger.info(
         f"Already stored: {sum(planned_capture.capture_url in stored_capture_urls for planned_capture in plan.captures):,} captures, {sum((planned_entry.bill_number, planned_entry.link) in stored_bill_numbers_and_links for planned_entry in plan.entries):,} entries"
     )
+    logger.info(
+        f"Stored entries whose publication date the plan corrects: {len(get_publication_date_corrections(session, plan)):,}"
+    )
 
 
 def _validate_can_commit_bills_supplement(
@@ -78,6 +82,10 @@ def _validate_can_commit_bills_supplement(
             raise HansardWriteCheckError(
                 f"{stored_count} {label} are stored, the plan has {planned_count}"
             )
+    if get_publication_date_corrections(session, plan):
+        raise HansardWriteCheckError(
+            "A stored entry's publication date differs from the plan"
+        )
 
 
 def apply_bills_supplement(

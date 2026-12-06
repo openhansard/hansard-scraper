@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy import update
 from sqlmodel import Session, col, func, select
 
 from database.bills_supplement import BillsSupplementEntry
@@ -42,3 +43,17 @@ class CRUDBillsSupplementEntry:
         return [
             BillsSupplementEntryRow(*row) for row in self.session.exec(statement).all()
         ]
+
+    def set_publication_dates_bulk(
+        self, entry_id_to_publication_date: dict[int, date]
+    ) -> None:
+        if not entry_id_to_publication_date:
+            return
+
+        self.session.execute(
+            update(BillsSupplementEntry),
+            [
+                {"id": entry_id, "publication_date": publication_date}
+                for entry_id, publication_date in entry_id_to_publication_date.items()
+            ],
+        )

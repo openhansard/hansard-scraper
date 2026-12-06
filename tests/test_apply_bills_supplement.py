@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -89,6 +90,7 @@ def test_dry_run_logs_the_counts_and_writes_the_plan_file_only(
         "Entries: 3 distinct, 1 duplicates dropped",
         "Entries by decade of bill number: 2010s 3",
         "Already stored: 0 captures, 0 entries",
+        "Stored entries whose publication date the plan corrects: 0",
         "Dry run: nothing written",
     ]
     plan = BillsSupplementPlan.model_validate_json(plan_path.read_text())
@@ -133,6 +135,33 @@ def test_commit_stores_the_plan_and_a_second_commit_writes_nothing(
         entry_row.id
         for entry_row in CRUDBillsSupplementEntry(scratch_session).get_rows()
     ] == first_ids
+
+
+def test_commit_corrects_a_stored_publication_date_and_keeps_the_row(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _write_captures(tmp_path)
+    plan_path = tmp_path / "plan.json"
+    apply_bills_supplement(tmp_path, plan_path, is_commit=False)
+    apply_bills_supplement(tmp_path, plan_path, is_commit=True)
+    first_entry_row = CRUDBillsSupplementEntry(scratch_session).get_rows()[0]
+    CRUDBillsSupplementEntry(scratch_session).set_publication_dates_bulk(
+        {first_entry_row.id: date(2016, 1, 16)}
+    )
+    scratch_session.commit()
+
+    apply_bills_supplement(tmp_path, plan_path, is_commit=False)
+    apply_bills_supplement(tmp_path, plan_path, is_commit=True)
+
+    assert (
+        "Stored entries whose publication date the plan corrects: 1"
+        in log_recorder.messages
+    )
+    scratch_session.expire_all()
+    corrected_entry_row = CRUDBillsSupplementEntry(scratch_session).get_rows()[0]
+    assert corrected_entry_row.id == first_entry_row.id
+    assert corrected_entry_row.publication_date == date(2015, 3, 1)
+    assert _get_stored_counts(scratch_session) == (2, 3)
 
 
 def test_commit_refuses_a_plan_that_differs_from_the_reviewed_plan(

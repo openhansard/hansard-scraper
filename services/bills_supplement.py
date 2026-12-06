@@ -6,7 +6,7 @@ from schemas.bills_supplement_plan import PlannedBillsSupplementEntry
 from utils.sso_listing import ListingRow
 
 _PRINTED_NUMBER_PATTERN = re.compile(r"Bill (\d+) of (\d{4})")
-_PUBLICATION_DATE_PATTERN = re.compile(r"/Published/(\d{8})(?:\D|$)")
+_PUBLICATION_DATE_PATTERN = re.compile(r"[?&]DocDate=(\d{8})(?:\D|$)")
 _PUBLICATION_DATE_FORMAT = "%Y%m%d"
 _BILL_NUMBER_SEPARATOR = "/"
 

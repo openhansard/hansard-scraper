@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from sqlmodel import Session
@@ -48,6 +49,26 @@ def get_bills_supplement_plan(captures_directory: Path) -> BillsSupplementPlan:
     )
 
 
+def get_publication_date_corrections(
+    session: Session, plan: BillsSupplementPlan
+) -> dict[int, date]:
+    bill_number_and_link_to_publication_date = {
+        (planned_entry.bill_number, planned_entry.link): planned_entry.publication_date
+        for planned_entry in plan.entries
+    }
+    entry_id_to_publication_date: dict[int, date] = {}
+    for entry_row in CRUDBillsSupplementEntry(session).get_rows():
+        planned_publication_date = bill_number_and_link_to_publication_date.get(
+            (entry_row.bill_number, entry_row.link)
+        )
+        if planned_publication_date is None:
+            continue
+        if planned_publication_date == entry_row.publication_date:
+            continue
+        entry_id_to_publication_date[entry_row.id] = planned_publication_date
+    return entry_id_to_publication_date
+
+
 def write_bills_supplement_plan(
     session: Session, plan: BillsSupplementPlan, captures_directory: Path
 ) -> None:
@@ -75,6 +96,9 @@ def write_bills_supplement_plan(
         (entry_row.bill_number, entry_row.link)
         for entry_row in CRUDBillsSupplementEntry(session).get_rows()
     }
+    CRUDBillsSupplementEntry(session).set_publication_dates_bulk(
+        get_publication_date_corrections(session, plan)
+    )
     CRUDBillsSupplementEntry(session).add_many(
         [
             BillsSupplementEntry(
