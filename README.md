@@ -180,6 +180,8 @@ Steps 1 to 4 ran on an empty database on 6 December 2026 for 59 sitting dates, 3
 
 No full crawl has run. Set `SEARCH_FROM_DATE` and `SEARCH_TO_DATE` to choose the range. Step 1 searches one calendar month at a time and stores its new reports before moving on. If the run stops, earlier months stay stored. A rerun searches every month again but skips reports already stored. Steps 1 to 4 fill 10 of the database's 55 tables, and step 5 fills 6 more. Step 5 and every later apply script ran committed on the whole-record replay of 6 December 2026 ([docs/rebuild.md](docs/rebuild.md)). Bills, Acts and the other tables come from scripts outside these steps, as do the one-off fixes in `scripts/`, so a rebuild differs from the stored database in places. SPRS no longer lists 9 reports the stored database keeps. Two now appear under new ids, so a rebuild lacks the other 7. Step 2 reads parliament.gov.sg's member list as it stands on the day. `data/unscraped_members.json` keeps members dropped by 5 December 2026. Members dropped later lose their speaker links in a rebuild; step 4 stops only for those with a party change on file.
 
+[docs/sprs.md](docs/sprs.md) covers SPRS requests, response formats, and source gaps for developers building their own Hansard tools.
+
 For a rebuild from a stored copy with no SPRS crawl, use [rebuild.sh](rebuild.sh). [docs/rebuild.md](docs/rebuild.md) covers the inputs, the run, and what the rebuilt database lacks.
 
 `python refresh.py` adds the sittings published since the last stored one. [docs/refresh.md](docs/refresh.md) covers its halts and alerts.
@@ -188,7 +190,7 @@ For a rebuild from a stored copy with no SPRS crawl, use [rebuild.sh](rebuild.sh
 
 ## Documentation
 
-Seven references cover the data and pipeline:
+Eight references cover the data and pipeline:
 
 - [Data dictionary](docs/data-dictionary.md): what each table and field means, the report types, and data caveats.
 - [Parsing internals](docs/parsing.md): quirks of the source HTML. Read it before changing the parser.
@@ -196,6 +198,7 @@ Seven references cover the data and pipeline:
 - [Benchmark](docs/benchmark.md): the comparison with other Singapore Hansard tools, with sources.
 - [Daily refresh](docs/refresh.md): what the refresh fetches, its alerts, and its halts.
 - [Rebuild from a stored copy](docs/rebuild.md): what the rebuild reads, how to run it, and what it lacks.
+- [SPRS for Hansard tools](docs/sprs.md): requests, response formats, and source gaps.
 - [Decision records](docs/adr/): why the parser and the linker work the way they do.
 
 ## Data source and terms

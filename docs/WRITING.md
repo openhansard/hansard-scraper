@@ -26,6 +26,7 @@ The repo holds two kinds of document ([ADR 0021](adr/0021-living-docs-describe-t
 | An agent or contributor writing code here | `CLAUDE.md`, `STYLE.md`, `docs/scripts.md` | Python, Postgres, SQLModel and Alembic. Not Hansard, Singapore's Parliament, or how this archive was built. |
 | The maintainers, deciding what to work on next | `docs/vision.md` | Everything about the project. They want the current state of each objective, the open gaps, and the figures that measure them. |
 | A contributor or researcher who wants to know what the data holds and what it loses | `docs/data-loss-register.md`, `docs/data-dictionary.md`, `docs/refresh.md`, `docs/parsing.md`, `docs/coverage-gaps.md`, `docs/office-dates.md`, `docs/benchmark.md` | Databases and, often, how Parliament works. Not this archive's words or its pipeline. |
+| A developer building their own Hansard tool | `docs/sprs.md` | HTTP and JSON. Not SPRS's request formats, ids, or source gaps. |
 | Someone opening the repo for the first time | `README.md`, `CONTRIBUTING.md` | Nothing about the project. |
 
 `CLAUDE.md` is loaded into every agent session, so every word in it costs something each time. It holds what an agent must do and must not do, and links to the documents that hold the reference lists.
