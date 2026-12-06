@@ -4,6 +4,7 @@
 # the apply scripts in the order of docs/scripts.md. docs/rebuild.md describes a run.
 #
 # Usage: rebuild.sh [first_step] [last_step]
+#        rebuild.sh --list   prints every numbered step and runs none, with no database connection
 #   SOURCE_PSQL        command that runs psql against the database holding the raw rows (required for
 #                      step 2), e.g. 'psql "$SOURCE_DATABASE_URL"' or 'docker exec -i copy_pg psql -U user -d hansard'
 #   TARGET_PSQL        command that runs psql against the target (default: the compose database)
@@ -20,6 +21,9 @@
 set -uo pipefail
 
 cd "$(dirname "$0")"
+LIST_ONLY=0
+if [ "${1:-}" = --list ]; then LIST_ONLY=1; set --; fi
+listing() { [ "$LIST_ONLY" = 1 ]; }
 FIRST_STEP=${1:-1}
 LAST_STEP=${2:-99}
 PYTHON=${PYTHON:-poetry run python}
@@ -27,10 +31,10 @@ TARGET_PSQL=${TARGET_PSQL:-docker-compose exec -T db psql -U user -d postgres}
 export SEARCH_FROM_DATE=${FROM_DATE:-1955-01-01} SEARCH_TO_DATE=${TO_DATE:-2026-12-31}
 PLAN_DIR=${PLAN_DIR:-rebuild-plans}
 LOG_DIR=${LOG_DIR:-rebuild-logs}
-mkdir -p "$PLAN_DIR" "$LOG_DIR"
+listing || mkdir -p "$PLAN_DIR" "$LOG_DIR"
 
 # The target must be a local database that is neither the protected port nor the test database.
-$PYTHON -c "
+listing || $PYTHON -c "
 from database.init import engine
 url = engine.url
 assert url.host in ('localhost', '127.0.0.1'), url.host
@@ -48,6 +52,7 @@ in_range() { [ "$STEP" -ge "$FIRST_STEP" ] && [ "$STEP" -le "$LAST_STEP" ]; }
 step() {
   STEP=$((STEP + 1)); local name=$1; shift
   in_range || return 0
+  if listing; then echo "$STEP $name"; return 0; fi
   local logfile; logfile=$(printf '%s/%02d-%s.log' "$LOG_DIR" "$STEP" "$name")
   log "STEP $STEP $name"
   "$@" >"$logfile" 2>&1
@@ -84,11 +89,11 @@ skip() {
 # with_input VAR CMD...: runs the step when the input variable is set, else logs the gap
 with_input() {
   local var=$1; shift
-  if [ -n "${!var:-}" ]; then "$@"; else skip "$var is not set" "$@"; fi
+  if listing || [ -n "${!var:-}" ]; then "$@"; else skip "$var is not set" "$@"; fi
 }
 # whole_record CMD...: runs the step unless a date range is set
 whole_record() {
-  if [ -z "${FROM_DATE:-}${TO_DATE:-}" ]; then "$@"; else skip "needs the whole record" "$@"; fi
+  if listing || [ -z "${FROM_DATE:-}${TO_DATE:-}" ]; then "$@"; else skip "needs the whole record" "$@"; fi
 }
 
 # Setup step 1 with the raw tables copied, not searched. Refuses a target that already holds raw rows.
@@ -187,4 +192,4 @@ step check_leave_readings $PYTHON -m scripts.check_leave_readings
 with_input PICTURES_PLAN step apply_report_pictures-dry $PYTHON -m scripts.apply_report_pictures --plan-file "${PICTURES_PLAN:-}"
 with_input PICTURES_PLAN step apply_report_pictures $PYTHON -m scripts.apply_report_pictures --plan-file "${PICTURES_PLAN:-}" --commit
 
-log "REBUILD DONE ($STEP steps)"
+if listing; then echo "$STEP steps"; else log "REBUILD DONE ($STEP steps)"; fi
