@@ -1,7 +1,7 @@
 import hashlib
 import json
 import shutil
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
@@ -685,6 +685,78 @@ def test_query_less_ledger_address_of_a_listed_row_stores_the_text_on_that_row(
     assert stored_minutes.id == first_id
     assert stored_minutes.status == MinutesStatus.TEXT_STORED
     assert stored_minutes.file_url == _PDF_URL_WITH_QUERY
+
+
+def test_two_ledger_spellings_of_one_address_plan_the_earliest_fetch_once(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _add_minutes(
+        scratch_session,
+        [
+            Minutes(
+                sitting_date=_PDF_DATE,
+                status=MinutesStatus.LISTED,
+                file_url=_PDF_URL_WITH_QUERY,
+                file_format=MinutesFileFormat.PDF,
+            )
+        ],
+    )
+    later_record = _build_file_record(tmp_path, _PDF_URL, _PDF_FIXTURE, "2.pdf")
+    later_record["fetched_at"] = (_FETCHED_AT + timedelta(hours=3)).isoformat()
+    _write_ledger(
+        tmp_path,
+        [
+            later_record,
+            _build_file_record(tmp_path, _PDF_URL_WITH_QUERY, _PDF_FIXTURE, "1.pdf"),
+        ],
+    )
+
+    plan_path = _run_commit(tmp_path)
+
+    plan = _read_plan(plan_path)
+    assert [(planned.file_name, planned.fetched_at) for planned in plan.files] == [
+        ("1.pdf", _FETCHED_AT)
+    ]
+    assert plan.flagged == []
+    stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
+    assert stored_minutes is not None
+    assert stored_minutes.status == MinutesStatus.TEXT_STORED
+
+
+def test_two_ledger_spellings_of_one_address_with_different_files_are_flagged(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _add_minutes(
+        scratch_session,
+        [
+            Minutes(
+                sitting_date=_PDF_DATE,
+                status=MinutesStatus.LISTED,
+                file_url=_PDF_URL_WITH_QUERY,
+                file_format=MinutesFileFormat.PDF,
+            )
+        ],
+    )
+    _write_ledger(
+        tmp_path,
+        [
+            _build_file_record(tmp_path, _PDF_URL, _PDF_FIXTURE, "1.pdf"),
+            _build_file_record(tmp_path, _PDF_URL_WITH_QUERY, _WORD_FIXTURE, "2.doc"),
+        ],
+    )
+    plan_path = tmp_path / "plan.json"
+
+    apply_minutes_files(tmp_path, plan_path, is_commit=False)
+
+    plan = _read_plan(plan_path)
+    assert plan.files == []
+    assert sorted((flagged.file_url, flagged.reason) for flagged in plan.flagged) == [
+        (_PDF_URL, "two ledger addresses give this row different files"),
+        (_PDF_URL_WITH_QUERY, "two ledger addresses give this row different files"),
+    ]
+    stored_minutes = _get_minutes(scratch_session, _PDF_DATE)
+    assert stored_minutes is not None
+    assert stored_minutes.status == MinutesStatus.LISTED
 
 
 def test_two_stored_rows_under_one_address_are_flagged(

@@ -37,6 +37,7 @@ _SEVERAL_HEAD_DATES_REASON = "the head prints more than one date"
 _INDEX_ROW_EXISTS_REASON = "an index row already gives this date"
 _TWO_LISTING_FILES_REASON = "two listing files give this date"
 _TWO_STORED_ROWS_REASON = "two stored rows name this address"
+_TWO_FILES_ONE_ROW_REASON = "two ledger addresses give this row different files"
 
 _PlannedValueT = TypeVar("_PlannedValueT")
 
@@ -61,9 +62,44 @@ class _ListingFilePlan:
 
 
 @dataclass(frozen=True)
-class _ListingCandidate:
+class _FileCandidate:
     file_url: str
     planned_file: PlannedMinutesFile
+
+
+@dataclass(frozen=True)
+class _PickedCandidate:
+    planned_file: Optional[PlannedMinutesFile]
+    flagged_files: list[FlaggedMinutesFile]
+
+
+def _pick_index_candidate(candidates: list[_FileCandidate]) -> _PickedCandidate:
+    """The ledger names one file under several addresses (with and without its query string):
+    the same file plans its earliest fetch once, different files flag every candidate."""
+    with_file = [
+        candidate
+        for candidate in candidates
+        if candidate.planned_file.sha256 is not None
+    ]
+    if not with_file:
+        return _PickedCandidate(candidates[0].planned_file, [])
+    if len({candidate.planned_file.sha256 for candidate in with_file}) > 1:
+        return _PickedCandidate(
+            None,
+            [
+                FlaggedMinutesFile(
+                    file_url=candidate.file_url, reason=_TWO_FILES_ONE_ROW_REASON
+                )
+                for candidate in candidates
+            ],
+        )
+    earliest = min(
+        with_file,
+        key=lambda candidate: _get_validated_planned_value(
+            candidate.planned_file.fetched_at, "fetch time", candidate.planned_file
+        ),
+    )
+    return _PickedCandidate(earliest.planned_file, [])
 
 
 def _get_address_without_query(file_url: str) -> str:
@@ -286,15 +322,17 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
     }
     planned_files: list[PlannedMinutesFile] = []
     flagged_files: list[FlaggedMinutesFile] = []
-    sitting_date_to_listing_candidates: defaultdict[date, list[_ListingCandidate]] = (
+    sitting_date_to_listing_candidates: defaultdict[date, list[_FileCandidate]] = (
         defaultdict(list)
+    )
+    address_to_index_candidates: defaultdict[str, list[_FileCandidate]] = defaultdict(
+        list
     )
     already_stored_count = 0
     for file_url, fetch_records in file_url_to_fetch_records.items():
         winning_file = _build_winning_file(files_directory, file_url, fetch_records)
-        address_stored_minutes = address_to_stored_minutes.get(
-            _get_address_without_query(file_url), []
-        )
+        address = _get_address_without_query(file_url)
+        address_stored_minutes = address_to_stored_minutes.get(address, [])
         if len(address_stored_minutes) > 1:
             flagged_files.append(
                 FlaggedMinutesFile(file_url=file_url, reason=_TWO_STORED_ROWS_REASON)
@@ -304,8 +342,11 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
             if address_stored_minutes[0].status != MinutesStatus.LISTED:
                 already_stored_count += 1
                 continue
-            planned_files.append(
-                _build_index_file_plan(address_stored_minutes[0], winning_file)
+            address_to_index_candidates[address].append(
+                _FileCandidate(
+                    file_url,
+                    _build_index_file_plan(address_stored_minutes[0], winning_file),
+                )
             )
             continue
         listing_file_plan = _build_listing_file_plan(
@@ -320,7 +361,12 @@ def get_minutes_files_plan(session: Session, files_directory: Path) -> MinutesFi
             continue
         sitting_date_to_listing_candidates[
             listing_file_plan.planned_file.sitting_date
-        ].append(_ListingCandidate(file_url, listing_file_plan.planned_file))
+        ].append(_FileCandidate(file_url, listing_file_plan.planned_file))
+    for index_candidates in address_to_index_candidates.values():
+        picked = _pick_index_candidate(index_candidates)
+        flagged_files.extend(picked.flagged_files)
+        if picked.planned_file is not None:
+            planned_files.append(picked.planned_file)
     for listing_candidates in sitting_date_to_listing_candidates.values():
         if len(listing_candidates) > 1:
             flagged_files.extend(
