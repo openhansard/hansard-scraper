@@ -22,6 +22,7 @@ class AppSettings(BaseSettings):
     hansard_download_url: str = "https://sprs.parl.gov.sg/search/search/download?value="
     select_committee_search_url: str = "https://sprs.parl.gov.sg/selectcommittee/search"
     egazette_assets_url: str = "https://assets.egazette.gov.sg"
+    egazette_listing_url: str = "https://www.egazette.gov.sg/gazettes/"
     minutes_index_url: str = (
         "https://www.parliament.gov.sg/parliamentary-business/votes-and-proceedings"
     )

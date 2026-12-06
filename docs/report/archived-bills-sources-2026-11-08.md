@@ -84,7 +84,7 @@ It does not need a live SSO fetch. The listing is already on disk from Archive c
 ### eGazette (assets.egazette.gov.sg)
 
 - **Coverage.** Bills Supplement and Acts Supplement PDFs from 1999 to 2026. 1997 and 1998 answer 403.
-- **A 403 means no file.** The body of each 403 is S3's `AccessDenied`, which S3 also returns for a missing key when the caller cannot list the bucket.
+- **A 403 means no file.** The body of each 403 is S3's `AccessDenied`, which S3 also returns for a missing key when the caller cannot list the bucket. Correction, 6 December 2026: a 403 means no file at that name only. From late July 2026 eGazette names its files `26bills15.pdf` and `26acts20.pdf`, so the 2026 gap after Bill 14 below was a naming artefact; the eGazette listing names all 14 Bills Supplements from 15/2026 to 28/2026.
 - **Names.** 2005 files have zero-padded names: `2005/.../Bills%20Supplement/01.pdf` answered 200 where `1.pdf` answered 403. That clears up the earlier "2005 bill 1 is 403".
 - **Form.** Born-digital PDFs with a text layer. Page one of 1999/1 prints the title, "Bill No. 1/99." and "Read the first time on 20th January 1999."
 - **The Acts Supplement.** Each PDF prints the Act number, the bill number, the first-reading date and "passed by Parliament on <date>". Its file number is not the Act number: 2026/01.pdf holds Act 20 of 2025.
@@ -144,5 +144,5 @@ No free source online was found.
 ## What this means for the project
 
 - **1961 to 2005.** These years are covered by a listing already on disk, with no new fetch.
-- **2024 to 2026.** The gaps (3 numbers of 2024, 2 of 2025, and 2026 from number 14) and the Act numbers of the 65 bills passed after 14 October 2024 need about 200 eGazette PDFs.
+- **2024 to 2026.** The gaps (3 numbers of 2024, 2 of 2025, and 2026 from number 14, a naming artefact as corrected above) and the Act numbers of the 65 bills passed after 14 October 2024 need about 200 eGazette PDFs.
 - **1955 to 1960.** There is no free source for these years, and their links rest on titles, dates and the bill numbers a current Act's history prints.

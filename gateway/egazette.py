@@ -1,35 +1,44 @@
 from functools import partial
+from urllib.parse import quote
 
 import requests
 
-from enums import EgazetteSupplementKind
 from exceptions import HansardGatewayError
 from gateway.http import get_crawl_headers, send_with_retry
+from schemas.egazette_listing_response import EgazetteListingResponse
 from schemas.egazette_supplement_response import EgazetteSupplementResponse
 from settings import settings
 
 _REQUEST_TIMEOUT_SECONDS = 120
-_SUPPLEMENTS_PATH = "Legislative%20Supplements"
-_SUPPLEMENT_KIND_TO_PATH = {
-    EgazetteSupplementKind.BILLS: "Bills%20Supplement",
-    EgazetteSupplementKind.ACTS: "Acts%20Supplement",
-}
-_FILE_NUMBER_WIDTH = 2
 
 
-def _get_egazette_supplement_url(
-    year: int, supplement_kind: EgazetteSupplementKind, number: int
-) -> str:
-    return (
-        f"{settings.egazette_assets_url}/{year}/{_SUPPLEMENTS_PATH}/"
-        f"{_SUPPLEMENT_KIND_TO_PATH[supplement_kind]}/{number:0{_FILE_NUMBER_WIDTH}d}.pdf"
-    )
+def get_egazette_listing_response() -> EgazetteListingResponse:
+    try:
+        response = send_with_retry(
+            partial(
+                requests.get,
+                url=settings.egazette_listing_url,
+                headers=get_crawl_headers(),
+                timeout=_REQUEST_TIMEOUT_SECONDS,
+            )
+        )
+        return EgazetteListingResponse(
+            url=settings.egazette_listing_url,
+            status_code=response.status_code,
+            content=response.text,
+        )
+    except requests.exceptions.RequestException as error:
+        raise HansardGatewayError(
+            f"eGazette request failed for {settings.egazette_listing_url}"
+        ) from error
 
 
-def get_egazette_supplement_response(
-    year: int, supplement_kind: EgazetteSupplementKind, number: int
-) -> EgazetteSupplementResponse:
-    url = _get_egazette_supplement_url(year, supplement_kind, number)
+def get_egazette_supplement_url(path: str) -> str:
+    return f"{settings.egazette_assets_url}{quote(path)}"
+
+
+def get_egazette_supplement_response(path: str) -> EgazetteSupplementResponse:
+    url = get_egazette_supplement_url(path)
     try:
         response = send_with_retry(
             partial(
