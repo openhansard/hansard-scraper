@@ -35,6 +35,12 @@ class AttendanceCleanupResolution:
     already_clean: list[AttendanceRowKey]
 
 
+def get_stored_attendance_id(attendance: Attendance) -> int:
+    if attendance.id is None:
+        raise HansardWriteCheckError("A stored attendance row holds no id")
+    return attendance.id
+
+
 def describe_cleanup_entry(entry: AttendanceRowKey) -> str:
     description = (
         f"{entry.sitting_date} {entry.speaker_name!r} present={entry.is_present}"
@@ -164,7 +170,8 @@ def build_attendance_cleanup_plan(
     for removal in cleanup.removals:
         if removal not in entry_to_attendance:
             continue
-        removal_id_to_reason[entry_to_attendance[removal].id] = removal.reason
+        attendance_id = get_stored_attendance_id(entry_to_attendance[removal])
+        removal_id_to_reason[attendance_id] = removal.reason
 
     already_clean_entries: list[AttendanceRowKey] = []
     updates = []
@@ -172,8 +179,9 @@ def build_attendance_cleanup_plan(
         if correction not in entry_to_attendance:
             continue
         attendance = entry_to_attendance[correction]
+        attendance_id = get_stored_attendance_id(attendance)
         try:
-            speaker_id = attendance_id_to_speaker_id[attendance.id]
+            speaker_id = attendance_id_to_speaker_id[attendance_id]
         except KeyError as error:
             raise HansardWriteCheckError(
                 f"Attendance row {attendance.id}: no speaker row for {correction.speaker_name_after!r}"
@@ -188,7 +196,7 @@ def build_attendance_cleanup_plan(
         _validate_can_link_row(attendance)
         updates.append(
             AttendanceUpdate(
-                attendance.id,
+                attendance_id,
                 correction.speaker_name_after,
                 correction.location_name_after,
                 speaker_id,
@@ -201,8 +209,9 @@ def build_attendance_cleanup_plan(
         if role not in entry_to_attendance:
             continue
         attendance = entry_to_attendance[role]
+        attendance_id = get_stored_attendance_id(attendance)
         try:
-            holder_id = attendance_id_to_speaker_id[attendance.id]
+            holder_id = attendance_id_to_speaker_id[attendance_id]
         except KeyError as error:
             raise HansardWriteCheckError(
                 f"Attendance row {attendance.id}: no presiding officer for {role.sitting_date}"
@@ -222,13 +231,13 @@ def build_attendance_cleanup_plan(
             for other_attendance in sitting_id_to_attendances[attendance.sitting_id]
         )
         if is_holder_repeated:
-            removal_id_to_reason[attendance.id] = (
+            removal_id_to_reason[attendance_id] = (
                 AttendanceCleanupReason.REPEATED_ATTENDEE
             )
             continue
         updates.append(
             AttendanceUpdate(
-                attendance.id,
+                attendance_id,
                 speaker_id_to_name[holder_id],
                 None,
                 holder_id,

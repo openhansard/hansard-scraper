@@ -54,7 +54,9 @@ def get_cited_report_ids(
 def build_report_id_to_row_id(
     cited_report_ids: list[str], reports: list[Report]
 ) -> dict[str, int]:
-    report_id_to_row_id = {report.report_id: report.id for report in reports}
+    report_id_to_row_id = {
+        report.report_id: report.id for report in reports if report.id is not None
+    }
     unstored_report_ids = [
         report_id
         for report_id in cited_report_ids

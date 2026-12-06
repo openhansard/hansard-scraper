@@ -231,15 +231,15 @@ def test_commit_refuses_and_writes_nothing_when_an_entry_names_two_stored_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _seed(scratch_session)
+    # attendance is the alias of is_present, the only name the type checker gives the constructor
     scratch_session.add_all(
         [
             Attendance(
-                id=10 + number,
-                sitting_id=1,
-                speaker_name="Stored twice",
-                is_present=True,
-            )
-            for number in range(2)
+                id=10, sitting_id=1, speaker_name="Stored twice", attendance=True
+            ),
+            Attendance(
+                id=11, sitting_id=1, speaker_name="Stored twice", attendance=True
+            ),
         ]
     )
     scratch_session.commit()

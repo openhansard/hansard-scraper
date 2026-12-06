@@ -31,6 +31,7 @@ from services.attendance_cleanup import (
     AttendanceCleanupResolution,
     build_attendance_cleanup_plan,
     describe_cleanup_entry,
+    get_stored_attendance_id,
     resolve_attendance_cleanup_rows,
 )
 from services.speaker_link import resolve_attendance_rows
@@ -69,7 +70,7 @@ def _get_plan(
     }
     attendance_speaker_rows = [
         _build_attendance_speaker_row(
-            entry_to_attendance[correction].id,
+            get_stored_attendance_id(entry_to_attendance[correction]),
             correction.speaker_name_after,
             sitting_id_to_sitting[entry_to_attendance[correction].sitting_id],
         )
@@ -83,7 +84,7 @@ def _get_plan(
         if presiding_officer_name is not None:
             attendance_speaker_rows.append(
                 _build_attendance_speaker_row(
-                    entry_to_attendance[role].id,
+                    get_stored_attendance_id(entry_to_attendance[role]),
                     presiding_officer_name,
                     sitting_id_to_sitting[entry_to_attendance[role].sitting_id],
                 )
