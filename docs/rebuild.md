@@ -2,6 +2,8 @@
 
 `rebuild.sh` fills an empty database from a stored copy of the raw responses from SPRS, Parliament's search system. This guide covers the inputs, the run, and the differences a maintainer or researcher should expect. The script copies `hansardwebsiteresponse` and `hansardsittingdateresponse`, then builds the derived tables with the current parser and hand-kept files.
 
+Copying the raw tables inherits what the copy's crawl stored: 5,591 report ids with two raw rows, 9 reports SPRS no longer lists, text Parliament has since edited, and list columns filled by a one-off backfill. The rebuild tests whether the code reproduces the copy from its inputs; it says nothing about what a fresh crawl would build.
+
 The run follows [Setup steps 1 to 4](../README.md#setup), replacing step 1's search with the raw-table copy. It then runs the apply scripts in [docs/scripts.md](scripts.md) order. It sends no request to SPRS. Step 5 reads parliament.gov.sg's member list once, as it stands that day. No other step sends a network request.
 
 ---
@@ -9,6 +11,8 @@ The run follows [Setup steps 1 to 4](../README.md#setup), replacing step 1's sea
 ## Running it
 
 The script needs the dependencies in [Setup](../README.md#setup), an empty local target, and a stored copy accessible through `psql`. `DATABASE_URL` and `TARGET_PSQL` must name the same target. The example uses the compose database on port 5438 and a source container named `copy_pg`; replace the source command with the stored copy's connection.
+
+A stored copy comes from the private `openhansard/hansard-backups` repository or a dump of one's own. The input folders live outside this repository; the private `roycehoe/hansard-plans` repository holds most of them. Three inputs exist only on the maintainer's machine today: the 929 minutes files, the eGazette PDFs, and the Act text harvest. The dump keeps file addresses and capture details in `minutes.file_url` and `archive_timestamp`, and addresses and hashes in `egazettesupplement.url` and `sha256`. The Wayback Machine, eGazette, and Singapore Statutes Online could serve the files again. A reader without the copy and the folders cannot run the script.
 
 For the whole record, set the available input paths from the table below before running:
 
@@ -26,7 +30,7 @@ Scripts that write a plan run their dry run first, then `--commit` against that 
 
 ## Variables
 
-Eight variables control the copy and execution:
+Nine variables control the copy and execution:
 
 | Variable | Holds or defaults to |
 |---|---|
@@ -38,8 +42,9 @@ Eight variables control the copy and execution:
 | `PLAN_DIR` | Directory for generated plans. Default: `rebuild-plans`. |
 | `LOG_DIR` | Directory for step logs. Default: `rebuild-logs`. |
 | `DATABASE_URL` | Target used by the Python scripts and checked by the startup guard. Default: `postgresql://user:password@localhost:5438/postgres`. |
+| `CRAWL_CONTACT` | Contact email address or web page, as set in the README's Setup block. Step 5 refuses to read parliament.gov.sg without it. |
 
-Ten variables name inputs stored outside the repository. [docs/scripts.md](scripts.md) describes their formats and the scripts that read them.
+Twelve variables name inputs stored outside the repository. [docs/scripts.md](scripts.md) describes their formats and the scripts that read them.
 
 | Variable | Input |
 |---|---|
@@ -50,6 +55,8 @@ Ten variables name inputs stored outside the repository. [docs/scripts.md](scrip
 | `ACTS_HARVEST` | Directory containing `acts.json` and the Act text files. |
 | `SELECT_COMMITTEE_LISTING` | Saved Select Committee listing file. |
 | `ADDRESS_CHECK_RESULTS` | Saved attached-file address check results. |
+| `ADDRESS_CHECK_SAMPLE` | Second address check results file, for the 9 November 2026 sample of 300 addresses. |
+| `ADDRESS_CHECK_SAMPLE_CHECKED_AT` | ISO time when the sample checks ran. |
 | `MINUTES_INDEX_CAPTURES` | Directory of Votes and Proceedings index captures. |
 | `MINUTES_FILES` | Directory of minutes files and their `fetches.json` ledger. |
 | `PICTURES_PLAN` | Pictures plan built against this target, as described below. |
@@ -79,7 +86,7 @@ bash rebuild.sh
 
 Range mode skips five scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `refresh_select_committee_reports`, and `apply_report_links`. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
 
-The range database has no Bills, Acts, Legislative History entries, select committee reports, or report links. Attendance keeps rows the cleanup would delete or correct. `apply_bill_speakers` finds no Bills and writes nothing. Pictures also stay absent unless a plan is built for the range database.
+The range database has no Bills, Acts, Legislative History entries, select committee reports, or report links. `apply_bill_speakers` finds no Bills and writes nothing. Pictures also stay absent unless a plan is built for the range database.
 
 ## The pictures plan
 
@@ -95,16 +102,20 @@ Then set `PICTURES_PLAN` to the resulting plan and run `bash rebuild.sh 64 65`. 
 
 ## The 6 December 2026 run
 
-The whole-record rebuild from the 3 December copy took 46 minutes for Setup, 41 minutes for 53 apply steps, and 10 seconds for pictures. The run covered all 55 tables. Its table comparison recorded 29 of 52 compared tables identical in every compared column, with a named cause for every difference in the other 23. The run-log gaps are listed below.
+The whole-record rebuild from the 3 December copy took 46 minutes for Setup, 41 minutes for 53 apply steps, and 10 seconds for pictures. The comparison used that copy as restored on this machine. An overnight run on 5 to 6 December had migrated it and written three features into it, so it was not production as of 3 December. The run covered all 55 tables. Of the 52 compared tables, 27 had no differing row. Those include the two raw tables copied verbatim, the empty `person_redirect`, and the one-row `alembic_version`. That leaves 23 rebuilt tables with data identical in every compared column. The other 25 tables had at least one differing or one-sided row, with a named cause for every difference. After the minutes export below, a second comparison counted 29 tables with no differing row and 23 with one; the five exported minutes rows differ in `file_bytes` alone, because only the daily job keeps the bytes. The run-log gaps are listed below.
 
-Differences came from code changes of 5 to 6 December, parser fixes never re-applied to some stored columns, a production write after the copy, missing minutes inputs, and run timestamps. Duplicate raw search hits also gave different `speech_number` values, and some keys contained database row ids. The 23 held reports, whose older parse production keeps, account for further differences. The vote-link and speech-kind explanations were inferred from commit dates and row patterns, rather than tested at the copy's commit.
+Differences came from code changes of 5 to 6 December, parser fixes never re-applied to some stored columns, a production write after the copy, minutes inputs initially absent from the local folders, and run timestamps. The 167 sitting markdown differences trace to three October 2026 parser commits never re-applied to the stored markdown: `e9952f6`, `ad0ff5b`, and `6c63239`. Duplicate raw search hits also gave different `speech_number` values, and some keys contained database row ids. The 23 held reports also differ. Two of them, 22647 and 22650, carry hand edits no file records, so a rebuild loses those edits. For 10 held reports, the stored parse was kept because the fresh parse has a known fault; [docs/vision.md](vision.md) lists them. The vote-link, speech-kind and sitting-markdown explanations were re-run at the copy's commit; the Goode office explanation rests on its commit date.
 
-The run found and fixed seven faults in hand-kept keys, saved-listing support, attendance cleanup and name matching, and minutes file planning. [docs/scripts.md](scripts.md) describes the resulting script rules; the [data loss register](data-loss-register.md) records parser changes and held reports. A first-quarter-2024 range run then passed every step apart from the five scripts that need the whole record.
+The run loaded both address check results files: 3,774 rows from `ADDRESS_CHECK_RESULTS` and 299 from `ADDRESS_CHECK_SAMPLE`. It supplied the sample's check time through `ADDRESS_CHECK_SAMPLE_CHECKED_AT`.
+
+The daily minutes job fetched a live-page capture and five files on 26 November 2026 Singapore time (25 November at 21:30 UTC). The stored copy keeps the five files in `minutes.file_bytes`, with matching hashes and sizes, and the page in `minutes_index_capture`. The rebuild can read them from the copy without a fetch. The run exported them into a second pair of input folders: an index-captures folder with a `captures.json` manifest and a files folder with a `fetches.json` ledger. It then ran `apply_minutes_index`, `apply_minutes_files`, `apply_minutes_attendance_offices`, and `apply_ministries` against those inputs. `rebuild.sh` does not yet do that export. The export is the way to carry the daily job's later captures and files into a rebuild.
+
+The run found and fixed seven faults in hand-kept keys, saved-listing support, attendance cleanup and name matching, and minutes file planning, and three more after review: the second address check file in `rebuild.sh`, the order raw hits are read in, and type errors in the re-keyed cleanup code. [docs/scripts.md](scripts.md) describes the resulting script rules; the [data loss register](data-loss-register.md) records parser changes and held reports. The first-quarter-2024 check ran 53 of the 65 steps. It skipped the five whole-record steps and the two pictures steps. Its harness copied the speaker rows from the full rebuild instead of running step 5, so parliament.gov.sg was read once that day.
 
 ## What a rebuild does not reproduce
 
-Three parts of a stored database cannot be recovered from the raw response tables and these inputs alone:
+Three parts of a stored database need separate handling:
 
 - Run logs: the rebuild does not recreate the original `refresh_run`, `minutes_run`, `recheck_run`, or `report_recheck` rows. Its step logs describe the rebuild itself.
-- Minutes fetched only by the daily job: the live-page capture and five files fetched on 25 November were absent from the local inputs. The rebuild therefore lacked their text, minutes attendance offices, and ministry placements. Those inputs must be recovered separately.
+- Minutes fetched only by the daily job: the stored copy keeps the later captures and file bytes. Export them into input folders as described above to rebuild their text, minutes attendance offices, and ministry placements. `rebuild.sh` does not yet perform that export.
 - Held reports' older parse: the rebuild parses every report with the current code. A database dump is needed to preserve older stored rows and hand edits. [docs/report/speech-fidelity-loop.md](report/speech-fidelity-loop.md) describes those holds.
