@@ -180,19 +180,22 @@ Steps 1 to 4 ran on an empty database on 6 December 2026 for 59 sitting dates, 3
 
 No full crawl has run. Set `SEARCH_FROM_DATE` and `SEARCH_TO_DATE` to choose the range. Step 1 searches one calendar month at a time and stores its new reports before moving on. If the run stops, earlier months stay stored. A rerun searches every month again but skips reports already stored. Steps 1 to 4 fill 10 of the database's 55 tables, and step 5 fills 6 more. Step 5 has run only as dry runs, on a rebuild of Parliament 0 on 5 December 2026, where its plans held the stored database's 164 divisions and 6,382 vote rows for that Parliament. Bills, Acts and the other tables come from scripts outside these steps, as do the one-off fixes in `scripts/`, so a rebuild differs from the stored database in places. SPRS no longer lists 9 reports the stored database keeps. Two now appear under new ids, so a rebuild lacks the other 7. Step 2 reads parliament.gov.sg's member list as it stands on the day. `data/unscraped_members.json` keeps members dropped by 5 December 2026. Members dropped later lose their speaker links in a rebuild; step 4 stops only for those with a party change on file.
 
+For a rebuild from a stored copy with no SPRS crawl, use [rebuild.sh](rebuild.sh). [docs/rebuild.md](docs/rebuild.md) covers the inputs, the run, and what the rebuilt database lacks.
+
 `python refresh.py` adds the sittings published since the last stored one. [docs/refresh.md](docs/refresh.md) covers its halts and alerts.
 
 `ruff check .` lints the code and `poetry run ruff format --check .` checks its formatting. `poetry run basedpyright` type-checks it and fails only on errors that are not in `.basedpyright/baseline.json`. `poetry run pytest` runs the parser fixtures. It needs a separate PostgreSQL database named `hansard_launch` on port 5435, and `tests/conftest.py` refuses any other.
 
 ## Documentation
 
-Six references cover the data and pipeline:
+Seven references cover the data and pipeline:
 
 - [Data dictionary](docs/data-dictionary.md): what each table and field means, the report types, and data caveats.
 - [Parsing internals](docs/parsing.md): quirks of the source HTML. Read it before changing the parser.
 - [Vision](docs/vision.md): the project's goals and the current figure for each.
 - [Benchmark](docs/benchmark.md): the comparison with other Singapore Hansard tools, with sources.
 - [Daily refresh](docs/refresh.md): what the refresh fetches, its alerts, and its halts.
+- [Rebuild from a stored copy](docs/rebuild.md): what the rebuild reads, how to run it, and what it lacks.
 - [Decision records](docs/adr/): why the parser and the linker work the way they do.
 
 ## Data source and terms
