@@ -4,7 +4,9 @@ _NON_KEY_PATTERN = re.compile(r"[\W_]+")
 _LEADING_THE = re.compile(r"^The\s+")
 _TRAILING_CHAPTER = re.compile(r"\s*\(Chapter\s+[A-Za-z0-9]+\)\s*$")
 _TRAILING_YEAR = re.compile(r"[,\s]*\d{4}\s*$")
-_TRAILING_LAW_WORD = re.compile(r"\s*\b(?:Act|Ordinance|Bill)\s*$", re.IGNORECASE)
+_TRAILING_LAW_WORD = re.compile(
+    r"\s*(?:\b(?i:Act|Ordinance|Bill)|(?<=[a-z])(?:Act|Ordinance|Bill))\s*$"
+)
 _AMENDMENT_OR_NUMBER_KEY_PART = re.compile(r"amendment(?!s)(?:no\d+)?|no\d+")
 _BILL_SUFFIX = " Bill"
 THE_KEY_PREFIX = "the"

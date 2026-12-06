@@ -111,6 +111,19 @@ def test_a_trailing_chapter_is_not_part_of_the_bill_title_key() -> None:
     assert get_bill_title_key("Chapter Act 1950") == get_title_key("CHAPTER BILL")
 
 
+def test_a_bill_word_glued_to_the_title_is_read_as_the_last_word() -> None:
+    assert get_bill_title_key("DigitalInfrastructureBill") == get_title_key(
+        "DIGITAL INFRASTRUCTURE BILL"
+    )
+
+
+def test_a_title_ending_in_lowercase_act_letters_keeps_them() -> None:
+    assert get_bill_title_key("Employment Contract") == get_title_key(
+        "Employment Contract Bill"
+    )
+    assert get_bill_title_key("CONTRACT") == get_title_key("CONTRACT BILL")
+
+
 def test_two_same_title_bills_link_to_the_bill_read_on_the_entry_dates() -> None:
     first_link = get_bill_link(
         "Moneylenders (Amendment) Act 2005",
