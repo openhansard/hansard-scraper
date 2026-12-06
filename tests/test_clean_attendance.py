@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.engine import Engine
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 import scripts.clean_attendance as clean_attendance_script
 from database.attendance import Attendance
@@ -225,12 +225,24 @@ def test_commit_refuses_the_protected_port_before_any_row_is_written(
     assert _get_attendance_rows(scratch_session) == attendance_rows_before
 
 
-def test_commit_refuses_and_writes_nothing_when_an_entry_names_no_stored_row(
+def test_commit_refuses_and_writes_nothing_when_an_entry_names_two_stored_rows(
     scratch_session: Session,
     log_recorder: _LogRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _seed(scratch_session)
+    scratch_session.add_all(
+        [
+            Attendance(
+                id=10 + number,
+                sitting_id=1,
+                speaker_name="Stored twice",
+                is_present=True,
+            )
+            for number in range(2)
+        ]
+    )
+    scratch_session.commit()
     attendance_rows_before = _get_attendance_rows(scratch_session)
     monkeypatch.setattr(
         clean_attendance_script,
@@ -239,7 +251,7 @@ def test_commit_refuses_and_writes_nothing_when_an_entry_names_no_stored_row(
             removals=[
                 AttendanceRemoval(
                     sitting_date=_SITTING_DATE,
-                    speaker_name="Not stored",
+                    speaker_name="Stored twice",
                     is_present=True,
                     reason=AttendanceCleanupReason.NOT_A_NAME,
                 )
@@ -249,7 +261,47 @@ def test_commit_refuses_and_writes_nothing_when_an_entry_names_no_stored_row(
         ),
     )
 
-    with pytest.raises(HansardWriteCheckError, match="'Not stored' present=True"):
+    with pytest.raises(
+        HansardWriteCheckError, match="'Stored twice' present=True: 2 stored rows"
+    ):
         clean_attendance(is_commit=True, plan_path=None)
 
     assert _get_attendance_rows(scratch_session) == attendance_rows_before
+
+
+def test_a_second_commit_finds_everything_clean_and_writes_nothing(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    _seed(scratch_session)
+    clean_attendance(is_commit=True, plan_path=None)
+    attendance_rows_after_first_run = _get_attendance_rows(scratch_session)
+    log_recorder.messages.clear()
+
+    clean_attendance(is_commit=True, plan_path=None)
+
+    assert "To do: 0 entries ()" in log_recorder.messages
+    assert "Already clean: 2 entries (1 correction, 1 removal)" in log_recorder.messages
+    assert (
+        "Plan: delete 0 rows, update 0 rows; unlinked rows 0 before, 0 after"
+        in log_recorder.messages
+    )
+    assert _get_attendance_rows(scratch_session) == attendance_rows_after_first_run
+
+
+def test_dry_run_lists_the_entries_to_do_and_counts_the_clean_ones(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    _seed(scratch_session)
+    scratch_session.exec(
+        delete(Attendance).where(Attendance.id == _FRAGMENT_ID)  # type: ignore[arg-type]
+    )
+    scratch_session.commit()
+
+    clean_attendance(is_commit=False, plan_path=None)
+
+    assert "To do: 1 entries (1 correction)" in log_recorder.messages
+    assert "Already clean: 1 entries (1 removal)" in log_recorder.messages
+    assert (
+        "To do: 14-01-2013 'Wong Lm Ken' present=True location='Alexandra'"
+        in log_recorder.messages
+    )

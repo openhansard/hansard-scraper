@@ -19,11 +19,18 @@ from database.office_printed_range import OfficePrintedRange
 from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
-from schemas.attendance_cleanup import AttendanceCleanup, AttendanceRowKey
+from schemas.attendance_cleanup import (
+    AttendanceCleanup,
+    AttendanceCorrection,
+    AttendanceRemoval,
+    AttendanceRowKey,
+)
 from services.attendance import build_speaker_lookups
 from services.attendance_cleanup import (
     AttendanceCleanupPlan,
+    AttendanceCleanupResolution,
     build_attendance_cleanup_plan,
+    describe_cleanup_entry,
     resolve_attendance_cleanup_rows,
 )
 from services.speaker_link import resolve_attendance_rows
@@ -67,8 +74,11 @@ def _get_plan(
             sitting_id_to_sitting[entry_to_attendance[correction].sitting_id],
         )
         for correction in cleanup.corrections
+        if correction in entry_to_attendance
     ]
     for role in cleanup.speaker_roles:
+        if role not in entry_to_attendance:
+            continue
         presiding_officer_name = _get_presiding_officer_name(role.sitting_date)
         if presiding_officer_name is not None:
             attendance_speaker_rows.append(
@@ -189,8 +199,23 @@ def _apply_plan(
     _validate_can_commit_cleanup(session, plan, linked_pairs_removed)
 
 
+def _count_by_kind(entries: list[AttendanceRowKey]) -> str:
+    kind_to_count = Counter(
+        "removal"
+        if isinstance(entry, AttendanceRemoval)
+        else "correction"
+        if isinstance(entry, AttendanceCorrection)
+        else "speaker role"
+        for entry in entries
+    )
+    return ", ".join(f"{count} {kind}" for kind, count in sorted(kind_to_count.items()))
+
+
 def _log_plan(
-    plan: AttendanceCleanupPlan, unlinked_before: int, unlinked_after: int
+    resolution: AttendanceCleanupResolution,
+    plan: AttendanceCleanupPlan,
+    unlinked_before: int,
+    unlinked_after: int,
 ) -> None:
     for reason, count in sorted(Counter(plan.removal_id_to_reason.values()).items()):
         logger.info(f"Delete {count} rows: {reason}")
@@ -198,6 +223,20 @@ def _log_plan(
         Counter(update.reason for update in plan.updates).items()
     ):
         logger.info(f"Update and link {count} rows: {reason}")
+    entries_to_do = [
+        entry
+        for entry in resolution.entry_to_attendance
+        if entry not in plan.already_clean_roles
+    ]
+    entries_already_clean = [*resolution.already_clean, *plan.already_clean_roles]
+    logger.info(
+        f"To do: {len(entries_to_do)} entries ({_count_by_kind(entries_to_do)})"
+    )
+    logger.info(
+        f"Already clean: {len(entries_already_clean)} entries ({_count_by_kind(entries_already_clean)})"
+    )
+    for entry in entries_to_do:
+        logger.info(f"To do: {describe_cleanup_entry(entry)}")
     logger.info(
         f"Plan: delete {len(plan.removal_id_to_reason)} rows, update {len(plan.updates)} rows; "
         f"unlinked rows {unlinked_before} before, {unlinked_after} after"
@@ -229,9 +268,10 @@ def clean_attendance(is_commit: bool, plan_path: Optional[Path]) -> None:
         }
         for attendance in CRUDAttendance(session).get_by_sitting_ids(entry_sitting_ids):
             sitting_id_to_attendances[attendance.sitting_id].append(attendance)
-        entry_to_attendance = resolve_attendance_cleanup_rows(
+        resolution = resolve_attendance_cleanup_rows(
             cleanup, sitting_date_to_id, sitting_id_to_attendances
         )
+        entry_to_attendance = resolution.entry_to_attendance
         attendance_id_to_attendance = {
             attendance.id: attendance
             for attendance in entry_to_attendance.values()
@@ -248,7 +288,7 @@ def clean_attendance(is_commit: bool, plan_path: Optional[Path]) -> None:
             for removal_id in plan.removal_id_to_reason
         )
         unlinked_after = unlinked_before - removed_unlinked_count - len(plan.updates)
-        _log_plan(plan, unlinked_before, unlinked_after)
+        _log_plan(resolution, plan, unlinked_before, unlinked_after)
         if plan_path is not None:
             plan_path.write_text(
                 json.dumps(
