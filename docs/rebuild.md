@@ -24,7 +24,7 @@ unset FROM_DATE TO_DATE
 bash rebuild.sh
 ```
 
-The script has 65 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
+The script has 67 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
 
 Scripts that write a plan run their dry run first, then `--commit` against that plan. The wrapper does not pause for review between them. A step whose external input is unset is skipped and logged, so a completed run may still lack tables.
 
@@ -98,7 +98,7 @@ Use a working copy of the `hansard-plans` repository's `table-build` files outsi
 2. `anchors.py --out anchors.json`
 3. `build_load_plan.py --anchors anchors.json --out load-plan.json`
 
-Then set `PICTURES_PLAN` to the resulting plan and run `bash rebuild.sh 64 65`. These steps dry-run and commit `apply_report_pictures`, whose checks are in [docs/scripts.md](scripts.md).
+Then set `PICTURES_PLAN` to the resulting plan and run `bash rebuild.sh 66 67`. These steps dry-run and commit `apply_report_pictures`, whose checks are in [docs/scripts.md](scripts.md).
 
 ## The 6 December 2026 run
 
@@ -110,7 +110,7 @@ The run loaded both address check results files: 3,774 rows from `ADDRESS_CHECK_
 
 The daily minutes job fetched a live-page capture and five files on 26 November 2026 Singapore time (25 November at 21:30 UTC). The stored copy keeps the five files in `minutes.file_bytes`, with matching hashes and sizes, and the page in `minutes_index_capture`. The rebuild can read them from the copy without a fetch. The run exported them into a second pair of input folders: an index-captures folder with a `captures.json` manifest and a files folder with a `fetches.json` ledger. It then ran `apply_minutes_index`, `apply_minutes_files`, `apply_minutes_attendance_offices`, and `apply_ministries` against those inputs. `rebuild.sh` does not yet do that export. The export is the way to carry the daily job's later captures and files into a rebuild.
 
-The run found and fixed seven faults in hand-kept keys, saved-listing support, attendance cleanup and name matching, and minutes file planning, and three more after review: the second address check file in `rebuild.sh`, the order raw hits are read in, and type errors in the re-keyed cleanup code. [docs/scripts.md](scripts.md) describes the resulting script rules; the [data loss register](data-loss-register.md) records parser changes and held reports. The first-quarter-2024 check ran 53 of the 65 steps. It skipped the five whole-record steps and the two pictures steps. Its harness copied the speaker rows from the full rebuild instead of running step 5, so parliament.gov.sg was read once that day.
+The run found and fixed seven faults in hand-kept keys, saved-listing support, attendance cleanup and name matching, and minutes file planning, and three more after review: the second address check file in `rebuild.sh`, the order raw hits are read in, and type errors in the re-keyed cleanup code. [docs/scripts.md](scripts.md) describes the resulting script rules; the [data loss register](data-loss-register.md) records parser changes and held reports. The first-quarter-2024 check ran 53 of the 65 steps available before commit `11fda30` added the second pair of address-check steps. It skipped the five whole-record steps and the two pictures steps. Its harness copied the speaker rows from the full rebuild instead of running step 5, so parliament.gov.sg was read once that day.
 
 ## What a rebuild does not reproduce
 
