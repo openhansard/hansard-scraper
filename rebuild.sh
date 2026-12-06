@@ -12,6 +12,8 @@
 #   Inputs stored outside the repository; a step whose input is unset is skipped and logged:
 #   BILLS_CAPTURES ACTS_CAPTURES REPEALED_ACTS_CAPTURES EGAZETTE_HARVEST ACTS_HARVEST
 #   SELECT_COMMITTEE_LISTING ADDRESS_CHECK_RESULTS MINUTES_INDEX_CAPTURES MINUTES_FILES PICTURES_PLAN
+#   ADDRESS_CHECK_SAMPLE with ADDRESS_CHECK_SAMPLE_CHECKED_AT (a second address-check results file, with
+#   the ISO time its checks ran, as the 9 November 2026 sample needs)
 # With FROM_DATE or TO_DATE set, the steps whose hand-kept files cite reports from across the record
 # (clean_attendance, apply_act_links, apply_hand_kept_act_links, refresh_select_committee_reports,
 # apply_report_links) are skipped and logged, so a range rebuild holds no Bills, Acts or report links.
@@ -163,6 +165,7 @@ with_input SELECT_COMMITTEE_LISTING whole_record step refresh_select_committee_r
 whole_record step apply_report_links $PYTHON -m scripts.apply_report_links --commit --unplaced-file "$PLAN_DIR/report_links_unplaced.json"
 step apply_attached_files $PYTHON -m scripts.apply_attached_files --commit
 with_input ADDRESS_CHECK_RESULTS planned apply_attached_file_address_checks apply_attached_file_address_checks --results "${ADDRESS_CHECK_RESULTS:-}"
+with_input ADDRESS_CHECK_SAMPLE planned apply_attached_file_address_checks-sample apply_attached_file_address_checks --results "${ADDRESS_CHECK_SAMPLE:-}" --checked-at "${ADDRESS_CHECK_SAMPLE_CHECKED_AT:-}"
 
 # Divisions and minutes
 with_input MINUTES_INDEX_CAPTURES planned apply_minutes_index apply_minutes_index --captures-directory "${MINUTES_INDEX_CAPTURES:-}"
