@@ -90,6 +90,17 @@ _COPY_GRANTS = sa.text(
     WHERE pg_class.oid = 'speech'::regclass AND acl.grantee <> pg_class.relowner
     """
 )
+_COPY_COLUMN_GRANTS = sa.text(
+    """
+    SELECT quote_ident(attname), CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(acl.grantee)) END,
+        acl.privilege_type, acl.is_grantable
+    FROM pg_class
+    JOIN pg_attribute ON attrelid = pg_class.oid
+    CROSS JOIN aclexplode(attacl) AS acl
+    WHERE pg_class.oid = 'speech'::regclass AND attnum > 0 AND NOT attisdropped AND acl.grantee <> pg_class.relowner
+    ORDER BY attnum
+    """
+)
 # NOTE: each side is summed as row hashes rather than joined or sorted, because under work_mem 2MB a full join of the two tables spilled 2.3 GB of temporary files and a sorted hash 0.8 GB (migration c93f77e499cc)
 _ROWS_CHECKSUM = """
     SELECT count(*), sum(('x' || left(row_hash, 16))::bit(64)::bigint::numeric),
@@ -106,6 +117,14 @@ def _copy_grants() -> None:
     for grantee, privilege, is_grantable in op.get_bind().execute(_COPY_GRANTS).all():
         grant_option = " WITH GRANT OPTION" if is_grantable else ""
         op.execute(f"GRANT {privilege} ON speech_new TO {grantee}{grant_option}")
+    # NOTE: LIKE copies no column grants, and production grants UPDATE (speaker_id) to hansard_refresh (docs/refresh.md); the 31 Oct copy 82478ba59541 lost it and the 13 Nov refresh failed on it
+    for column, grantee, privilege, is_grantable in (
+        op.get_bind().execute(_COPY_COLUMN_GRANTS).all()
+    ):
+        grant_option = " WITH GRANT OPTION" if is_grantable else ""
+        op.execute(
+            f"GRANT {privilege} ({column}) ON speech_new TO {grantee}{grant_option}"
+        )
 
 
 def _validate_copy(copied_columns: str) -> None:
