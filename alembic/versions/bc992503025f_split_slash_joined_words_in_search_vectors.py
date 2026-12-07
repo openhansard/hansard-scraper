@@ -6,6 +6,7 @@ Create Date: 2026-12-07 12:00:00.000000
 
 """
 
+import time
 from typing import Optional, Sequence, Union
 
 import sqlalchemy as sa
@@ -19,6 +20,11 @@ depends_on: Optional[Union[str, Sequence[str]]] = None
 
 _LOCK_TIMEOUT = "10s"
 _COPY_STATEMENT_TIMEOUT = "30min"
+# NOTE: each lock wait of a swap try gives up well inside Postgres's deadlock_timeout (1s by default), so the migration leaves any wait cycle before Postgres checks for one; three waits make a try at most 0.3 s
+_SWAP_LOCK_TIMEOUT = "100ms"
+_SWAP_LOCK_TRIES = 300
+_SWAP_LOCK_RETRY_SECONDS = 1
+_LOCK_NOT_AVAILABLE = "55P03"
 # NOTE: Postgres's parser reads "Malay/Muslim" or "FY2020/2021" as one word of type file, so no search for Muslim or 2021 finds it; a space after a slash between letters or digits makes it two words, in the order printed
 _TRANSCRIPT_TSV_SPLIT = "to_tsvector('english'::regconfig, regexp_replace(transcript, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))"
 _TRANSCRIPT_TSV_JOINED = "to_tsvector('english'::regconfig, transcript)"
@@ -139,6 +145,30 @@ def _validate_copy(copied_columns: str) -> None:
         )
 
 
+def _try_lock_swap_tables() -> bool:
+    try:
+        with op.get_bind().begin_nested():
+            op.execute("LOCK TABLE report, speaker, speech IN ACCESS EXCLUSIVE MODE")
+    except sa.exc.OperationalError as error:
+        if getattr(error.orig, "pgcode", None) != _LOCK_NOT_AVAILABLE:
+            raise
+        return False
+    return True
+
+
+def _lock_swap_tables() -> None:
+    # NOTE: DROP TABLE speech takes ACCESS EXCLUSIVE on report and speaker too, to drop speech's foreign key triggers there, and a report page holds report while it waits for speech; a swap that held speech while it waited for report lost the whole copy to that deadlock on a toy database. All three are taken in a report page's order, in short tries rolled back to a savepoint, so the migration never waits long enough to be cancelled and readers queue behind a try for at most 0.3 s
+    op.execute(f"SET LOCAL lock_timeout = '{_SWAP_LOCK_TIMEOUT}'")
+    for _ in range(_SWAP_LOCK_TRIES):
+        if _try_lock_swap_tables():
+            op.execute(f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT}'")
+            return
+        time.sleep(_SWAP_LOCK_RETRY_SECONDS)
+    raise RuntimeError(
+        f"report, speaker and speech were never all free of readers in {_SWAP_LOCK_TRIES} tries"
+    )
+
+
 def _get_shape_without_transcript_tsv(shape: set[str]) -> set[str]:
     return {line for line in shape if not line.startswith(_TRANSCRIPT_TSV_SHAPE_PREFIX)}
 
@@ -205,7 +235,7 @@ def _swap_in_speech_copy(transcript_tsv_expression: str) -> None:
     # NOTE: analysed before the swap, because the statistics follow the table through the rename and readers wait while the swap holds its lock
     op.execute("ANALYZE speech_new")
 
-    op.execute("LOCK TABLE speech IN ACCESS EXCLUSIVE MODE")
+    _lock_swap_tables()
     # NOTE: the sequence moves first, because dropping speech would drop the sequence it owns
     op.execute("ALTER SEQUENCE speech_id_seq OWNED BY speech_new.id")
     op.execute("DROP TABLE speech")
