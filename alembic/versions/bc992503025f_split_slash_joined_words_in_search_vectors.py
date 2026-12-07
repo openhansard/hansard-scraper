@@ -26,8 +26,8 @@ _SWAP_LOCK_TIMEOUT = "100ms"
 _SWAP_LOCK_TRIES = 1800
 _SWAP_LOCK_RETRY_SECONDS = 1
 _LOCK_NOT_AVAILABLE = "55P03"
-# NOTE: Postgres's parser reads "Malay/Muslim" or "FY2020/2021" as one word of type file, so no search for Muslim or 2021 finds it; a space after a slash between letters or digits makes it two words, in the order printed
-_TRANSCRIPT_TSV_SPLIT = "to_tsvector('english'::regconfig, regexp_replace(transcript, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))"
+# NOTE: Postgres's parser reads "Malay/Muslim" or "FY2020/2021" as one word of type file, so no search for Muslim or 2021 finds it; a space after a slash between letters or digits makes it two words, in the order printed. A run of letters, digits and slashes with no letter, such as 1/2, 24/7 or 12/2020, stays one word, so a search for 1/2 never finds "1, 2 and 3-room flats" (Royce, 7 Dec 2026). The regexp_replace runs only on text that holds a slash, because its lookbehinds made it four times slower over every row
+_TRANSCRIPT_TSV_SPLIT = "to_tsvector('english'::regconfig, CASE WHEN strpos(transcript, '/') = 0 THEN transcript ELSE regexp_replace(transcript, '(?<=[[:alnum:]])(?<=[[:alpha:]][[:alnum:]/]*)/(?=[[:alnum:]])|(?<=[[:alnum:]])/(?=[[:alnum:]])(?=[[:alnum:]/]*[[:alpha:]])', '/ ', 'g') END)"
 _TRANSCRIPT_TSV_JOINED = "to_tsvector('english'::regconfig, transcript)"
 _TRANSCRIPT_TSV_SHAPE_PREFIX = "column transcript_tsv "
 _COPY_INDEX_NAME_TO_INDEX_NAME = {

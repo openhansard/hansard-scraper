@@ -17,7 +17,7 @@ depends_on: Optional[Union[str, Sequence[str]]] = None
 
 _LOCK_TIMEOUT = "10s"
 _REWRITE_STATEMENT_TIMEOUT = "30min"
-_TITLE_TSV_SPLIT = "to_tsvector('english'::regconfig, regexp_replace(title, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))"
+_TITLE_TSV_SPLIT = "to_tsvector('english'::regconfig, CASE WHEN strpos(title, '/') = 0 THEN title ELSE regexp_replace(title, '(?<=[[:alnum:]])(?<=[[:alpha:]][[:alnum:]/]*)/(?=[[:alnum:]])|(?<=[[:alnum:]])/(?=[[:alnum:]])(?=[[:alnum:]/]*[[:alpha:]])', '/ ', 'g') END)"
 _TITLE_TSV_JOINED = "to_tsvector('english'::regconfig, title)"
 
 

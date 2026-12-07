@@ -54,7 +54,7 @@ class Speech(SQLModel, table=True):
         sa_column=Column(
             TSVECTOR,
             Computed(
-                "to_tsvector('english'::regconfig, regexp_replace(transcript, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))",
+                "to_tsvector('english'::regconfig, CASE WHEN strpos(transcript, '/') = 0 THEN transcript ELSE regexp_replace(transcript, '(?<=[[:alnum:]])(?<=[[:alpha:]][[:alnum:]/]*)/(?=[[:alnum:]])|(?<=[[:alnum:]])/(?=[[:alnum:]])(?=[[:alnum:]/]*[[:alpha:]])', '/ ', 'g') END)",
                 persisted=True,
             ),
         ),
