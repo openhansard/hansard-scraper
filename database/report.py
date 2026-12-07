@@ -64,7 +64,10 @@ class Report(SQLModel, table=True):
         default=None,
         sa_column=Column(
             TSVECTOR,
-            Computed("to_tsvector('english'::regconfig, title)", persisted=True),
+            Computed(
+                "to_tsvector('english'::regconfig, regexp_replace(title, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))",
+                persisted=True,
+            ),
         ),
     )
     report_id: str = Field(alias="reportId", unique=True)
