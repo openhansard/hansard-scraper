@@ -1,4 +1,4 @@
-"""split words joined by a slash in the title and transcript search vectors
+"""split words joined by a slash in the transcript search vector
 
 Revision ID: bc992503025f
 Revises: d4a8f2c61e07
@@ -20,14 +20,7 @@ depends_on: Optional[Union[str, Sequence[str]]] = None
 _LOCK_TIMEOUT = "10s"
 _COPY_STATEMENT_TIMEOUT = "30min"
 # NOTE: Postgres's parser reads "Malay/Muslim" or "FY2020/2021" as one word of type file, so no search for Muslim or 2021 finds it; a space after a slash between letters or digits makes it two words, in the order printed
-_SPLIT_SLASH = "regexp_replace({column}, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g')"
-_TITLE_TSV_SPLIT = (
-    f"to_tsvector('english'::regconfig, {_SPLIT_SLASH.format(column='title')})"
-)
-_TITLE_TSV_JOINED = "to_tsvector('english'::regconfig, title)"
-_TRANSCRIPT_TSV_SPLIT = (
-    f"to_tsvector('english'::regconfig, {_SPLIT_SLASH.format(column='transcript')})"
-)
+_TRANSCRIPT_TSV_SPLIT = "to_tsvector('english'::regconfig, regexp_replace(transcript, '(?<=[[:alnum:]])/(?=[[:alnum:]])', '/ ', 'g'))"
 _TRANSCRIPT_TSV_JOINED = "to_tsvector('english'::regconfig, transcript)"
 _TRANSCRIPT_TSV_SHAPE_PREFIX = "column transcript_tsv "
 _COPY_INDEX_NAME_TO_INDEX_NAME = {
@@ -229,18 +222,10 @@ def _swap_in_speech_copy(transcript_tsv_expression: str) -> None:
     _validate_swapped_shape(shape_before)
 
 
-def _set_title_tsv_expression(title_tsv_expression: str) -> None:
-    # NOTE: report is altered in place, because 14 tables hold foreign keys to it; the rewrite holds an ACCESS EXCLUSIVE lock on report until the commit, so it runs last
-    op.execute(
-        f"ALTER TABLE report ALTER COLUMN title_tsv SET EXPRESSION AS ({title_tsv_expression})"
-    )
-
-
-def _vacuum_analyze_rewritten_tables() -> None:
-    # NOTE: the copy and the rewrite leave both tables with an empty visibility map, so index-only scans read the heap until VACUUM, and SET EXPRESSION drops title_tsv's statistics; VACUUM cannot run inside the migration's transaction
+def _vacuum_analyze_speech() -> None:
+    # NOTE: the copy leaves speech with an empty visibility map, so index-only scans read the heap until VACUUM; VACUUM cannot run inside the migration's transaction
     with op.get_context().autocommit_block():
         op.execute("VACUUM (ANALYZE) speech")
-        op.execute("VACUUM (ANALYZE) report")
 
 
 def upgrade() -> None:
@@ -248,9 +233,8 @@ def upgrade() -> None:
         raise RuntimeError(
             "This migration checks the copy of speech it builds, so it runs online only"
         )
+    # NOTE: no VACUUM here, because its autocommit block would commit the swap before Alembic writes this revision, and a failure after it would leave the split under the old revision; 7d44c2295c51 vacuums speech first instead
     _swap_in_speech_copy(_TRANSCRIPT_TSV_SPLIT)
-    _set_title_tsv_expression(_TITLE_TSV_SPLIT)
-    _vacuum_analyze_rewritten_tables()
 
 
 def downgrade() -> None:
@@ -259,5 +243,4 @@ def downgrade() -> None:
             "This migration checks the copy of speech it builds, so it runs online only"
         )
     _swap_in_speech_copy(_TRANSCRIPT_TSV_JOINED)
-    _set_title_tsv_expression(_TITLE_TSV_JOINED)
-    _vacuum_analyze_rewritten_tables()
+    _vacuum_analyze_speech()
