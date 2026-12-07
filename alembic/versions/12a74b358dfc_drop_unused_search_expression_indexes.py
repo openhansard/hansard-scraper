@@ -9,6 +9,7 @@ Create Date: 2026-12-07 16:00:00.000000
 from typing import Optional, Sequence, Union
 
 import sqlalchemy as sa
+from sqlalchemy.exc import DBAPIError
 
 from alembic import op
 
@@ -62,7 +63,7 @@ def downgrade() -> None:
                 op.execute(
                     f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} ON {target}"
                 )
-            except sa.exc.DBAPIError:
+            except DBAPIError:
                 _drop_invalid_index(name)
                 raise
 
