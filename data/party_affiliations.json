@@ -1,5 +1,27 @@
 [
   {
+    "name": "Abdul Hamid Bin Haji Jumat",
+    "parliament_number": 0,
+    "affiliations": [
+      {
+        "party": "Singapore Alliance",
+        "started_on": "1955-04-02",
+        "started_on_precision": "DAY",
+        "event": "Won Ulu Bedok for the Singapore Alliance at the 1955 general election.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1955.html"
+      },
+      {
+        "party": "United Malays National Organisation",
+        "started_on": "1959-05-30",
+        "started_on_precision": "DAY",
+        "event": "Won Geylang Serai at the 1959 general election, which the Elections Department prints as PKMS, the Singapore UMNO. Said in the House on 20 July 1959, \"we, from U.M.N.O., propose this amendment\".",
+        "is_started_on_upper_bound": false,
+        "source_report_id": "00068961-ZZ.00049472-ZZ_1#id003_19590720_S0003_T00042-yang-di-message#"
+      }
+    ]
+  },
+  {
     "name": "Ahmad Bin Ibrahim",
     "parliament_number": 0,
     "affiliations": [
