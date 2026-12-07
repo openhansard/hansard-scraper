@@ -332,6 +332,20 @@ Everyone who appears in the Hansard record. Identities scraped from parliament.g
 | `is_member` | bool | `False` for heads of state, who speak in the House (the Address) but are not members. |
 | `person_id` | int | FK → `Person.id`. Set for every row by `populate_persons`. |
 
+### LegislativeAssembly
+
+The three elected terms of the Legislative Assembly (1955 to 1965), three fixed rows written by the migration that creates the table. This table has no `id`: the primary key is `election_year`. Parliament numbers its terms only from the renamed body, so every Assembly sitting is filed under Parliament 0 and `Report`, `Sitting` and `Speaker` keep that number as printed. The Assembly is split at the Elections Department's polling days (2 April 1955, 30 May 1959 and 21 September 1963). The site derives each person's memberships in a term by date from this table. No row links to it. The session number restarting at 1 on each term's first sitting corroborates the split, but it is not the rule, because it restarts on 8 December 1965 too, with no election.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `election_year` | int | Primary key: 1955, 1959 or 1963. |
+| `polling_day` | date | The general election's polling day, as the Elections Department's past elections page lists it. |
+| `first_sitting_date` | date | The term's first sitting in the record. |
+| `last_sitting_date` | date | The last sitting the record files under the Assembly for the term. Reports from 8 December 1965 carry Parliament 1. |
+| `constitutional_order` | str | The instrument the term sat under, as its formal title is printed. |
+| `polling_day_source_url` | str | The page `polling_day` comes from. |
+| `opening_masthead` | str | What the report prints at the term's first sitting. The 1963 term prints it on 22 October and 28 November 1963 only, then "FIRST SESSION OF THE LEGISLATIVE ASSEMBLY". |
+
 ### PartyAffiliation
 
 One row per party a Membership sat for. The `Speaker` row keeps the ballot party, and this table adds the history. A check constraint requires exactly one source: `source_url` or `source_report_id`.

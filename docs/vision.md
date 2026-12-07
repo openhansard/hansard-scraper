@@ -114,7 +114,7 @@ Next work addresses the project's missed gaps; source limits and project choices
 
 ### The three numbers
 
-Three numbers measure how much of the record is linked to a member: the ADR 0001 rate, the all-rows rate, and text share. `scripts/attribution_text_share.py` prints all three for Parliaments 0 to 11. Parliament 0 is the Legislative Assembly, 1955 to 1965. Quote all three together. Never quote the first on its own.
+Three numbers measure how much of the record is linked to a member: the ADR 0001 rate, the all-rows rate, and text share. `scripts/attribution_text_share.py` prints all three for Parliaments 0 to 11. Parliament 0 is the Legislative Assembly, 1955 to 1965. Its three elected terms are in the `legislative_assembly` table. Quote all three together. Never quote the first on its own.
 
 | Metric | What it counts | Stored after write #13 ([figures](figures/2026-11-02-write13.txt)) |
 |---|---|---|

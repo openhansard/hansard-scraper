@@ -51,6 +51,7 @@ import database.egazette_supplement  # noqa: F401 registers the table for create
 import database.hansard_sitting_date_response  # noqa: F401 registers the table for create_all
 import database.hansard_website_response  # noqa: F401 registers the table for create_all
 import database.leave_period  # noqa: F401 registers the table for create_all
+import database.legislative_assembly  # noqa: F401 registers the table for create_all
 import database.ministry  # noqa: F401 registers the table for create_all
 import database.ministry_see_also  # noqa: F401 registers the table for create_all
 import database.minutes  # noqa: F401 registers the table for create_all

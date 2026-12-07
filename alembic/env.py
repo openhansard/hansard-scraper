@@ -25,6 +25,7 @@ import database.egazette_supplement  # noqa: F401 registers the table on the met
 import database.hansard_sitting_date_response  # noqa: F401 registers the table on the metadata
 import database.hansard_website_response  # noqa: F401 registers the table on the metadata
 import database.leave_period  # noqa: F401 registers the table on the metadata
+import database.legislative_assembly  # noqa: F401 registers the table on the metadata
 import database.ministry  # noqa: F401 registers the table on the metadata
 import database.ministry_see_also  # noqa: F401 registers the table on the metadata
 import database.minutes  # noqa: F401 registers the table on the metadata
