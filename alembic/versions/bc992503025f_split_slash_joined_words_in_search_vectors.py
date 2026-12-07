@@ -23,7 +23,7 @@ _LOCK_TIMEOUT = "10s"
 _COPY_STATEMENT_TIMEOUT = "30min"
 # NOTE: each lock wait of a swap try gives up well inside Postgres's deadlock_timeout (1s by default), so the migration leaves any wait cycle before Postgres checks for one; three waits make a try at most 0.3 s
 _SWAP_LOCK_TIMEOUT = "100ms"
-_SWAP_LOCK_TRIES = 300
+_SWAP_LOCK_TRIES = 1800
 _SWAP_LOCK_RETRY_SECONDS = 1
 _LOCK_NOT_AVAILABLE = "55P03"
 # NOTE: Postgres's parser reads "Malay/Muslim" or "FY2020/2021" as one word of type file, so no search for Muslim or 2021 finds it; a space after a slash between letters or digits makes it two words, in the order printed
