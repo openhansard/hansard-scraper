@@ -56,7 +56,7 @@ One row per parliamentary item, the smallest unit of parliamentary business: a s
 | `report_id` | str | The SPRS identifier for this report. Unique in `Report`; the raw `HansardWebsiteResponse` table keeps every search hit, so it can hold the same id twice. |
 | `report_type` | str | Category of parliamentary business. See [Report types](#report-types) below. |
 | `title` | str | Cleaned title. Mojibake corrected; HTML entity artifacts and tags stripped; trimmed; a title repeated around commas keeps one copy. |
-| `title_tsv` | tsvector | The title as a Postgres search vector, generated and stored by the database: `to_tsvector('english', title)` after a space is put after each slash between letters or digits, so "BOARD/BUILDING" gives the two words "board" and "build" in their printed order (migration `bc992503025f`). A generalized inverted index (GIN) serves title search. |
+| `title_tsv` | tsvector | The title as a Postgres search vector, generated and stored by the database: `to_tsvector('english', title)` after a space is put after each slash between letters or digits, so "BOARD/BUILDING" gives the two words "board" and "build" in their printed order (migration `7d44c2295c51`). A generalized inverted index (GIN) serves title search. |
 | `original_title` | str | Title exactly as the API returned it. |
 | `subtitle` | str | Parenthetical subtitle if present, e.g. `(in Malay)` or `(Continued)`. |
 | `markdown_content` | str | HTML content converted to clean markdown. `NULL` if the API returned no HTML. |
@@ -77,7 +77,7 @@ One row per utterance within a report. The parser extracts speeches from `markdo
 | `ordinal` | int | Position within the report, starting from 0. |
 | `speaker` | str | Speaker name as it appears in the transcript, with title prefix stripped. `NULL` if attribution failed. |
 | `transcript` | str | Text of the speech in markdown. |
-| `transcript_tsv` | tsvector | The transcript as a Postgres search vector, generated and stored by the database: `to_tsvector('english', transcript)` after a space is put after each slash between letters or digits, as for `report.title_tsv`. A GIN index and two indexes of the Postgres `rum` extension serve word search. `ix_speech_transcript_fts` still indexes the expression without the split. |
+| `transcript_tsv` | tsvector | The transcript as a Postgres search vector, generated and stored by the database: `to_tsvector('english', transcript)` after a space is put after each slash between letters or digits, as for `report.title_tsv` (migration `bc992503025f`). A GIN index and two indexes of the Postgres `rum` extension serve word search. `ix_speech_transcript_fts` still indexes the expression without the split. |
 | `sitting_date` | datetime | The report's `sitting_date`, set by the writer that builds the row (see [ADR 0010](adr/0010-speech-sitting-date-set-by-each-writer.md)). Never `NULL`. This lets a rum index return word matches in date order. |
 | `report_type` | str | The report's `report_type`, set by the writer that builds the row (see [ADR 0014](adr/0014-speech-report-type-set-by-each-writer.md)). Never `NULL`. This lets both rum indexes filter word matches by type. |
 | `report_id` | int | FK → `Report.id`. |
