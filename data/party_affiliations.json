@@ -840,6 +840,14 @@
         "event": "Spoke in the House on 1 June 1960 on behalf of the Singapore People's Alliance, which he called his party.",
         "is_started_on_upper_bound": true,
         "source_report_id": "00068988-ZZ.00049931-ZZ_1#id005_19600601_S0001_T00011-admin-oaths#"
+      },
+      {
+        "party": "Non-partisan",
+        "started_on": "1964-11-02",
+        "started_on_precision": "DAY",
+        "event": "Elected Speaker of the Assembly from outside the House on 2 November 1964.",
+        "is_started_on_upper_bound": false,
+        "source_report_id": "00069119-ZZ.00051869-ZZ_1#id004_19641102_S0010_T00361-speaker#"
       }
     ]
   },

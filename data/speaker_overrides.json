@@ -684,9 +684,23 @@
     {
       "name": "A.P. Rajah",
       "parliament_number": 1,
-      "source_party": "Independent Singapore Party Alliance",
-      "party": "Independent",
-      "reason": "Won Farrer Park as an Independent at the 1959 general election (ELD). The source value joins that to the Singapore People's Alliance, which he spoke for in the Assembly on 1 June 1960 (report 39558) and which led the Singapore Alliance he stood for in 1963 and lost; he was appointed Speaker in 1964, not elected."
+      "source_party": "Independent",
+      "party": "Non-partisan",
+      "reason": "Won Farrer Park as an Independent at the 1959 general election (ELD) and spoke for the Singapore People's Alliance on 1 June 1960 (report 39558). The Assembly elected him Speaker from outside the House on 2 November 1964, and every Speaker from outside the House holds Non-partisan. The stored value `Independent` comes from `data/unscraped_members.json`; the scrape had read him as `Independent Singapore Party Alliance` before parliament.gov.sg dropped him."
+    },
+    {
+      "name": "Coomaraswamy, P.",
+      "parliament_number": 1,
+      "source_party": "NA",
+      "party": "Non-partisan",
+      "reason": "Speaker from outside the House from 1966 to 1970; his lists print no seat, and Parliament elected him Speaker on 6 May 1968. Every Speaker from outside the House holds Non-partisan; the source prints NA."
+    },
+    {
+      "name": "Coomaraswamy, P.",
+      "parliament_number": 2,
+      "source_party": "NA",
+      "party": "Non-partisan",
+      "reason": "Speaker from outside the House from 1966 to 1970; his lists print no seat, and Parliament elected him Speaker on 6 May 1968. Every Speaker from outside the House holds Non-partisan; the source prints NA."
     },
     {
       "name": "Chan Sun Wing",
