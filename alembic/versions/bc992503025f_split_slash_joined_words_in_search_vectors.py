@@ -1,7 +1,7 @@
 """split words joined by a slash in the transcript search vector
 
 Revision ID: bc992503025f
-Revises: d4a8f2c61e07
+Revises: 12a74b358dfc
 Create Date: 2026-12-07 12:00:00.000000
 
 """
@@ -15,7 +15,7 @@ from sqlalchemy.exc import OperationalError
 from alembic import op
 
 revision: str = "bc992503025f"
-down_revision: Optional[Union[str, Sequence[str]]] = "d4a8f2c61e07"
+down_revision: Optional[Union[str, Sequence[str]]] = "12a74b358dfc"
 branch_labels: Optional[Union[str, Sequence[str]]] = None
 depends_on: Optional[Union[str, Sequence[str]]] = None
 
@@ -37,7 +37,6 @@ _COPY_INDEX_NAME_TO_INDEX_NAME = {
     "ix_speech_new_transcript_tsv_rum": "ix_speech_transcript_tsv_rum",
     "ix_speech_new_transcript_tsv": "ix_speech_transcript_tsv",
     "ix_speech_new_transcript_tsv_sitting_date_rum": "ix_speech_transcript_tsv_sitting_date_rum",
-    "ix_speech_new_transcript_fts": "ix_speech_transcript_fts",
 }
 _COPY_CONSTRAINT_NAME_TO_CONSTRAINT_NAME = {
     "speech_new_report_id_fkey": "speech_report_id_fkey",
@@ -191,7 +190,7 @@ def _validate_swapped_shape(shape_before: set[str]) -> None:
 
 
 def _swap_in_speech_copy(transcript_tsv_expression: str) -> None:
-    # NOTE: speech is copied rather than altered in place, because SET EXPRESSION rewrites the table and its seven indexes under an ACCESS EXCLUSIVE lock, which stops every report page and search for the whole rewrite; the copy holds a SHARE lock, so readers go on and only writers wait (migration c93f77e499cc, ADR 0010)
+    # NOTE: speech is copied rather than altered in place, because SET EXPRESSION rewrites the table and its six indexes under an ACCESS EXCLUSIVE lock, which stops every report page and search for the whole rewrite; the copy holds a SHARE lock, so readers go on and only writers wait (migration c93f77e499cc, ADR 0010)
     op.execute(f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT}'")
     op.execute(f"SET LOCAL statement_timeout = '{_COPY_STATEMENT_TIMEOUT}'")
     op.execute("LOCK TABLE speech IN SHARE MODE")
@@ -221,9 +220,6 @@ def _swap_in_speech_copy(transcript_tsv_expression: str) -> None:
         "CREATE INDEX ix_speech_new_transcript_tsv_sitting_date_rum ON speech_new "
         "USING rum (transcript_tsv rum_tsvector_addon_ops, report_type rum_varchar_ops, sitting_date) "
         "WITH (attach = 'sitting_date', to = 'transcript_tsv')"
-    )
-    op.execute(
-        "CREATE INDEX ix_speech_new_transcript_fts ON speech_new USING gin (to_tsvector('english'::regconfig, transcript))"
     )
     op.execute(
         "ALTER TABLE speech_new ADD CONSTRAINT speech_new_report_id_fkey FOREIGN KEY (report_id) REFERENCES report (id)"

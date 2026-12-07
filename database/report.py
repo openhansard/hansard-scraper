@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 
 from pydantic import BeforeValidator, ConfigDict
 from pydantic.alias_generators import to_camel
-from sqlalchemy import Column, Computed, Index, text
+from sqlalchemy import Column, Computed, Index
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -40,11 +40,6 @@ class Report(SQLModel, table=True):
             "ix_report_sitting_date_parliament_number",
             "sitting_date",
             "parliament_number",
-        ),
-        Index(
-            "ix_report_title_fts",
-            text("to_tsvector('english', title)"),
-            postgresql_using="gin",
         ),
         Index("ix_report_title_tsv", "title_tsv", postgresql_using="gin"),
     )

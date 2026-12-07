@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Column, Computed, Index, text
+from sqlalchemy import Column, Computed, Index
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -17,11 +17,6 @@ class Speech(SQLModel, table=True):
             "sitting_date",
             "id",
             postgresql_include=["report_id", "speaker"],
-        ),
-        Index(
-            "ix_speech_transcript_fts",
-            text("to_tsvector('english', transcript)"),
-            postgresql_using="gin",
         ),
         Index("ix_speech_transcript_tsv", "transcript_tsv", postgresql_using="gin"),
         Index(
