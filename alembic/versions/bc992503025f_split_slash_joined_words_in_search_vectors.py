@@ -10,6 +10,7 @@ import time
 from typing import Optional, Sequence, Union
 
 import sqlalchemy as sa
+from sqlalchemy.exc import OperationalError
 
 from alembic import op
 
@@ -149,7 +150,7 @@ def _try_lock_swap_tables() -> bool:
     try:
         with op.get_bind().begin_nested():
             op.execute("LOCK TABLE report, speaker, speech IN ACCESS EXCLUSIVE MODE")
-    except sa.exc.OperationalError as error:
+    except OperationalError as error:
         if getattr(error.orig, "pgcode", None) != _LOCK_NOT_AVAILABLE:
             raise
         return False
