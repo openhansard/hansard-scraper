@@ -31,7 +31,9 @@ NOT_FIRST_READING_PATTERNS = (
     "brought up",
     r"\y(was|were|been|is)\y[^.;]{0,40}\yread (a|the|for the) first time",
 )
-THIRD_READING_PATTERN = r'^\W*[^"]{0,150}\ybill\y[^"]{0,120}\yread (a|the) third time'
+THIRD_READING_PATTERN = (
+    r'^\W*[^"]{0,150}\ybill\y[^"]{0,120}\yread\W+((a|the)\W+)?third time'
+)
 NOT_THIRD_READING_PATTERNS = ("be now read", r"^\W*(I|now|sir|mr)\y")
 SECOND_READING_PATTERN = r"\yorder for second reading read\y"
 THIRD_READING_ORDER_PATTERN = r"^[\W_]*order for third reading read\y"

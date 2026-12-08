@@ -109,6 +109,24 @@ def test_the_third_reading_pattern_keeps_the_passed_line_and_drops_the_motion_fo
     assert matched_texts == ["Bill read a Third time and passed."]
 
 
+def test_the_third_reading_pattern_keeps_the_misprinted_passed_lines(
+    scratch_session: Session,
+) -> None:
+    lines = [
+        "Bill accordingly the read Third time and passed.",
+        "Bill read Third time and passed.",
+        "Bill read a `Third time and passed.",
+        "That the Bill be now read Third time.",
+        "Bill read a Second time and committed to a Committee of the whole House.",
+    ]
+
+    matched_texts = _get_matched_texts(
+        scratch_session, lines, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
+    )
+
+    assert matched_texts == lines[:3]
+
+
 def test_a_speech_line_never_proves_a_stage(scratch_session: Session) -> None:
     report_id = seed_bill_report(
         scratch_session,
