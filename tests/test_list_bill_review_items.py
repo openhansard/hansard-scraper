@@ -150,6 +150,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
     beta_report_ids = _seed_bill(
         scratch_session, "beta", "Beta Bill", datetime(2024, 3, 11), None
     )
+    _seed_bill(scratch_session, "second-beta", "Beta Bill", datetime(2024, 9, 2), None)
     _seed_bill(
         scratch_session,
         "gamma",
@@ -182,7 +183,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         ],
     )
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     kind_to_items = {
         kind: [item for item in review_list.items if item.kind == kind]
@@ -226,7 +227,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
 
     assert review_list.done_tests[-1] == BillEraDoneTests(
         era=BillEra.YEARS_2006_ON,
-        hansard_bill_count=5,
+        hansard_bill_count=6,
         supplement_bill_number_count=14,
         numbered_bill_count=2,
         debate_complete_bill_count=2,
@@ -243,7 +244,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         review_item_count=5,
     )
     assert (
-        "2006 on, test 1 bill completeness: 2 of 14 (14.3%) Supplement numbers held; 5 bills from Hansard"
+        "2006 on, test 1 bill completeness: 2 of 14 (14.3%) Supplement numbers held; 6 bills from Hansard"
         in get_summary_lines(review_list)
     )
 
@@ -314,7 +315,7 @@ def test_the_egazette_rows_count_in_the_done_tests(scratch_session: Session) -> 
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert review_list.items == []
     assert review_list.done_tests[-1] == BillEraDoneTests(
@@ -344,7 +345,7 @@ def test_two_same_title_bills_in_the_window_make_one_item(
     _seed_bill(scratch_session, "two", "Twin Bill", datetime(2024, 3, 6), None)
     _seed_listing_entries(scratch_session, [("Twin Bill", "10/2024", date(2024, 3, 7))])
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     (item,) = review_list.items
     assert item.kind == BillReviewItemKind.SUPPLEMENT_ENTRY_WITH_TWO_CANDIDATES
@@ -413,7 +414,7 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert [(item.kind, item.report_ids) for item in review_list.items] == [
         (BillReviewItemKind.HISTORY_LINK_BY_NUMBER_ONLY, alpha_report_ids),
@@ -515,7 +516,7 @@ def test_a_printed_third_reading_date_must_sit_on_a_report_of_the_group(
         scratch_session, "Gamma Bill", missing_report_ids, 3, date(2024, 4, 10)
     )
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert [
         (miss.bill_title, miss.printed_law_number, miss.third_reading_date)
@@ -588,7 +589,7 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert [
         (item.kind, item.report_ids, item.detail)
@@ -692,7 +693,7 @@ def test_an_act_number_a_linked_history_entry_prints_is_placed(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert [
         item.detail.split(" published ")[0]
@@ -775,7 +776,7 @@ def test_the_two_repealed_acts_item_and_the_repealed_act_counts_in_test_3(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     assert [
         (item.kind, item.report_ids, item.detail)
@@ -840,7 +841,7 @@ def test_a_stored_assent_resolves_a_passed_bill_in_test_3(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     done_tests = review_list.done_tests[1]
     assert done_tests.era == BillEra.YEARS_1961_TO_2005
@@ -871,7 +872,7 @@ def test_a_refused_assent_line_makes_one_item(scratch_session: Session) -> None:
     scratch_session.add(notice)
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     (item,) = [
         item
@@ -910,7 +911,7 @@ def test_a_budget_report_with_two_supply_bills_makes_one_item(
         ["Sir, I beg to move."],
     )
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     (item,) = [
         item
@@ -985,7 +986,7 @@ def test_the_budget_items_and_the_budget_count_in_test_5(
     )
     scratch_session.commit()
 
-    review_list = get_bill_review_list(scratch_session, [], [])
+    review_list = get_bill_review_list(scratch_session, [], [], [])
 
     (item,) = [
         item

@@ -37,6 +37,7 @@ from populate.act_links import (
     get_budget_report_bill_indexes,
 )
 from populate.bill_assents import get_bill_assent_plan
+from populate.bill_fixes import get_fixed_bill_grouping_context
 from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.bill_assent_plan import RefusedBillAssent
 from schemas.bill_review_list import (
@@ -47,6 +48,7 @@ from schemas.bill_review_list import (
 )
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
+from schemas.hand_kept_passed_bill import HandKeptPassedBill
 from services.act_link import BillLookups, get_bill_number_link_index
 from services.bill import (
     ActNumberCandidate,
@@ -66,7 +68,11 @@ from services.hand_kept_report import (
     resolve_hand_kept_bills,
 )
 from settings import settings
-from utils.data_files import get_bill_title_corrections, get_hand_kept_bills
+from utils.data_files import (
+    get_bill_title_corrections,
+    get_hand_kept_bills,
+    get_hand_kept_passed_bills,
+)
 from utils.row_counts import format_row_counts
 from utils.title_key import (
     THE_KEY_PREFIX,
@@ -86,6 +92,13 @@ _MAX_DAYS_FROM_READING = 1
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
 _PRINTED_ACT_NUMBER = re.compile(r"^Act (?P<ordinal>\d+) of (?P<year>\d{4})$")
 _BILL_NUMBER_SEPARATOR = "/"
+_LISTING_PLACED_SOURCES = frozenset(
+    {
+        BillNumberSource.BILLS_SUPPLEMENT_LISTING,
+        BillNumberSource.LEGISLATIVE_HISTORY,
+        BillNumberSource.BILLS_SUPPLEMENT_TITLE_AND_YEAR,
+    }
+)
 _CLAUSE_SEPARATOR = "; "
 _LIST_SEPARATOR = ", "
 _LINE_SEPARATOR = "\n"
@@ -316,8 +329,7 @@ def _build_supplement_entry_items(
     placed_bill = numbered_bills.get(entry_row.bill_number)
     if (
         placed_bill is not None
-        and placed_bill.bill_group.bill_number_source
-        == BillNumberSource.BILLS_SUPPLEMENT_LISTING
+        and placed_bill.bill_group.bill_number_source in _LISTING_PLACED_SOURCES
     ):
         return items
     candidate = build_listing_bill_number_candidate(
@@ -975,6 +987,7 @@ def get_bill_review_list(
     session: Session,
     bill_title_corrections: list[BillTitleCorrection],
     hand_kept_bills: list[HandKeptBill],
+    hand_kept_passed_bills: list[HandKeptPassedBill],
 ) -> BillReviewList:
     report_id_to_row_id = get_report_id_to_row_id(
         session, bill_title_corrections, hand_kept_bills, []
@@ -1009,6 +1022,10 @@ def get_bill_review_list(
     logger.info(
         f"Stored bills: {len(stored_bill_id_to_report_ids):,}, {len(stored_bill_id_to_report_ids) - len(stored_bill_id_to_bill_index):,} not in the grouping"
     )
+    context = get_fixed_bill_grouping_context(
+        session, context, hand_kept_passed_bills, stored_bill_id_to_bill_index
+    )
+    review_bills = _build_review_bills(context)
     acts_supplement_entry_rows = CRUDActsSupplementEntry(session).get_rows()
     repealed_act_entry_rows = CRUDRepealedActEntry(session).get_rows()
     inputs = _ReviewInputs(
@@ -1114,7 +1131,10 @@ def list_bill_review_items(review_path: Path, summary_path: Path) -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         review_list = get_bill_review_list(
-            session, get_bill_title_corrections(), get_hand_kept_bills()
+            session,
+            get_bill_title_corrections(),
+            get_hand_kept_bills(),
+            get_hand_kept_passed_bills(),
         )
     lines = get_summary_lines(review_list)
     for line in lines:
