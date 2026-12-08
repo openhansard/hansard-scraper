@@ -62,6 +62,8 @@ _YEAR_DIGIT = "1"
 _SPACE = " "
 _MAX_TITLE_LENGTH = 150
 _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT = 200
+_MAX_DAYS_FROM_ASSENT_TO_NOTICE = 300
+_MAX_DAYS_FROM_NOTICE_TO_ASSENT = 60
 _NUMBER_KEY_PART_PATTERN = re.compile(r"no\d+")
 _ACT_NUMBER_SEPARATOR = "/"
 
@@ -333,6 +335,16 @@ def _is_act_number_of_another_year(assent_bill: AssentBill, assent_date: date) -
     return act_year != assent_date.year
 
 
+def _is_assent_near_notice(notice_assent: NoticeAssent) -> bool:
+    return (
+        notice_assent.notice_sitting_date
+        - timedelta(days=_MAX_DAYS_FROM_ASSENT_TO_NOTICE)
+        <= notice_assent.printed_assent.assent_date
+        <= notice_assent.notice_sitting_date
+        + timedelta(days=_MAX_DAYS_FROM_NOTICE_TO_ASSENT)
+    )
+
+
 def _get_refusal_reason(
     assent_key: _AssentKey,
     claiming_bills: list[AssentBill],
@@ -355,11 +367,25 @@ def _get_refusal_reason(
 def get_bill_assent_matching(
     notice_assents: list[NoticeAssent], assent_bills: list[AssentBill]
 ) -> BillAssentMatching:
+    near_notice_assents = [
+        notice_assent
+        for notice_assent in notice_assents
+        if _is_assent_near_notice(notice_assent)
+    ]
+    refusals = [
+        BillAssentRefusal(
+            reason=BillAssentRefusalReason.ASSENT_DATE_FAR_FROM_NOTICE,
+            notice_assent=notice_assent,
+            bill_ids=(),
+        )
+        for notice_assent in notice_assents
+        if not _is_assent_near_notice(notice_assent)
+    ]
     assent_key_to_notice_assents: dict[_AssentKey, list[NoticeAssent]] = defaultdict(
         list
     )
     for notice_assent in sorted(
-        notice_assents,
+        near_notice_assents,
         key=lambda notice_assent: (
             notice_assent.notice_sitting_date,
             notice_assent.report_id,
@@ -385,7 +411,6 @@ def get_bill_assent_matching(
         if first_assent_key is not None:
             assent_key_to_claiming_bills[first_assent_key].append(assent_bill)
     matches: list[BillAssentMatch] = []
-    refusals: list[BillAssentRefusal] = []
     for assent_key, key_notice_assents in assent_key_to_notice_assents.items():
         claiming_bills = assent_key_to_claiming_bills[assent_key]
         refusal_reason = _get_refusal_reason(
@@ -411,6 +436,6 @@ def get_bill_assent_matching(
     return BillAssentMatching(
         matches=matches,
         refusals=refusals,
-        duplicate_printing_count=len(notice_assents)
+        duplicate_printing_count=len(near_notice_assents)
         - len(assent_key_to_notice_assents),
     )

@@ -1,6 +1,8 @@
 from datetime import date
 from typing import Optional
 
+import pytest
+
 from enums import BillAssentDateKind, BillAssentRefusalReason
 from services.bill_assent import (
     AssentBill,
@@ -68,7 +70,6 @@ The following Bills were assented to by the President of the Republic of Singapo
 | _Speaker_
 """
 _REPORT_ID = 1
-_NOTICE_SITTING_DATE = date(2000, 1, 1)
 
 
 def _get_printed(markdown_content: str) -> list[tuple[str, date]]:
@@ -78,10 +79,12 @@ def _get_printed(markdown_content: str) -> list[tuple[str, date]]:
     ]
 
 
-def _build_notice_assent(printed_title: str, assent_date: date) -> NoticeAssent:
+def _build_notice_assent(
+    printed_title: str, assent_date: date, notice_sitting_date: Optional[date] = None
+) -> NoticeAssent:
     return NoticeAssent(
         report_id=_REPORT_ID,
-        notice_sitting_date=_NOTICE_SITTING_DATE,
+        notice_sitting_date=notice_sitting_date or assent_date,
         title_key=get_printed_assent_title_key(printed_title),
         printed_assent=PrintedAssent(
             printed_title=printed_title,
@@ -287,3 +290,50 @@ def test_an_act_number_of_another_year_refuses_the_match() -> None:
     assert [refusal.reason for refusal in bill_assent_matching.refusals] == [
         BillAssentRefusalReason.ACT_NUMBER_OF_ANOTHER_YEAR
     ]
+
+
+def test_an_assent_far_from_its_notice_is_refused() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [
+            _build_notice_assent(
+                "Banking Bill", date(1961, 1, 18), notice_sitting_date=date(1962, 1, 19)
+            )
+        ],
+        [_build_bill(397, "BANKING BILL", (date(1960, 12, 21),))],
+    )
+
+    assert bill_assent_matching.matches == []
+    assert [refusal.reason for refusal in bill_assent_matching.refusals] == [
+        BillAssentRefusalReason.ASSENT_DATE_FAR_FROM_NOTICE
+    ]
+
+
+@pytest.mark.parametrize("year_shift", [-1, 1, -2])
+def test_a_misprinted_year_puts_no_line_on_the_neighbouring_bill(
+    year_shift: int,
+) -> None:
+    supply_years = (1984, 1985, 1986, 1987)
+    supply_bills = [
+        _build_bill(year, "SUPPLY BILL", (date(year, 3, 29),)) for year in supply_years
+    ]
+
+    def build_notice_assents(printed_year_shift: int) -> list[NoticeAssent]:
+        return [
+            _build_notice_assent(
+                "Supply Bill",
+                date(year + printed_year_shift, 3, 30),
+                notice_sitting_date=date(year, 4, 10),
+            )
+            for year in supply_years
+        ]
+
+    assert sorted(
+        match.bill_id
+        for match in get_bill_assent_matching(
+            build_notice_assents(0), supply_bills
+        ).matches
+    ) == list(supply_years)
+    assert (
+        get_bill_assent_matching(build_notice_assents(year_shift), supply_bills).matches
+        == []
+    )
