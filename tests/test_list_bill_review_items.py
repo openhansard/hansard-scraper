@@ -6,12 +6,15 @@ from sqlmodel import Session
 from database.act import Act, ActHistoryEntry
 from database.acts_supplement import ActsSupplementCapture, ActsSupplementEntry
 from database.bill import Bill, BillReport
+from database.bill_assent import BillAssent
 from database.bills_supplement import BillsSupplementCapture, BillsSupplementEntry
 from database.egazette_supplement import EgazetteSupplement
 from database.repealed_acts import RepealedActEntry, RepealedActsCapture
 from enums import (
     ActHistoryEntryKind,
     ActNumberSource,
+    BillAssentDateKind,
+    BillAssentSource,
     BillEra,
     BillLinkSource,
     BillReportRole,
@@ -530,7 +533,7 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
         review_item_count=7,
     )
     assert (
-        "2006 on, test 3 outcome resolved: 2 of 2 (100.0%) passed bills link to an Act, an Act number or a repealed Act's page or carry a class; 1 of 1 (100.0%) passed bills of no class link to an Act, an Act number or a repealed Act's page; 0 passed bills link to a repealed Act's page, 0 of them resolved by that link alone"
+        "2006 on, test 3 outcome resolved: 2 of 2 (100.0%) passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; 1 of 1 (100.0%) passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; 0 passed bills link to a repealed Act's page, 0 of them resolved by that link alone"
         in get_summary_lines(review_list)
     )
 
@@ -628,9 +631,58 @@ def test_the_two_repealed_acts_item_and_the_repealed_act_counts_in_test_3(
     assert done_tests.repealed_act_only_resolved_bill_count == 1
     assert done_tests.outcome_resolved_bill_count == 1
     assert (
-        "1961 to 2005, test 3 outcome resolved: 1 of 2 (50.0%) passed bills link to an Act, an Act number or a repealed Act's page or carry a class; 1 of 2 (50.0%) passed bills of no class link to an Act, an Act number or a repealed Act's page; 1 passed bills link to a repealed Act's page, 1 of them resolved by that link alone"
+        "1961 to 2005, test 3 outcome resolved: 1 of 2 (50.0%) passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; 1 of 2 (50.0%) passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; 1 passed bills link to a repealed Act's page, 1 of them resolved by that link alone"
         in get_summary_lines(review_list)
     )
+
+
+def test_a_stored_assent_resolves_a_passed_bill_in_test_3(
+    scratch_session: Session,
+) -> None:
+    alpha_report_ids = _seed_bill(
+        scratch_session,
+        "alpha",
+        "Alpha Bill",
+        datetime(1987, 3, 4),
+        datetime(1987, 4, 10),
+    )
+    stored_bill = Bill(
+        title="Alpha Bill",
+        title_key="alphabill",
+        first_sitting_date=datetime(1987, 3, 4),
+        last_sitting_date=datetime(1987, 4, 10),
+        is_passed=True,
+    )
+    scratch_session.add(stored_bill)
+    scratch_session.flush()
+    assert stored_bill.id is not None
+    scratch_session.add_all(
+        BillReport(
+            bill_id=stored_bill.id,
+            report_id=report_id,
+            role=BillReportRole.READING,
+        )
+        for report_id in alpha_report_ids
+    )
+    scratch_session.add(
+        BillAssent(
+            printed_title="The Alpha Bill",
+            printed_date="2nd May, 1987",
+            assent_date=date(1987, 5, 2),
+            assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+            source=BillAssentSource.ASSENTS_TO_BILLS_PASSED,
+            bill_id=stored_bill.id,
+            report_id=alpha_report_ids[0],
+        )
+    )
+    scratch_session.commit()
+
+    review_list = get_bill_review_list(scratch_session, [], [])
+
+    done_tests = review_list.done_tests[1]
+    assert done_tests.era == BillEra.YEARS_1961_TO_2005
+    assert done_tests.outcome_resolved_bill_count == 1
+    assert done_tests.unclassed_outcome_resolved_bill_count == 1
 
 
 def test_a_budget_report_with_two_supply_bills_makes_one_item(

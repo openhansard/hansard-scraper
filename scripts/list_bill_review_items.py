@@ -11,6 +11,7 @@ from sqlmodel import Session
 from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.acts_supplement_entry import ActsSupplementEntryRow, CRUDActsSupplementEntry
 from crud.bill import BillRow, CRUDBill
+from crud.bill_assent import CRUDBillAssent
 from crud.bill_report import CRUDBillReport
 from crud.bills_supplement_entry import (
     BillsSupplementEntryRow,
@@ -103,6 +104,7 @@ class _ReviewInputs:
     stored_bill_id_to_bill_index: dict[int, int]
     stored_budget_report_ids: frozenset[int]
     hand_kept_bills: list[ResolvedHandKeptBill]
+    assent_stored_bill_ids: frozenset[int]
 
 
 def get_bill_era(year: int) -> BillEra:
@@ -769,6 +771,7 @@ def _build_done_tests(
             for stored_bill_row in inputs.stored_bill_rows
             if stored_bill_row.act_number is not None
         ]
+        + list(inputs.assent_stored_bill_ids)
     )
     linked_bill_indexes = {
         inputs.stored_bill_id_to_bill_index[stored_bill_id]
@@ -930,6 +933,10 @@ def get_bill_review_list(
         stored_bill_id_to_bill_index,
         frozenset(stored_budget_report_ids),
         resolved_hand_kept_bills,
+        frozenset(
+            bill_assent_row.bill_id
+            for bill_assent_row in CRUDBillAssent(session).get_rows()
+        ),
     )
     items = _build_items(inputs)
     return BillReviewList(items=items, done_tests=_build_done_tests(inputs, items))
@@ -969,7 +976,7 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
             f"{era_label}, test 2 debate completeness: {_format_share(done_tests.debate_complete_bill_count, done_tests.numbered_bill_count)} numbered bills hold their first reading and, when passed, their third"
         )
         lines.append(
-            f"{era_label}, test 3 outcome resolved: {_format_share(done_tests.outcome_resolved_bill_count, done_tests.passed_bill_count)} passed bills link to an Act, an Act number or a repealed Act's page or carry a class; {_format_share(done_tests.unclassed_outcome_resolved_bill_count, done_tests.unclassed_passed_bill_count)} passed bills of no class link to an Act, an Act number or a repealed Act's page; {done_tests.repealed_act_linked_bill_count:,} passed bills link to a repealed Act's page, {done_tests.repealed_act_only_resolved_bill_count:,} of them resolved by that link alone"
+            f"{era_label}, test 3 outcome resolved: {_format_share(done_tests.outcome_resolved_bill_count, done_tests.passed_bill_count)} passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; {_format_share(done_tests.unclassed_outcome_resolved_bill_count, done_tests.unclassed_passed_bill_count)} passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; {done_tests.repealed_act_linked_bill_count:,} passed bills link to a repealed Act's page, {done_tests.repealed_act_only_resolved_bill_count:,} of them resolved by that link alone"
         )
         lines.append(
             f"{era_label}, test 4 review items: {done_tests.review_item_count:,}"
