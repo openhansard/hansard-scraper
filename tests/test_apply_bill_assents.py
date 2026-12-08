@@ -46,6 +46,12 @@ Honourable Members are informed that His Excellency the Yang di-pertuan Negara h
 (ii) The Advocates and Solicitors (Amendment) Bill.
 """
 
+# NOTE: trimmed from report 41019, with a 1962 Bill
+_SEVERAL_MESSAGES_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received three messages from His Excellency dated 10th, 13th and 18th July, 1962, respectively informing me that His Excellency has assented to the following Bills: i) Advocates and Solicitors (Amendment) Bill
+"""
+
 
 class _LogRecorder:
     def __init__(self):
@@ -203,6 +209,40 @@ def test_the_dry_run_plans_the_passed_bill_and_refuses_the_pensions_line(
     )
     assert CRUDBillAssent(scratch_session).get_count() == 0
     assert "Dry run: nothing written" in log_recorder.messages
+
+
+def test_the_dry_run_refuses_a_line_of_several_message_days_on_its_bill(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    bill_ids = _seed_1962_bills(scratch_session)
+    notice_report_id = _seed_notice(
+        scratch_session, markdown_content=_SEVERAL_MESSAGES_NOTICE
+    )
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert plan.assents == []
+    assert plan.notice_without_assent_count == 0
+    assert [
+        (
+            refusal.reason,
+            refusal.printed_title,
+            refusal.assent_date,
+            refusal.report_id,
+            refusal.bill_ids,
+        )
+        for refusal in plan.refusals
+    ] == [
+        (
+            BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS,
+            "Advocates and Solicitors (Amendment) Bill",
+            date(1962, 7, 18),
+            notice_report_id,
+            [bill_ids["advocates"]],
+        )
+    ]
 
 
 def test_the_commit_stores_the_plan_once(

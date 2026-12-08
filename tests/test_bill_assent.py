@@ -14,8 +14,10 @@ from services.bill_assent import (
     get_long_title_assent_matching,
     get_long_title_key,
     get_printed_assent_title_key,
+    get_undated_assent_refusal,
     parse_printed_assents,
     parse_printed_long_title_assents,
+    parse_undated_printed_assents,
 )
 
 _PENSIONS_1962_NOTICE = """\
@@ -52,6 +54,15 @@ Section Name:| ASSENTS TO BILLS PASSED
 _SEVERAL_MESSAGES_1957_NOTICE = """\
 Section Name:| ASSENTS TO BILLS PASSED
 **Mr Speaker:** I have received three messages from His Excellency the Governor dated 10th, 13th and 18th December, 1956, respectively informing me that His Excellency has assented to the following Bills: i) Prisons (Amendment) Bill; ii) Public Service Commission Bill
+"""
+# NOTE: trimmed from report 41286
+_UNDATED_MESSAGES_1956_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received two messages from His Excellency the Governor informing me that His Excellency has, in accordance with the provisions of Section 62 (2) of the Singapore Colony Order in Council, 1955, assented to the following Bills: (i) City Council Elections (Temporary Provisions) (Amendment) Bill. (ii) Hotels (Amendment) Bill,
+"""
+_UNDATED_RESERVED_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received a message from His Excellency the Governor informing me that His Excellency has reserved for the signification of Her Majesty's pleasure the following Bills: (i) Hotels (Amendment) Bill.
 """
 _DATE_COLUMN_1959_NOTICE = """\
 Section Name:| ASSENTS TO BILLS PASSED
@@ -215,6 +226,87 @@ def test_a_number_closed_without_a_space_inside_a_title_does_not_start_it() -> N
         ("Patents (Amendment) Bill", date(2001, 8, 21)),
         ("Road Traffic (No. 2)Amendment Bill", date(2001, 8, 21)),
     ]
+
+
+def _get_undated(
+    markdown_content: str, notice_sitting_date: date
+) -> list[tuple[BillAssentRefusalReason, str, date]]:
+    return [
+        (
+            undated_printed_assent.reason,
+            undated_printed_assent.printed_assent.printed_title,
+            undated_printed_assent.printed_assent.assent_date,
+        )
+        for undated_printed_assent in parse_undated_printed_assents(
+            markdown_content, notice_sitting_date
+        )
+    ]
+
+
+def test_several_message_days_date_each_line_by_the_latest_day() -> None:
+    assert _get_undated(_SEVERAL_MESSAGES_1957_NOTICE, date(1957, 1, 9)) == [
+        (
+            BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS,
+            "Prisons (Amendment) Bill",
+            date(1956, 12, 18),
+        ),
+        (
+            BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS,
+            "Public Service Commission Bill",
+            date(1956, 12, 18),
+        ),
+    ]
+
+
+def test_a_notice_printing_no_date_dates_each_line_by_its_sitting() -> None:
+    assert _get_undated(_UNDATED_MESSAGES_1956_NOTICE, date(1956, 8, 29)) == [
+        (
+            BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+            "City Council Elections (Temporary Provisions) (Amendment) Bill",
+            date(1956, 8, 29),
+        ),
+        (
+            BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+            "Hotels (Amendment) Bill",
+            date(1956, 8, 29),
+        ),
+    ]
+    assert parse_printed_assents(_UNDATED_MESSAGES_1956_NOTICE) == []
+
+
+@pytest.mark.parametrize(
+    "markdown_content",
+    [_PENSIONS_1962_NOTICE, _UNDATED_RESERVED_NOTICE],
+    ids=["dated", "reserved"],
+)
+def test_a_dated_or_reserved_line_is_not_undated(markdown_content: str) -> None:
+    assert parse_undated_printed_assents(markdown_content, date(1962, 9, 5)) == []
+
+
+def test_an_undated_line_names_the_bill_read_before_its_latest_day() -> None:
+    undated_printed_assent = parse_undated_printed_assents(
+        _SEVERAL_MESSAGES_1957_NOTICE, date(1957, 1, 9)
+    )[0]
+
+    refusal = get_undated_assent_refusal(
+        undated_printed_assent.reason,
+        NoticeAssent(
+            report_id=_REPORT_ID,
+            notice_sitting_date=date(1957, 1, 9),
+            title_key=get_printed_assent_title_key(
+                undated_printed_assent.printed_assent.printed_title
+            ),
+            printed_assent=undated_printed_assent.printed_assent,
+        ),
+        [
+            _build_bill(80, "PRISONS (AMENDMENT) BILL", (date(1956, 12, 5),)),
+            _build_bill(30, "PRISONS (AMENDMENT) BILL", (date(1956, 3, 1),)),
+            _build_bill(120, "PRISONS (AMENDMENT) BILL", (date(1957, 3, 1),)),
+        ],
+    )
+
+    assert refusal.reason == BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS
+    assert refusal.bill_ids == (80,)
 
 
 def test_a_date_of_assent_column_gives_each_bill_the_date_after_it() -> None:

@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Optional
 
@@ -92,6 +92,12 @@ class PrintedAssent:
 
 
 @dataclass(frozen=True)
+class UndatedPrintedAssent:
+    reason: BillAssentRefusalReason
+    printed_assent: PrintedAssent  # assent_date: the latest day the notice allows
+
+
+@dataclass(frozen=True)
 class NoticeAssent:
     report_id: int
     notice_sitting_date: date
@@ -144,6 +150,13 @@ class _PrintedDate:
     assent_date_kind: BillAssentDateKind
     is_shared_by_several_days: bool
     is_receipt_day: bool
+
+
+@dataclass(frozen=True)
+class _AssentTitleLine:
+    printed_title: str
+    printed_assent: Optional[PrintedAssent]  # None when no date governs the line
+    is_date_shared_by_several_days: bool
 
 
 @dataclass(frozen=True)
@@ -246,11 +259,11 @@ def _get_assent_date_kind(
     return BillAssentDateKind.MESSAGE_DAY
 
 
-def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
+def _get_assent_title_lines(markdown_content: str) -> list[_AssentTitleLine]:
     notice_text = _get_notice_text(markdown_content)
     printed_dates = _get_printed_dates(notice_text)
     is_date_after_title = _DATE_OF_ASSENT_COLUMN in notice_text.lower()
-    printed_assents: list[PrintedAssent] = []
+    assent_title_lines: list[_AssentTitleLine] = []
     previous_title_end = 0
     for title_end_match in _TITLE_END_PATTERN.finditer(notice_text):
         title_start = max(
@@ -277,6 +290,8 @@ def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
             continue
         if _NOT_TITLE_PATTERN.search(printed_title) is not None:
             continue
+        if not _is_assent_lead(notice_text[:title_start]):
+            continue
         governing_date = _get_governing_date(
             printed_dates,
             notice_text,
@@ -284,23 +299,63 @@ def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
             title_end_match.end(),
             is_date_after_title,
         )
-        if governing_date is None:
-            continue
-        if governing_date.is_shared_by_several_days:
-            continue
-        if not _is_assent_lead(notice_text[:title_start]):
-            continue
-        printed_assents.append(
-            PrintedAssent(
+        assent_title_lines.append(
+            _AssentTitleLine(
                 printed_title=printed_title,
-                printed_date=governing_date.printed_date,
-                assent_date=governing_date.assent_date,
-                assent_date_kind=_get_assent_date_kind(
-                    governing_date, notice_text, title_start
+                printed_assent=None
+                if governing_date is None
+                else PrintedAssent(
+                    printed_title=printed_title,
+                    printed_date=governing_date.printed_date,
+                    assent_date=governing_date.assent_date,
+                    assent_date_kind=_get_assent_date_kind(
+                        governing_date, notice_text, title_start
+                    ),
                 ),
+                is_date_shared_by_several_days=governing_date is not None
+                and governing_date.is_shared_by_several_days,
             )
         )
-    return printed_assents
+    return assent_title_lines
+
+
+def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
+    return [
+        assent_title_line.printed_assent
+        for assent_title_line in _get_assent_title_lines(markdown_content)
+        if assent_title_line.printed_assent is not None
+        and not assent_title_line.is_date_shared_by_several_days
+    ]
+
+
+def parse_undated_printed_assents(
+    markdown_content: str, notice_sitting_date: date
+) -> list[UndatedPrintedAssent]:
+    undated_printed_assents: list[UndatedPrintedAssent] = []
+    for assent_title_line in _get_assent_title_lines(markdown_content):
+        if assent_title_line.printed_assent is None:
+            undated_printed_assents.append(
+                UndatedPrintedAssent(
+                    reason=BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+                    printed_assent=PrintedAssent(
+                        printed_title=assent_title_line.printed_title,
+                        printed_date="",
+                        assent_date=notice_sitting_date,
+                        assent_date_kind=BillAssentDateKind.MESSAGE_DAY,
+                    ),
+                )
+            )
+        elif assent_title_line.is_date_shared_by_several_days:
+            undated_printed_assents.append(
+                UndatedPrintedAssent(
+                    reason=BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS,
+                    printed_assent=replace(
+                        assent_title_line.printed_assent,
+                        assent_date_kind=BillAssentDateKind.MESSAGE_DAY,
+                    ),
+                )
+            )
+    return undated_printed_assents
 
 
 def get_printed_assent_title_key(printed_title: str) -> str:
@@ -535,6 +590,28 @@ def get_bill_assent_matching(
         refusals=refusals,
         duplicate_printing_count=len(near_notice_assents)
         - len(assent_key_to_notice_assents),
+    )
+
+
+def get_undated_assent_refusal(
+    reason: BillAssentRefusalReason,
+    notice_assent: NoticeAssent,
+    assent_bills: list[AssentBill],
+) -> BillAssentRefusal:
+    return BillAssentRefusal(
+        reason=reason,
+        notice_assent=notice_assent,
+        bill_ids=tuple(
+            assent_bill.bill_id
+            for assent_bill in assent_bills
+            if assent_bill.title_key == notice_assent.title_key
+            and any(
+                _is_within_assent_window(
+                    third_reading_date, notice_assent.printed_assent.assent_date
+                )
+                for third_reading_date in assent_bill.third_reading_dates
+            )
+        ),
     )
 
 
