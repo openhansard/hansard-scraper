@@ -1,4 +1,5 @@
 import argparse
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -83,6 +84,7 @@ _FIRST_COMPLETE_SUPPLEMENT_YEAR = 1966
 _MIN_TITLE_SIMILARITY = 0.85
 _MAX_DAYS_FROM_READING = 1
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
+_PRINTED_ACT_NUMBER = re.compile(r"^Act (?P<ordinal>\d+) of (?P<year>\d{4})$")
 _BILL_NUMBER_SEPARATOR = "/"
 _CLAUSE_SEPARATOR = "; "
 _LIST_SEPARATOR = ", "
@@ -632,12 +634,25 @@ def _build_unplaced_act_number_item(
     )
 
 
+def _get_printed_act_numbers(inputs: _ReviewInputs) -> set[str]:
+    printed_act_numbers: set[str] = set()
+    for entry_row in inputs.act_history_entry_rows:
+        if entry_row.bill_id is None:
+            continue
+        printed_match = _PRINTED_ACT_NUMBER.match(entry_row.printed_law_number)
+        if printed_match is not None:
+            printed_act_numbers.add(
+                f"{printed_match['ordinal']}{_BILL_NUMBER_SEPARATOR}{printed_match['year']}"
+            )
+    return printed_act_numbers
+
+
 def _build_unplaced_act_number_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     placed_act_numbers = {
         review_bill.bill_group.act_number
         for review_bill in inputs.review_bills
         if review_bill.bill_group.act_number is not None
-    }
+    } | _get_printed_act_numbers(inputs)
     act_number_to_first_entry_row: dict[str, ActsSupplementEntryRow] = {}
     for entry_row in inputs.acts_supplement_entry_rows:
         if entry_row.act_number in placed_act_numbers:

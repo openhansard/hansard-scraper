@@ -645,6 +645,62 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
     )
 
 
+def test_an_act_number_a_linked_history_entry_prints_is_placed(
+    scratch_session: Session,
+) -> None:
+    alpha_report_ids = _seed_bill(
+        scratch_session,
+        "alpha",
+        "Alpha Bill",
+        datetime(2024, 3, 4),
+        datetime(2024, 4, 10),
+    )
+    beta_report_ids = _seed_bill(
+        scratch_session,
+        "beta",
+        "Beta Bill",
+        datetime(2024, 3, 11),
+        datetime(2024, 4, 10),
+    )
+    _seed_acts_listing_entries(
+        scratch_session,
+        [
+            ("Delta Act 2024", "10/2024", date(2024, 5, 3)),
+            ("Epsilon Act 2024", "11/2024", date(2024, 5, 3)),
+            ("Gamma Act 2024", "12/2024", date(2024, 5, 3)),
+        ],
+    )
+    _seed_history_entry_linked_to_bill(
+        scratch_session, "Alpha Bill", alpha_report_ids, 10, date(2024, 4, 10)
+    )
+    _seed_history_entry_linked_to_bill(
+        scratch_session, "Beta Bill", beta_report_ids, 99, date(2024, 4, 10)
+    )
+    unlinked_act = Act(sso_code="GA2024", title="Gamma Act")
+    scratch_session.add(unlinked_act)
+    scratch_session.flush()
+    assert unlinked_act.id is not None
+    scratch_session.add(
+        ActHistoryEntry(
+            ordinal=1,
+            printed_text="Act 12 of 2024",
+            printed_law_number="Act 12 of 2024",
+            printed_title="Gamma Act 2024",
+            kind=ActHistoryEntryKind.ACT,
+            act_id=unlinked_act.id,
+        )
+    )
+    scratch_session.commit()
+
+    review_list = get_bill_review_list(scratch_session, [], [])
+
+    assert [
+        item.detail.split(" published ")[0]
+        for item in review_list.items
+        if item.kind == BillReviewItemKind.ACTS_SUPPLEMENT_ENTRY_UNPLACED
+    ] == ["Act 11/2024", "Act 12/2024"]
+
+
 def _seed_repealed_act_entries(
     session: Session, entries: list[tuple[str, str, int, date]]
 ) -> None:
