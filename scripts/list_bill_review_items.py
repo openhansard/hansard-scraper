@@ -19,8 +19,18 @@ from crud.bills_supplement_entry import (
     BillsSupplementEntryRow,
     CRUDBillsSupplementEntry,
 )
+from crud.minutes import CRUDMinutes, MinutesTextRow
 from crud.repealed_act_entry import CRUDRepealedActEntry
-from crud.report import CRUDReport
+from crud.report import (
+    CRUDReport,
+    ReportMarkdownRow,
+    ReportSittingDateTitleRow,
+    ReportTitleRow,
+)
+from crud.select_committee_report_bill import (
+    CRUDSelectCommitteeReportBill,
+    SelectCommitteeReportBillRow,
+)
 from database.init import build_repeatable_read_engine
 from enums import (
     ActHistoryEntryKind,
@@ -66,6 +76,7 @@ from services.bill import (
     RepealedActCandidate,
     SplitMerge,
     build_acts_supplement_act_number_candidate,
+    build_egazette_bill_number_candidate,
     build_listing_bill_number_candidate,
     build_repealed_acts_listing_candidate,
     get_act_number_candidates_in_window,
@@ -79,6 +90,10 @@ from services.hand_kept_report import (
     build_report_id_to_row_id,
     resolve_bill_title_corrections,
     resolve_hand_kept_bills,
+)
+from services.minutes_bill_reading import (
+    MinutesBillReading,
+    get_minutes_bill_readings,
 )
 from settings import settings
 from utils.data_files import (
@@ -100,7 +115,7 @@ _FIRST_ANNUAL_NUMBERING_YEAR = 1966
 _JANUARY_1961_SERIES_YEAR = 1961
 _OCTOBER_1963_SERIES_YEAR = 1963
 _LAST_ORDINAL_BEFORE_THE_LISTING = 123
-_FIRST_COMPLETE_SUPPLEMENT_YEAR = 1966
+_FIRST_COMPLETE_SUPPLEMENT_YEAR = 1961
 _MIN_TITLE_SIMILARITY = 0.85
 _MAX_DAYS_FROM_READING = 1
 _MAX_DAYS_TO_NEAREST_SUPPLY_BILL = 120
@@ -114,10 +129,30 @@ _LISTING_PLACED_SOURCES = frozenset(
     }
 )
 _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT = 200
+_MAX_DAYS_FROM_THIRD_READING_TO_ACTS_SUPPLEMENT = 120
+_CHANGED_TO_TITLE = re.compile(
+    r"\(?\s*changed to\s+(?P<printed_title>.+?\bBill)\b\s*\)?", re.IGNORECASE
+)
+_ORDINANCE_BEFORE_BILL = re.compile(r"\s+Ordinance(?=\s+Bill\s*$)", re.IGNORECASE)
+_HEADING_TITLE = re.compile(
+    r"^(?:APPENDIX|SELECT COMMITTEE ON|INTRODUCTION OF)\b|\bBILL AND\b", re.IGNORECASE
+)
+_PRINTED_DATE = re.compile(
+    r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:day\s+of\s+)?[A-Z][a-z]+,?\s+\d{4}\b"
+)
+_NON_WORD = re.compile(r"[\W_]+")
+_THE_WORD = "the"
+_SUPPLEMENTARY_PROVISION_TITLE_PATTERN = "supplementary provision"
+_UNTITLED_LINE_TITLE_KEY = "bill"
+_BILL_WORD = "bill"
+_MIN_TITLE_WORD_COUNT = 2
+_MIN_TITLE_CONTENT_WORD_COUNT = 2
+_TITLE_FUNCTION_WORDS = frozenset({"the", "of", "and", "bill", "amendment", "no"})
 _DATE_FIELD_COUNT = 3
 _CLAUSE_SEPARATOR = "; "
 _LIST_SEPARATOR = ", "
 _LINE_SEPARATOR = "\n"
+_SPACE = " "
 
 
 @dataclass(frozen=True)
@@ -144,6 +179,7 @@ class _ReviewInputs:
     hand_kept_bills: list[ResolvedHandKeptBill]
     assent_stored_bill_ids: frozenset[int]
     assent_refusals: list[RefusedBillAssent]
+    supplementary_provision_motion_rows: list[ReportSittingDateTitleRow]
 
 
 def get_bill_era(year: int) -> BillEra:
@@ -224,15 +260,17 @@ def _is_exact_title(review_bill: _ReviewBill, title_key: str) -> bool:
     return review_bill.bill_group.title_key == f"{THE_KEY_PREFIX}{title_key}"
 
 
-def _is_title_match(review_bill: _ReviewBill, title_key: str) -> bool:
-    if get_loose_title_key(review_bill.bill_group.title_key) == get_loose_title_key(
-        title_key
-    ):
+def _is_similar_title_key(title_key: str, other_title_key: str) -> bool:
+    if get_loose_title_key(title_key) == get_loose_title_key(other_title_key):
         return True
     return (
-        SequenceMatcher(None, review_bill.bill_group.title_key, title_key).ratio()
+        SequenceMatcher(None, title_key, other_title_key).ratio()
         >= _MIN_TITLE_SIMILARITY
     )
+
+
+def _is_title_match(review_bill: _ReviewBill, title_key: str) -> bool:
+    return _is_similar_title_key(review_bill.bill_group.title_key, title_key)
 
 
 def _format_bills(review_bills: list[_ReviewBill]) -> str:
@@ -777,6 +815,17 @@ def _build_budget_report_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
             report_row.sitting_date.date(), inputs.review_bills
         )
         if nearest is None:
+            items.append(
+                BillReviewItem(
+                    kind=BillReviewItemKind.BUDGET_REPORT_WITHOUT_SUPPLY_BILL,
+                    era=era,
+                    bill_number=None,
+                    printed_title=report_row.title,
+                    bill_title=None,
+                    report_ids=[report_row.id],
+                    detail=f"Debated {report_row.sitting_date.date()}; no supply bill has a report within {_MAX_DAYS_TO_NEAREST_SUPPLY_BILL} days",
+                )
+            )
             continue
         items.append(
             BillReviewItem(
@@ -790,6 +839,47 @@ def _build_budget_report_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
             )
         )
     return items
+
+
+def _build_supplementary_provision_motion_items(
+    inputs: _ReviewInputs,
+) -> list[BillReviewItem]:
+    return [
+        BillReviewItem(
+            kind=BillReviewItemKind.SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION,
+            era=get_bill_era(report_row.sitting_date.year),
+            bill_number=None,
+            printed_title=report_row.title,
+            bill_title=None,
+            report_ids=[report_row.id],
+            detail=f"Debated {report_row.sitting_date.date()}; typed motion, so the budget rule never reads it",
+        )
+        for report_row in inputs.supplementary_provision_motion_rows
+    ]
+
+
+def _is_fragment_bill(review_bill: _ReviewBill) -> bool:
+    return (
+        not review_bill.bill_group.is_passed
+        and review_bill.bill_group.bill_number is None
+        and not review_bill.first_reading_dates
+    )
+
+
+def _build_fragment_bill_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
+    return [
+        BillReviewItem(
+            kind=BillReviewItemKind.NOT_PASSED_BILL_WITHOUT_FIRST_READING,
+            era=get_bill_era(review_bill.report_dates[0].year),
+            bill_number=None,
+            printed_title=None,
+            bill_title=review_bill.bill_group.title,
+            report_ids=review_bill.bill_group.report_ids,
+            detail=f"Debated {_LIST_SEPARATOR.join(str(report_date) for report_date in review_bill.report_dates)}; not passed, no Supplement number and no first reading in its reports",
+        )
+        for review_bill in inputs.review_bills
+        if _is_fragment_bill(review_bill)
+    ]
 
 
 def _build_assent_refusal_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
@@ -830,7 +920,9 @@ def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
         + _build_unplaced_act_number_items(inputs)
         + _build_two_repealed_act_items(inputs)
         + _build_budget_report_items(inputs)
+        + _build_supplementary_provision_motion_items(inputs)
         + _build_assent_refusal_items(inputs)
+        + _build_fragment_bill_items(inputs)
     )
 
 
@@ -1047,12 +1139,91 @@ def _build_done_tests(
 @dataclass(frozen=True)
 class _ResidueInputs:
     act_id_to_sso_code: dict[int, str]
-    notice_dates: list[date]
+    notice_rows: list[ReportMarkdownRow]
+    notice_id_to_word_line: dict[int, str]
+    notice_id_to_sitting_date: dict[int, date]
+    planned_assents: list[PlannedBillAssent]
     planned_assent_stored_bill_ids: frozenset[int]
     hand_kept_bill_index_to_third_reading_date: dict[int, date]
+    hand_kept_third_reading_row_id_to_bill_index: dict[int, int]
     repealed_act_sso_code_to_title_key: dict[str, str]
     budget_report_id_to_ruling: dict[int, BillReviewRuling]
     history_entry_key_to_ruling: dict[tuple[str, int], BillReviewRuling]
+    bill_index_to_printed_titles: dict[int, frozenset[str]]
+    sitting_date_to_minutes_bill_readings: dict[date, list[MinutesBillReading]]
+    bill_index_to_select_committee_bill_indexes: dict[int, frozenset[int]]
+    latest_egazette_fetch_date: Optional[date]
+
+
+def _get_word_line(text: str) -> str:
+    return f"{_SPACE}{_NON_WORD.sub(_SPACE, text.lower()).strip()}{_SPACE}"
+
+
+def _get_title_word_line(printed_title: str) -> str:
+    title_words = _get_word_line(printed_title).split()
+    if title_words[:1] == [_THE_WORD]:
+        title_words = title_words[1:]
+    return f"{_SPACE}{_SPACE.join(title_words)}{_SPACE}"
+
+
+def _is_bill_title_word_line(title_word_line: str) -> bool:
+    title_words = title_word_line.split()
+    return len(title_words) >= _MIN_TITLE_WORD_COUNT and title_words[-1] == _BILL_WORD
+
+
+def _get_title_word_lines(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> frozenset[str]:
+    title_word_lines = [
+        _get_title_word_line(printed_title)
+        for printed_title in residue_inputs.bill_index_to_printed_titles[
+            review_bill.bill_index
+        ]
+    ]
+    return frozenset(
+        title_word_line
+        for title_word_line in title_word_lines
+        if _is_bill_title_word_line(title_word_line)
+    )
+
+
+def _get_bill_title_keys(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> frozenset[str]:
+    return frozenset(
+        get_bill_title_key(printed_title)
+        for printed_title in residue_inputs.bill_index_to_printed_titles[
+            review_bill.bill_index
+        ]
+    )
+
+
+def _get_minutes_bill_readings_of_titles(
+    sitting_date: date, title_keys: frozenset[str], residue_inputs: _ResidueInputs
+) -> list[MinutesBillReading]:
+    return [
+        minutes_bill_reading
+        for minutes_bill_reading in residue_inputs.sitting_date_to_minutes_bill_readings.get(
+            sitting_date, []
+        )
+        if minutes_bill_reading.title_key in title_keys
+    ]
+
+
+def _get_minutes_third_reading_dates(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> list[date]:
+    title_keys = _get_bill_title_keys(review_bill, residue_inputs)
+    return [
+        report_date
+        for report_date in sorted(set(review_bill.report_dates))
+        if any(
+            minutes_bill_reading.is_third_reading
+            for minutes_bill_reading in _get_minutes_bill_readings_of_titles(
+                report_date, title_keys, residue_inputs
+            )
+        )
+    ]
 
 
 def _get_printed_series_year(bill_number: str) -> Optional[int]:
@@ -1124,73 +1295,186 @@ def _get_missing_series_numbers(inputs: _ReviewInputs) -> list[tuple[int, int]]:
     ]
 
 
-def _get_unnumbered_bills_of_titles_in_year(
-    inputs: _ReviewInputs, title_keys: set[str], year: int, is_exact: bool
-) -> list[_ReviewBill]:
-    return [
+def _get_series_number_to_number_candidates(
+    inputs: _ReviewInputs,
+) -> dict[tuple[int, int], list[BillNumberCandidate]]:
+    series_number_to_number_candidates: dict[
+        tuple[int, int], list[BillNumberCandidate]
+    ] = defaultdict(list)
+    for number_candidate in [
+        build_listing_bill_number_candidate(
+            _ORDINANCE_BEFORE_BILL.sub("", entry_row.printed_title),
+            entry_row.bill_number,
+            entry_row.publication_date,
+            entry_row.link,
+        )
+        for entry_row in inputs.bills_supplement_entry_rows
+    ] + [
+        build_egazette_bill_number_candidate(
+            egazette_supplement_row.printed_title,
+            egazette_supplement_row.bill_number,
+            egazette_supplement_row.first_reading_date,
+            egazette_supplement_row.url,
+        )
+        for egazette_supplement_row in inputs.context.egazette_supplement_rows
+        if egazette_supplement_row.supplement_kind == EgazetteSupplementKind.BILLS
+    ]:
+        series_number = _get_series_number(number_candidate.bill_number)
+        if series_number is not None:
+            series_number_to_number_candidates[series_number].append(number_candidate)
+    return series_number_to_number_candidates
+
+
+def _is_listing_fit(review_bill: _ReviewBill, candidate: BillNumberCandidate) -> bool:
+    return (
+        _is_exact_title(review_bill, candidate.title_key)
+        or _is_title_match(review_bill, candidate.title_key)
+    ) and _is_read_in_window(review_bill, candidate)
+
+
+def _get_series_number_to_listing_fit_bills(
+    inputs: _ReviewInputs,
+) -> dict[tuple[int, int], list[_ReviewBill]]:
+    series_number_to_number_candidates = _get_series_number_to_number_candidates(inputs)
+    unnumbered_bills = [
         review_bill
         for review_bill in inputs.review_bills
         if review_bill.bill_group.bill_number is None
-        and review_bill.bill_group.first_sitting_date.year == year
-        and any(
-            _is_exact_title(review_bill, title_key)
-            if is_exact
-            else _is_title_match(review_bill, title_key)
-            for title_key in title_keys
-        )
     ]
+    return {
+        series_number: [
+            review_bill
+            for review_bill in unnumbered_bills
+            if any(
+                _is_listing_fit(review_bill, candidate)
+                for candidate in series_number_to_number_candidates[series_number]
+            )
+        ]
+        for series_number in _get_missing_series_numbers(inputs)
+        if series_number in series_number_to_number_candidates
+    }
+
+
+def _get_series_number_to_listing_bill(
+    series_number_to_listing_fit_bills: dict[tuple[int, int], list[_ReviewBill]],
+) -> dict[tuple[int, int], _ReviewBill]:
+    bill_index_to_fit_count = Counter(
+        review_bill.bill_index
+        for fit_bills in series_number_to_listing_fit_bills.values()
+        for review_bill in fit_bills
+    )
+    return {
+        series_number: fit_bills[0]
+        for series_number, fit_bills in series_number_to_listing_fit_bills.items()
+        if len(fit_bills) == 1 and bill_index_to_fit_count[fit_bills[0].bill_index] == 1
+    }
+
+
+def _get_gap_first_reading_dates(
+    series_number: tuple[int, int], inputs: _ReviewInputs
+) -> Optional[tuple[date, date]]:
+    series_year, ordinal = series_number
+    series_ordinal_to_first_reading_date = {
+        held_series_number[1]: review_bill.first_reading_dates[0]
+        for review_bill in inputs.review_bills
+        if review_bill.bill_group.bill_number is not None
+        and review_bill.first_reading_dates
+        for held_series_number in [
+            _get_series_number(review_bill.bill_group.bill_number)
+        ]
+        if held_series_number is not None and held_series_number[0] == series_year
+    }
+    lower_ordinals = [
+        held_ordinal
+        for held_ordinal in series_ordinal_to_first_reading_date
+        if held_ordinal < ordinal
+    ]
+    upper_ordinals = [
+        held_ordinal
+        for held_ordinal in series_ordinal_to_first_reading_date
+        if held_ordinal > ordinal
+    ]
+    if not lower_ordinals or not upper_ordinals:
+        return None
+    return (
+        series_ordinal_to_first_reading_date[max(lower_ordinals)],
+        series_ordinal_to_first_reading_date[min(upper_ordinals)],
+    )
+
+
+def _get_series_number_to_gap_bills(
+    inputs: _ReviewInputs,
+) -> dict[tuple[int, int], list[_ReviewBill]]:
+    series_number_to_gap_bills: dict[tuple[int, int], list[_ReviewBill]] = {}
+    for series_number in _get_missing_series_numbers(inputs):
+        gap_dates = _get_gap_first_reading_dates(series_number, inputs)
+        series_number_to_gap_bills[series_number] = (
+            []
+            if gap_dates is None
+            else [
+                review_bill
+                for review_bill in inputs.review_bills
+                if review_bill.bill_group.bill_number is None
+                and review_bill.first_reading_dates
+                and gap_dates[0] <= review_bill.first_reading_dates[0] <= gap_dates[1]
+            ]
+        )
+    return series_number_to_gap_bills
+
+
+def _format_series_number(series_number: tuple[int, int]) -> str:
+    return f"{series_number[1]} of the {series_number[0]} series"
 
 
 def _build_listed_number_row(
-    bill_number: str, printed_titles: list[str], inputs: _ReviewInputs, era: BillEra
+    bill_number: str,
+    printed_titles: list[str],
+    series_number: tuple[int, int],
+    series_number_to_listing_fit_bills: dict[tuple[int, int], list[_ReviewBill]],
+    series_number_to_listing_bill: dict[tuple[int, int], _ReviewBill],
+    era: BillEra,
 ) -> BillResidueRow:
-    title_keys = {get_bill_title_key(printed_title) for printed_title in printed_titles}
-    year = _get_bill_number_year(bill_number)
-    exact_bills = _get_unnumbered_bills_of_titles_in_year(
-        inputs, title_keys, year, is_exact=True
-    )
     printed = f"Printed as {_LIST_SEPARATOR.join(sorted(set(printed_titles)))}"
-    if len(exact_bills) > 1:
+    listing_bill = series_number_to_listing_bill.get(series_number)
+    if listing_bill is not None:
+        return BillResidueRow(
+            kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            status=BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            reason=BillResidueReason.LISTING_NAMES_ONE_UNNUMBERED_BILL_READ_IN_ITS_WINDOW,
+            era=era,
+            subject=bill_number,
+            report_ids=listing_bill.bill_group.report_ids,
+            detail=f"{printed}; the one unnumbered bill of this or a loose title first read in the entry's window is {_format_bills([listing_bill])}, and it fits no other missing number",
+        )
+    fit_bills = series_number_to_listing_fit_bills[series_number]
+    if len(fit_bills) > 1:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
             status=BillResidueStatus.OPEN,
-            reason=BillResidueReason.LISTING_TITLE_HAS_SEVERAL_UNNUMBERED_BILLS_IN_THE_YEAR,
+            reason=BillResidueReason.LISTING_TITLE_FITS_SEVERAL_UNNUMBERED_BILLS_IN_ITS_WINDOW,
             era=era,
             subject=bill_number,
             report_ids=[],
-            detail=f"{printed}; unnumbered bills of the title first read in {year}: {_format_bills(exact_bills)}",
+            detail=f"{printed}; unnumbered bills of this or a loose title first read in the entry's window: {_format_bills(fit_bills)}",
         )
-    if exact_bills:
+    if fit_bills:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
             status=BillResidueStatus.OPEN,
-            reason=BillResidueReason.LISTING_TITLE_HAS_ONE_UNNUMBERED_BILL_IN_THE_YEAR,
+            reason=BillResidueReason.LISTING_TITLE_FITS_A_BILL_ANOTHER_NUMBER_ALSO_FITS,
             era=era,
             subject=bill_number,
-            report_ids=exact_bills[0].bill_group.report_ids,
-            detail=f"{printed}; the one unnumbered bill of the title first read in {year} is {_format_bills(exact_bills)}, and another unplaced entry of {year} shares the title",
-        )
-    loose_bills = _get_unnumbered_bills_of_titles_in_year(
-        inputs, title_keys, year, is_exact=False
-    )
-    if loose_bills:
-        return BillResidueRow(
-            kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
-            status=BillResidueStatus.OPEN,
-            reason=BillResidueReason.LISTING_TITLE_MATCHES_A_BILL_ONLY_LOOSELY,
-            era=era,
-            subject=bill_number,
-            report_ids=loose_bills[0].bill_group.report_ids,
-            detail=f"{printed}; unnumbered bills of a loose or similar title first read in {year}: {_format_bills(loose_bills)}",
+            report_ids=fit_bills[0].bill_group.report_ids,
+            detail=f"{printed}; {_format_bills(fit_bills)} fits the entry and another missing number",
         )
     return BillResidueRow(
         kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
         status=BillResidueStatus.OPEN,
-        reason=BillResidueReason.LISTING_TITLE_MATCHES_NO_UNNUMBERED_BILL,
+        reason=BillResidueReason.LISTING_TITLE_FITS_NO_UNNUMBERED_BILL_IN_ITS_WINDOW,
         era=era,
         subject=bill_number,
         report_ids=[],
-        detail=f"{printed}; no unnumbered bill of this or a loose title was first read in {year}",
+        detail=f"{printed}; no unnumbered bill of this or a loose title was first read in the entry's window",
     )
 
 
@@ -1202,9 +1486,11 @@ def _build_missing_number_row(
     series_number_to_history_entry_rows: dict[
         tuple[int, int], list[ActHistoryEntryRow]
     ],
+    series_number_to_listing_fit_bills: dict[tuple[int, int], list[_ReviewBill]],
+    series_number_to_listing_bill: dict[tuple[int, int], _ReviewBill],
+    series_number_to_gap_bills: dict[tuple[int, int], list[_ReviewBill]],
 ) -> BillResidueRow:
-    series_year, ordinal = series_number
-    era = get_bill_era(series_year)
+    era = get_bill_era(series_number[0])
     history_entry_rows = series_number_to_history_entry_rows.get(series_number, [])
     linked_entry_rows = [
         entry_row
@@ -1236,7 +1522,9 @@ def _build_missing_number_row(
         return _build_listed_number_row(
             listed_bill_number,
             series_number_to_listed_titles[series_number],
-            inputs,
+            series_number,
+            series_number_to_listing_fit_bills,
+            series_number_to_listing_bill,
             era,
         )
     if history_entry_rows:
@@ -1255,14 +1543,20 @@ def _build_missing_number_row(
                 for entry_row in history_entry_rows
             ),
         )
+    gap_bills = series_number_to_gap_bills[series_number]
     return BillResidueRow(
         kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
         status=BillResidueStatus.OPEN,
         reason=BillResidueReason.PRINTED_BY_NO_STORED_SOURCE,
         era=era,
-        subject=f"{ordinal} of the {series_year} series",
+        subject=_format_series_number(series_number),
         report_ids=[],
-        detail="No Bills Supplement listing entry, eGazette Bills Supplement or Act history entry prints this number; the series runs past it",
+        detail="No Bills Supplement listing entry, eGazette Bills Supplement or Act history entry prints this number; the series runs past it; "
+        + (
+            f"unnumbered bills first read between its numbered neighbours: {_format_bills(gap_bills)}"
+            if gap_bills
+            else "no unnumbered bill was first read between its numbered neighbours"
+        ),
     )
 
 
@@ -1290,6 +1584,11 @@ def _build_missing_number_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
             series_number = _get_series_number(bill_number)
             if series_number is not None:
                 series_number_to_history_entry_rows[series_number].append(entry_row)
+    series_number_to_listing_fit_bills = _get_series_number_to_listing_fit_bills(inputs)
+    series_number_to_listing_bill = _get_series_number_to_listing_bill(
+        series_number_to_listing_fit_bills
+    )
+    series_number_to_gap_bills = _get_series_number_to_gap_bills(inputs)
     return [
         _build_missing_number_row(
             series_number,
@@ -1297,6 +1596,9 @@ def _build_missing_number_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
             series_number_to_listed_titles,
             series_number_to_listed_bill_number,
             series_number_to_history_entry_rows,
+            series_number_to_listing_fit_bills,
+            series_number_to_listing_bill,
+            series_number_to_gap_bills,
         )
         for series_number in _get_missing_series_numbers(inputs)
     ]
@@ -1349,13 +1651,13 @@ def _get_latest_stored_act_date(inputs: _ReviewInputs) -> Optional[date]:
 def _get_covering_sources(
     last_reading_date: date, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[str]:
-    notice_dates = [
-        notice_date
-        for notice_date in residue_inputs.notice_dates
+    notice_dates = sorted(
+        notice_row.sitting_date.date()
+        for notice_row in residue_inputs.notice_rows
         if 0
-        <= (notice_date - last_reading_date).days
+        <= (notice_row.sitting_date.date() - last_reading_date).days
         <= _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT
-    ]
+    )
     acts_listing_years = sorted(
         {
             entry_row.publication_date.year
@@ -1392,15 +1694,90 @@ def _get_covering_sources(
     )
 
 
-def _get_passed_bill_verdict(
+def _get_hand_kept_owner_bill_index(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> Optional[int]:
+    owner_bill_indexes = {
+        residue_inputs.hand_kept_third_reading_row_id_to_bill_index.get(report_id)
+        for report_id in review_bill.bill_group.report_ids
+    }
+    if len(owner_bill_indexes) != 1:
+        return None
+    (owner_bill_index,) = owner_bill_indexes
+    if owner_bill_index == review_bill.bill_index:
+        return None
+    return owner_bill_index
+
+
+def _build_hand_kept_owner_verdict(
+    owner_bill_index: int, inputs: _ReviewInputs
+) -> _ResidueVerdict:
+    return _ResidueVerdict(
+        BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+        BillResidueReason.HAND_KEPT_LIST_GIVES_ITS_REPORTS_TO_ANOTHER_BILL,
+        f"the hand-kept passed bills list gives each of its reports to {_format_bills([inputs.review_bills[owner_bill_index]])} as its third reading",
+    )
+
+
+def _is_title_printed_by_another_bill(
+    title_word_line: str,
+    review_bill: _ReviewBill,
+    notice_date: date,
+    passed_bills: list[_ReviewBill],
+    residue_inputs: _ResidueInputs,
+) -> bool:
+    return any(
+        other_bill.bill_index != review_bill.bill_index
+        and 0
+        <= (notice_date - other_bill.report_dates[-1]).days
+        <= _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT
+        and any(
+            title_word_line in other_title_word_line
+            for other_title_word_line in _get_title_word_lines(
+                other_bill, residue_inputs
+            )
+        )
+        for other_bill in passed_bills
+    )
+
+
+def _get_notice_title_print(
+    review_bill: _ReviewBill,
+    passed_bills: list[_ReviewBill],
+    residue_inputs: _ResidueInputs,
+) -> Optional[str]:
+    title_word_lines = sorted(_get_title_word_lines(review_bill, residue_inputs))
+    for notice_row in residue_inputs.notice_rows:
+        notice_date = notice_row.sitting_date.date()
+        if (
+            not 0
+            <= (notice_date - review_bill.report_dates[-1]).days
+            <= _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT
+        ):
+            continue
+        notice_word_line = residue_inputs.notice_id_to_word_line[notice_row.id]
+        for title_word_line in title_word_lines:
+            if title_word_line in notice_word_line and not (
+                _is_title_printed_by_another_bill(
+                    title_word_line,
+                    review_bill,
+                    notice_date,
+                    passed_bills,
+                    residue_inputs,
+                )
+            ):
+                return f"assent notice {notice_row.id} of {notice_date} prints {title_word_line.strip()!r}, and no other bill last read in the {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before it has a title holding those words"
+    return None
+
+
+def _get_passed_bill_source_verdict(
     review_bill: _ReviewBill,
     inputs: _ReviewInputs,
     residue_inputs: _ResidueInputs,
     stored_bill_ids: list[int],
     unplaced_act_numbers: frozenset[str],
-    latest_stored_act_date: Optional[date],
-) -> _ResidueVerdict:
-    last_reading_date = review_bill.report_dates[-1]
+    passed_bills: list[_ReviewBill],
+) -> Optional[_ResidueVerdict]:
     if any(
         stored_bill_id in residue_inputs.planned_assent_stored_bill_ids
         for stored_bill_id in stored_bill_ids
@@ -1410,6 +1787,9 @@ def _get_passed_bill_verdict(
             BillResidueReason.ASSENT_PLANNED_FROM_A_NOTICE,
             "an assent notice names it under the assent rule; the assent is planned, not stored",
         )
+    owner_bill_index = _get_hand_kept_owner_bill_index(review_bill, residue_inputs)
+    if owner_bill_index is not None:
+        return _build_hand_kept_owner_verdict(owner_bill_index, inputs)
     naming_entry_rows = [
         entry_row
         for entry_row in inputs.act_history_entry_rows
@@ -1454,23 +1834,223 @@ def _get_passed_bill_verdict(
             BillResidueReason.EGAZETTE_PRINTS_THE_ACT,
             f"the eGazette Acts Supplement {egazette_act_rows[0].url} prints its bill number",
         )
-    refusals = [
-        refusal
-        for refusal in inputs.assent_refusals
-        if any(
-            stored_bill_id in refusal.bill_ids
-            or stored_bill_id in refusal.not_passed_bill_ids
-            for stored_bill_id in stored_bill_ids
+    notice_title_print = _get_notice_title_print(
+        review_bill, passed_bills, residue_inputs
+    )
+    if notice_title_print is not None:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.ASSENT_NOTICE_PRINTS_ITS_TITLE,
+            notice_title_print,
+        )
+    return None
+
+
+@dataclass(frozen=True)
+class _RefusalReading:
+    refusal: RefusedBillAssent
+    verdict: _ResidueVerdict
+    candidate_bill_indexes: frozenset[int]
+    named_bill_index: Optional[int]
+
+
+def _is_title_tail_printed_in_notice(
+    line_word_line: str, title_word_line: str, notice_word_line: str
+) -> bool:
+    return (
+        _is_bill_title_word_line(line_word_line)
+        and title_word_line.endswith(line_word_line)
+        and title_word_line in notice_word_line
+    )
+
+
+def _are_title_words_in_line(title_word_line: str, line_word_line: str) -> bool:
+    title_content_words = set(title_word_line.split()) - _TITLE_FUNCTION_WORDS
+    return len(title_content_words) >= _MIN_TITLE_CONTENT_WORD_COUNT and (
+        title_content_words <= set(line_word_line.split())
+    )
+
+
+def _get_refusal_candidates(
+    refusal: RefusedBillAssent,
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    passed_bills: list[_ReviewBill],
+) -> list[_ReviewBill]:
+    line_title_key = get_bill_title_key(refusal.printed_title)
+    line_bill_indexes = {
+        inputs.stored_bill_id_to_bill_index[stored_bill_id]
+        for stored_bill_id in refusal.bill_ids
+        if stored_bill_id in inputs.stored_bill_id_to_bill_index
+    }
+    window_end_dates = (
+        refusal.assent_date,
+        residue_inputs.notice_id_to_sitting_date[refusal.report_id],
+    )
+    line_word_line = _get_title_word_line(refusal.printed_title)
+    notice_word_line = residue_inputs.notice_id_to_word_line[refusal.report_id]
+    return [
+        review_bill
+        for review_bill in passed_bills
+        if review_bill.bill_index in line_bill_indexes
+        or (
+            any(
+                0
+                <= (window_end_date - review_bill.report_dates[-1]).days
+                <= _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT
+                for window_end_date in window_end_dates
+            )
+            and (
+                any(
+                    _is_similar_title_key(line_title_key, title_key)
+                    for title_key in _get_bill_title_keys(review_bill, residue_inputs)
+                )
+                or any(
+                    _is_title_tail_printed_in_notice(
+                        line_word_line, title_word_line, notice_word_line
+                    )
+                    or _are_title_words_in_line(title_word_line, line_word_line)
+                    for title_word_line in _get_title_word_lines(
+                        review_bill, residue_inputs
+                    )
+                )
+            )
         )
     ]
-    if refusals:
+
+
+def _has_titled_line_of_the_same_notice(
+    refusal: RefusedBillAssent, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> bool:
+    return any(
+        planned_assent.report_id == refusal.report_id
+        and planned_assent.assent_date == refusal.assent_date
+        for planned_assent in residue_inputs.planned_assents
+    ) or any(
+        other_refusal.report_id == refusal.report_id
+        and other_refusal.assent_date == refusal.assent_date
+        and get_bill_title_key(other_refusal.printed_title) != _UNTITLED_LINE_TITLE_KEY
+        for other_refusal in inputs.assent_refusals
+    )
+
+
+def _get_refusal_reading(
+    refusal: RefusedBillAssent,
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    passed_bills: list[_ReviewBill],
+    outcome_bill_indexes: frozenset[int],
+) -> _RefusalReading:
+    if get_bill_title_key(
+        refusal.printed_title
+    ) == _UNTITLED_LINE_TITLE_KEY and _has_titled_line_of_the_same_notice(
+        refusal, inputs, residue_inputs
+    ):
+        return _RefusalReading(
+            refusal,
+            _ResidueVerdict(
+                BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+                BillResidueReason.UNTITLED_LINE_HAS_A_TITLED_LINE_OF_THE_SAME_NOTICE_AND_DATE,
+                "The line prints no title, and the same notice prints a titled line with the same assent date",
+            ),
+            frozenset(),
+            None,
+        )
+    candidates = _get_refusal_candidates(refusal, inputs, residue_inputs, passed_bills)
+    candidate_bill_indexes = frozenset(
+        review_bill.bill_index for review_bill in candidates
+    )
+    if not candidates:
+        return _RefusalReading(
+            refusal,
+            _ResidueVerdict(
+                BillResidueStatus.OPEN,
+                BillResidueReason.REFUSED_LINE_FITS_NO_PASSED_BILL_IN_ITS_WINDOW,
+                f"No passed bill last read within {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before the assent or the notice has the line's bill id, a similar title, its title words or its title's end",
+            ),
+            candidate_bill_indexes,
+            None,
+        )
+    bills_without_outcome = [
+        review_bill
+        for review_bill in candidates
+        if review_bill.bill_index not in outcome_bill_indexes
+    ]
+    if not bills_without_outcome:
+        return _RefusalReading(
+            refusal,
+            _ResidueVerdict(
+                BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+                BillResidueReason.REFUSED_LINE_FITS_ONLY_BILLS_WITH_AN_OUTCOME,
+                f"Every passed bill with the line's bill id, a similar title, its title words or its title's end, last read within {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before the assent or the notice has an outcome: {_format_bills(candidates)}",
+            ),
+            candidate_bill_indexes,
+            None,
+        )
+    if len(bills_without_outcome) == 1:
+        (named_bill,) = bills_without_outcome
+        return _RefusalReading(
+            refusal,
+            _ResidueVerdict(
+                BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+                BillResidueReason.REFUSED_LINE_FITS_ONE_BILL_WITHOUT_AN_OUTCOME,
+                f"Of the passed bills with the line's bill id, a similar title, its title words or its title's end, last read within {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before the assent or the notice, only {_format_bills([named_bill])} has no outcome; the line fits it and links nothing",
+            ),
+            candidate_bill_indexes,
+            named_bill.bill_index,
+        )
+    return _RefusalReading(
+        refusal,
+        _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.REFUSED_LINE_FITS_SEVERAL_BILLS_WITHOUT_AN_OUTCOME,
+            f"Passed bills the line fits with no outcome: {_format_bills(bills_without_outcome)}",
+        ),
+        candidate_bill_indexes,
+        None,
+    )
+
+
+def _get_unsourced_passed_bill_verdict(
+    review_bill: _ReviewBill,
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    refusal_readings: list[_RefusalReading],
+    latest_stored_act_date: Optional[date],
+) -> _ResidueVerdict:
+    last_reading_date = review_bill.report_dates[-1]
+    naming_readings = [
+        refusal_reading
+        for refusal_reading in refusal_readings
+        if refusal_reading.named_bill_index == review_bill.bill_index
+    ]
+    if naming_readings:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_ALONE,
+            f"the refused assent line {naming_readings[0].refusal.printed_title!r} of {naming_readings[0].refusal.assent_date} fits it, and no other bill the line fits in the window lacks an outcome",
+        )
+    sharing_readings = [
+        refusal_reading
+        for refusal_reading in refusal_readings
+        if review_bill.bill_index in refusal_reading.candidate_bill_indexes
+        and refusal_reading.verdict.status == BillResidueStatus.OPEN
+    ]
+    if sharing_readings:
         return _ResidueVerdict(
             BillResidueStatus.OPEN,
-            BillResidueReason.ASSENT_LINE_REFUSED_FOR_THE_BILL,
-            _CLAUSE_SEPARATOR.join(
-                f"the assent line {refusal.printed_title} of {refusal.assent_date} names it and is refused {refusal.reason.value}"
-                for refusal in refusals
-            ),
+            BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_AND_ANOTHER_BILL_WITHOUT_AN_OUTCOME,
+            f"the refused assent line {sharing_readings[0].refusal.printed_title!r} of {sharing_readings[0].refusal.assent_date} fits it and another bill with no outcome",
+        )
+    if (
+        residue_inputs.latest_egazette_fetch_date is not None
+        and (residue_inputs.latest_egazette_fetch_date - last_reading_date).days
+        <= _MAX_DAYS_FROM_THIRD_READING_TO_ACTS_SUPPLEMENT
+    ):
+        return _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.AWAITING_THE_GAZETTE,
+            f"the eGazette Acts were last fetched {residue_inputs.latest_egazette_fetch_date}, {(residue_inputs.latest_egazette_fetch_date - last_reading_date).days} days after it; from 2006 every Act reached the Acts Supplement within {_MAX_DAYS_FROM_THIRD_READING_TO_ACTS_SUPPLEMENT} days of its last reading",
         )
     if (
         latest_stored_act_date is not None
@@ -1490,8 +2070,8 @@ def _get_passed_bill_verdict(
         )
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
-        BillResidueReason.STORED_SOURCES_COVER_ITS_DATE_AND_OMIT_IT,
-        f"{_CLAUSE_SEPARATOR.join(covering_sources)} cover its date and none names it; no history entry, listing or repealed Act names it",
+        BillResidueReason.NO_TEST_FINDS_IT_IN_THE_SOURCES_COVERING_ITS_DATE,
+        f"{_CLAUSE_SEPARATOR.join(covering_sources)} cover its date; no notice prints its title, no refused assent line fits it alone, and no history entry, listing or repealed Act names it",
     )
 
 
@@ -1509,35 +2089,91 @@ def _build_passed_bill_row(
     )
 
 
-def _build_passed_bill_rows(
+@dataclass(frozen=True)
+class _PassedBillReadings:
+    open_bills: list[_ReviewBill]
+    bill_index_to_source_verdict: dict[int, _ResidueVerdict]
+    refusal_readings: list[_RefusalReading]
+
+
+def _get_passed_bill_readings(
     inputs: _ReviewInputs, residue_inputs: _ResidueInputs
-) -> list[BillResidueRow]:
+) -> _PassedBillReadings:
     resolved_bill_indexes = _get_linked_bill_indexes(
         inputs
     ) | _get_repealed_act_bill_indexes(inputs)
+    passed_bills = [
+        review_bill
+        for review_bill in inputs.review_bills
+        if review_bill.bill_group.is_passed
+    ]
+    open_bills = [
+        review_bill
+        for review_bill in passed_bills
+        if review_bill.bill_group.bill_class is None
+        and review_bill.bill_index not in resolved_bill_indexes
+    ]
     bill_index_to_stored_bill_ids: dict[int, list[int]] = defaultdict(list)
     for stored_bill_id, bill_index in inputs.stored_bill_id_to_bill_index.items():
         bill_index_to_stored_bill_ids[bill_index].append(stored_bill_id)
     unplaced_act_numbers = frozenset(
         entry_row.act_number for entry_row in _get_unplaced_act_entry_rows(inputs)
     )
-    latest_stored_act_date = _get_latest_stored_act_date(inputs)
-    return [
-        _build_passed_bill_row(
-            review_bill,
-            _get_passed_bill_verdict(
+    bill_index_to_source_verdict = {
+        review_bill.bill_index: source_verdict
+        for review_bill in open_bills
+        for source_verdict in [
+            _get_passed_bill_source_verdict(
                 review_bill,
                 inputs,
                 residue_inputs,
                 bill_index_to_stored_bill_ids[review_bill.bill_index],
                 unplaced_act_numbers,
+                passed_bills,
+            )
+        ]
+        if source_verdict is not None
+    }
+    outcome_bill_indexes = frozenset(
+        review_bill.bill_index
+        for review_bill in passed_bills
+        if review_bill.bill_index in resolved_bill_indexes
+        or review_bill.bill_group.bill_class is not None
+        or review_bill.bill_index in bill_index_to_source_verdict
+    )
+    return _PassedBillReadings(
+        open_bills,
+        bill_index_to_source_verdict,
+        [
+            _get_refusal_reading(
+                refusal, inputs, residue_inputs, passed_bills, outcome_bill_indexes
+            )
+            for refusal in inputs.assent_refusals
+        ],
+    )
+
+
+def _build_passed_bill_rows(
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    passed_bill_readings: _PassedBillReadings,
+) -> list[BillResidueRow]:
+    latest_stored_act_date = _get_latest_stored_act_date(inputs)
+    return [
+        _build_passed_bill_row(
+            review_bill,
+            passed_bill_readings.bill_index_to_source_verdict.get(
+                review_bill.bill_index
+            )
+            or _get_unsourced_passed_bill_verdict(
+                review_bill,
+                inputs,
+                residue_inputs,
+                passed_bill_readings.refusal_readings,
                 latest_stored_act_date,
             ),
         )
-        for review_bill in inputs.review_bills
-        if review_bill.bill_group.is_passed
-        and review_bill.bill_group.bill_class is None
-        and review_bill.bill_index not in resolved_bill_indexes
+        for review_bill in passed_bill_readings.open_bills
     ]
 
 
@@ -1562,13 +2198,28 @@ def _build_ruled_verdict(ruling: BillReviewRuling) -> _ResidueVerdict:
 
 
 def _get_supplement_item_verdict(
-    item: BillReviewItem, held_series_numbers: frozenset[tuple[int, int]]
+    item: BillReviewItem,
+    held_series_numbers: frozenset[tuple[int, int]],
+    series_number_to_number_row: dict[tuple[int, int], BillResidueRow],
 ) -> _ResidueVerdict:
-    if _get_series_number(item.bill_number or "") in held_series_numbers:
+    series_number = _get_series_number(item.bill_number or "")
+    if series_number in held_series_numbers:
         return _ResidueVerdict(
             BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             BillResidueReason.NUMBER_HELD_BY_A_BILL,
             f"A bill holds {item.bill_number} by another rule",
+        )
+    number_row = (
+        None if series_number is None else series_number_to_number_row[series_number]
+    )
+    if (
+        number_row is not None
+        and number_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    ):
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            number_row.reason,
+            f"No bill holds {item.bill_number}; its Supplement number row is resolved: {number_row.detail}",
         )
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
@@ -1577,7 +2228,10 @@ def _get_supplement_item_verdict(
     )
 
 
-def _build_supplement_item_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
+def _build_supplement_item_rows(
+    inputs: _ReviewInputs,
+    series_number_to_number_row: dict[tuple[int, int], BillResidueRow],
+) -> list[BillResidueRow]:
     numbered_bills = {
         review_bill.bill_group.bill_number: review_bill
         for review_bill in inputs.review_bills
@@ -1585,7 +2239,12 @@ def _build_supplement_item_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
     }
     held_series_numbers = _get_held_series_numbers(inputs)
     return [
-        _build_item_row(item, _get_supplement_item_verdict(item, held_series_numbers))
+        _build_item_row(
+            item,
+            _get_supplement_item_verdict(
+                item, held_series_numbers, series_number_to_number_row
+            ),
+        )
         for entry_row in inputs.bills_supplement_entry_rows
         for item in _build_supplement_entry_items(entry_row, inputs, numbered_bills)
     ]
@@ -1614,10 +2273,22 @@ def _is_merge_confirmed_by_history(
     )
 
 
+def _is_named_in_minutes_on_any(
+    sitting_dates: frozenset[date],
+    title_keys: frozenset[str],
+    residue_inputs: _ResidueInputs,
+) -> bool:
+    return any(
+        _get_minutes_bill_readings_of_titles(sitting_date, title_keys, residue_inputs)
+        for sitting_date in sitting_dates
+    )
+
+
 def _get_split_merge_verdict(
     split_merge: SplitMerge,
     review_bill: _ReviewBill,
     inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
     entry_rows: list[ActHistoryEntryRow],
 ) -> _ResidueVerdict:
     if frozenset(review_bill.bill_group.report_ids) in [
@@ -1629,30 +2300,39 @@ def _get_split_merge_verdict(
             BillResidueReason.MERGE_IS_A_HAND_KEPT_BILL,
             "The hand-kept bills list holds this group",
         )
-    if _is_merge_confirmed_by_history(
-        frozenset(
-            inputs.context.report_id_to_sitting_date[report_id]
-            for report_id in split_merge.head_report_ids
-        ),
-        frozenset(
-            inputs.context.report_id_to_sitting_date[report_id]
-            for report_id in split_merge.tail_report_ids
-        ),
-        entry_rows,
-    ):
+    head_dates = frozenset(
+        inputs.context.report_id_to_sitting_date[report_id]
+        for report_id in split_merge.head_report_ids
+    )
+    tail_dates = frozenset(
+        inputs.context.report_id_to_sitting_date[report_id]
+        for report_id in split_merge.tail_report_ids
+    )
+    if _is_merge_confirmed_by_history(head_dates, tail_dates, entry_rows):
         return _ResidueVerdict(
             BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             BillResidueReason.HISTORY_DATES_FALL_ON_BOTH_PARTS_OF_THE_MERGE,
             "A linked Act history entry prints reading dates on both the head and the tail reports",
         )
+    title_keys = _get_bill_title_keys(review_bill, residue_inputs)
+    if _is_named_in_minutes_on_any(
+        head_dates, title_keys, residue_inputs
+    ) and _is_named_in_minutes_on_any(tail_dates, title_keys, residue_inputs):
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.MINUTES_NAME_THE_BILL_ON_BOTH_PARTS,
+            "The Votes and Proceedings name a bill of the group's title on a head report date and on a tail report date",
+        )
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
         BillResidueReason.MERGE_CONFIRMED_BY_NO_STORED_SOURCE,
-        "No hand-kept bill holds the group and no linked Act history entry prints reading dates on both parts",
+        "No hand-kept bill holds the group, no linked Act history entry prints reading dates on both parts, and the Votes and Proceedings do not name it on both",
     )
 
 
-def _build_split_merge_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
+def _build_split_merge_rows(
+    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> list[BillResidueRow]:
     report_id_to_review_bill = {
         report_id: review_bill
         for review_bill in inputs.review_bills
@@ -1671,6 +2351,7 @@ def _build_split_merge_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
                 split_merge,
                 report_id_to_review_bill[split_merge.head_report_ids[0]],
                 inputs,
+                residue_inputs,
                 bill_index_to_entry_rows[
                     report_id_to_review_bill[split_merge.head_report_ids[0]].bill_index
                 ],
@@ -1749,17 +2430,29 @@ def _get_history_item_test_verdict(
             BillResidueReason.PRINTED_DATES_DO_NOT_SETTLE_THE_LINK,
             f"The printed third reading {entry_row.third_reading_date} does not pick one of the two bills",
         )
-    if (
-        title_bill_index is not None
-        and residue_inputs.hand_kept_bill_index_to_third_reading_date.get(
-            title_bill_index
+    if title_bill_index is None:
+        return _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.PRINTED_DATE_ON_NO_REPORT_OF_THE_BILL,
+            "The printed date is no report date of the bill, and no hand-kept third reading falls on it",
         )
+    if (
+        residue_inputs.hand_kept_bill_index_to_third_reading_date.get(title_bill_index)
         == entry_row.third_reading_date
     ):
         return _ResidueVerdict(
             BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             BillResidueReason.HAND_KEPT_THIRD_READING_ON_THE_PRINTED_DATE,
             "The hand-kept passed bills list puts the bill's third reading in another report dated the printed day",
+        )
+    minutes_third_reading_dates = _get_minutes_third_reading_dates(
+        inputs.review_bills[title_bill_index], residue_inputs
+    )
+    if minutes_third_reading_dates:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.MINUTES_READ_THE_BILL_A_THIRD_TIME_ON_A_REPORT_DATE,
+            f"The Votes and Proceedings of {minutes_third_reading_dates[0]}, a report date of the bill, read it a third time; the history prints {entry_row.third_reading_date}",
         )
     near_dates = [
         report_date
@@ -1776,7 +2469,7 @@ def _get_history_item_test_verdict(
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
         BillResidueReason.PRINTED_DATE_ON_NO_REPORT_OF_THE_BILL,
-        "The printed date is no report date of the bill, and no hand-kept third reading falls on it",
+        "The printed date is no report date of the bill, and no hand-kept third reading or Votes and Proceedings third reading falls on a report of it",
     )
 
 
@@ -1814,23 +2507,82 @@ def _build_history_item_rows(
     ]
 
 
-def _build_passed_bill_item_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
-    missing_number_years = {
-        series_year for series_year, _ in _get_missing_series_numbers(inputs)
+def _get_passed_bill_item_verdict(
+    review_bill: _ReviewBill,
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    report_ids_to_number_row: dict[frozenset[int], BillResidueRow],
+    series_number_to_gap_bills: dict[tuple[int, int], list[_ReviewBill]],
+) -> _ResidueVerdict:
+    number_row = report_ids_to_number_row.get(
+        frozenset(review_bill.bill_group.report_ids)
+    )
+    if number_row is not None:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            number_row.reason,
+            f"The Supplement number row for {number_row.subject} names it: {number_row.detail}",
+        )
+    numbered_committee_bills = [
+        inputs.review_bills[bill_index]
+        for bill_index in sorted(
+            residue_inputs.bill_index_to_select_committee_bill_indexes.get(
+                review_bill.bill_index, frozenset()
+            )
+        )
+        if inputs.review_bills[bill_index].bill_group.bill_number is not None
+    ]
+    if numbered_committee_bills:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.SELECT_COMMITTEE_REPORT_LINKS_IT_TO_A_NUMBERED_BILL,
+            f"A select committee report links it to {numbered_committee_bills[0].bill_group.bill_number}, {_format_bills(numbered_committee_bills[:1])}",
+        )
+    owner_bill_index = _get_hand_kept_owner_bill_index(review_bill, residue_inputs)
+    if owner_bill_index is not None:
+        return _build_hand_kept_owner_verdict(owner_bill_index, inputs)
+    gap_series_numbers = [
+        series_number
+        for series_number, gap_bills in series_number_to_gap_bills.items()
+        if review_bill in gap_bills
+    ]
+    if gap_series_numbers:
+        return _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.FIRST_READ_IN_THE_GAP_OF_A_MISSING_NUMBER,
+            "First read between the numbered neighbours of missing number "
+            + _LIST_SEPARATOR.join(
+                _format_series_number(series_number)
+                for series_number in gap_series_numbers
+            ),
+        )
+    return _ResidueVerdict(
+        BillResidueStatus.OPEN,
+        BillResidueReason.FIRST_READ_IN_NO_GAP_OF_A_MISSING_NUMBER,
+        "First read between the numbered neighbours of no missing number",
+    )
+
+
+def _build_passed_bill_item_rows(
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    number_rows: list[BillResidueRow],
+) -> list[BillResidueRow]:
+    report_ids_to_number_row = {
+        frozenset(number_row.report_ids): number_row
+        for number_row in number_rows
+        if number_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
     }
+    series_number_to_gap_bills = _get_series_number_to_gap_bills(inputs)
     return [
         _build_item_row(
             item,
-            _ResidueVerdict(
-                BillResidueStatus.OPEN,
-                BillResidueReason.UNNUMBERED_IN_A_YEAR_WITH_A_MISSING_NUMBER,
-                f"{review_bill.report_dates[0].year} has a Supplement number with no bill",
-            )
-            if review_bill.report_dates[0].year in missing_number_years
-            else _ResidueVerdict(
-                BillResidueStatus.OPEN,
-                BillResidueReason.NO_MISSING_NUMBER_IN_ITS_YEAR,
-                f"Every Supplement number of {review_bill.report_dates[0].year} has a bill",
+            _get_passed_bill_item_verdict(
+                review_bill,
+                inputs,
+                residue_inputs,
+                report_ids_to_number_row,
+                series_number_to_gap_bills,
             ),
         )
         for review_bill, item in zip(
@@ -1888,9 +2640,18 @@ def _build_two_act_number_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
     ]
 
 
+def _is_exact_printed_title(
+    review_bill: _ReviewBill, title_key: str, residue_inputs: _ResidueInputs
+) -> bool:
+    return _is_exact_title(review_bill, title_key) or title_key in (
+        _get_bill_title_keys(review_bill, residue_inputs)
+    )
+
+
 def _get_unplaced_act_verdict(
     entry_row: ActsSupplementEntryRow,
     inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
     unplaced_act_entry_rows: list[ActsSupplementEntryRow],
 ) -> _ResidueVerdict:
     title_key = get_bill_title_key(entry_row.printed_title)
@@ -1900,7 +2661,7 @@ def _get_unplaced_act_verdict(
         for review_bill in inputs.review_bills
         if review_bill.bill_group.is_passed
         and review_bill.report_dates[-1].year == year
-        and _is_exact_title(review_bill, title_key)
+        and _is_exact_printed_title(review_bill, title_key, residue_inputs)
     ]
     rival_act_count = sum(
         get_bill_title_key(other_entry_row.printed_title) == title_key
@@ -1911,13 +2672,13 @@ def _get_unplaced_act_verdict(
         return _ResidueVerdict(
             BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             BillResidueReason.ONE_PASSED_BILL_OF_THE_TITLE_IN_THE_ACT_YEAR,
-            f"The one passed bill of the title last read in {year} is {_format_bills(same_year_bills)}, and no other unplaced Act of {year} has the title",
+            f"The one passed bill last read in {year} with a report of the title is {_format_bills(same_year_bills)}, and no other unplaced Act of {year} has the title",
         )
     if same_year_bills:
         return _ResidueVerdict(
             BillResidueStatus.OPEN,
             BillResidueReason.SEVERAL_PASSED_BILLS_OR_ACTS_OF_THE_TITLE_IN_THE_ACT_YEAR,
-            f"{len(same_year_bills)} passed bills of the title last read in {year} and {rival_act_count} unplaced Acts of the title in {year}",
+            f"{len(same_year_bills)} passed bills last read in {year} with a report of the title and {rival_act_count} unplaced Acts of the title in {year}",
         )
     loose_bills = [
         review_bill
@@ -1939,12 +2700,16 @@ def _get_unplaced_act_verdict(
     )
 
 
-def _build_unplaced_act_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
+def _build_unplaced_act_rows(
+    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> list[BillResidueRow]:
     unplaced_act_entry_rows = _get_unplaced_act_entry_rows(inputs)
     return [
         _build_item_row(
             _build_unplaced_act_number_item(entry_row, inputs),
-            _get_unplaced_act_verdict(entry_row, inputs, unplaced_act_entry_rows),
+            _get_unplaced_act_verdict(
+                entry_row, inputs, residue_inputs, unplaced_act_entry_rows
+            ),
         )
         for entry_row in unplaced_act_entry_rows
     ]
@@ -1953,16 +2718,15 @@ def _build_unplaced_act_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
 def _get_two_repealed_act_verdict(
     review_bill: _ReviewBill, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> _ResidueVerdict:
-    exact_sso_codes = sorted(
-        {
-            candidate.sso_code
-            for candidate in _get_repealed_act_candidates(review_bill, inputs)
-            if _is_exact_title(
-                review_bill,
-                residue_inputs.repealed_act_sso_code_to_title_key[candidate.sso_code],
-            )
-        }
-    )
+    exact_candidates = [
+        candidate
+        for candidate in _get_repealed_act_candidates(review_bill, inputs)
+        if _is_exact_title(
+            review_bill,
+            residue_inputs.repealed_act_sso_code_to_title_key[candidate.sso_code],
+        )
+    ]
+    exact_sso_codes = sorted({candidate.sso_code for candidate in exact_candidates})
     if len(exact_sso_codes) == 1:
         return _ResidueVerdict(
             BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
@@ -1974,6 +2738,13 @@ def _get_two_repealed_act_verdict(
             BillResidueStatus.OPEN,
             BillResidueReason.NO_REPEALED_ACT_UNDER_THE_EXACT_TITLE,
             "None of the repealed Acts has the bill's exact title",
+        )
+    enactment_years = {candidate.enactment_year for candidate in exact_candidates}
+    if len(enactment_years) == 1:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.REPEALED_LIST_PRINTS_ONE_TITLE_TWICE,
+            f"The repealed Acts list prints {_LIST_SEPARATOR.join(exact_sso_codes)} under the bill's exact title, all enacted in {enactment_years.pop()}, so it lists one Act twice",
         )
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
@@ -2038,47 +2809,50 @@ def _build_budget_item_rows(
     ]
 
 
-def _get_refusal_verdict(
-    refusal: RefusedBillAssent,
+def _build_supplementary_provision_motion_rows(
     inputs: _ReviewInputs,
-    resolved_bill_indexes: frozenset[int],
-) -> _ResidueVerdict:
-    title_key = get_loose_title_key(get_bill_title_key(refusal.printed_title))
-    near_passed_bills = [
-        review_bill
-        for review_bill in inputs.review_bills
-        if review_bill.bill_group.is_passed
-        and get_loose_title_key(review_bill.bill_group.title_key) == title_key
-        and 0
-        <= (refusal.assent_date - review_bill.report_dates[-1]).days
-        <= _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT
+) -> list[BillResidueRow]:
+    return [
+        _build_item_row(
+            item,
+            _ResidueVerdict(
+                BillResidueStatus.OPEN,
+                BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT,
+                "The budget rule reads only reports typed budget",
+            ),
+        )
+        for item in _build_supplementary_provision_motion_items(inputs)
     ]
-    if len(near_passed_bills) == 1 and (
-        near_passed_bills[0].bill_index in resolved_bill_indexes
-        or near_passed_bills[0].bill_group.bill_class is not None
-    ):
+
+
+def _get_fragment_bill_verdict(item: BillReviewItem) -> _ResidueVerdict:
+    if _HEADING_TITLE.search(item.bill_title or "") is not None:
         return _ResidueVerdict(
-            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
-            BillResidueReason.REFUSED_LINE_BILL_HAS_AN_OUTCOME,
-            f"The one passed bill of a loose title read within {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before the assent, {_format_bills(near_passed_bills)}, already has an outcome",
+            BillResidueStatus.OPEN,
+            BillResidueReason.TITLE_IS_A_HEADING_NOT_A_BILL_TITLE,
+            "The title is a heading of the record, not the title of one bill; taking it out of the bill table waits on a ruling",
         )
     return _ResidueVerdict(
         BillResidueStatus.OPEN,
-        BillResidueReason.REFUSED_LINE_NAMES_NO_BILL_WITH_AN_OUTCOME,
-        f"{len(near_passed_bills)} passed bills of a loose title read within {_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT} days before the assent, and not one bill with an outcome",
+        BillResidueReason.NO_REPORT_OF_IT_HOLDS_A_FIRST_READING,
+        "The title reads as a bill's, but no report of it holds a first reading",
     )
 
 
-def _build_refusal_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
-    resolved_bill_indexes = _get_linked_bill_indexes(
-        inputs
-    ) | _get_repealed_act_bill_indexes(inputs)
+def _build_fragment_bill_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
     return [
-        _build_item_row(
-            item, _get_refusal_verdict(refusal, inputs, resolved_bill_indexes)
-        )
-        for refusal, item in zip(
-            inputs.assent_refusals, _build_assent_refusal_items(inputs), strict=True
+        _build_item_row(item, _get_fragment_bill_verdict(item))
+        for item in _build_fragment_bill_items(inputs)
+    ]
+
+
+def _build_refusal_rows(
+    inputs: _ReviewInputs, refusal_readings: list[_RefusalReading]
+) -> list[BillResidueRow]:
+    return [
+        _build_item_row(item, refusal_reading.verdict)
+        for refusal_reading, item in zip(
+            refusal_readings, _build_assent_refusal_items(inputs), strict=True
         )
     ]
 
@@ -2086,26 +2860,39 @@ def _build_refusal_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
 def _build_residue_rows(
     inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[BillResidueRow]:
+    number_rows = _build_missing_number_rows(inputs)
+    passed_bill_readings = _get_passed_bill_readings(inputs, residue_inputs)
     return (
-        _build_missing_number_rows(inputs)
-        + _build_passed_bill_rows(inputs, residue_inputs)
-        + _build_supplement_item_rows(inputs)
-        + _build_split_merge_rows(inputs)
+        number_rows
+        + _build_passed_bill_rows(inputs, residue_inputs, passed_bill_readings)
+        + _build_supplement_item_rows(
+            inputs,
+            dict(zip(_get_missing_series_numbers(inputs), number_rows, strict=True)),
+        )
+        + _build_split_merge_rows(inputs, residue_inputs)
         + _build_history_item_rows(inputs, residue_inputs)
-        + _build_passed_bill_item_rows(inputs)
+        + _build_passed_bill_item_rows(inputs, residue_inputs, number_rows)
         + _build_two_act_number_rows(inputs)
-        + _build_unplaced_act_rows(inputs)
+        + _build_unplaced_act_rows(inputs, residue_inputs)
         + _build_two_repealed_act_rows(inputs, residue_inputs)
         + _build_budget_item_rows(inputs, residue_inputs)
-        + _build_refusal_rows(inputs)
+        + _build_supplementary_provision_motion_rows(inputs)
+        + _build_refusal_rows(inputs, passed_bill_readings.refusal_readings)
+        + _build_fragment_bill_rows(inputs)
     )
 
 
-def _get_hand_kept_bill_index_to_third_reading_date(
+@dataclass(frozen=True)
+class _HandKeptThirdReadings:
+    bill_index_to_third_reading_date: dict[int, date]
+    third_reading_row_id_to_bill_index: dict[int, int]
+
+
+def _get_hand_kept_third_readings(
     session: Session,
     review_bills: list[_ReviewBill],
     hand_kept_passed_bills: list[HandKeptPassedBill],
-) -> dict[int, date]:
+) -> _HandKeptThirdReadings:
     cited_report_ids = sorted(
         {
             hand_kept_passed_bill.report_id
@@ -2127,14 +2914,100 @@ def _get_hand_kept_bill_index_to_third_reading_date(
         for review_bill in review_bills
         for row_id in review_bill.bill_group.report_ids
     }
-    return {
-        row_id_to_bill_index[
-            report_id_to_row_id[hand_kept_passed_bill.report_id]
-        ]: report_id_to_sitting_date[hand_kept_passed_bill.third_reading_report_id]
+    third_reading_bills = [
+        hand_kept_passed_bill
         for hand_kept_passed_bill in hand_kept_passed_bills
         if hand_kept_passed_bill.third_reading_report_id is not None
         and report_id_to_row_id[hand_kept_passed_bill.report_id] in row_id_to_bill_index
+    ]
+    return _HandKeptThirdReadings(
+        {
+            row_id_to_bill_index[
+                report_id_to_row_id[hand_kept_passed_bill.report_id]
+            ]: report_id_to_sitting_date[hand_kept_passed_bill.third_reading_report_id]
+            for hand_kept_passed_bill in third_reading_bills
+            if hand_kept_passed_bill.third_reading_report_id is not None
+        },
+        {
+            report_id_to_row_id[
+                hand_kept_passed_bill.third_reading_report_id
+            ]: row_id_to_bill_index[
+                report_id_to_row_id[hand_kept_passed_bill.report_id]
+            ]
+            for hand_kept_passed_bill in third_reading_bills
+            if hand_kept_passed_bill.third_reading_report_id is not None
+        },
+    )
+
+
+def _get_report_printed_titles(report_title_row: ReportTitleRow) -> list[str]:
+    return [_CHANGED_TO_TITLE.sub("", report_title_row.title).strip()] + [
+        changed_to_match["printed_title"]
+        for printed_text in (report_title_row.title, report_title_row.subtitle or "")
+        for changed_to_match in _CHANGED_TO_TITLE.finditer(printed_text)
+    ]
+
+
+def _get_bill_index_to_printed_titles(
+    inputs: _ReviewInputs, report_title_rows: list[ReportTitleRow]
+) -> dict[int, frozenset[str]]:
+    report_id_to_title_row = {
+        report_title_row.id: report_title_row for report_title_row in report_title_rows
     }
+    bill_index_to_history_titles: dict[int, list[str]] = defaultdict(list)
+    for entry_row in inputs.act_history_entry_rows:
+        if entry_row.bill_id in inputs.stored_bill_id_to_bill_index:
+            bill_index_to_history_titles[
+                inputs.stored_bill_id_to_bill_index[entry_row.bill_id]
+            ].append(entry_row.printed_title)
+    return {
+        review_bill.bill_index: frozenset(
+            [review_bill.bill_group.title]
+            + [
+                printed_title
+                for report_id in review_bill.bill_group.report_ids
+                for printed_title in _get_report_printed_titles(
+                    report_id_to_title_row[report_id]
+                )
+            ]
+            + bill_index_to_history_titles[review_bill.bill_index]
+        )
+        for review_bill in inputs.review_bills
+    }
+
+
+def _get_bill_index_to_select_committee_bill_indexes(
+    inputs: _ReviewInputs, select_committee_rows: list[SelectCommitteeReportBillRow]
+) -> dict[int, frozenset[int]]:
+    committee_id_to_bill_indexes: dict[int, set[int]] = defaultdict(set)
+    for select_committee_row in select_committee_rows:
+        if select_committee_row.bill_id in inputs.stored_bill_id_to_bill_index:
+            committee_id_to_bill_indexes[
+                select_committee_row.select_committee_report_id
+            ].add(inputs.stored_bill_id_to_bill_index[select_committee_row.bill_id])
+    bill_index_to_committee_bill_indexes: dict[int, set[int]] = defaultdict(set)
+    for bill_indexes in committee_id_to_bill_indexes.values():
+        for bill_index in bill_indexes:
+            bill_index_to_committee_bill_indexes[bill_index] |= bill_indexes - {
+                bill_index
+            }
+    return {
+        bill_index: frozenset(committee_bill_indexes)
+        for bill_index, committee_bill_indexes in bill_index_to_committee_bill_indexes.items()
+    }
+
+
+def _get_sitting_date_to_minutes_bill_readings(
+    minutes_text_rows: list[MinutesTextRow],
+) -> dict[date, list[MinutesBillReading]]:
+    sitting_date_to_minutes_bill_readings: dict[date, list[MinutesBillReading]] = (
+        defaultdict(list)
+    )
+    for minutes_text_row in minutes_text_rows:
+        sitting_date_to_minutes_bill_readings[minutes_text_row.sitting_date].extend(
+            get_minutes_bill_readings(minutes_text_row.extracted_text)
+        )
+    return dict(sitting_date_to_minutes_bill_readings)
 
 
 def _get_residue_inputs(
@@ -2153,35 +3026,73 @@ def _get_residue_inputs(
     report_id_to_row_id = build_report_id_to_row_id(
         cited_report_ids, CRUDReport(session).get_by_report_ids(cited_report_ids)
     )
+    notice_rows = CRUDReport(
+        session
+    ).get_markdown_rows_by_report_type_and_markdown_content_not_null(
+        ReportType.ATBP.value
+    )
+    minutes_crud = CRUDMinutes(session)
+    hand_kept_third_readings = _get_hand_kept_third_readings(
+        session, inputs.review_bills, hand_kept_passed_bills
+    )
     return _ResidueInputs(
-        {act_row.id: act_row.sso_code for act_row in CRUDAct(session).get_rows()},
-        [
-            notice_row.sitting_date.date()
-            for notice_row in CRUDReport(
-                session
-            ).get_markdown_rows_by_report_type_and_markdown_content_not_null(
-                ReportType.ATBP.value
+        act_id_to_sso_code={
+            act_row.id: act_row.sso_code for act_row in CRUDAct(session).get_rows()
+        },
+        notice_rows=notice_rows,
+        notice_id_to_word_line={
+            notice_row.id: _get_word_line(
+                _PRINTED_DATE.sub(_SPACE, notice_row.markdown_content or "")
             )
-        ],
-        frozenset(planned_assent.bill_id for planned_assent in planned_assents),
-        _get_hand_kept_bill_index_to_third_reading_date(
-            session, inputs.review_bills, hand_kept_passed_bills
+            for notice_row in notice_rows
+        },
+        notice_id_to_sitting_date={
+            notice_row.id: notice_row.sitting_date.date() for notice_row in notice_rows
+        },
+        planned_assents=planned_assents,
+        planned_assent_stored_bill_ids=frozenset(
+            planned_assent.bill_id for planned_assent in planned_assents
         ),
-        {
+        hand_kept_bill_index_to_third_reading_date=hand_kept_third_readings.bill_index_to_third_reading_date,
+        hand_kept_third_reading_row_id_to_bill_index=hand_kept_third_readings.third_reading_row_id_to_bill_index,
+        repealed_act_sso_code_to_title_key={
             entry_row.sso_code: get_bill_title_key(
                 get_repealed_act_title(entry_row.printed_title)
             )
             for entry_row in CRUDRepealedActEntry(session).get_rows()
         },
-        {
+        budget_report_id_to_ruling={
             report_id_to_row_id[report_id]: ruling
             for report_id, ruling in report_id_to_budget_ruling.items()
         },
-        {
+        history_entry_key_to_ruling={
             (ruling.sso_code, ruling.ordinal): ruling
             for ruling in bill_review_rulings
             if ruling.sso_code is not None and ruling.ordinal is not None
         },
+        bill_index_to_printed_titles=_get_bill_index_to_printed_titles(
+            inputs, CRUDReport(session).get_title_rows()
+        ),
+        sitting_date_to_minutes_bill_readings=_get_sitting_date_to_minutes_bill_readings(
+            minutes_crud.get_text_rows_by_ids_and_extracted_text_not_null(
+                [
+                    minutes_date_row.id
+                    for minutes_date_row in minutes_crud.get_date_rows_by_extracted_text_not_null()
+                ]
+            )
+        ),
+        bill_index_to_select_committee_bill_indexes=_get_bill_index_to_select_committee_bill_indexes(
+            inputs, CRUDSelectCommitteeReportBill(session).get_rows()
+        ),
+        latest_egazette_fetch_date=max(
+            (
+                egazette_supplement_row.fetched_at.date()
+                for egazette_supplement_row in inputs.context.egazette_supplement_rows
+                if egazette_supplement_row.supplement_kind
+                == EgazetteSupplementKind.ACTS
+            ),
+            default=None,
+        ),
     )
 
 
@@ -2279,6 +3190,11 @@ def get_bill_review_list(
             for bill_assent_row in CRUDBillAssent(session).get_rows()
         ),
         bill_assent_plan.refusals,
+        CRUDReport(
+            session
+        ).get_sitting_date_title_rows_by_report_types_not_in_and_title_regex(
+            (ReportType.BUDGET,), _SUPPLEMENTARY_PROVISION_TITLE_PATTERN
+        ),
     )
     items = _build_items(inputs)
     residue_rows = _build_residue_rows(

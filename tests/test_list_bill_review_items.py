@@ -11,8 +11,11 @@ from database.bill_assent import BillAssent
 from database.bill_stage_line import BillStageLine
 from database.bills_supplement import BillsSupplementCapture, BillsSupplementEntry
 from database.egazette_supplement import EgazetteSupplement
+from database.minutes import Minutes
 from database.repealed_acts import RepealedActEntry, RepealedActsCapture
 from database.report import Report
+from database.select_committee_report import SelectCommitteeReport
+from database.select_committee_report_bill import SelectCommitteeReportBill
 from enums import (
     ActHistoryEntryKind,
     ActNumberSource,
@@ -23,15 +26,18 @@ from enums import (
     BillReportRole,
     BillResidueKind,
     BillResidueReason,
+    BillResidueStatus,
     BillReviewItemKind,
     BillStage,
     EgazetteSupplementKind,
+    MinutesStatus,
     RepealedActUrlSource,
     ReportType,
     ReportVersion,
+    SelectCommitteeLinkRule,
 )
 from exceptions import HansardHandKeptEntryError
-from schemas.bill_review_list import BillEraDoneTests
+from schemas.bill_review_list import BillEraDoneTests, BillResidueRow
 from schemas.bill_review_ruling import BillReviewRuling
 from schemas.hand_kept_bill import HandKeptBill
 from schemas.hand_kept_passed_bill import HandKeptPassedBill
@@ -968,7 +974,7 @@ def test_the_budget_items_and_the_budget_count_in_test_5(
         "Estimates of Expenditure",
         ["Sir, I beg to move."],
     )
-    seed_bill_report(
+    far_report_id = seed_bill_report(
         scratch_session,
         "budget-far",
         ReportType.BUDGET,
@@ -1005,14 +1011,16 @@ def test_the_budget_items_and_the_budget_count_in_test_5(
 
     review_list = get_bill_review_list(scratch_session, [], [], [], [])
 
-    (item,) = [
+    near_item, far_item = [
         item
         for item in review_list.items
         if item.kind == BillReviewItemKind.BUDGET_REPORT_WITHOUT_SUPPLY_BILL
     ]
-    assert item.report_ids == [near_report_id]
-    assert "Supply Bill" in item.detail
-    assert "103 days" in item.detail
+    assert near_item.report_ids == [near_report_id]
+    assert "Supply Bill" in near_item.detail
+    assert "103 days" in near_item.detail
+    assert far_item.report_ids == [far_report_id]
+    assert "no supply bill has a report within 120 days" in far_item.detail
     assert (
         review_list.done_tests[-1].budget_report_count,
         review_list.done_tests[-1].budget_report_linked_count,
@@ -1251,7 +1259,7 @@ def test_each_stored_source_takes_a_passed_bill_out_of_its_open_class(
     assert reasons == [
         BillResidueReason.NO_STORED_SOURCE_COVERS_ITS_DATE,
         BillResidueReason.PASSED_AFTER_THE_LATEST_STORED_ACT,
-        BillResidueReason.STORED_SOURCES_COVER_ITS_DATE_AND_OMIT_IT,
+        BillResidueReason.NO_TEST_FINDS_IT_IN_THE_SOURCES_COVERING_ITS_DATE,
         BillResidueReason.EGAZETTE_PRINTS_THE_ACT,
         BillResidueReason.REPEALED_LIST_PRINTS_AN_ACT_OF_THE_TITLE,
         BillResidueReason.ACTS_LISTING_PRINTS_AN_ACT_OF_THE_TITLE,
@@ -1474,7 +1482,7 @@ def test_one_repealed_act_under_the_exact_title_settles_two_repealed_acts(
     )
     _seed_repealed_act_entries(
         scratch_session,
-        [("Twin (Amendment) Act (Repealed)", "TAB1987", 1987, date(2022, 1, 1))],
+        [("Twin (Amendment) Act (Repealed)", "TAB1987", 1985, date(2022, 1, 1))],
     )
     reasons.append(
         _get_review_item_reasons(scratch_session, [], [], [])[repealed_subject]
@@ -1628,48 +1636,6 @@ def test_a_hand_kept_third_reading_on_the_printed_date_settles_a_history_item(
     )
 
 
-def test_an_outcome_on_the_named_bill_settles_a_refused_assent_line(
-    scratch_session: Session,
-) -> None:
-    gamma_report_ids = _seed_bill(
-        scratch_session,
-        "gamma",
-        "Gamma Bill",
-        datetime(1987, 3, 18),
-        datetime(1987, 4, 10),
-    )
-    stored_bill_id = _seed_stored_bill(
-        scratch_session, "Gamma Bill", gamma_report_ids, False
-    )
-    _seed_assent_notice(
-        scratch_session,
-        "assents-1987",
-        datetime(1987, 5, 11),
-        "2nd May, 1987\n\n(i) Gamma Bill.",
-    )
-    refusal_subject = "ASSENT_LINE_REFUSED: Gamma Bill"
-
-    assert (
-        _get_review_item_reasons(scratch_session, [], [], [])[refusal_subject]
-        == BillResidueReason.REFUSED_LINE_NAMES_NO_BILL_WITH_AN_OUTCOME
-    )
-
-    _seed_act_history_entry(
-        scratch_session,
-        "GA1987",
-        "Gamma Act 1987",
-        None,
-        date(1987, 3, 18),
-        date(1987, 4, 10),
-        stored_bill_id,
-    )
-
-    assert (
-        _get_review_item_reasons(scratch_session, [], [], [])[refusal_subject]
-        == BillResidueReason.REFUSED_LINE_BILL_HAS_AN_OUTCOME
-    )
-
-
 def test_a_ruling_settles_a_budget_item_and_a_ruling_that_settles_none_raises(
     scratch_session: Session,
 ) -> None:
@@ -1734,3 +1700,696 @@ def test_a_ruling_settles_a_budget_item_and_a_ruling_that_settles_none_raises(
                 )
             ],
         )
+
+
+def _get_residue_row(
+    session: Session,
+    subject: str,
+    hand_kept_bills: list[HandKeptBill],
+    hand_kept_passed_bills: list[HandKeptPassedBill],
+) -> BillResidueRow:
+    (residue_row,) = [
+        residue_row
+        for residue_row in get_bill_review_list(
+            session, [], hand_kept_bills, hand_kept_passed_bills, []
+        ).residue_rows
+        if residue_row.subject == subject
+    ]
+    return residue_row
+
+
+def _seed_minutes(session: Session, sitting_date: date, extracted_text: str) -> None:
+    session.add(
+        Minutes(
+            sitting_date=sitting_date,
+            status=MinutesStatus.TEXT_STORED,
+            extracted_text=extracted_text,
+        )
+    )
+    session.commit()
+
+
+def test_a_listing_title_printing_ordinance_settles_its_number(
+    scratch_session: Session,
+) -> None:
+    _seed_bill(scratch_session, "alpha", "Alpha Bill", datetime(1963, 12, 4), None)
+    trade_union_report_ids = _seed_bill(
+        scratch_session,
+        "trade-unions",
+        "TRADE UNIONS (AMENDMENT) BILL",
+        datetime(1963, 12, 18),
+        None,
+    )
+    _seed_bill(scratch_session, "gamma", "Gamma Bill", datetime(1963, 12, 20), None)
+    _seed_listing_entries(
+        scratch_session,
+        [
+            ("Alpha Bill", "1/1963", date(1963, 12, 5)),
+            ("Trade Unions (Amendment) Ordinance Bill", "2/1963", date(1963, 12, 18)),
+            ("Gamma Bill", "3/1963", date(1963, 12, 21)),
+        ],
+    )
+
+    number_row = _get_residue_row(scratch_session, "2/1963", [], [])
+
+    assert number_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        number_row.reason
+        == BillResidueReason.LISTING_NAMES_ONE_UNNUMBERED_BILL_READ_IN_ITS_WINDOW
+    )
+    assert number_row.report_ids == trade_union_report_ids
+
+    _seed_bill(
+        scratch_session,
+        "second-trade-unions",
+        "TRADE UNIONS (AMENDMENT) BILL",
+        datetime(1963, 12, 16),
+        None,
+    )
+
+    assert (
+        _get_residue_row(scratch_session, "2/1963", [], []).reason
+        == BillResidueReason.LISTING_TITLE_FITS_SEVERAL_UNNUMBERED_BILLS_IN_ITS_WINDOW
+    )
+
+
+def test_a_listing_entry_settles_a_bill_first_read_the_year_before(
+    scratch_session: Session,
+) -> None:
+    _seed_bill(scratch_session, "alpha", "Alpha Bill", datetime(1961, 12, 6), None)
+    rehabilitation_report_ids = _seed_bill(
+        scratch_session,
+        "rehabilitation",
+        "1946 REHABILITATION LOAN APPROPRIATION (REPEAL) BILL",
+        datetime(1961, 12, 20),
+        None,
+    )
+    _seed_bill(scratch_session, "gamma", "Gamma Bill", datetime(1962, 1, 10), None)
+    _seed_listing_entries(
+        scratch_session,
+        [
+            ("Alpha Bill", "124/1961", date(1961, 12, 7)),
+            (
+                "Rehabilitation Loan Appropriation (Repeal) Ordinance",
+                "125/1962",
+                date(1962, 1, 2),
+            ),
+            ("Gamma Bill", "126/1962", date(1962, 1, 11)),
+        ],
+    )
+
+    number_row = _get_residue_row(scratch_session, "125/1962", [], [])
+
+    assert number_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        number_row.reason
+        == BillResidueReason.LISTING_NAMES_ONE_UNNUMBERED_BILL_READ_IN_ITS_WINDOW
+    )
+    assert number_row.report_ids == rehabilitation_report_ids
+
+
+def test_an_unnumbered_passed_bill_of_1961_names_the_gap_it_was_read_in(
+    scratch_session: Session,
+) -> None:
+    _seed_bill(scratch_session, "alpha", "Alpha Bill", datetime(1961, 3, 1), None)
+    _seed_bill(
+        scratch_session,
+        "beta",
+        "Beta Bill",
+        datetime(1961, 3, 10),
+        datetime(1961, 3, 15),
+    )
+    _seed_bill(scratch_session, "gamma", "Gamma Bill", datetime(1961, 3, 20), None)
+    _seed_bill(
+        scratch_session,
+        "zeta",
+        "Zeta Bill",
+        datetime(1961, 4, 10),
+        datetime(1961, 4, 20),
+    )
+    _seed_listing_entries(
+        scratch_session,
+        [
+            ("Alpha Bill", "124/1961", date(1961, 3, 2)),
+            ("Gamma Bill", "126/1961", date(1961, 3, 21)),
+        ],
+    )
+
+    beta_row = _get_residue_row(
+        scratch_session, "PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: Beta Bill", [], []
+    )
+
+    assert beta_row.status == BillResidueStatus.OPEN
+    assert (
+        beta_row.reason == BillResidueReason.FIRST_READ_IN_THE_GAP_OF_A_MISSING_NUMBER
+    )
+    assert (
+        _get_residue_row(
+            scratch_session, "PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: Zeta Bill", [], []
+        ).reason
+        == BillResidueReason.FIRST_READ_IN_NO_GAP_OF_A_MISSING_NUMBER
+    )
+    number_row = _get_residue_row(scratch_session, "125 of the 1961 series", [], [])
+    assert number_row.reason == BillResidueReason.PRINTED_BY_NO_STORED_SOURCE
+    assert "Beta Bill" in number_row.detail
+
+
+def test_a_select_committee_report_links_an_unnumbered_bill_to_its_numbered_half(
+    scratch_session: Session,
+) -> None:
+    recovery_report_ids = _seed_bill(
+        scratch_session,
+        "recovery",
+        "RECOVERY OF POSSESSION OF CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
+        datetime(1968, 11, 6),
+        None,
+    )
+    premises_report_ids = _seed_bill(
+        scratch_session,
+        "premises",
+        "CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
+        datetime(1969, 9, 3),
+        datetime(1969, 10, 15),
+    )
+    _seed_listing_entries(
+        scratch_session,
+        [
+            (
+                "Recovery of Possession of Controlled Premises (Special Provisions) Bill",
+                "1/1968",
+                date(1968, 11, 7),
+            )
+        ],
+    )
+    premises_subject = "PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL"
+
+    assert (
+        _get_residue_row(scratch_session, premises_subject, [], []).status
+        == BillResidueStatus.OPEN
+    )
+
+    select_committee_report = SelectCommitteeReport(
+        parliament_report_id=184,
+        printed_title="Report of the Select Committee on the Recovery of Possession of Controlled Premises (Special Provisions) Bill",
+        presentation_date=date(1969, 8, 1),
+        printed_parliament="2nd Parliament",
+        printed_session="1st Session",
+    )
+    scratch_session.add(select_committee_report)
+    scratch_session.flush()
+    assert select_committee_report.id is not None
+    scratch_session.add_all(
+        SelectCommitteeReportBill(
+            rule=SelectCommitteeLinkRule.HAND_KEPT,
+            select_committee_report_id=select_committee_report.id,
+            bill_id=_seed_stored_bill(scratch_session, title, report_ids, is_passed),
+        )
+        for title, report_ids, is_passed in [
+            ("Recovery Bill", recovery_report_ids, False),
+            ("Premises Bill", premises_report_ids, True),
+        ]
+    )
+    scratch_session.commit()
+
+    premises_row = _get_residue_row(scratch_session, premises_subject, [], [])
+    assert premises_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        premises_row.reason
+        == BillResidueReason.SELECT_COMMITTEE_REPORT_LINKS_IT_TO_A_NUMBERED_BILL
+    )
+
+
+def test_a_bill_whose_report_is_another_bills_hand_kept_third_reading_is_settled(
+    scratch_session: Session,
+) -> None:
+    _seed_bill(scratch_session, "supply", "SUPPLY BILL", datetime(1970, 3, 4), None)
+    seed_bill_report(
+        scratch_session,
+        "consideration-third",
+        ReportType.BILL,
+        datetime(1970, 3, 25),
+        "CONSIDERATION OF MORE THAN ONE ITEM OF SUPPLY BILL",
+        [_THIRD_READING_LINE],
+    )
+    hand_kept_passed_bills = [
+        HandKeptPassedBill(
+            report_id="supply-first",
+            title="SUPPLY BILL",
+            third_reading_report_id="consideration-third",
+            printed_line=_THIRD_READING_LINE,
+            reason="A reason.",
+        )
+    ]
+    consideration_title = "CONSIDERATION OF MORE THAN ONE ITEM OF SUPPLY BILL"
+
+    passed_row = _get_residue_row(
+        scratch_session, consideration_title, [], hand_kept_passed_bills
+    )
+    item_row = _get_residue_row(
+        scratch_session,
+        f"PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: {consideration_title}",
+        [],
+        hand_kept_passed_bills,
+    )
+
+    assert passed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert item_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        passed_row.reason
+        == item_row.reason
+        == BillResidueReason.HAND_KEPT_LIST_GIVES_ITS_REPORTS_TO_ANOTHER_BILL
+    )
+
+
+def test_a_notice_printing_the_title_without_a_date_settles_a_passed_bill(
+    scratch_session: Session,
+) -> None:
+    title = "RETIREMENT FROM THE PUBLIC SERVICE (COMPENSATION) BILL"
+    _seed_bill(
+        scratch_session,
+        "retirement",
+        title,
+        datetime(1956, 12, 5),
+        datetime(1956, 12, 6),
+    )
+    _seed_assent_notice(
+        scratch_session,
+        "assents-1957",
+        datetime(1957, 1, 9),
+        "I have received three messages dated 10th, 13th and 18th December, 1956, assented to the following Bills:\n\n"
+        "i) Criminal Procedure Code (Amendment) Bill;\n\n"
+        "vii) Retirement from the Public Service (Compensation) Bill",
+    )
+
+    passed_row = _get_residue_row(scratch_session, title, [], [])
+
+    assert passed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert passed_row.reason == BillResidueReason.ASSENT_NOTICE_PRINTS_ITS_TITLE
+
+    _seed_bill(
+        scratch_session,
+        "second-retirement",
+        title,
+        datetime(1956, 11, 7),
+        datetime(1956, 11, 8),
+    )
+
+    assert {
+        residue_row.reason
+        for residue_row in get_bill_review_list(
+            scratch_session, [], [], [], []
+        ).residue_rows
+        if residue_row.subject == title
+    } == {BillResidueReason.NO_TEST_FINDS_IT_IN_THE_SOURCES_COVERING_ITS_DATE}
+
+
+def test_a_notice_printing_the_changed_to_title_settles_a_passed_bill(
+    scratch_session: Session,
+) -> None:
+    title = "QUEEN STREET AND SILAT ROAD SIKH GURDAWARAS BILL"
+    report_ids = _seed_bill(
+        scratch_session, "sikh", title, datetime(1961, 3, 8), datetime(1961, 4, 26)
+    )
+    report = scratch_session.get(Report, report_ids[-1])
+    assert report is not None
+    report.subtitle = "(changed to Central Sikh Gurdwara Board Bill)"
+    scratch_session.add(report)
+    scratch_session.commit()
+    _seed_assent_notice(
+        scratch_session,
+        "assents-1961",
+        datetime(1961, 5, 24),
+        "assented to the following Bills:\n\n(vii) Central Sikh Gurdwara Board Bill",
+    )
+
+    passed_row = _get_residue_row(scratch_session, title, [], [])
+
+    assert passed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert passed_row.reason == BillResidueReason.ASSENT_NOTICE_PRINTS_ITS_TITLE
+
+
+def test_a_refused_line_of_a_misprinted_title_fits_the_one_bill_without_an_outcome(
+    scratch_session: Session,
+) -> None:
+    title = "RURAL BOARD (UNAUTHORISED BUILDINGS) BILL"
+    _seed_bill(
+        scratch_session, "rural", title, datetime(1963, 3, 6), datetime(1963, 4, 8)
+    )
+    _seed_assent_notice(
+        scratch_session,
+        "assents-1963",
+        datetime(1963, 4, 24),
+        "18th April, 1963\n\n(i) Rural Boad (Unauthorised Buildings) Bill.",
+    )
+
+    passed_row = _get_residue_row(scratch_session, title, [], [])
+    line_row = _get_residue_row(
+        scratch_session,
+        "ASSENT_LINE_REFUSED: Rural Boad (Unauthorised Buildings) Bill",
+        [],
+        [],
+    )
+
+    assert passed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert line_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert passed_row.reason == BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_ALONE
+    assert (
+        line_row.reason
+        == BillResidueReason.REFUSED_LINE_FITS_ONE_BILL_WITHOUT_AN_OUTCOME
+    )
+
+
+def test_a_refused_line_fitting_two_bills_waits_until_one_has_an_outcome(
+    scratch_session: Session,
+) -> None:
+    customs_report_ids = _seed_bill(
+        scratch_session,
+        "customs",
+        "CUSTOMS (AMENDMENT) BILL",
+        datetime(1958, 12, 3),
+        datetime(1959, 1, 21),
+    )
+    _seed_bill(
+        scratch_session,
+        "customs-three",
+        "CUSTOMS (AMENDMENT NO. 3) BILL",
+        datetime(1958, 12, 4),
+        datetime(1959, 1, 22),
+    )
+    _seed_assent_notice(
+        scratch_session,
+        "assents-1959",
+        datetime(1959, 2, 11),
+        "6th February, 1959\n\n(i) Customs (Amendmnt) Bill.",
+    )
+    line_subject = "ASSENT_LINE_REFUSED: Customs (Amendmnt) Bill"
+    third_title = "CUSTOMS (AMENDMENT NO. 3) BILL"
+
+    assert (
+        _get_residue_row(scratch_session, line_subject, [], []).reason
+        == BillResidueReason.REFUSED_LINE_FITS_SEVERAL_BILLS_WITHOUT_AN_OUTCOME
+    )
+    assert (
+        _get_residue_row(scratch_session, third_title, [], []).reason
+        == BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_AND_ANOTHER_BILL_WITHOUT_AN_OUTCOME
+    )
+
+    _seed_act_history_entry(
+        scratch_session,
+        "CA1959",
+        "Customs (Amendment) Ordinance 1959",
+        None,
+        date(1958, 12, 3),
+        date(1959, 1, 21),
+        _seed_stored_bill(
+            scratch_session, "Customs (Amendment) Bill", customs_report_ids, True
+        ),
+    )
+
+    assert (
+        _get_residue_row(scratch_session, line_subject, [], []).reason
+        == BillResidueReason.REFUSED_LINE_FITS_ONE_BILL_WITHOUT_AN_OUTCOME
+    )
+    assert (
+        _get_residue_row(scratch_session, third_title, [], []).reason
+        == BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_ALONE
+    )
+
+
+def test_a_long_title_line_holding_the_title_words_fits_the_bill(
+    scratch_session: Session,
+) -> None:
+    title = "WAR DAMAGE (WINDING UP) BILL"
+    _seed_bill(
+        scratch_session, "war", title, datetime(1956, 2, 8), datetime(1956, 3, 7)
+    )
+    _seed_assent_notice(
+        scratch_session,
+        "assents-1956",
+        datetime(1956, 6, 6),
+        "The second message is dated 16th May, 1956: I have this day assented to the Bill intituled: -\n\n"
+        "An Ordinance to make provision for the winding up of the War Damage Fund.",
+    )
+
+    passed_row = _get_residue_row(scratch_session, title, [], [])
+
+    assert passed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert passed_row.reason == BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_ALONE
+
+
+def test_the_minutes_settle_a_printed_third_reading_one_field_off(
+    scratch_session: Session,
+) -> None:
+    title = "CareShield Life and Long-Term Care Bill"
+    report_ids = _seed_bill(
+        scratch_session, "careshield", title, datetime(2019, 8, 5), datetime(2019, 9, 2)
+    )
+    _seed_act_history_entry(
+        scratch_session,
+        "CLLTCA2019",
+        "CareShield Life and Long-Term Care Act 2019",
+        None,
+        date(2019, 8, 5),
+        date(2020, 9, 2),
+        _seed_stored_bill(scratch_session, title, report_ids, True),
+    )
+    history_subject = "HISTORY_LINK_WITHOUT_THIRD_READING_REPORT: CareShield Life and Long-Term Care Act 2019"
+
+    assert (
+        _get_residue_row(scratch_session, history_subject, [], []).reason
+        == BillResidueReason.PRINTED_DATE_ONE_FIELD_FROM_A_REPORT
+    )
+
+    _seed_minutes(
+        scratch_session,
+        date(2019, 9, 2),
+        "4 CareShield Life and Long-Term Care Bill – read a second time and committed"
+        " to a Committee of the whole House. Bill reported, without amendment; read a"
+        " third time and passed.",
+    )
+    history_row = _get_residue_row(scratch_session, history_subject, [], [])
+
+    assert history_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        history_row.reason
+        == BillResidueReason.MINUTES_READ_THE_BILL_A_THIRD_TIME_ON_A_REPORT_DATE
+    )
+
+
+def test_the_minutes_naming_the_bill_on_both_parts_confirm_a_merge(
+    scratch_session: Session,
+) -> None:
+    title = "Second Supplementary Supply (FY 2021) Bill"
+    _seed_bill(scratch_session, "second-supply", title, datetime(2022, 2, 28), None)
+    seed_bill_report(
+        scratch_session,
+        "second-supply-tail",
+        ReportType.BILL,
+        datetime(2023, 3, 11),
+        title,
+        [_THIRD_READING_LINE],
+    )
+    merge_subject = f"SPLIT_BILL_MERGE: {title}"
+
+    assert (
+        _get_residue_row(scratch_session, merge_subject, [], []).reason
+        == BillResidueReason.MERGE_CONFIRMED_BY_NO_STORED_SOURCE
+    )
+
+    _seed_minutes(
+        scratch_session,
+        date(2022, 2, 28),
+        f'5 {title} – "to make supplementary provision" – presented by the Second'
+        " Minister for Finance; read the first time.",
+    )
+    _seed_minutes(
+        scratch_session,
+        date(2023, 3, 11),
+        f"2 {title} – read a second and third time.",
+    )
+    merge_row = _get_residue_row(scratch_session, merge_subject, [], [])
+
+    assert merge_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert merge_row.reason == BillResidueReason.MINUTES_NAME_THE_BILL_ON_BOTH_PARTS
+
+
+def test_a_bill_passed_within_the_grace_period_awaits_the_gazette(
+    scratch_session: Session,
+) -> None:
+    title = "Maritime and Port Authority of Singapore (Amendment) Bill"
+    _seed_bill(
+        scratch_session, "mpa", title, datetime(2026, 10, 14), datetime(2026, 11, 3)
+    )
+    egazette_act = EgazetteSupplement(
+        url="https://assets.egazette.gov.sg/2026/Legislative%20Supplements/Acts%20Supplement/31.pdf",
+        year=2026,
+        supplement_kind=EgazetteSupplementKind.ACTS,
+        number=31,
+        file_path="2026/acts/31.pdf",
+        size_bytes=1,
+        sha256="1" * 64,
+        printed_title="Omega Bill",
+        printed_bill_number="23/2026",
+        bill_number="23/2026",
+        first_reading_date=date(2026, 9, 9),
+        passing_date=date(2026, 11, 4),
+        fetched_at=datetime(2026, 12, 6, tzinfo=timezone.utc),
+    )
+    scratch_session.add(egazette_act)
+    scratch_session.commit()
+
+    passed_row = _get_residue_row(scratch_session, title, [], [])
+
+    assert passed_row.status == BillResidueStatus.OPEN
+    assert passed_row.reason == BillResidueReason.AWAITING_THE_GAZETTE
+
+    egazette_act.fetched_at = datetime(2027, 4, 1, tzinfo=timezone.utc)
+    scratch_session.add(egazette_act)
+    scratch_session.commit()
+
+    assert (
+        _get_residue_row(scratch_session, title, [], []).reason
+        == BillResidueReason.NO_TEST_FINDS_IT_IN_THE_SOURCES_COVERING_ITS_DATE
+    )
+
+
+def test_a_supplementary_provision_report_far_from_supply_bills_or_typed_motion_is_listed(
+    scratch_session: Session,
+) -> None:
+    seed_bill_report(
+        scratch_session,
+        "provision-budget",
+        ReportType.BUDGET,
+        datetime(1955, 6, 1),
+        "SUPPLEMENTARY PROVISION",
+        ["Sir, I beg to move."],
+    )
+    seed_bill_report(
+        scratch_session,
+        "provision-motion",
+        ReportType.MOTION,
+        datetime(1956, 6, 6),
+        "SUPPLEMENTARY PROVISION (No. 2)",
+        ["Sir, I beg to move."],
+    )
+
+    reasons = _get_review_item_reasons(scratch_session, [], [], [])
+
+    assert (
+        reasons["BUDGET_REPORT_WITHOUT_SUPPLY_BILL: SUPPLEMENTARY PROVISION"]
+        == BillResidueReason.NO_SUPPLY_BILL_WINDOW_HOLDS_THE_DEBATE
+    )
+    assert (
+        reasons[
+            "SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION: SUPPLEMENTARY PROVISION (No. 2)"
+        ]
+        == BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT
+    )
+
+
+def test_a_bill_with_no_first_reading_and_no_passing_gets_a_fragment_row(
+    scratch_session: Session,
+) -> None:
+    for report_id, title in [
+        ("appendix", "APPENDIX - ABORTION BILL"),
+        ("accountants", "ACCOUNTANTS (AMENDMENT) BILL"),
+    ]:
+        seed_bill_report(
+            scratch_session,
+            report_id,
+            ReportType.BILL,
+            datetime(2006, 1, 16),
+            title,
+            ["The second reading is deferred."],
+        )
+
+    reasons = _get_review_item_reasons(scratch_session, [], [], [])
+
+    assert (
+        reasons["NOT_PASSED_BILL_WITHOUT_FIRST_READING: APPENDIX - ABORTION BILL"]
+        == BillResidueReason.TITLE_IS_A_HEADING_NOT_A_BILL_TITLE
+    )
+    assert (
+        reasons["NOT_PASSED_BILL_WITHOUT_FIRST_READING: ACCOUNTANTS (AMENDMENT) BILL"]
+        == BillResidueReason.NO_REPORT_OF_IT_HOLDS_A_FIRST_READING
+    )
+
+
+def test_an_act_title_equal_to_a_report_title_of_a_merged_bill_settles_the_act(
+    scratch_session: Session,
+) -> None:
+    seed_bill_report(
+        scratch_session,
+        "gd-first",
+        ReportType.BILL_INTRODUCTION,
+        datetime(2022, 1, 10),
+        "Delta Bill",
+        [_FIRST_READING_LINE],
+    )
+    seed_bill_report(
+        scratch_session,
+        "gd-third",
+        ReportType.BILL,
+        datetime(2022, 2, 14),
+        "Gamma and Delta Bill",
+        [_THIRD_READING_LINE],
+    )
+    hand_kept_bills = [
+        HandKeptBill(
+            title="Gamma and Delta Bill",
+            report_ids=["gd-first", "gd-third"],
+            reason="A reason.",
+        )
+    ]
+    _seed_acts_listing_entries(
+        scratch_session,
+        [("Gamma and Delta (Amendment) Act 2022", "12/2022", date(2022, 3, 1))],
+    )
+
+    assert (
+        _get_review_item_reasons(scratch_session, hand_kept_bills, [], [])[
+            "ACTS_SUPPLEMENT_ENTRY_UNPLACED: Gamma and Delta (Amendment) Act 2022"
+        ]
+        == BillResidueReason.PASSED_BILL_OF_A_LOOSE_TITLE_IN_THE_ACT_YEAR
+    )
+
+    _seed_acts_listing_entries(
+        scratch_session, [("Delta Act 2022", "13/2022", date(2022, 3, 1))]
+    )
+    act_row = _get_residue_row(
+        scratch_session,
+        "ACTS_SUPPLEMENT_ENTRY_UNPLACED: Delta Act 2022",
+        hand_kept_bills,
+        [],
+    )
+
+    assert act_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        act_row.reason == BillResidueReason.ONE_PASSED_BILL_OF_THE_TITLE_IN_THE_ACT_YEAR
+    )
+
+
+def test_a_repealed_list_printing_one_act_twice_settles_two_repealed_acts(
+    scratch_session: Session,
+) -> None:
+    _seed_bill(
+        scratch_session,
+        "supply",
+        "Supply Bill",
+        datetime(2008, 2, 15),
+        datetime(2008, 3, 6),
+    )
+    _seed_repealed_act_entries(
+        scratch_session,
+        [
+            ("Supply Act 2008 (Expired)", "7-2008", 2008, date(2009, 4, 1)),
+            ("Supply Act 2008 (Spent)", "SA2008", 2008, date(2009, 4, 1)),
+        ],
+    )
+
+    repealed_row = _get_residue_row(
+        scratch_session, "REPEALED_ACT_BILL_WITH_TWO_ACTS: Supply Bill", [], []
+    )
+
+    assert repealed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert repealed_row.reason == BillResidueReason.REPEALED_LIST_PRINTS_ONE_TITLE_TWICE
