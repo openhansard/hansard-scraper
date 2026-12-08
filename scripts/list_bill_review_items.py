@@ -2952,11 +2952,20 @@ def _build_two_repealed_act_rows(
     ]
 
 
+def _get_budget_item_ruling(
+    item: BillReviewItem, residue_inputs: _ResidueInputs
+) -> Optional[BillReviewRuling]:
+    ruling = residue_inputs.budget_report_id_to_ruling.get(item.report_ids[0])
+    if ruling is not None and ruling.kind == item.kind:
+        return ruling
+    return None
+
+
 def _get_budget_item_verdict(
     item: BillReviewItem, residue_inputs: _ResidueInputs
 ) -> _ResidueVerdict:
-    ruling = residue_inputs.budget_report_id_to_ruling.get(item.report_ids[0])
-    if ruling is not None and ruling.kind == item.kind:
+    ruling = _get_budget_item_ruling(item, residue_inputs)
+    if ruling is not None:
         return _build_ruled_verdict(ruling)
     if item.kind == BillReviewItemKind.BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS:
         return _ResidueVerdict(
@@ -2988,17 +2997,26 @@ def _build_budget_item_rows(
     ]
 
 
+def _get_supplementary_provision_motion_verdict(
+    item: BillReviewItem, residue_inputs: _ResidueInputs
+) -> _ResidueVerdict:
+    ruling = _get_budget_item_ruling(item, residue_inputs)
+    if ruling is not None:
+        return _build_ruled_verdict(ruling)
+    return _ResidueVerdict(
+        BillResidueStatus.OPEN,
+        BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT,
+        "The budget rule reads only reports typed budget",
+    )
+
+
 def _build_supplementary_provision_motion_rows(
-    inputs: _ReviewInputs,
+    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[BillResidueRow]:
     return [
         _build_item_row(
             item,
-            _ResidueVerdict(
-                BillResidueStatus.OPEN,
-                BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT,
-                "The budget rule reads only reports typed budget",
-            ),
+            _get_supplementary_provision_motion_verdict(item, residue_inputs),
             _get_budget_report_fact(item),
         )
         for item in _build_supplementary_provision_motion_items(inputs)
@@ -3073,7 +3091,7 @@ def _build_residue_rows(
         + _build_unplaced_act_rows(inputs, residue_inputs)
         + _build_two_repealed_act_rows(inputs, residue_inputs)
         + _build_budget_item_rows(inputs, residue_inputs)
-        + _build_supplementary_provision_motion_rows(inputs)
+        + _build_supplementary_provision_motion_rows(inputs, residue_inputs)
         + _build_refusal_rows(inputs, passed_bill_readings.refusal_readings)
         + _build_fragment_bill_rows(inputs)
     )

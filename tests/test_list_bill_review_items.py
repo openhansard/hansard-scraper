@@ -2353,6 +2353,79 @@ def test_a_supplementary_provision_report_far_from_supply_bills_or_typed_motion_
     )
 
 
+def test_a_question_13_ruling_settles_a_supplementary_provision_motion_and_a_detached_debate(
+    scratch_session: Session,
+) -> None:
+    seed_bill_report(
+        scratch_session,
+        "final-first",
+        ReportType.BILL_INTRODUCTION,
+        datetime(1956, 12, 1),
+        "FINAL SUPPLY (1955) BILL",
+        ["Bill read a First time."],
+    )
+    seed_bill_report(
+        scratch_session,
+        "final-third",
+        ReportType.BILL,
+        datetime(1957, 1, 9),
+        "FINAL SUPPLY (1955) BILL",
+        ["Bill read a Third time and passed."],
+    )
+    seed_bill_report(
+        scratch_session,
+        "provision-budget",
+        ReportType.BUDGET,
+        datetime(1956, 12, 5),
+        "SUPPLEMENTARY PROVISION",
+        ["Sir, I beg to move."],
+    )
+    seed_bill_report(
+        scratch_session,
+        "provision-motion",
+        ReportType.MOTION,
+        datetime(1957, 4, 25),
+        "SUPPLEMENTARY PROVISION",
+        ["Sir, I beg to move."],
+    )
+    rulings = [
+        BillReviewRuling(
+            kind=kind,
+            report_id=report_id,
+            ruling_date=date(2026, 12, 9),
+            ruling="The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)",
+        )
+        for kind, report_id in [
+            (BillReviewItemKind.BUDGET_REPORT_WITHOUT_SUPPLY_BILL, "provision-budget"),
+            (
+                BillReviewItemKind.SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION,
+                "provision-motion",
+            ),
+        ]
+    ]
+
+    unruled_reasons = _get_review_item_reasons(scratch_session, [], [], [])
+    ruled_reasons = _get_review_item_reasons(scratch_session, [], [], rulings)
+
+    assert [
+        unruled_reasons[subject]
+        for subject in (
+            "BUDGET_REPORT_WITHOUT_SUPPLY_BILL: SUPPLEMENTARY PROVISION",
+            "SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION: SUPPLEMENTARY PROVISION",
+        )
+    ] == [
+        BillResidueReason.NO_SUPPLY_BILL_WINDOW_HOLDS_THE_DEBATE,
+        BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT,
+    ]
+    assert {
+        ruled_reasons[subject]
+        for subject in (
+            "BUDGET_REPORT_WITHOUT_SUPPLY_BILL: SUPPLEMENTARY PROVISION",
+            "SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION: SUPPLEMENTARY PROVISION",
+        )
+    } == {BillResidueReason.RULING_IN_THE_RULINGS_FILE}
+
+
 def test_a_bill_with_no_first_reading_and_no_passing_gets_a_fragment_row(
     scratch_session: Session,
 ) -> None:
