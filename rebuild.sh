@@ -163,6 +163,7 @@ with_input EGAZETTE_HARVEST planned apply_egazette_supplements apply_egazette_su
 with_input ACTS_HARVEST whole_record planned apply_act_links apply_act_links --harvest-directory "${ACTS_HARVEST:-}"
 whole_record dry_then_commit apply_hand_kept_act_links apply_hand_kept_act_links
 step apply_bill_speakers $PYTHON -m scripts.apply_bill_speakers --commit
+planned apply_bill_assents apply_bill_assents
 with_input SELECT_COMMITTEE_LISTING whole_record step refresh_select_committee_reports-dry $PYTHON refresh_select_committee_reports.py --listing-file "${SELECT_COMMITTEE_LISTING:-}"
 with_input SELECT_COMMITTEE_LISTING whole_record step refresh_select_committee_reports $PYTHON refresh_select_committee_reports.py --listing-file "${SELECT_COMMITTEE_LISTING:-}" --commit
 
