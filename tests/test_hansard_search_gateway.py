@@ -13,7 +13,7 @@ from gateway.hansard_search import (
     get_hansard_search_status_response,
     get_window_hansard_search_results,
 )
-from gateway.http import CRAWL_PACER
+from gateway.http import CRAWL_PACER, NO_RESULTS_TEXT
 from schemas.hansard_search_result import HansardSearchResult
 
 _FROM_DATE = date(2025, 4, 1)
@@ -24,9 +24,9 @@ _ACCEPTED_STATUS = 202
 class _FakeResponse:
     status_code = 200
 
-    def __init__(self, body: object):
+    def __init__(self, body: object, text: str = ""):
         self.body = body
-        self.text = ""
+        self.text = text
         self.headers: dict[str, str] = {}
 
     def raise_for_status(self) -> None:
@@ -72,9 +72,9 @@ def _build_search_result(max_result: Optional[str]) -> HansardSearchResult:
     )
 
 
-def _post_body(monkeypatch: pytest.MonkeyPatch, body: object) -> None:
+def _post_body(monkeypatch: pytest.MonkeyPatch, body: object, text: str = "") -> None:
     def fake_post(**keyword_arguments: object) -> _FakeResponse:
-        return _FakeResponse(body)
+        return _FakeResponse(body, text)
 
     monkeypatch.setattr(requests, "post", fake_post)
 
@@ -99,10 +99,19 @@ def test_hit_that_is_not_an_object_raises_gateway_error(
         get_hansard_search_results(0, 19, _FROM_DATE, _TO_DATE)
 
 
-def test_body_that_is_not_a_list_is_an_empty_page(
+def test_body_that_is_not_a_list_raises_gateway_error(
     monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
 ) -> None:
     _post_body(monkeypatch, {})
+
+    with pytest.raises(HansardGatewayError):
+        get_hansard_search_results(0, 19, _FROM_DATE, _TO_DATE)
+
+
+def test_no_results_body_with_status_200_is_an_empty_page(
+    monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
+) -> None:
+    _post_body(monkeypatch, {"description": NO_RESULTS_TEXT}, NO_RESULTS_TEXT)
 
     assert get_hansard_search_results(0, 19, _FROM_DATE, _TO_DATE) == []
 

@@ -79,9 +79,11 @@ def get_hansard_search_results(
             return []
         response.raise_for_status()
         body = response.json()
-        if not isinstance(body, list):
+        if isinstance(body, list):
+            return [HansardSearchResult(**hit) for hit in body]
+        if NO_RESULTS_TEXT in response.text:
             return []
-        return [HansardSearchResult(**hit) for hit in body]
+        raise HansardGatewayError(f"Search answer for page {page} is not a list")
     except requests.exceptions.RequestException as error:
         raise HansardGatewayError(f"Search request failed for page {page}") from error
     except ValueError as error:

@@ -47,7 +47,7 @@ The response is a JSON list. The first hit's `maxResult` is a string containing 
 
 Search dates can be unpadded, such as `10-9-2012`. The scraper converts them to `DD-MM-YYYY` for sitting requests.
 
-A search with no hits can return HTTP 500 with `{"errorCode":0,"description":"No Results Found"}`. The scraper treats that body as an empty result without retrying; it also accepts HTTP 400 with that text.
+A search with no hits can return HTTP 500 with `{"errorCode":0,"description":"No Results Found"}`. The scraper treats that body as an empty result without retrying; it also accepts HTTP 400 with that text. A 200 answer whose JSON is not a list is an empty result only when it holds "No Results Found". Any other such answer is a failed request, which the scraper retries and then raises.
 
 ### Pagination and distinct ids
 
