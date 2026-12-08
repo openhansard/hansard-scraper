@@ -166,6 +166,8 @@ A write that adds or changes speaker rows (`scrape_speakers_by_parliament.py`, `
 
 A write that adds, rewrites or deletes speech rows of any report ends with `python -m scripts.apply_report_links --commit`.
 
+A run of `python -m scripts.apply_bill_fixes --plan-file ... --commit`, after its dry run, follows each `apply_act_links.py --commit` and comes before the `apply_bill_speakers` run, because `apply_act_links` rebuilds the Bills without the fixes in `populate/bill_fixes.py`: the joined first readings, the history and title-and-year numbers, and the passed flags.
+
 A run of `python -m scripts.apply_bill_speakers --commit` without `--report-id` follows each `apply_act_links.py --commit`, because a regroup gives new bills no key row and moves reports between bills. A run with `--report-id` (the integer `report.id`) follows any write that adds, rewrites, deletes or relinks speech rows of a report in `billreport`, and may list every report the write touched, joined to a bill or not.
 
 A run of `python -m scripts.apply_bill_assents --plan-file ... --commit`, after its dry run, follows each `apply_act_links.py --commit` and the `apply_bill_speakers` run after it, because `apply_act_links` deletes the `bill_assent` rows of the Bills it removes, and the assents read the third-reading lines in `billstageline`.
