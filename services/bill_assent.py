@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from typing import Optional
 
 from enums import BillAssentDateKind, BillAssentRefusalReason
+from schemas.sitting_a2b_item import SittingA2bItem
 from utils.title_key import get_bill_title_key
 
 _MONTH_NAMES = (
@@ -81,6 +82,10 @@ _FIRST_READING_TEXT = "First time"
 _BRACKETED_PATTERN = re.compile(r"\([^()]*\)")
 _NOT_LETTER_PATTERN = re.compile(r"[^a-z]")
 _LONG_TITLE_LEAD = "An Ordinance "
+_A2B_ITEM_PATTERN = re.compile(
+    r"^\s*(?:(?P<numeral>[ivxlc]+|\d{1,3})\.\s+)?(?P<title>\S.*?)\s*$", re.IGNORECASE
+)
+_A2B_LIST_START_NUMERALS = frozenset({"i", "1"})
 
 
 @dataclass(frozen=True)
@@ -105,6 +110,12 @@ UNDATED_ASSENT_REFUSAL_REASONS = frozenset(
         BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
     }
 )
+
+
+@dataclass(frozen=True)
+class A2bAssents:
+    printed_assents: list[PrintedAssent]
+    undated_printed_assents: list[UndatedPrintedAssent]
 
 
 @dataclass(frozen=True)
@@ -189,6 +200,14 @@ def _get_printed_date_kind(text_before: str) -> BillAssentDateKind:
     return BillAssentDateKind.ASSENT_DAY
 
 
+def _build_printed_date(date_match: re.Match[str]) -> date:
+    return date(
+        int(date_match.group(3).replace(_MISREAD_YEAR_DIGIT, _YEAR_DIGIT)),
+        _MONTH_NAMES.index(date_match.group(2).lower()) + 1,
+        int(date_match.group(1)),
+    )
+
+
 def _get_printed_dates(notice_text: str) -> list[_PrintedDate]:
     printed_dates: list[_PrintedDate] = []
     for match in _PRINTED_DATE_PATTERN.finditer(notice_text):
@@ -202,11 +221,7 @@ def _get_printed_dates(notice_text: str) -> list[_PrintedDate]:
                 start=match.start(),
                 end=match.end(),
                 printed_date=match.group(0),
-                assent_date=date(
-                    int(match.group(3).replace(_MISREAD_YEAR_DIGIT, _YEAR_DIGIT)),
-                    _MONTH_NAMES.index(match.group(2).lower()) + 1,
-                    int(match.group(1)),
-                ),
+                assent_date=_build_printed_date(match),
                 assent_date_kind=_get_printed_date_kind(text_before),
                 is_shared_by_several_days=_DAY_LIST_END_PATTERN.search(text_before)
                 is not None,
@@ -366,6 +381,58 @@ def parse_undated_printed_assents(
                 )
             )
     return undated_printed_assents
+
+
+def _parse_a2b_date(printed_date: str) -> Optional[date]:
+    date_match = _PRINTED_DATE_PATTERN.fullmatch(printed_date)
+    if date_match is None:
+        return None
+    try:
+        return _build_printed_date(date_match)
+    except ValueError:
+        return None
+
+
+def parse_a2b_assents(
+    a2b_items: list[SittingA2bItem], sitting_date: date
+) -> A2bAssents:
+    printed_assents: list[PrintedAssent] = []
+    undated_printed_assents: list[UndatedPrintedAssent] = []
+    # The list prints a date on the first line of each group ("i.") and leaves
+    # the rest of the group blank, so a blank line takes the group's date.
+    list_assent_date: Optional[date] = None
+    for a2b_item in a2b_items:
+        item_match = _A2B_ITEM_PATTERN.match(a2b_item.bill)
+        if item_match is None:
+            continue
+        printed_title = item_match.group("title")
+        printed_date = (a2b_item.date or "").strip()
+        if printed_date:
+            list_assent_date = _parse_a2b_date(printed_date)
+        elif (item_match.group("numeral") or "").lower() in _A2B_LIST_START_NUMERALS:
+            list_assent_date = None
+        if list_assent_date is None:
+            undated_printed_assents.append(
+                UndatedPrintedAssent(
+                    reason=BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+                    printed_assent=PrintedAssent(
+                        printed_title=printed_title,
+                        printed_date=printed_date,
+                        assent_date=sitting_date,
+                        assent_date_kind=BillAssentDateKind.MESSAGE_DAY,
+                    ),
+                )
+            )
+            continue
+        printed_assents.append(
+            PrintedAssent(
+                printed_title=printed_title,
+                printed_date=printed_date,
+                assent_date=list_assent_date,
+                assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+            )
+        )
+    return A2bAssents(printed_assents, undated_printed_assents)
 
 
 def get_printed_assent_title_key(printed_title: str) -> str:

@@ -27,6 +27,9 @@ def _log_plan(session: Session, plan: BillAssentPlan) -> None:
     )
     logger.info(f"Long-title lines read: {plan.printed_long_title_count:,}")
     logger.info(
+        f"Sittings with an a2b list: {plan.a2b_sitting_count:,}, {plan.printed_a2b_count:,} lines read"
+    )
+    logger.info(
         f"Assents by decade of assent: {format_row_counts(Counter(get_decade_label(planned_assent.assent_date) for planned_assent in plan.assents))}"
     )
     logger.info(

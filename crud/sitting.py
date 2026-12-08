@@ -44,6 +44,12 @@ class SittingDateSectionsRow:
 
 
 @dataclass(frozen=True)
+class SittingDateA2bRow:
+    sitting_date: str
+    a2b: str
+
+
+@dataclass(frozen=True)
 class SittingCopyRow:
     sections: Optional[str]
     html_full_content: Optional[str]
@@ -133,6 +139,12 @@ class CRUDSitting:
         return [
             SittingDateMarkdownRow(*row) for row in self.session.exec(statement).all()
         ]
+
+    def get_date_a2b_rows_by_a2b_not_null(self) -> list[SittingDateA2bRow]:
+        statement = select(Sitting.sitting_date, Sitting.a2b).where(
+            Sitting.a2b.is_not(None)
+        )
+        return [SittingDateA2bRow(*row) for row in self.session.exec(statement).all()]
 
     def get_date_sections_rows_by_sitting_dates_and_sections_not_null(
         self, sitting_dates: list[str]

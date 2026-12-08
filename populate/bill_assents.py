@@ -1,6 +1,8 @@
 from collections import defaultdict
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
+from pydantic import TypeAdapter
 from sqlmodel import Session
 
 from crud.acts_supplement_entry import CRUDActsSupplementEntry
@@ -9,6 +11,7 @@ from crud.bill_assent import BillAssentRow, CRUDBillAssent
 from crud.bill_report import BillReportSittingDateReportTypeRow, CRUDBillReport
 from crud.bill_stage_line import CRUDBillStageLine
 from crud.report import CRUDReport, ReportMarkdownRow
+from crud.sitting import CRUDSitting
 from database.bill_assent import BillAssent
 from enums import (
     BillAssentRefusalReason,
@@ -17,11 +20,13 @@ from enums import (
     BillStage,
     ReportType,
 )
+from exceptions import HansardWriteCheckError
 from schemas.bill_assent_plan import (
     BillAssentPlan,
     PlannedBillAssent,
     RefusedBillAssent,
 )
+from schemas.sitting_a2b_item import SittingA2bItem
 from services.bill_assent import (
     AssentBill,
     BillAssentRefusal,
@@ -34,12 +39,22 @@ from services.bill_assent import (
     get_long_title_key,
     get_printed_assent_title_key,
     get_undated_assent_refusal,
+    parse_a2b_assents,
     parse_printed_assents,
     parse_printed_long_title_assents,
     parse_undated_printed_assents,
 )
+from utils.sitting_dates import parse_sitting_date
 
 _MAX_DAYS_FROM_NOT_PASSED_BILL_TO_ASSENT = 200
+_A2B_ITEMS_ADAPTER = TypeAdapter(list[SittingA2bItem])
+
+
+@dataclass(frozen=True)
+class _A2bNoticeAssents:
+    sitting_count: int
+    notice_assents: list[NoticeAssent]
+    undated_notice_assents: list[tuple[BillAssentRefusalReason, NoticeAssent]]
 
 
 def _get_bill_id_to_third_reading_dates(
@@ -149,6 +164,54 @@ def _build_notice_assent(
     )
 
 
+def _get_a2b_notice_assents(session: Session) -> _A2bNoticeAssents:
+    atbp_rows = CRUDReport(
+        session
+    ).get_markdown_rows_by_report_type_and_markdown_content_null(ReportType.ATBP.value)
+    sitting_date_to_atbp_rows: dict[datetime, list[ReportMarkdownRow]] = defaultdict(
+        list
+    )
+    for atbp_row in atbp_rows:
+        sitting_date_to_atbp_rows[atbp_row.sitting_date].append(atbp_row)
+    sitting_count = 0
+    notice_assents: list[NoticeAssent] = []
+    undated_notice_assents: list[tuple[BillAssentRefusalReason, NoticeAssent]] = []
+    for sitting_row in CRUDSitting(session).get_date_a2b_rows_by_a2b_not_null():
+        a2b_items = _A2B_ITEMS_ADAPTER.validate_json(sitting_row.a2b)
+        if not a2b_items:
+            continue
+        sitting_date = parse_sitting_date(sitting_row.sitting_date)
+        sitting_atbp_rows = sitting_date_to_atbp_rows[sitting_date]
+        if len(sitting_atbp_rows) != 1:
+            raise HansardWriteCheckError(
+                f"The sitting of {sitting_row.sitting_date} holds an a2b list and {len(sitting_atbp_rows)} atbp reports without text"
+            )
+        sitting_count += 1
+        a2b_assents = parse_a2b_assents(a2b_items, sitting_date.date())
+        notice_assents.extend(
+            _build_notice_assent(
+                sitting_atbp_rows[0],
+                get_printed_assent_title_key(printed_assent.printed_title),
+                printed_assent,
+            )
+            for printed_assent in a2b_assents.printed_assents
+        )
+        undated_notice_assents.extend(
+            (
+                undated_printed_assent.reason,
+                _build_notice_assent(
+                    sitting_atbp_rows[0],
+                    get_printed_assent_title_key(
+                        undated_printed_assent.printed_assent.printed_title
+                    ),
+                    undated_printed_assent.printed_assent,
+                ),
+            )
+            for undated_printed_assent in a2b_assents.undated_printed_assents
+        )
+    return _A2bNoticeAssents(sitting_count, notice_assents, undated_notice_assents)
+
+
 def get_bill_assent_plan(session: Session) -> BillAssentPlan:
     notice_rows = CRUDReport(
         session
@@ -201,6 +264,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
             )
             for undated_printed_assent in undated_printed_assents
         )
+    a2b_notice_assents = _get_a2b_notice_assents(session)
     bill_report_rows = CRUDBillReport(session).get_sitting_date_report_type_rows()
     bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(
         session, bill_report_rows
@@ -222,10 +286,13 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
         )
         for bill_row in bill_rows
     ]
-    bill_assent_matching = get_bill_assent_matching(notice_assents, assent_bills)
+    bill_assent_matching = get_bill_assent_matching(
+        notice_assents + a2b_notice_assents.notice_assents, assent_bills
+    )
     undated_refusals = [
         get_undated_assent_refusal(refusal_reason, notice_assent, assent_bills)
         for refusal_reason, notice_assent in undated_notice_assents
+        + a2b_notice_assents.undated_notice_assents
     ]
     long_title_assent_matching = get_long_title_assent_matching(
         long_title_notice_assents,
@@ -249,6 +316,9 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
         notice_without_assent_count=notice_without_assent_count,
         printed_assent_count=len(notice_assents),
         printed_long_title_count=len(long_title_notice_assents),
+        a2b_sitting_count=a2b_notice_assents.sitting_count,
+        printed_a2b_count=len(a2b_notice_assents.notice_assents)
+        + len(a2b_notice_assents.undated_notice_assents),
         duplicate_printing_count=bill_assent_matching.duplicate_printing_count,
         assents=sorted(
             (

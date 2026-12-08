@@ -1,5 +1,7 @@
+import json
 from datetime import date, datetime
 from pathlib import Path
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -9,6 +11,7 @@ import scripts.apply_bill_assents as apply_bill_assents_script
 from crud.bill_assent import CRUDBillAssent
 from database.bill_stage_line import BillStageLine
 from database.report import Report
+from database.sitting import Sitting
 from enums import (
     BillAssentDateKind,
     BillAssentRefusalReason,
@@ -76,7 +79,7 @@ def _seed_third_reading(session: Session, sprs_report_id: str) -> None:
 def _seed_notice(
     session: Session,
     sitting_date: datetime = datetime(1962, 9, 5),
-    markdown_content: str = _NOTICE,
+    markdown_content: Optional[str] = _NOTICE,
 ) -> int:
     report = Report(
         volumeNo=1,
@@ -335,3 +338,167 @@ def test_the_dry_run_plans_a_line_naming_a_bill_by_its_long_title(
         )
     ]
     assert plan.printed_long_title_count == 1
+
+
+# NOTE: trimmed from the a2b list of the sitting of 3 April 2017
+_A2B_ITEMS = [
+    {
+        "date": "13 March 2017",
+        "bill": " i. International Enterprise Singapore Board (Amendment) Bill",
+        "atbpPreviewText": "null",
+    },
+    {
+        "date": None,
+        "bill": " ii. Parks and Trees (Amendment) Bill",
+        "atbpPreviewText": "null",
+    },
+    {
+        "date": "20 March 2017",
+        "bill": " i. Stamp Duties (Amendment) Bill",
+        "atbpPreviewText": "null",
+    },
+]
+
+
+def _seed_a2b_sitting(
+    session: Session, sitting_date: str, a2b_items: list[dict]
+) -> None:
+    session.add(
+        Sitting(parlement_no=12, sitting_date=sitting_date, a2b=json.dumps(a2b_items))
+    )
+    session.commit()
+
+
+def _seed_a2b_bills(session: Session) -> dict[str, int]:
+    bill_ids: dict[str, int] = {}
+    for key, title, third_reading_date in (
+        (
+            "enterprise",
+            "INTERNATIONAL ENTERPRISE SINGAPORE BOARD (AMENDMENT) BILL",
+            datetime(2017, 3, 7),
+        ),
+        ("parks", "PARKS AND TREES (AMENDMENT) BILL", datetime(2017, 3, 7)),
+        ("stamp", "STAMP DUTIES (AMENDMENT) BILL", datetime(2017, 3, 14)),
+    ):
+        report_id = seed_bill_report(
+            session,
+            f"{key}-third",
+            ReportType.BILL,
+            third_reading_date,
+            title,
+            ["Bill read a Third time and passed."],
+        )
+        _seed_third_reading(session, f"{key}-third")
+        bill_ids[key] = seed_bill(session, title, {report_id: BillReportRole.READING})
+    return bill_ids
+
+
+def test_the_dry_run_plans_the_a2b_lines_of_a_sitting_on_its_textless_notice(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    bill_ids = _seed_a2b_bills(scratch_session)
+    notice_report_id = _seed_notice(scratch_session, datetime(2017, 4, 3), None)
+    _seed_a2b_sitting(scratch_session, "3-4-2017", _A2B_ITEMS)
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert [
+        (
+            planned_assent.bill_id,
+            planned_assent.report_id,
+            planned_assent.printed_date,
+            planned_assent.assent_date,
+            planned_assent.assent_date_kind,
+        )
+        for planned_assent in plan.assents
+    ] == [
+        (
+            bill_ids["enterprise"],
+            notice_report_id,
+            "13 March 2017",
+            date(2017, 3, 13),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            bill_ids["parks"],
+            notice_report_id,
+            "",
+            date(2017, 3, 13),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            bill_ids["stamp"],
+            notice_report_id,
+            "20 March 2017",
+            date(2017, 3, 20),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+    ]
+    assert plan.refusals == []
+    assert (plan.a2b_sitting_count, plan.printed_a2b_count) == (1, 3)
+    assert plan.notice_count == 0
+    assert "Sittings with an a2b list: 1, 3 lines read" in log_recorder.messages
+
+
+def test_the_dry_run_refuses_an_a2b_line_with_no_date_to_take(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    bill_ids = _seed_a2b_bills(scratch_session)
+    notice_report_id = _seed_notice(scratch_session, datetime(2017, 4, 3), None)
+    _seed_a2b_sitting(
+        scratch_session,
+        "3-4-2017",
+        [
+            _A2B_ITEMS[0],
+            {"date": None, "bill": " i. Parks and Trees (Amendment) Bill"},
+        ],
+    )
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert [planned_assent.bill_id for planned_assent in plan.assents] == [
+        bill_ids["enterprise"]
+    ]
+    assert [
+        (
+            refusal.reason,
+            refusal.printed_title,
+            refusal.assent_date,
+            refusal.report_id,
+            refusal.bill_ids,
+        )
+        for refusal in plan.refusals
+    ] == [
+        (
+            BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+            "Parks and Trees (Amendment) Bill",
+            date(2017, 4, 3),
+            notice_report_id,
+            [bill_ids["parks"]],
+        )
+    ]
+
+
+def test_the_dry_run_stops_on_an_a2b_list_with_no_textless_notice(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed_a2b_sitting(scratch_session, "3-4-2017", _A2B_ITEMS)
+
+    with pytest.raises(HansardWriteCheckError):
+        apply_bill_assents(tmp_path / "plan.json", is_commit=False)
+
+
+def test_a_sitting_with_an_empty_a2b_list_needs_no_notice(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed_a2b_sitting(scratch_session, "3-4-2017", [])
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert (plan.a2b_sitting_count, plan.printed_a2b_count) == (0, 0)

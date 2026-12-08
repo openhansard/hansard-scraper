@@ -35,6 +35,8 @@ class BillAssentPlan(BaseModel):
     notice_without_assent_count: int
     printed_assent_count: int
     printed_long_title_count: int
+    a2b_sitting_count: int
+    printed_a2b_count: int
     duplicate_printing_count: int
     assents: list[PlannedBillAssent]
     refusals: list[RefusedBillAssent]

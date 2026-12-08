@@ -4,6 +4,7 @@ from typing import Optional
 import pytest
 
 from enums import BillAssentDateKind, BillAssentRefusalReason
+from schemas.sitting_a2b_item import SittingA2bItem
 from services.bill_assent import (
     AssentBill,
     LongTitleBill,
@@ -15,6 +16,7 @@ from services.bill_assent import (
     get_long_title_key,
     get_printed_assent_title_key,
     get_undated_assent_refusal,
+    parse_a2b_assents,
     parse_printed_assents,
     parse_printed_long_title_assents,
     parse_undated_printed_assents,
@@ -673,4 +675,111 @@ def test_a_long_title_on_a_bill_a_title_line_took_is_refused() -> None:
 
     assert [refusal.reason for refusal in long_title_assent_matching.refusals] == [
         BillAssentRefusalReason.LONG_TITLE_BILL_TAKEN
+    ]
+
+
+# NOTE: trimmed from the a2b list of the sitting of 3 April 2017
+_A2B_2017_ITEMS = [
+    SittingA2bItem(
+        date="13 March 2017",
+        bill=" i. International Enterprise Singapore Board (Amendment) Bill",
+    ),
+    SittingA2bItem(date=None, bill=" ii. Parks and Trees (Amendment) Bill"),
+    SittingA2bItem(date=None, bill=" iii. Planning (Amendment) Bill"),
+    SittingA2bItem(date="20 March 2017", bill=" i. Stamp Duties (Amendment) Bill"),
+    SittingA2bItem(date="27 March 2017", bill=" i. Trustees (Amendment) Bill"),
+]
+
+
+def test_an_a2b_line_with_no_date_takes_the_date_of_the_line_above_it() -> None:
+    a2b_assents = parse_a2b_assents(_A2B_2017_ITEMS, date(2017, 4, 3))
+
+    assert [
+        (
+            printed_assent.printed_title,
+            printed_assent.printed_date,
+            printed_assent.assent_date,
+            printed_assent.assent_date_kind,
+        )
+        for printed_assent in a2b_assents.printed_assents
+    ] == [
+        (
+            "International Enterprise Singapore Board (Amendment) Bill",
+            "13 March 2017",
+            date(2017, 3, 13),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            "Parks and Trees (Amendment) Bill",
+            "",
+            date(2017, 3, 13),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            "Planning (Amendment) Bill",
+            "",
+            date(2017, 3, 13),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            "Stamp Duties (Amendment) Bill",
+            "20 March 2017",
+            date(2017, 3, 20),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+        (
+            "Trustees (Amendment) Bill",
+            "27 March 2017",
+            date(2017, 3, 27),
+            BillAssentDateKind.ASSENT_DAY,
+        ),
+    ]
+    assert a2b_assents.undated_printed_assents == []
+
+
+@pytest.mark.parametrize(
+    "a2b_items",
+    [
+        [SittingA2bItem(date=None, bill=" i. Parks and Trees (Amendment) Bill")],
+        [
+            SittingA2bItem(date="13 March 2017", bill=" i. Planning (Amendment) Bill"),
+            SittingA2bItem(date=None, bill=" i. Parks and Trees (Amendment) Bill"),
+        ],
+        [
+            SittingA2bItem(
+                date="31 February 2017", bill=" i. Planning (Amendment) Bill"
+            ),
+            SittingA2bItem(date=None, bill=" ii. Parks and Trees (Amendment) Bill"),
+        ],
+        [
+            SittingA2bItem(date="  ", bill=" i. Planning (Amendment) Bill"),
+            SittingA2bItem(date=None, bill=" ii. Parks and Trees (Amendment) Bill"),
+        ],
+    ],
+    ids=["first line", "new list with no date", "unreadable date", "blank string"],
+)
+def test_an_a2b_line_with_no_date_to_take_gives_no_assent(
+    a2b_items: list[SittingA2bItem],
+) -> None:
+    a2b_assents = parse_a2b_assents(a2b_items, date(2017, 4, 3))
+
+    assert all(
+        printed_assent.printed_title != "Parks and Trees (Amendment) Bill"
+        for printed_assent in a2b_assents.printed_assents
+    )
+    assert [
+        (
+            undated_printed_assent.reason,
+            undated_printed_assent.printed_assent.printed_title,
+            undated_printed_assent.printed_assent.assent_date,
+        )
+        for undated_printed_assent in a2b_assents.undated_printed_assents
+        if undated_printed_assent.printed_assent.printed_title
+        == "Parks and Trees (Amendment) Bill"
+    ] == [
+        (
+            BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+            "Parks and Trees (Amendment) Bill",
+            date(2017, 4, 3),
+        )
     ]
