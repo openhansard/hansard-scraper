@@ -924,6 +924,44 @@ def test_a_refused_assent_line_makes_one_item(scratch_session: Session) -> None:
     assert item.detail.startswith("Refused NO_BILL_PASSED_BEFORE, assented 1987-05-02")
 
 
+def test_an_undated_assent_refusal_reads_on_or_before(
+    scratch_session: Session,
+) -> None:
+    notice = Report(
+        volumeNo=1,
+        parlNo=0,
+        sittingNo=None,
+        sittingDate=datetime(1956, 8, 29),
+        sno=1,
+        original_title="ASSENTS TO BILLS PASSED",
+        title="ASSENTS TO BILLS PASSED",
+        reportId="assents-1956",
+        reportType=ReportType.ATBP.value,
+        content="<p>notice</p>",
+        markdown_content=(
+            "Section Name:| ASSENTS TO BILLS PASSED\n"
+            "**Mr Speaker:** I have received two messages from His Excellency the "
+            "Governor informing me that His Excellency has assented to the "
+            "following Bills: (i) Hotels (Amendment) Bill.\n"
+        ),
+        htmlFileName=None,
+        reportVersion=ReportVersion.SPRS2,
+    )
+    scratch_session.add(notice)
+    scratch_session.commit()
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [])
+
+    (item,) = [
+        item
+        for item in review_list.items
+        if item.kind == BillReviewItemKind.ASSENT_LINE_REFUSED
+    ]
+    assert item.detail.startswith(
+        "Refused NO_ASSENT_DATE_PRINTED, assented on or before 1956-08-29"
+    )
+
+
 def test_a_budget_report_with_two_supply_bills_makes_one_item(
     scratch_session: Session,
 ) -> None:

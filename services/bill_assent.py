@@ -97,6 +97,16 @@ class UndatedPrintedAssent:
     printed_assent: PrintedAssent  # assent_date: the latest day the notice allows
 
 
+# The reasons parse_undated_printed_assents gives. A refusal with one of them
+# stores the latest day the notice allows, not the day of assent.
+UNDATED_ASSENT_REFUSAL_REASONS = frozenset(
+    {
+        BillAssentRefusalReason.SEVERAL_MESSAGE_DAYS,
+        BillAssentRefusalReason.NO_ASSENT_DATE_PRINTED,
+    }
+)
+
+
 @dataclass(frozen=True)
 class NoticeAssent:
     report_id: int

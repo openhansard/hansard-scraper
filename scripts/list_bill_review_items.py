@@ -85,6 +85,7 @@ from services.bill import (
     get_repealed_act_title,
     is_publication_date_misprinted,
 )
+from services.bill_assent import UNDATED_ASSENT_REFUSAL_REASONS
 from services.hand_kept_report import (
     ResolvedHandKeptBill,
     build_report_id_to_row_id,
@@ -882,6 +883,12 @@ def _build_fragment_bill_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     ]
 
 
+def _describe_refused_assent_date(refusal: RefusedBillAssent) -> str:
+    if refusal.reason in UNDATED_ASSENT_REFUSAL_REASONS:
+        return f"assented on or before {refusal.assent_date}"
+    return f"assented {refusal.assent_date}"
+
+
 def _build_assent_refusal_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     return [
         BillReviewItem(
@@ -891,7 +898,7 @@ def _build_assent_refusal_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
             printed_title=refusal.printed_title,
             bill_title=None,
             report_ids=[refusal.report_id],
-            detail=f"Refused {refusal.reason.value}, assented {refusal.assent_date}; bills taking the line: {refusal.bill_ids}; bills of its title key stored as not passed: {refusal.not_passed_bill_ids}",
+            detail=f"Refused {refusal.reason.value}, {_describe_refused_assent_date(refusal)}; bills taking the line: {refusal.bill_ids}; bills of its title key stored as not passed: {refusal.not_passed_bill_ids}",
         )
         for refusal in inputs.assent_refusals
     ]
