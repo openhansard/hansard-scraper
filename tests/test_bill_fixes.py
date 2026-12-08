@@ -87,6 +87,19 @@ def test_a_history_number_numbers_a_bill_first_read_in_its_year() -> None:
     assert bill_group.bill_text_url == _LISTING_URL
 
 
+def test_a_history_number_numbers_a_bill_of_the_years_before_the_listing() -> None:
+    bill_groups = [_build_bill_group("Food Bill", datetime(1958, 4, 22))]
+
+    (bill_group,) = _fix_bill_groups(
+        bill_groups,
+        printed_bill_numbers=[PrintedBillNumber(0, "130/58")],
+    )
+
+    assert bill_group.bill_number == "130/1958"
+    assert bill_group.bill_number_source == BillNumberSource.LEGISLATIVE_HISTORY
+    assert bill_group.bill_text_url is None
+
+
 @pytest.mark.parametrize(
     ("bill_groups", "printed_bill_numbers"),
     [
@@ -96,9 +109,14 @@ def test_a_history_number_numbers_a_bill_first_read_in_its_year() -> None:
             id="first read in another year",
         ),
         pytest.param(
-            [_build_bill_group("Food Bill", datetime(1958, 3, 9))],
-            [PrintedBillNumber(0, "3/58")],
-            id="before the Bills Supplement",
+            [_build_bill_group("Food Bill", datetime(1954, 3, 9))],
+            [PrintedBillNumber(0, "3/54")],
+            id="before the Legislative Assembly",
+        ),
+        pytest.param(
+            [_build_bill_group("Printing Presses Bill", datetime(1959, 12, 29))],
+            [PrintedBillNumber(0, "53/60")],
+            id="first read in the last days of the year before its printed year",
         ),
         pytest.param(
             [

@@ -85,7 +85,7 @@ _REPEALED_ACT_STATUS_PATTERN = re.compile(
 _BILL_NUMBER_SEPARATOR = "/"
 _PUBLICATION_GRACE_MONTH = 1
 _PUBLICATION_GRACE_DAY = 31
-_FIRST_BILLS_SUPPLEMENT_YEAR = 1961
+_FIRST_LEGISLATIVE_ASSEMBLY_YEAR = 1955
 _TWO_DIGIT_YEAR_LENGTH = 2
 _TWO_DIGIT_YEAR_CENTURY = 1900
 
@@ -962,7 +962,7 @@ def _is_history_bill_number_free(
         bill_group.bill_number is None
         and bill_number not in held_bill_numbers
         and printing_bill_count == 1
-        and year >= _FIRST_BILLS_SUPPLEMENT_YEAR
+        and year >= _FIRST_LEGISLATIVE_ASSEMBLY_YEAR
         and year == bill_group.first_sitting_date.year
     )
 
