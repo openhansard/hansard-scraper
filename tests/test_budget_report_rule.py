@@ -71,6 +71,21 @@ def test_the_window_closes_30_days_after_the_last_report() -> None:
     )
 
 
+def test_a_supplementary_provision_resolution_attaches_to_no_supply_bill() -> None:
+    windows = [_build_window(2, is_main=False)]
+
+    assert get_supply_bill_indexes_for_budget_report(
+        "Supplementary Estimates", datetime(2025, 3, 10), windows
+    ) == [2]
+    for title in ("SUPPLEMENTARY PROVISION", "SUPPLEMENTARY PROVISION (No. 2)"):
+        assert (
+            get_supply_bill_indexes_for_budget_report(
+                title, datetime(2025, 3, 10), windows
+            )
+            == []
+        )
+
+
 def test_main_supply_title_keys() -> None:
     assert is_main_supply_title_key("supplybill")
     assert is_main_supply_title_key("supplyfy2002bill")

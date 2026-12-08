@@ -12,6 +12,7 @@ from crud.act import CRUDAct
 from crud.act_history_entry import CRUDActHistoryEntry
 from crud.bill import CRUDBill
 from crud.bill_report import CRUDBillReport
+from database.bill import BillReport
 from enums import BillReportRole, ReportType
 from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from schemas.act_link_plan import ActLinkPlan
@@ -410,3 +411,60 @@ def test_a_repealed_act_keeps_its_entries_and_their_bill_links(
         act_row.sso_code: act_row.repealed_act_entry_id
         for act_row in CRUDAct(scratch_session).get_rows()
     } == {"EDA2025": repealed_act_entry_id, "WA2025": None}
+
+
+def test_a_supplementary_provision_debate_in_a_final_supply_window_gets_no_row_and_loses_a_stored_one(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    seed_bill_report(
+        scratch_session,
+        "final-first",
+        ReportType.BILL_INTRODUCTION,
+        datetime(1956, 12, 1),
+        "FINAL SUPPLY (1955) BILL",
+        ["Bill read a First time."],
+    )
+    seed_bill_report(
+        scratch_session,
+        "final-third",
+        ReportType.BILL,
+        datetime(1957, 1, 9),
+        "FINAL SUPPLY (1955) BILL",
+        [_PASSING_LINE],
+    )
+    budget_report_id = seed_bill_report(
+        scratch_session,
+        "provision",
+        ReportType.BUDGET,
+        datetime(1956, 12, 5),
+        "SUPPLEMENTARY PROVISION",
+        ["Sir, I beg to move."],
+    )
+    write_harvest(tmp_path)
+    plan_path = tmp_path / "plan.json"
+
+    apply_act_links(tmp_path, plan_path, is_commit=False)
+
+    assert "Budget reports linked to a supply bill: 0 of 1" in log_recorder.messages
+    apply_act_links(tmp_path, plan_path, is_commit=True)
+    (final_bill,) = CRUDBill(scratch_session).get_rows()
+    CRUDBillReport(scratch_session).add_many(
+        [
+            BillReport(
+                bill_id=final_bill.id,
+                report_id=budget_report_id,
+                role=BillReportRole.BUDGET_DEBATE,
+            )
+        ]
+    )
+    scratch_session.commit()
+    log_recorder.messages.clear()
+
+    apply_act_links(tmp_path, plan_path, is_commit=True)
+
+    assert "Budget report links: 0 inserted, 1 deleted" in log_recorder.messages
+    scratch_session.expire_all()
+    assert (
+        CRUDBillReport(scratch_session).get_count_by_role(BillReportRole.BUDGET_DEBATE)
+        == 0
+    )

@@ -68,6 +68,9 @@ _MAIN_SUPPLY_TITLE_KEY_PATTERN = re.compile(
 _SUPPLEMENTARY_BUDGET_TITLE_PATTERN = re.compile(
     r"\b(?:supplementary|excess|final)\b", re.IGNORECASE
 )
+_SUPPLEMENTARY_PROVISION_TITLE_PATTERN = re.compile(
+    r"\bsupplementary provision\b", re.IGNORECASE
+)
 _MAX_DAYS_BEFORE_SUPPLY_BILL = 45
 _MAX_DAYS_AFTER_SUPPLY_BILL = 30
 _REPEAL_KEY_PART = "repeal"
@@ -240,6 +243,10 @@ def is_supplementary_budget_title(title: str) -> bool:
     return _SUPPLEMENTARY_BUDGET_TITLE_PATTERN.search(title) is not None
 
 
+def is_supplementary_provision_title(title: str) -> bool:
+    return _SUPPLEMENTARY_PROVISION_TITLE_PATTERN.search(title) is not None
+
+
 def build_supply_bill_windows(bill_groups: list[BillGroup]) -> list[SupplyBillWindow]:
     return [
         SupplyBillWindow(
@@ -256,6 +263,8 @@ def build_supply_bill_windows(bill_groups: list[BillGroup]) -> list[SupplyBillWi
 def get_supply_bill_indexes_for_budget_report(
     title: str, sitting_date: datetime, windows: list[SupplyBillWindow]
 ) -> list[int]:
+    if is_supplementary_provision_title(title):
+        return []
     is_main = not is_supplementary_budget_title(title)
     return [
         window.bill_index
