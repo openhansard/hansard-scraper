@@ -99,13 +99,13 @@ def _build_bill(
     bill_id: int,
     title: str,
     third_reading_dates: tuple[date, ...],
-    act_number: Optional[str] = None,
+    act_publication_date: Optional[date] = None,
 ) -> AssentBill:
     return AssentBill(
         bill_id=bill_id,
         title_key=get_printed_assent_title_key(title),
         third_reading_dates=third_reading_dates,
-        act_number=act_number,
+        act_publication_date=act_publication_date,
     )
 
 
@@ -274,7 +274,7 @@ def test_a_third_reading_after_the_assent_date_takes_no_assent() -> None:
     assert bill_assent_matching.matches == []
 
 
-def test_an_act_number_of_another_year_refuses_the_match() -> None:
+def test_an_assent_after_its_act_was_published_is_refused() -> None:
     bill_assent_matching = get_bill_assent_matching(
         [_build_notice_assent("Road Traffic (Amendment) Bill", date(2003, 1, 30))],
         [
@@ -282,14 +282,34 @@ def test_an_act_number_of_another_year_refuses_the_match() -> None:
                 1860,
                 "ROAD TRAFFIC (AMENDMENT) BILL",
                 (date(2002, 12, 23),),
-                act_number="21/2002",
+                act_publication_date=date(2002, 8, 9),
             )
         ],
     )
 
     assert [refusal.reason for refusal in bill_assent_matching.refusals] == [
-        BillAssentRefusalReason.ACT_NUMBER_OF_ANOTHER_YEAR
+        BillAssentRefusalReason.ASSENT_AFTER_ACT_PUBLISHED
     ]
+
+
+def test_an_act_numbered_in_the_year_before_its_assent_keeps_the_assent() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [
+            _build_notice_assent(
+                "Statutes (Miscellaneous Amendments) Bill", date(1987, 1, 14)
+            )
+        ],
+        [
+            _build_bill(
+                1285,
+                "STATUTES (MISCELLANEOUS AMENDMENTS) BILL",
+                (date(1986, 12, 9),),
+                act_publication_date=date(1987, 1, 23),
+            )
+        ],
+    )
+
+    assert [match.bill_id for match in bill_assent_matching.matches] == [1285]
 
 
 def test_an_assent_far_from_its_notice_is_refused() -> None:

@@ -65,7 +65,6 @@ _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT = 200
 _MAX_DAYS_FROM_ASSENT_TO_NOTICE = 300
 _MAX_DAYS_FROM_NOTICE_TO_ASSENT = 60
 _NUMBER_KEY_PART_PATTERN = re.compile(r"no\d+")
-_ACT_NUMBER_SEPARATOR = "/"
 
 
 @dataclass(frozen=True)
@@ -89,7 +88,7 @@ class AssentBill:
     bill_id: int
     title_key: str
     third_reading_dates: tuple[date, ...]
-    act_number: Optional[str]
+    act_publication_date: Optional[date]
 
 
 @dataclass(frozen=True)
@@ -328,11 +327,13 @@ def _has_unprinted_numbered_sibling(
     )
 
 
-def _is_act_number_of_another_year(assent_bill: AssentBill, assent_date: date) -> bool:
-    if assent_bill.act_number is None:
-        return False
-    act_year = int(assent_bill.act_number.split(_ACT_NUMBER_SEPARATOR)[-1])
-    return act_year != assent_date.year
+def _is_assent_after_act_publication(
+    assent_bill: AssentBill, assent_date: date
+) -> bool:
+    return (
+        assent_bill.act_publication_date is not None
+        and assent_date > assent_bill.act_publication_date
+    )
 
 
 def _is_assent_near_notice(notice_assent: NoticeAssent) -> bool:
@@ -359,8 +360,8 @@ def _get_refusal_reason(
         assent_key, unnumbered_title_key_to_bills, title_key_to_assent_dates
     ):
         return BillAssentRefusalReason.NUMBERED_SIBLING_UNPRINTED
-    if _is_act_number_of_another_year(claiming_bills[0], assent_key.assent_date):
-        return BillAssentRefusalReason.ACT_NUMBER_OF_ANOTHER_YEAR
+    if _is_assent_after_act_publication(claiming_bills[0], assent_key.assent_date):
+        return BillAssentRefusalReason.ASSENT_AFTER_ACT_PUBLISHED
     return None
 
 

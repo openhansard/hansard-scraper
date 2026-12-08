@@ -3,6 +3,7 @@ from datetime import date
 
 from sqlmodel import Session
 
+from crud.acts_supplement_entry import CRUDActsSupplementEntry
 from crud.bill import CRUDBill
 from crud.bill_assent import BillAssentRow, CRUDBillAssent
 from crud.bill_report import CRUDBillReport
@@ -40,6 +41,18 @@ def _get_bill_id_to_third_reading_dates(session: Session) -> dict[int, list[date
     return bill_id_to_third_reading_dates
 
 
+def _get_act_number_to_publication_date(session: Session) -> dict[str, date]:
+    act_number_to_publication_date: dict[str, date] = {}
+    for entry_row in CRUDActsSupplementEntry(session).get_rows():
+        act_number_to_publication_date[entry_row.act_number] = min(
+            entry_row.publication_date,
+            act_number_to_publication_date.get(
+                entry_row.act_number, entry_row.publication_date
+            ),
+        )
+    return act_number_to_publication_date
+
+
 def get_bill_assent_plan(session: Session) -> BillAssentPlan:
     notice_rows = CRUDReport(
         session
@@ -62,6 +75,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
             for printed_assent in printed_assents
         )
     bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(session)
+    act_number_to_publication_date = _get_act_number_to_publication_date(session)
     bill_assent_matching = get_bill_assent_matching(
         notice_assents,
         [
@@ -71,7 +85,11 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
                 third_reading_dates=tuple(
                     sorted(bill_id_to_third_reading_dates[bill_row.id])
                 ),
-                act_number=bill_row.act_number,
+                act_publication_date=(
+                    None
+                    if bill_row.act_number is None
+                    else act_number_to_publication_date.get(bill_row.act_number)
+                ),
             )
             for bill_row in CRUDBill(session).get_rows()
         ],
