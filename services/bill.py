@@ -27,6 +27,7 @@ from utils.title_key import (
 )
 
 FIRST_READING_PATTERN = r"\yread (a|the|for the) first time"
+FIRST_READING_PHRASE = "first time"
 NOT_FIRST_READING_PATTERNS = (
     "brought up",
     r"\y(was|were|been|is)\y[^.;]{0,40}\yread (a|the|for the) first time",
@@ -34,8 +35,10 @@ NOT_FIRST_READING_PATTERNS = (
 THIRD_READING_PATTERN = (
     r'^\W*[^"]{0,150}\ybill\y[^"]{0,120}\yread\W+((a|the)\W+)?third time'
 )
+THIRD_READING_PHRASE = "third time"
 NOT_THIRD_READING_PATTERNS = ("be now read", r"^\W*(I|now|sir|mr)\y")
 SECOND_READING_PATTERN = r"\yorder for second reading read\y"
+SECOND_READING_PHRASE = "order for second reading read"
 THIRD_READING_ORDER_PATTERN = r"^[\W_]*order for third reading read\y"
 SECOND_READING_AGREED_PATTERN = r"\ybill accordingly read a second time"
 BILL_TITLE_END_PATTERN = r"bill[^a-z]*$"

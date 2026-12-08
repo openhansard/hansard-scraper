@@ -65,10 +65,13 @@ from services.act_link_write import ActLinkWrite, build_act_link_write
 from services.bill import (
     BILL_TITLE_END_PATTERN,
     FIRST_READING_PATTERN,
+    FIRST_READING_PHRASE,
     NOT_FIRST_READING_PATTERNS,
     NOT_THIRD_READING_PATTERNS,
     SECOND_READING_PATTERN,
+    SECOND_READING_PHRASE,
     THIRD_READING_PATTERN,
+    THIRD_READING_PHRASE,
     ActNumberCandidate,
     BillGrouping,
     BillNumberCandidate,
@@ -410,34 +413,46 @@ def get_bill_grouping_context(
     first_reading_report_ids = frozenset(
         CRUDSpeech(
             session
-        ).get_report_ids_by_report_types_and_transcript_regex_and_transcript_not_regexes(
-            _BILL_REPORT_TYPES, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
+        ).get_report_ids_by_report_types_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            _BILL_REPORT_TYPES,
+            FIRST_READING_PHRASE,
+            FIRST_READING_PATTERN,
+            NOT_FIRST_READING_PATTERNS,
         )
     ) | frozenset(
         CRUDSpeech(
             session
-        ).get_report_ids_by_report_ids_and_transcript_regex_and_transcript_not_regexes(
-            other_report_ids, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
+        ).get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            other_report_ids,
+            FIRST_READING_PHRASE,
+            FIRST_READING_PATTERN,
+            NOT_FIRST_READING_PATTERNS,
         )
     )
     third_reading_report_ids = frozenset(
         CRUDSpeech(
             session
-        ).get_report_ids_by_report_types_and_transcript_regex_and_transcript_not_regexes(
-            _BILL_REPORT_TYPES, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
+        ).get_report_ids_by_report_types_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            _BILL_REPORT_TYPES,
+            THIRD_READING_PHRASE,
+            THIRD_READING_PATTERN,
+            NOT_THIRD_READING_PATTERNS,
         )
     ) | frozenset(
         CRUDSpeech(
             session
-        ).get_report_ids_by_report_ids_and_transcript_regex_and_transcript_not_regexes(
-            other_report_ids, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
+        ).get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            other_report_ids,
+            THIRD_READING_PHRASE,
+            THIRD_READING_PATTERN,
+            NOT_THIRD_READING_PATTERNS,
         )
     )
     second_reading_report_ids = frozenset(
         CRUDSpeech(
             session
-        ).get_report_ids_by_report_ids_and_transcript_regex_and_transcript_not_regexes(
-            other_report_ids, SECOND_READING_PATTERN, ()
+        ).get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            other_report_ids, SECOND_READING_PHRASE, SECOND_READING_PATTERN, ()
         )
     )
     report_rows = sorted(

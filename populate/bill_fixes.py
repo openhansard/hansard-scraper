@@ -33,6 +33,7 @@ from schemas.hand_kept_passed_bill import HandKeptPassedBill
 from services.bill import (
     NOT_THIRD_READING_PATTERNS,
     THIRD_READING_PATTERN,
+    THIRD_READING_PHRASE,
     BillGroup,
     PrintedBillNumber,
     build_acts_supplement_act_number_candidate,
@@ -96,8 +97,9 @@ def _get_budget_third_reading_bill_indexes(
     report_id_to_bill_indexes = get_budget_report_bill_indexes(context)
     third_reading_report_ids = CRUDSpeech(
         session
-    ).get_report_ids_by_report_ids_and_transcript_regex_and_transcript_not_regexes(
+    ).get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
         list(report_id_to_bill_indexes),
+        THIRD_READING_PHRASE,
         THIRD_READING_PATTERN,
         NOT_THIRD_READING_PATTERNS,
     )

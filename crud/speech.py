@@ -292,24 +292,6 @@ class CRUDSpeech:
         )
         return list(self.session.exec(statement).all())
 
-    def get_report_ids_by_report_types_and_transcript_regex_and_transcript_not_regexes(
-        self,
-        report_types: tuple[ReportType, ...],
-        pattern: str,
-        not_patterns: tuple[str, ...],
-    ) -> list[int]:
-        statement = (
-            select(Speech.report_id)
-            .distinct()
-            .where(col(Speech.report_type).in_(report_types))
-            .where(col(Speech.transcript).regexp_match(pattern, flags="i"))
-        )
-        for not_pattern in not_patterns:
-            statement = statement.where(
-                not_(col(Speech.transcript).regexp_match(not_pattern, flags="i"))
-            )
-        return list(self.session.exec(statement).all())
-
     def get_report_ids_by_report_ids_and_transcript_regex_and_transcript_not_regexes(
         self,
         report_ids: list[int],
@@ -320,6 +302,48 @@ class CRUDSpeech:
             select(Speech.report_id)
             .distinct()
             .where(col(Speech.report_id).in_(report_ids))
+            .where(col(Speech.transcript).regexp_match(pattern, flags="i"))
+        )
+        for not_pattern in not_patterns:
+            statement = statement.where(
+                not_(col(Speech.transcript).regexp_match(not_pattern, flags="i"))
+            )
+        return list(self.session.exec(statement).all())
+
+    def get_report_ids_by_report_types_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+        self,
+        report_types: tuple[ReportType, ...],
+        phrase: str,
+        pattern: str,
+        not_patterns: tuple[str, ...],
+    ) -> list[int]:
+        # NOTE: the cheap ILIKE goes first so Postgres runs the regex only on rows holding the phrase
+        statement = (
+            select(Speech.report_id)
+            .distinct()
+            .where(col(Speech.report_type).in_(report_types))
+            .where(col(Speech.transcript).ilike(f"%{phrase}%"))
+            .where(col(Speech.transcript).regexp_match(pattern, flags="i"))
+        )
+        for not_pattern in not_patterns:
+            statement = statement.where(
+                not_(col(Speech.transcript).regexp_match(not_pattern, flags="i"))
+            )
+        return list(self.session.exec(statement).all())
+
+    def get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+        self,
+        report_ids: list[int],
+        phrase: str,
+        pattern: str,
+        not_patterns: tuple[str, ...],
+    ) -> list[int]:
+        # NOTE: the cheap ILIKE goes first so Postgres runs the regex only on rows holding the phrase
+        statement = (
+            select(Speech.report_id)
+            .distinct()
+            .where(col(Speech.report_id).in_(report_ids))
+            .where(col(Speech.transcript).ilike(f"%{phrase}%"))
             .where(col(Speech.transcript).regexp_match(pattern, flags="i"))
         )
         for not_pattern in not_patterns:
