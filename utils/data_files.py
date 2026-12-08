@@ -15,6 +15,7 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLink, HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
+from schemas.hand_kept_passed_bill import HandKeptPassedBill, HandKeptPassedBills
 from schemas.hand_kept_select_committee_report import (
     HandKeptSelectCommitteeReport,
     HandKeptSelectCommitteeReports,
@@ -64,6 +65,7 @@ _SPEAKER_OVERRIDES_FILE = _DATA_DIRECTORY / "speaker_overrides.json"
 _SKIPPED_SCRAPED_SPEAKERS_FILE = _DATA_DIRECTORY / "skipped_scraped_speakers.json"
 _HAND_KEPT_ACT_LINKS_FILE = _DATA_DIRECTORY / "hand_kept_act_links.json"
 _HAND_KEPT_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_bills.json"
+_HAND_KEPT_PASSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_passed_bills.json"
 _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
     _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
 )
@@ -155,6 +157,10 @@ def get_bill_title_corrections() -> list[BillTitleCorrection]:
 
 def get_hand_kept_bills() -> list[HandKeptBill]:
     return _read_data_file(_HAND_KEPT_BILLS_FILE, HandKeptBills).root
+
+
+def get_hand_kept_passed_bills() -> list[HandKeptPassedBill]:
+    return _read_data_file(_HAND_KEPT_PASSED_BILLS_FILE, HandKeptPassedBills).root
 
 
 def get_hand_kept_select_committee_reports() -> list[HandKeptSelectCommitteeReport]:

@@ -1,0 +1,78 @@
+[
+  {
+    "report_id": "00069130-ZZ.00052086-ZZ_1#id018_19651213_S0002_T00111-bill#",
+    "title": "NATIONAL REGISTRATION BILL",
+    "third_reading_report_id": "00069137-ZZ.00052200-ZZ_1#id007_19651222_S0002_T00031-bill#",
+    "printed_line": "Bill reported without amendment; read a Third time and passed.",
+    "reason": "The 1965 registration bill (Bill No. 60/1965) was read a second and third time on 22 December 1965 in the report titled INTERPRETATION BILL, whose second third-reading line is this bill's. The Act's Legislative History (NRA1965) prints the same date."
+  },
+  {
+    "report_id": "00069245-ZZ.00054740-ZZ_1#id014_19710730_S0002_T00021-bill#",
+    "title": "CONSTITUTION (AMENDMENT) BILL",
+    "third_reading_report_id": "00069250-ZZ.00054837-ZZ_1#id047_19711019_S0002_T00081-bill#",
+    "printed_line": "Bill considered in Committee; reported without amendment; read a Third time and passed.",
+    "reason": "The 1971 constitution bill (Bill No. 7/1971) was read a second and third time on 19 October 1971 in the report titled HOUSING AND DEVELOPMENT (AMENDMENT) BILL, whose second bill amends the Constitution. The Act's Legislative History (CONS1963) prints the same date."
+  },
+  {
+    "report_id": "00075633-WA.00073012-ZZ_1##",
+    "title": "FINANCIAL ADVISERS (AMENDMENT) BILL",
+    "third_reading_report_id": "00075639-WA.00073208-ZZ_1##",
+    "printed_line": "Bill reported without amendment; read a Third time and passed.",
+    "reason": "The 2008 financial advisers bill (Bill No. 22/2008) was read a second and third time on 19 January 2009 in the report titled SECURITIES AND FUTURES (AMENDMENT) BILL, whose second bill is this one. The Act's Legislative History (FAA2001) prints the same date."
+  },
+  {
+    "report_id": "00069215-ZZ.00054115-ZZ_1#id025_19700309_S0003_T00091-bill#",
+    "title": "SUPPLY BILL",
+    "third_reading_report_id": "00069224-ZZ.00054271-ZZ_1#id007_19700330_S0002_T00022-bill#",
+    "printed_line": "Bill accordingly read a Third time and passed.",
+    "reason": "The 1970 Supply Bill was read a second and third time on 30 March 1970 in a report titled CONSIDERATION OF MORE THAN ONE ITEM OF SUPPLY BILL, which the title rule groups as a bill of its own."
+  },
+  {
+    "report_id": "00069229-ZZ.00054404-ZZ_1#id020_19700902_S0003_T00101-bill#",
+    "title": "PRESERVATION OF MONUMENTS BILL",
+    "third_reading_report_id": "00069230-ZZ.00054458-ZZ_1#id039_19701104_S0003_T00161-bill#",
+    "printed_line": "Bill reported with amendments; react a Third time and passed.",
+    "reason": "The record misprints read as react in the third-reading line of the 1970 monuments bill (Bill No. 38/1970). The Act's Legislative History (PMA2009) prints 4 November 1970."
+  },
+  {
+    "report_id": "00069318-ZZ.00056192-ZZ_1#id026_19751111_S0003_T00071-bill#",
+    "title": "MISUSE OF DRUGS (AMENDMENT) BILL",
+    "sso_code": "MDA1973",
+    "ordinal": 35,
+    "reason": "The report of 20 November 1975 ends at the question on the third-reading motion, before the line that says the bill was read. The Act's Legislative History prints that third reading."
+  },
+  {
+    "report_id": "00000538-XA.00064680-ZZ_1#id005_19950323_S0002_T00041-bill#",
+    "title": "INSURANCE (AMENDMENT) BILL",
+    "sso_code": "IA1966",
+    "ordinal": 36,
+    "reason": "The report of 7 July 1995 ends when the House goes into committee, before the third reading. The Act's Legislative History prints that third reading."
+  },
+  {
+    "report_id": "00004673-WA.00000624-WA_1##",
+    "title": "BUILDING AND CONSTRUCTION INDUSTRY SECURITY OF PAYMENT BILL",
+    "sso_code": "BCISPA2004",
+    "ordinal": 1,
+    "reason": "The stored report of 16 November 2004 holds no text. The Act's Legislative History prints that day's third reading."
+  },
+  {
+    "report_id": "00075526-WA.00070449-ZZ_1##",
+    "title": "MERCHANT SHIPPING (AMENDMENT) BILL",
+    "sso_code": "MSA1995",
+    "ordinal": 83,
+    "reason": "The stored report of 16 November 2004 holds no text. The Act's Legislative History prints that day's third reading."
+  },
+  {
+    "report_id": "bill-intro-496#",
+    "title": "Business Trusts (Amendment) Bill",
+    "sso_code": "BTA2004",
+    "ordinal": 14,
+    "reason": "The report of 3 October 2022 ends when the Sitting is suspended, before the committee stage and third reading. The Act's Legislative History prints that third reading."
+  },
+  {
+    "report_id": "00000474-XA.00063308-ZZ_1#id014_20030828_S0002_T00031-bill#",
+    "title": "MARTIAL ARTS INSTRUCTION (REPEAL) BILL",
+    "act_number": "20/2003",
+    "reason": "The report of 16 October 2003 ends with the Minister's reply on the second reading. The Acts Supplement published the Martial Arts Instruction (Repeal) Act 2003 as Act 20/2003 on 3 November 2003."
+  }
+]

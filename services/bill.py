@@ -1,6 +1,6 @@
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
 from typing import Optional
@@ -82,6 +82,9 @@ _REPEALED_ACT_STATUS_PATTERN = re.compile(
 _BILL_NUMBER_SEPARATOR = "/"
 _PUBLICATION_GRACE_MONTH = 1
 _PUBLICATION_GRACE_DAY = 31
+_FIRST_BILLS_SUPPLEMENT_YEAR = 1961
+_TWO_DIGIT_YEAR_LENGTH = 2
+_TWO_DIGIT_YEAR_CENTURY = 1900
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,19 @@ class RepealedActCandidate:
     repeal_date: date
     url: str
     source: RepealedActUrlSource
+
+
+@dataclass(frozen=True)
+class PrintedBillNumber:
+    bill_index: int
+    printed_bill_number: str
+
+
+@dataclass(frozen=True)
+class SupplementBillNumber:
+    bill_number: str
+    title_key: str
+    url: str
 
 
 @dataclass(frozen=True)
@@ -837,6 +853,240 @@ def group_bills(
         ],
         split_merges,
     )
+
+
+def build_listing_supplement_bill_number(
+    printed_title: str, bill_number: str, link: str
+) -> SupplementBillNumber:
+    return SupplementBillNumber(
+        bill_number, get_bill_title_key(printed_title), _SSO_ORIGIN + link
+    )
+
+
+def build_egazette_supplement_bill_number(
+    printed_title: str, bill_number: str, url: str
+) -> SupplementBillNumber:
+    return SupplementBillNumber(bill_number, get_bill_title_key(printed_title), url)
+
+
+def get_bill_number_of_printed_bill_number(printed_bill_number: str) -> str:
+    ordinal, year = printed_bill_number.split(_BILL_NUMBER_SEPARATOR)
+    if len(year) == _TWO_DIGIT_YEAR_LENGTH:
+        return f"{int(ordinal)}{_BILL_NUMBER_SEPARATOR}{_TWO_DIGIT_YEAR_CENTURY + int(year)}"
+    return f"{int(ordinal)}{_BILL_NUMBER_SEPARATOR}{year}"
+
+
+def _get_bill_number_year(bill_number: str) -> int:
+    return int(bill_number.split(_BILL_NUMBER_SEPARATOR)[1])
+
+
+def _is_same_title_key(title_key: str, other_title_key: str) -> bool:
+    return (
+        other_title_key
+        in (
+            title_key,
+            f"{THE_KEY_PREFIX}{title_key}",
+        )
+        or title_key == f"{THE_KEY_PREFIX}{other_title_key}"
+    )
+
+
+def _build_passed_bill_group(
+    bill_group: BillGroup,
+    act_number_candidates: list[ActNumberCandidate],
+    repealed_act_candidates: list[RepealedActCandidate],
+) -> BillGroup:
+    act_number_candidate = get_single_act_number_candidate(
+        get_act_number_candidates_in_window(
+            bill_group.title_key,
+            bill_group.last_sitting_date.date(),
+            act_number_candidates,
+        )
+    )
+    repealed_act_candidate = get_single_repealed_act_candidate(
+        get_repealed_act_candidates_of_bill(
+            bill_group.title_key,
+            bill_group.first_sitting_date,
+            bill_group.last_sitting_date,
+            repealed_act_candidates,
+        )
+    )
+    return replace(
+        bill_group,
+        is_passed=True,
+        act_number=None
+        if act_number_candidate is None
+        else act_number_candidate.act_number,
+        act_number_source=None
+        if act_number_candidate is None
+        else act_number_candidate.source,
+        repealed_act_url=None
+        if repealed_act_candidate is None
+        else repealed_act_candidate.url,
+        repealed_act_url_source=None
+        if repealed_act_candidate is None
+        else repealed_act_candidate.source,
+    )
+
+
+def _get_bill_number_to_text_url(
+    supplement_bill_numbers: list[SupplementBillNumber],
+) -> dict[str, str]:
+    bill_number_to_text_url: dict[str, str] = {}
+    for supplement_bill_number in supplement_bill_numbers:
+        bill_number_to_text_url.setdefault(
+            supplement_bill_number.bill_number, supplement_bill_number.url
+        )
+    return bill_number_to_text_url
+
+
+def _get_held_bill_numbers(bill_groups: list[BillGroup]) -> set[str]:
+    return {
+        bill_group.bill_number
+        for bill_group in bill_groups
+        if bill_group.bill_number is not None
+    }
+
+
+def _is_history_bill_number_free(
+    bill_group: BillGroup,
+    bill_number: str,
+    held_bill_numbers: set[str],
+    printing_bill_count: int,
+) -> bool:
+    year = _get_bill_number_year(bill_number)
+    return (
+        bill_group.bill_number is None
+        and bill_number not in held_bill_numbers
+        and printing_bill_count == 1
+        and year >= _FIRST_BILLS_SUPPLEMENT_YEAR
+        and year == bill_group.first_sitting_date.year
+    )
+
+
+def _get_history_bill_numbers(
+    bill_groups: list[BillGroup], printed_bill_numbers: list[PrintedBillNumber]
+) -> dict[int, str]:
+    held_bill_numbers = _get_held_bill_numbers(bill_groups)
+    bill_index_to_bill_numbers: defaultdict[int, set[str]] = defaultdict(set)
+    bill_number_to_bill_indexes: defaultdict[str, set[int]] = defaultdict(set)
+    for printed_bill_number in printed_bill_numbers:
+        bill_number = get_bill_number_of_printed_bill_number(
+            printed_bill_number.printed_bill_number
+        )
+        bill_index_to_bill_numbers[printed_bill_number.bill_index].add(bill_number)
+        bill_number_to_bill_indexes[bill_number].add(printed_bill_number.bill_index)
+    bill_index_to_single_bill_number = {
+        bill_index: next(iter(bill_numbers))
+        for bill_index, bill_numbers in bill_index_to_bill_numbers.items()
+        if len(bill_numbers) == 1
+    }
+    return {
+        bill_index: bill_number
+        for bill_index, bill_number in bill_index_to_single_bill_number.items()
+        if _is_history_bill_number_free(
+            bill_groups[bill_index],
+            bill_number,
+            held_bill_numbers,
+            len(bill_number_to_bill_indexes[bill_number]),
+        )
+    }
+
+
+def _get_title_and_year_bill_numbers(
+    bill_groups: list[BillGroup],
+    listing_bill_numbers: list[SupplementBillNumber],
+) -> dict[int, SupplementBillNumber]:
+    held_bill_numbers = _get_held_bill_numbers(bill_groups)
+    bill_number_to_title_keys: defaultdict[str, set[str]] = defaultdict(set)
+    bill_number_to_listing_bill_number: dict[str, SupplementBillNumber] = {}
+    for listing_bill_number in listing_bill_numbers:
+        if listing_bill_number.bill_number in held_bill_numbers:
+            continue
+        bill_number_to_title_keys[listing_bill_number.bill_number].add(
+            listing_bill_number.title_key
+        )
+        bill_number_to_listing_bill_number.setdefault(
+            listing_bill_number.bill_number, listing_bill_number
+        )
+    unplaced_bill_numbers = [
+        bill_number_to_listing_bill_number[bill_number]
+        for bill_number, title_keys in bill_number_to_title_keys.items()
+        if len(title_keys) == 1
+    ]
+    bill_index_to_listing_bill_number: dict[int, SupplementBillNumber] = {}
+    for unplaced_bill_number in unplaced_bill_numbers:
+        year = _get_bill_number_year(unplaced_bill_number.bill_number)
+        bill_indexes = [
+            bill_index
+            for bill_index, bill_group in enumerate(bill_groups)
+            if bill_group.bill_number is None
+            and bill_group.first_sitting_date.year == year
+            and _is_same_title_key(unplaced_bill_number.title_key, bill_group.title_key)
+        ]
+        if len(bill_indexes) != 1:
+            continue
+        rival_count = sum(
+            _get_bill_number_year(other_bill_number.bill_number) == year
+            and _is_same_title_key(
+                other_bill_number.title_key, bill_groups[bill_indexes[0]].title_key
+            )
+            for other_bill_number in unplaced_bill_numbers
+        )
+        if rival_count != 1:
+            continue
+        bill_index_to_listing_bill_number[bill_indexes[0]] = unplaced_bill_number
+    return bill_index_to_listing_bill_number
+
+
+def fix_bill_groups(
+    bill_groups: list[BillGroup],
+    passed_bill_indexes: frozenset[int],
+    printed_bill_numbers: list[PrintedBillNumber],
+    listing_bill_numbers: list[SupplementBillNumber],
+    egazette_bill_numbers: list[SupplementBillNumber],
+    act_number_candidates: list[ActNumberCandidate],
+    repealed_act_candidates: list[RepealedActCandidate],
+) -> list[BillGroup]:
+    passed_bill_groups = [
+        _build_passed_bill_group(
+            bill_group, act_number_candidates, repealed_act_candidates
+        )
+        if bill_index in passed_bill_indexes and not bill_group.is_passed
+        else bill_group
+        for bill_index, bill_group in enumerate(bill_groups)
+    ]
+    bill_number_to_text_url = _get_bill_number_to_text_url(
+        listing_bill_numbers + egazette_bill_numbers
+    )
+    history_bill_numbers = _get_history_bill_numbers(
+        passed_bill_groups, printed_bill_numbers
+    )
+    history_numbered_bill_groups = [
+        replace(
+            bill_group,
+            bill_number=history_bill_numbers[bill_index],
+            bill_number_source=BillNumberSource.LEGISLATIVE_HISTORY,
+            bill_text_url=bill_number_to_text_url.get(history_bill_numbers[bill_index]),
+        )
+        if bill_index in history_bill_numbers
+        else bill_group
+        for bill_index, bill_group in enumerate(passed_bill_groups)
+    ]
+    title_and_year_bill_numbers = _get_title_and_year_bill_numbers(
+        history_numbered_bill_groups, listing_bill_numbers
+    )
+    return [
+        replace(
+            bill_group,
+            bill_number=title_and_year_bill_numbers[bill_index].bill_number,
+            bill_number_source=BillNumberSource.BILLS_SUPPLEMENT_TITLE_AND_YEAR,
+            bill_text_url=title_and_year_bill_numbers[bill_index].url,
+        )
+        if bill_index in title_and_year_bill_numbers
+        else bill_group
+        for bill_index, bill_group in enumerate(history_numbered_bill_groups)
+    ]
 
 
 @dataclass
