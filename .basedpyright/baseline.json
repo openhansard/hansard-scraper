@@ -3492,6 +3492,16 @@
                 }
             }
         ],
+        "./scripts/apply_bill_fixes.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 21,
+                    "endColumn": 67,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./scripts/apply_bill_speakers.py": [
             {
                 "code": "reportArgumentType",
