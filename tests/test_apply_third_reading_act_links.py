@@ -3,13 +3,16 @@ from datetime import date, datetime
 from crud.act import ActRow
 from crud.act_history_entry import ActHistoryEntryRow
 from crud.bill import BillRow
+from crud.bill_key import BillKeyRow
 from crud.bill_report import BillReportSittingDateReportTypeRow
 from enums import ActHistoryEntryKind, BillLinkSource, BillReportRole
 from scripts.apply_third_reading_act_links import (
     ThirdReadingMove,
+    get_act_count_updates,
     get_third_reading_moves,
     get_unmatched_third_reading_report_ids,
 )
+from utils.act_link_update import BillKeyActCountUpdate
 
 _ACT_ROWS = [ActRow(1, "NCCA1972", "National Cadet Corps Act 1972", None, None, None)]
 _BILL_ROWS = [
@@ -132,3 +135,17 @@ def test_a_hand_kept_entry_never_moves() -> None:
         )
         == []
     )
+
+
+def test_a_move_updates_the_act_count_of_both_bills() -> None:
+    entry_row = _build_entry_row(819, BillLinkSource.FIRST_READING_DATE)
+    third_reading_moves = get_third_reading_moves(
+        _ACT_ROWS, [entry_row], _BILL_ROWS, _BILL_REPORT_ROWS, frozenset({12})
+    )
+
+    assert get_act_count_updates(
+        _ACT_ROWS,
+        [entry_row],
+        [BillKeyRow(1, "a", 1, 819), BillKeyRow(2, "b", 0, 823)],
+        third_reading_moves,
+    ) == [BillKeyActCountUpdate(1, 0), BillKeyActCountUpdate(2, 1)]

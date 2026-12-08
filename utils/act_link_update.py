@@ -60,3 +60,9 @@ class ActHistoryEntryBillLinkUpdate:
     id: int
     bill_id: int
     bill_link_source: BillLinkSource
+
+
+@dataclass(frozen=True)
+class BillKeyActCountUpdate:
+    id: int
+    act_count: int

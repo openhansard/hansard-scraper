@@ -10,9 +10,11 @@ import database.speech  # noqa: F401 registers Speech so the Report relationship
 from crud.act import ActRow, CRUDAct
 from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.bill import BillRow, CRUDBill
+from crud.bill_key import BillKeyRow, CRUDBillKey
 from crud.bill_report import BillReportSittingDateReportTypeRow, CRUDBillReport
 from crud.speech import CRUDSpeech
 from database.act import ActHistoryEntry
+from database.bill_key import BillKey
 from database.init import engine
 from enums import ActHistoryEntryKind, BillLinkSource, BillReportRole
 from exceptions import HansardWriteCheckError
@@ -26,7 +28,7 @@ from services.act_link import (
 )
 from services.bill import NOT_THIRD_READING_PATTERNS, THIRD_READING_PATTERN
 from settings import settings
-from utils.act_link_update import ActHistoryEntryBillLinkUpdate
+from utils.act_link_update import ActHistoryEntryBillLinkUpdate, BillKeyActCountUpdate
 from utils.write_target import validate_can_write
 
 _LINKABLE_KINDS = frozenset({ActHistoryEntryKind.ACT, ActHistoryEntryKind.ORDINANCE})
@@ -163,6 +165,54 @@ def get_third_reading_moves(
     return third_reading_moves
 
 
+def _get_bill_id_to_act_count(
+    act_rows: list[ActRow],
+    act_history_entry_rows: list[ActHistoryEntryRow],
+    third_reading_moves: list[ThirdReadingMove],
+) -> dict[int, int]:
+    entry_id_to_moved_bill_id = {
+        third_reading_move.act_history_entry_id: third_reading_move.bill_id
+        for third_reading_move in third_reading_moves
+    }
+    bill_id_to_act_ids: dict[int, set[int]] = defaultdict(set)
+    for entry_row in act_history_entry_rows:
+        bill_id = entry_id_to_moved_bill_id.get(entry_row.id, entry_row.bill_id)
+        if bill_id is not None:
+            bill_id_to_act_ids[bill_id].add(entry_row.act_id)
+    for act_row in act_rows:
+        if act_row.bill_id is not None:
+            bill_id_to_act_ids[act_row.bill_id].add(act_row.id)
+    return {bill_id: len(act_ids) for bill_id, act_ids in bill_id_to_act_ids.items()}
+
+
+def _get_moved_bill_ids(third_reading_moves: list[ThirdReadingMove]) -> set[int]:
+    return {
+        bill_id
+        for third_reading_move in third_reading_moves
+        for bill_id in (third_reading_move.stored_bill_id, third_reading_move.bill_id)
+    }
+
+
+def get_act_count_updates(
+    act_rows: list[ActRow],
+    act_history_entry_rows: list[ActHistoryEntryRow],
+    bill_key_rows: list[BillKeyRow],
+    third_reading_moves: list[ThirdReadingMove],
+) -> list[BillKeyActCountUpdate]:
+    bill_id_to_act_count = _get_bill_id_to_act_count(
+        act_rows, act_history_entry_rows, third_reading_moves
+    )
+    moved_bill_ids = _get_moved_bill_ids(third_reading_moves)
+    return [
+        BillKeyActCountUpdate(
+            bill_key_row.id, bill_id_to_act_count.get(bill_key_row.bill_id, 0)
+        )
+        for bill_key_row in bill_key_rows
+        if bill_key_row.bill_id in moved_bill_ids
+        and bill_key_row.act_count != bill_id_to_act_count.get(bill_key_row.bill_id, 0)
+    ]
+
+
 def _get_session_third_reading_moves(session: Session) -> list[ThirdReadingMove]:
     act_history_entry_rows = CRUDActHistoryEntry(session).get_rows()
     bill_report_rows = [
@@ -192,18 +242,23 @@ def _get_session_third_reading_moves(session: Session) -> list[ThirdReadingMove]
     )
 
 
-def _validate_can_commit_moves(
+def _validate_can_commit_write(
     session: Session,
     third_reading_moves: list[ThirdReadingMove],
     moved_count: int,
+    act_count_updates: list[BillKeyActCountUpdate],
+    updated_act_count: int,
 ) -> None:
     if moved_count != len(third_reading_moves):
         raise HansardWriteCheckError(
             f"Moved {moved_count} entries, planned {len(third_reading_moves)}"
         )
-    entry_id_to_row = {
-        entry_row.id: entry_row for entry_row in CRUDActHistoryEntry(session).get_rows()
-    }
+    if updated_act_count != len(act_count_updates):
+        raise HansardWriteCheckError(
+            f"Updated {updated_act_count} bill key Act counts, planned {len(act_count_updates)}"
+        )
+    act_history_entry_rows = CRUDActHistoryEntry(session).get_rows()
+    entry_id_to_row = {entry_row.id: entry_row for entry_row in act_history_entry_rows}
     for third_reading_move in third_reading_moves:
         entry_row = entry_id_to_row[third_reading_move.act_history_entry_id]
         if (
@@ -212,6 +267,16 @@ def _validate_can_commit_moves(
         ):
             raise HansardWriteCheckError(
                 f"Entry {third_reading_move.sso_code} {third_reading_move.ordinal} reads bill {entry_row.bill_id} {entry_row.bill_link_source} after the write"
+            )
+    bill_id_to_act_count = _get_bill_id_to_act_count(
+        CRUDAct(session).get_rows(), act_history_entry_rows, []
+    )
+    for bill_key_row in CRUDBillKey(session).get_rows_by_bill_ids(
+        sorted(_get_moved_bill_ids(third_reading_moves))
+    ):
+        if bill_key_row.act_count != bill_id_to_act_count.get(bill_key_row.bill_id, 0):
+            raise HansardWriteCheckError(
+                f"Bill {bill_key_row.bill_id}: stored Act count {bill_key_row.act_count}, its links give {bill_id_to_act_count.get(bill_key_row.bill_id, 0)}"
             )
     remaining_moves = _get_session_third_reading_moves(session)
     if remaining_moves:
@@ -235,7 +300,21 @@ def apply_third_reading_act_links(
                 f"bill {third_reading_move.stored_bill_id} {third_reading_move.stored_bill_link_source} -> "
                 f"bill {third_reading_move.bill_id} {third_reading_move.bill_link_source}"
             )
-        logger.info(f"Plan: {len(third_reading_moves):,} entries to move")
+        act_count_updates = get_act_count_updates(
+            CRUDAct(session).get_rows(),
+            CRUDActHistoryEntry(session).get_rows(),
+            CRUDBillKey(session).get_rows_by_bill_ids(
+                sorted(_get_moved_bill_ids(third_reading_moves))
+            ),
+            third_reading_moves,
+        )
+        for act_count_update in act_count_updates:
+            logger.info(
+                f"billkey {act_count_update.id}: Act count -> {act_count_update.act_count}"
+            )
+        logger.info(
+            f"Plan: {len(third_reading_moves):,} entries to move, {len(act_count_updates):,} bill key Act counts to update"
+        )
         if not is_commit:
             logger.info("Dry run: nothing written")
             return
@@ -258,20 +337,29 @@ def apply_third_reading_act_links(
                 for third_reading_move in third_reading_moves
             ]
         )
-        _validate_can_commit_moves(session, third_reading_moves, moved_count)
+        updated_act_count = CRUDBillKey(session).set_act_counts_bulk(act_count_updates)
+        _validate_can_commit_write(
+            session,
+            third_reading_moves,
+            moved_count,
+            act_count_updates,
+            updated_act_count,
+        )
         session.commit()
         logger.info("Committed")
-        vacuum_analyze_written_tables(session, [ActHistoryEntry.__tablename__])
+        vacuum_analyze_written_tables(
+            session, [ActHistoryEntry.__tablename__, BillKey.__tablename__]
+        )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Move each title-linked Legislative History entry whose printed third-reading date is on no report of its bill to the one bill of the same loose title key read a third time that day"
+        description="Move each title-linked Legislative History entry whose printed third-reading date is on no report of its bill to the one bill of the same loose title key read a third time that day, and update the Act count of each bill key the moves touch"
     )
     parser.add_argument(
         "--commit",
         action="store_true",
-        help="write, then check that every moved entry reads its new bill and that no entry still moves; without it the script only logs the moves",
+        help="write, then check that every moved entry reads its new bill, that each touched bill key holds the Act count its links give, and that no entry still moves; without it the script only logs the moves",
     )
     parser.add_argument(
         "--expected-entry-ids",
