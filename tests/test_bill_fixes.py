@@ -289,7 +289,7 @@ def test_a_hand_kept_passed_bill_is_planned_and_written_once(
         _build_hand_kept_passed_bill("Food Bill", _PRINTED_PASSED_LINE)
     ]
 
-    plan = get_bill_fix_plan(scratch_session, [], [], hand_kept_passed_bills)
+    plan = get_bill_fix_plan(scratch_session, [], [], [], hand_kept_passed_bills)
     write_bill_fix_plan(scratch_session, plan)
     scratch_session.commit()
 
@@ -299,7 +299,9 @@ def test_a_hand_kept_passed_bill_is_planned_and_written_once(
     stored_bill = scratch_session.get(Bill, bill_id)
     assert stored_bill is not None and stored_bill.is_passed
     assert (
-        get_bill_fix_plan(scratch_session, [], [], hand_kept_passed_bills).bill_fixes
+        get_bill_fix_plan(
+            scratch_session, [], [], [], hand_kept_passed_bills
+        ).bill_fixes
         == []
     )
 
@@ -328,6 +330,7 @@ def test_a_hand_kept_passed_bill_the_record_does_not_back_is_refused(
             scratch_session,
             [],
             [],
+            [],
             [_build_hand_kept_passed_bill(title, printed_line)],
         )
 
@@ -344,7 +347,7 @@ def test_a_plan_with_a_regrouped_bill_is_refused(scratch_session: Session) -> No
         None,
     )
 
-    plan = get_bill_fix_plan(scratch_session, [], [], [])
+    plan = get_bill_fix_plan(scratch_session, [], [], [], [])
 
     with pytest.raises(HansardWriteCheckError, match="apply_act_links"):
         write_bill_fix_plan(scratch_session, plan)

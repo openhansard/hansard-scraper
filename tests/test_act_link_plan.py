@@ -71,7 +71,7 @@ def test_plan_groups_bill_reports_and_reads_third_reading_lines(
 
     write_harvest(tmp_path)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     assert [
         (planned_bill.title_key, planned_bill.report_ids, planned_bill.is_passed)
@@ -173,7 +173,7 @@ def test_plan_splits_at_a_first_reading_line_but_not_at_a_new_clause_or_a_mentio
     )
     write_harvest(tmp_path)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     assert [
         (planned_bill.report_ids, planned_bill.is_passed) for planned_bill in plan.bills
@@ -220,6 +220,7 @@ def test_plan_links_a_hand_kept_entry_to_the_bill_holding_exactly_its_reports(
     plan = get_act_link_plan(
         scratch_session,
         tmp_path,
+        [],
         [],
         [],
         [_build_hand_kept_act_link(1, "Estate Duty Act 2025", [_RENAMED_REPORT_ID])],
@@ -272,7 +273,7 @@ def test_plan_raises_for_a_hand_kept_entry_that_no_longer_matches(
     write_harvest(tmp_path)
 
     with pytest.raises(HansardHandKeptEntryError, match=message):
-        get_act_link_plan(scratch_session, tmp_path, [], [], [hand_kept_act_link])
+        get_act_link_plan(scratch_session, tmp_path, [], [], [], [hand_kept_act_link])
 
 
 def test_plan_names_every_cited_report_with_no_report_row_in_one_error(
@@ -288,6 +289,7 @@ def test_plan_names_every_cited_report_with_no_report_row_in_one_error(
         get_act_link_plan(
             scratch_session,
             tmp_path,
+            [],
             [],
             [],
             [
@@ -351,7 +353,7 @@ def test_plan_groups_a_report_of_another_type_only_when_it_holds_a_reading_line(
     )
     write_harvest(tmp_path)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     assert [
         (planned_bill.title_key, planned_bill.report_ids, planned_bill.is_passed)
@@ -399,7 +401,7 @@ def test_plan_links_an_act_with_no_history_to_the_bill_passed_in_its_year(
     report_ids = _seed_water_bill(scratch_session, 2025)
     write_harvest(tmp_path)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     estate_duty_act, water_act = plan.acts
     assert [planned_bill.report_ids for planned_bill in plan.bills] == [

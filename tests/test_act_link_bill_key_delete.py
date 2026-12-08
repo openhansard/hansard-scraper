@@ -89,7 +89,7 @@ def _seed_select_committee_link(session: Session, bill_id: int) -> None:
 
 
 def _write_plan(session: Session, harvest_directory: Path) -> list[int]:
-    plan = get_act_link_plan(session, harvest_directory, [], [], [])
+    plan = get_act_link_plan(session, harvest_directory, [], [], [], [])
     act_link_write = get_act_link_write(session, plan)
     write_act_link_plan(session, plan, act_link_write)
     session.commit()

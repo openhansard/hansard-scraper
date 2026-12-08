@@ -223,7 +223,7 @@ def test_the_plan_numbers_a_bill_from_the_listing_and_links_the_egazette_act(
     _seed_egazette_rows(scratch_session)
     _write_harvest(tmp_path, _FOOD_SAFETY_ACT_TEXT)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     (planned_bill,) = plan.bills
     assert planned_bill.report_ids == report_ids
@@ -249,7 +249,7 @@ def test_the_plan_numbers_a_bill_from_the_egazette_when_the_listing_lacks_it(
     _seed_egazette_rows(scratch_session)
     _write_harvest(tmp_path, _RENAMED_ACT_TEXT)
 
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     (planned_bill,) = plan.bills
     assert planned_bill.bill_number == "49/2024"
@@ -267,7 +267,7 @@ def test_the_write_sets_the_egazette_link_and_a_second_write_changes_nothing(
     _seed_listing_entry(scratch_session)
     _seed_egazette_rows(scratch_session)
     _write_harvest(tmp_path, _FOOD_SAFETY_ACT_TEXT)
-    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [])
+    plan = get_act_link_plan(scratch_session, tmp_path, [], [], [], [])
 
     write_act_link_plan(
         scratch_session, plan, get_act_link_write(scratch_session, plan)

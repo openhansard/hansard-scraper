@@ -15,6 +15,7 @@ from settings import settings
 from utils.data_files import (
     get_bill_title_corrections,
     get_hand_kept_bills,
+    get_hand_kept_budget_debates,
     get_hand_kept_passed_bills,
 )
 from utils.row_counts import format_row_counts
@@ -49,6 +50,7 @@ def apply_bill_fixes(plan_path: Path, is_commit: bool) -> None:
                 session,
                 get_bill_title_corrections(),
                 get_hand_kept_bills(),
+                get_hand_kept_budget_debates(),
                 get_hand_kept_passed_bills(),
             )
         _log_plan(plan)
@@ -63,6 +65,7 @@ def apply_bill_fixes(plan_path: Path, is_commit: bool) -> None:
             session,
             get_bill_title_corrections(),
             get_hand_kept_bills(),
+            get_hand_kept_budget_debates(),
             get_hand_kept_passed_bills(),
         )
         if plan != reviewed_plan:

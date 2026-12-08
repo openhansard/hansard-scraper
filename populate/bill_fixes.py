@@ -29,6 +29,7 @@ from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.bill_fix_plan import BillFixPlan, PlannedBillFix
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
+from schemas.hand_kept_budget_debate import HandKeptBudgetDebate
 from schemas.hand_kept_passed_bill import HandKeptPassedBill
 from services.bill import (
     NOT_THIRD_READING_PATTERNS,
@@ -374,6 +375,7 @@ def get_bill_fix_plan(
     session: Session,
     bill_title_corrections: list[BillTitleCorrection],
     hand_kept_bills: list[HandKeptBill],
+    hand_kept_budget_debates: list[HandKeptBudgetDebate],
     hand_kept_passed_bills: list[HandKeptPassedBill],
 ) -> BillFixPlan:
     report_id_to_row_id = get_report_id_to_row_id(
@@ -383,6 +385,7 @@ def get_bill_fix_plan(
         session,
         resolve_bill_title_corrections(bill_title_corrections, report_id_to_row_id),
         resolve_hand_kept_bills(hand_kept_bills, report_id_to_row_id),
+        hand_kept_budget_debates,
     )
     stored_bill_id_to_report_ids = _get_stored_bill_id_to_report_ids(session)
     report_id_to_stored_bill_id = {

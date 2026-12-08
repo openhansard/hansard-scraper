@@ -31,6 +31,7 @@ from utils.data_files import (
     get_bill_title_corrections,
     get_hand_kept_act_links,
     get_hand_kept_bills,
+    get_hand_kept_budget_debates,
 )
 from utils.row_counts import format_row_counts
 from utils.sitting_dates import get_decade_label
@@ -244,6 +245,7 @@ def apply_act_links(harvest_directory: Path, plan_path: Path, is_commit: bool) -
                 harvest_directory,
                 get_bill_title_corrections(),
                 get_hand_kept_bills(),
+                get_hand_kept_budget_debates(),
                 get_hand_kept_act_links(),
             )
             _log_plan(plan)
@@ -260,6 +262,7 @@ def apply_act_links(harvest_directory: Path, plan_path: Path, is_commit: bool) -
             harvest_directory,
             get_bill_title_corrections(),
             get_hand_kept_bills(),
+            get_hand_kept_budget_debates(),
             get_hand_kept_act_links(),
         )
         _log_plan(plan)

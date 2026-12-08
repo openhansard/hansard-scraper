@@ -450,6 +450,7 @@ def test_an_entry_titled_as_the_first_reading_links_to_the_merged_bill() -> None
         frozenset({2}),
         [],
         [],
+        {},
     )
 
     bill_link = get_bill_link(

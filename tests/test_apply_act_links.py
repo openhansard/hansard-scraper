@@ -27,6 +27,7 @@ _SUPPLY_READING_COUNT = 2
 def _no_bill_title_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(apply_act_links_script, "get_bill_title_corrections", list)
     monkeypatch.setattr(apply_act_links_script, "get_hand_kept_bills", list)
+    monkeypatch.setattr(apply_act_links_script, "get_hand_kept_budget_debates", list)
     monkeypatch.setattr(apply_act_links_script, "get_hand_kept_act_links", list)
 
 

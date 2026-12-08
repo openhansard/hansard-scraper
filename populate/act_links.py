@@ -29,6 +29,9 @@ from enums import (
     ReportType,
 )
 from exceptions import HansardActHistoryError
+from populate.hand_kept_budget_debates import (
+    get_hand_kept_budget_report_id_to_bill_index,
+)
 from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.act_link_plan import (
     ActLinkPlan,
@@ -44,6 +47,7 @@ from schemas.act_link_plan import (
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_act_link import HandKeptActLink
 from schemas.hand_kept_bill import HandKeptBill
+from schemas.hand_kept_budget_debate import HandKeptBudgetDebate
 from schemas.harvested_act import HarvestedAct, HarvestedActs
 from services.act_history import (
     ParsedHistoryEntry,
@@ -113,6 +117,7 @@ class BillGroupingContext:
     third_reading_report_ids: frozenset[int]
     egazette_supplement_rows: list[EgazetteSupplementRow]
     budget_report_rows: list[ReportSittingDateTitleRow]
+    hand_kept_budget_report_id_to_bill_index: dict[int, int]
 
 
 def _is_linkable_kind(kind: ActHistoryEntryKind) -> bool:
@@ -390,6 +395,7 @@ def get_bill_grouping_context(
     session: Session,
     bill_title_corrections: list[ResolvedBillTitleCorrection],
     hand_kept_bills: list[ResolvedHandKeptBill],
+    hand_kept_budget_debates: list[HandKeptBudgetDebate],
 ) -> BillGroupingContext:
     bill_type_report_rows = CRUDReport(
         session
@@ -486,22 +492,31 @@ def get_bill_grouping_context(
         for bill_group in bill_grouping.bill_groups
         for report_id in bill_group.report_ids
     }
+    report_id_to_sitting_date = {
+        report_row.id: report_row.sitting_date.date()
+        for report_row in report_rows + hand_kept_report_rows
+    }
+    budget_report_rows = [
+        report_row
+        for report_row in CRUDReport(
+            session
+        ).get_sitting_date_title_rows_by_report_types(_BUDGET_REPORT_TYPES)
+        if report_row.id not in grouped_report_ids
+    ]
     return BillGroupingContext(
         bill_grouping,
-        {
-            report_row.id: report_row.sitting_date.date()
-            for report_row in report_rows + hand_kept_report_rows
-        },
+        report_id_to_sitting_date,
         first_reading_report_ids,
         third_reading_report_ids,
         egazette_supplement_rows,
-        [
-            report_row
-            for report_row in CRUDReport(
-                session
-            ).get_sitting_date_title_rows_by_report_types(_BUDGET_REPORT_TYPES)
-            if report_row.id not in grouped_report_ids
-        ],
+        budget_report_rows,
+        get_hand_kept_budget_report_id_to_bill_index(
+            session,
+            bill_grouping.bill_groups,
+            report_id_to_sitting_date,
+            budget_report_rows,
+            hand_kept_budget_debates,
+        ),
     )
 
 
@@ -594,8 +609,12 @@ def get_budget_report_bill_indexes(
 ) -> dict[int, list[int]]:
     supply_bill_windows = build_supply_bill_windows(context.bill_grouping.bill_groups)
     return {
-        report_row.id: get_supply_bill_indexes_for_budget_report(
-            report_row.title, report_row.sitting_date, supply_bill_windows
+        report_row.id: (
+            [context.hand_kept_budget_report_id_to_bill_index[report_row.id]]
+            if report_row.id in context.hand_kept_budget_report_id_to_bill_index
+            else get_supply_bill_indexes_for_budget_report(
+                report_row.title, report_row.sitting_date, supply_bill_windows
+            )
         )
         for report_row in context.budget_report_rows
     }
@@ -620,6 +639,7 @@ def get_act_link_plan(
     harvest_directory: Path,
     bill_title_corrections: list[BillTitleCorrection],
     hand_kept_bills: list[HandKeptBill],
+    hand_kept_budget_debates: list[HandKeptBudgetDebate],
     hand_kept_act_links: list[HandKeptActLink],
 ) -> ActLinkPlan:
     report_id_to_row_id = get_report_id_to_row_id(
@@ -632,6 +652,7 @@ def get_act_link_plan(
         session,
         resolve_bill_title_corrections(bill_title_corrections, report_id_to_row_id),
         resolve_hand_kept_bills(hand_kept_bills, report_id_to_row_id),
+        hand_kept_budget_debates,
     )
     bill_grouping = context.bill_grouping
     bill_lookups = build_bill_lookups_from_context(context)

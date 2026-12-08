@@ -67,6 +67,7 @@ from schemas.bill_review_list import (
 from schemas.bill_review_ruling import BillReviewRuling
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
+from schemas.hand_kept_budget_debate import HandKeptBudgetDebate
 from schemas.hand_kept_passed_bill import HandKeptPassedBill
 from services.act_link import BillLookups, get_bill_number_link_index
 from services.bill import (
@@ -101,6 +102,7 @@ from utils.data_files import (
     get_bill_review_rulings,
     get_bill_title_corrections,
     get_hand_kept_bills,
+    get_hand_kept_budget_debates,
     get_hand_kept_passed_bills,
 )
 from utils.row_counts import format_row_counts
@@ -3342,6 +3344,7 @@ def get_bill_review_list(
     session: Session,
     bill_title_corrections: list[BillTitleCorrection],
     hand_kept_bills: list[HandKeptBill],
+    hand_kept_budget_debates: list[HandKeptBudgetDebate],
     hand_kept_passed_bills: list[HandKeptPassedBill],
     bill_review_rulings: list[BillReviewRuling],
 ) -> BillReviewList:
@@ -3355,6 +3358,7 @@ def get_bill_review_list(
         session,
         resolve_bill_title_corrections(bill_title_corrections, report_id_to_row_id),
         resolved_hand_kept_bills,
+        hand_kept_budget_debates,
     )
     review_bills = _build_review_bills(context)
     report_ids_to_bill_index = {
@@ -3538,6 +3542,7 @@ def list_bill_review_items(review_path: Path, summary_path: Path) -> None:
             session,
             get_bill_title_corrections(),
             get_hand_kept_bills(),
+            get_hand_kept_budget_debates(),
             get_hand_kept_passed_bills(),
             get_bill_review_rulings(),
         )
