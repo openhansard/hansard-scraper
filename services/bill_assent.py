@@ -41,7 +41,8 @@ _TITLE_END_PATTERN = re.compile(
     r"\bBi(?:ll|11)\b(?!s)(?:,?\s+\d{4}\b)?|\bAct,?\s+\d{4}\b", re.IGNORECASE
 )
 _TITLE_START_PATTERN = re.compile(
-    r"(?:(?<=\s)|^)(?<!No\. )(?<!No )\(?(?:[ivx]{1,5}|\d{1,2})[.)](?=\s)"
+    r"(?:(?<=\s)|^)(?<!No\. )(?<!No )\(?(?:[ivx]{1,5}|\d{1,2})"
+    r"(?:[.)](?=\s)|\)(?=[A-Z]))"
     r"|[;:]|\bassented to\b(?:\s+the)?|\bfollowing Bills?\b",
     re.IGNORECASE,
 )

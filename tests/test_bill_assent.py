@@ -74,6 +74,15 @@ The following Bills were assented to by the President of the Republic of Singapo
 | TAN SOO KHOON
 | _Speaker_
 """
+# NOTE: trimmed from report 38818
+_UNSPACED_NUMERAL_1962_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have to report that I have been informed by His Excellency the Yang di-Pertuan Negara that on the 20th day of March, 1962, he assented to the following Bills:- (i) The Singapore Military Forces (Amendment) Bill; (ii) The Diphtheria Immunisation (Amendment) Bill; (iii)The Minor Offences (Amendment) Bill; (iv) The Legislative Assembly (Privileges, Immunities and Powers) Bill.
+"""
+_UNSPACED_NUMBERED_TITLE_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+The following Bills were assented to by the President of the Republic of Singapore on the date stated: 21 August 2001 (i) Patents (Amendment) Bill; and (ii) Road Traffic (No. 2)Amendment Bill.
+"""
 # NOTE: trimmed from report 41659
 _LONG_TITLE_1955_NOTICE = """\
 Section Name:| ASSENTS TO BILLS PASSED
@@ -187,6 +196,25 @@ def test_a_message_date_with_no_assent_day_is_marked_as_the_message_day() -> Non
 
 def test_several_message_days_for_one_list_give_no_assent() -> None:
     assert parse_printed_assents(_SEVERAL_MESSAGES_1957_NOTICE) == []
+
+
+def test_a_numeral_printed_without_a_space_before_the_title_starts_it() -> None:
+    assert _get_printed(_UNSPACED_NUMERAL_1962_NOTICE) == [
+        ("The Singapore Military Forces (Amendment) Bill", date(1962, 3, 20)),
+        ("The Diphtheria Immunisation (Amendment) Bill", date(1962, 3, 20)),
+        ("The Minor Offences (Amendment) Bill", date(1962, 3, 20)),
+        (
+            "The Legislative Assembly (Privileges, Immunities and Powers) Bill",
+            date(1962, 3, 20),
+        ),
+    ]
+
+
+def test_a_number_closed_without_a_space_inside_a_title_does_not_start_it() -> None:
+    assert _get_printed(_UNSPACED_NUMBERED_TITLE_NOTICE) == [
+        ("Patents (Amendment) Bill", date(2001, 8, 21)),
+        ("Road Traffic (No. 2)Amendment Bill", date(2001, 8, 21)),
+    ]
 
 
 def test_a_date_of_assent_column_gives_each_bill_the_date_after_it() -> None:
