@@ -2054,7 +2054,9 @@ def test_a_notice_printing_the_title_without_a_date_settles_a_passed_bill(
             scratch_session, [], [], [], []
         ).residue_rows
         if residue_row.subject == title
-    } == {BillResidueReason.NO_TEST_FINDS_IT_IN_THE_SOURCES_COVERING_ITS_DATE}
+    } == {
+        BillResidueReason.REFUSED_ASSENT_LINE_FITS_IT_AND_ANOTHER_BILL_WITHOUT_AN_OUTCOME
+    }
 
 
 def test_a_notice_printing_the_changed_to_title_settles_a_passed_bill(
