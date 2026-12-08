@@ -10,6 +10,7 @@ from database.bill_assent import BillAssent
 from database.bills_supplement import BillsSupplementCapture, BillsSupplementEntry
 from database.egazette_supplement import EgazetteSupplement
 from database.repealed_acts import RepealedActEntry, RepealedActsCapture
+from database.report import Report
 from enums import (
     ActHistoryEntryKind,
     ActNumberSource,
@@ -22,6 +23,7 @@ from enums import (
     EgazetteSupplementKind,
     RepealedActUrlSource,
     ReportType,
+    ReportVersion,
 )
 from schemas.bill_review_list import BillEraDoneTests
 from scripts.list_bill_review_items import (
@@ -683,6 +685,42 @@ def test_a_stored_assent_resolves_a_passed_bill_in_test_3(
     assert done_tests.era == BillEra.YEARS_1961_TO_2005
     assert done_tests.outcome_resolved_bill_count == 1
     assert done_tests.unclassed_outcome_resolved_bill_count == 1
+
+
+def test_a_refused_assent_line_makes_one_item(scratch_session: Session) -> None:
+    notice = Report(
+        volumeNo=1,
+        parlNo=6,
+        sittingNo=None,
+        sittingDate=datetime(1987, 5, 11),
+        sno=1,
+        original_title="ASSENTS TO BILLS PASSED",
+        title="ASSENTS TO BILLS PASSED",
+        reportId="assents-1987",
+        reportType=ReportType.ATBP.value,
+        content="<p>notice</p>",
+        markdown_content=(
+            "Section Name:| ASSENTS TO BILLS PASSED\n"
+            "The following Bills were assented to by the President on the dates stated:\n\n"
+            "2nd May, 1987\n\n(i) Gamma Bill.\n"
+        ),
+        htmlFileName=None,
+        reportVersion=ReportVersion.SPRS2,
+    )
+    scratch_session.add(notice)
+    scratch_session.commit()
+
+    review_list = get_bill_review_list(scratch_session, [], [])
+
+    (item,) = [
+        item
+        for item in review_list.items
+        if item.kind == BillReviewItemKind.ASSENT_LINE_REFUSED
+    ]
+    assert item.era == BillEra.YEARS_1961_TO_2005
+    assert item.printed_title == "Gamma Bill"
+    assert item.report_ids == [notice.id]
+    assert item.detail.startswith("Refused NO_BILL_PASSED_BEFORE, assented 1987-05-02")
 
 
 def test_a_budget_report_with_two_supply_bills_makes_one_item(

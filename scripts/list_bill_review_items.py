@@ -35,7 +35,9 @@ from populate.act_links import (
     get_bill_grouping_context,
     get_budget_report_bill_indexes,
 )
+from populate.bill_assents import get_bill_assent_plan
 from populate.hand_kept_reports import get_report_id_to_row_id
+from schemas.bill_assent_plan import RefusedBillAssent
 from schemas.bill_review_list import BillEraDoneTests, BillReviewItem, BillReviewList
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
@@ -105,6 +107,7 @@ class _ReviewInputs:
     stored_budget_report_ids: frozenset[int]
     hand_kept_bills: list[ResolvedHandKeptBill]
     assent_stored_bill_ids: frozenset[int]
+    assent_refusals: list[RefusedBillAssent]
 
 
 def get_bill_era(year: int) -> BillEra:
@@ -715,6 +718,21 @@ def _build_budget_report_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     return items
 
 
+def _build_assent_refusal_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
+    return [
+        BillReviewItem(
+            kind=BillReviewItemKind.ASSENT_LINE_REFUSED,
+            era=get_bill_era(refusal.assent_date.year),
+            bill_number=None,
+            printed_title=refusal.printed_title,
+            bill_title=None,
+            report_ids=[refusal.report_id],
+            detail=f"Refused {refusal.reason.value}, assented {refusal.assent_date}; bills taking the line: {refusal.bill_ids}; bills of its title key stored as not passed: {refusal.not_passed_bill_ids}",
+        )
+        for refusal in inputs.assent_refusals
+    ]
+
+
 def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     numbered_bills = {
         review_bill.bill_group.bill_number: review_bill
@@ -738,6 +756,7 @@ def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
         + _build_unplaced_act_number_items(inputs)
         + _build_two_repealed_act_items(inputs)
         + _build_budget_report_items(inputs)
+        + _build_assent_refusal_items(inputs)
     )
 
 
@@ -937,6 +956,7 @@ def get_bill_review_list(
             bill_assent_row.bill_id
             for bill_assent_row in CRUDBillAssent(session).get_rows()
         ),
+        get_bill_assent_plan(session).refusals,
     )
     items = _build_items(inputs)
     return BillReviewList(items=items, done_tests=_build_done_tests(inputs, items))
