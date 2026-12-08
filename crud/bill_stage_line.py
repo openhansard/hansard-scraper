@@ -53,6 +53,15 @@ class CRUDBillStageLine:
         )
         return [BillStageLineRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_sprs_report_ids_by_stage(self, stage: BillStage) -> list[str]:
+        statement = (
+            select(BillStageLine.sprs_report_id)
+            .where(BillStageLine.stage == stage)
+            .distinct()
+            .order_by(BillStageLine.sprs_report_id)
+        )
+        return list(self.session.exec(statement).all())
+
     def delete_by_sprs_report_ids(self, sprs_report_ids: list[str]) -> int:
         statement = delete(BillStageLine).where(
             col(BillStageLine.sprs_report_id).in_(sprs_report_ids)

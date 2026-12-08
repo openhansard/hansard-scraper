@@ -1,0 +1,140 @@
+from collections import defaultdict
+from datetime import date
+
+from sqlmodel import Session
+
+from crud.bill import CRUDBill
+from crud.bill_assent import BillAssentRow, CRUDBillAssent
+from crud.bill_report import CRUDBillReport
+from crud.bill_stage_line import CRUDBillStageLine
+from crud.report import CRUDReport
+from database.bill_assent import BillAssent
+from enums import BillAssentSource, BillReportRole, BillStage, ReportType
+from schemas.bill_assent_plan import (
+    BillAssentPlan,
+    PlannedBillAssent,
+    RefusedBillAssent,
+)
+from services.bill_assent import (
+    AssentBill,
+    NoticeAssent,
+    get_bill_assent_matching,
+    get_printed_assent_title_key,
+    parse_printed_assents,
+)
+
+
+def _get_bill_id_to_third_reading_dates(session: Session) -> dict[int, list[date]]:
+    third_reading_sprs_report_ids = frozenset(
+        CRUDBillStageLine(session).get_sprs_report_ids_by_stage(BillStage.THIRD_READING)
+    )
+    bill_id_to_third_reading_dates: dict[int, list[date]] = defaultdict(list)
+    for bill_report_row in CRUDBillReport(session).get_sitting_date_report_type_rows():
+        if bill_report_row.role != BillReportRole.READING:
+            continue
+        if bill_report_row.sprs_report_id not in third_reading_sprs_report_ids:
+            continue
+        bill_id_to_third_reading_dates[bill_report_row.bill_id].append(
+            bill_report_row.sitting_date.date()
+        )
+    return bill_id_to_third_reading_dates
+
+
+def get_bill_assent_plan(session: Session) -> BillAssentPlan:
+    notice_rows = CRUDReport(
+        session
+    ).get_markdown_rows_by_report_type_and_markdown_content_not_null(
+        ReportType.ATBP.value
+    )
+    notice_assents: list[NoticeAssent] = []
+    notice_without_assent_count = 0
+    for notice_row in notice_rows:
+        printed_assents = parse_printed_assents(notice_row.markdown_content or "")
+        if not printed_assents:
+            notice_without_assent_count += 1
+        notice_assents.extend(
+            NoticeAssent(
+                report_id=notice_row.id,
+                notice_sitting_date=notice_row.sitting_date.date(),
+                title_key=get_printed_assent_title_key(printed_assent.printed_title),
+                printed_assent=printed_assent,
+            )
+            for printed_assent in printed_assents
+        )
+    bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(session)
+    bill_assent_matching = get_bill_assent_matching(
+        notice_assents,
+        [
+            AssentBill(
+                bill_id=bill_row.id,
+                title_key=bill_row.title_key,
+                third_reading_dates=tuple(
+                    sorted(bill_id_to_third_reading_dates[bill_row.id])
+                ),
+                act_number=bill_row.act_number,
+            )
+            for bill_row in CRUDBill(session).get_rows()
+        ],
+    )
+    return BillAssentPlan(
+        notice_count=len(notice_rows),
+        notice_without_assent_count=notice_without_assent_count,
+        printed_assent_count=len(notice_assents),
+        duplicate_printing_count=bill_assent_matching.duplicate_printing_count,
+        assents=sorted(
+            (
+                PlannedBillAssent(
+                    printed_title=match.notice_assent.printed_assent.printed_title,
+                    printed_date=match.notice_assent.printed_assent.printed_date,
+                    assent_date=match.notice_assent.printed_assent.assent_date,
+                    assent_date_kind=match.notice_assent.printed_assent.assent_date_kind,
+                    source=BillAssentSource.ASSENTS_TO_BILLS_PASSED,
+                    bill_id=match.bill_id,
+                    report_id=match.notice_assent.report_id,
+                )
+                for match in bill_assent_matching.matches
+            ),
+            key=lambda planned_assent: planned_assent.bill_id,
+        ),
+        refusals=[
+            RefusedBillAssent(
+                reason=refusal.reason,
+                printed_title=refusal.notice_assent.printed_assent.printed_title,
+                assent_date=refusal.notice_assent.printed_assent.assent_date,
+                report_id=refusal.notice_assent.report_id,
+                bill_ids=list(refusal.bill_ids),
+            )
+            for refusal in bill_assent_matching.refusals
+        ],
+    )
+
+
+def _get_planned_bill_assent_json(bill_assent_row: BillAssentRow) -> str:
+    return PlannedBillAssent.model_validate(
+        bill_assent_row, from_attributes=True
+    ).model_dump_json()
+
+
+def write_bill_assent_plan(session: Session, plan: BillAssentPlan) -> None:
+    planned_assent_jsons = frozenset(
+        planned_assent.model_dump_json() for planned_assent in plan.assents
+    )
+    stored_assent_id_to_json = {
+        stored_row.id: _get_planned_bill_assent_json(stored_row)
+        for stored_row in CRUDBillAssent(session).get_rows()
+    }
+    stored_assent_jsons = frozenset(stored_assent_id_to_json.values())
+    CRUDBillAssent(session).delete_by_ids(
+        [
+            stored_assent_id
+            for stored_assent_id, stored_assent_json in stored_assent_id_to_json.items()
+            if stored_assent_json not in planned_assent_jsons
+        ]
+    )
+    CRUDBillAssent(session).add_many(
+        [
+            BillAssent(**planned_assent.model_dump())
+            for planned_assent in plan.assents
+            if planned_assent.model_dump_json() not in stored_assent_jsons
+        ]
+    )

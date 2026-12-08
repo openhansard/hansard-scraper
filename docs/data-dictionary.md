@@ -479,6 +479,20 @@ One row per Select Committee report and Bill it names, unique on `select_committ
 | `select_committee_report_id` | int | FK → `SelectCommitteeReport.id`. |
 | `bill_id` | int | Indexed FK → `Bill.id`. `apply_act_links.py` deletes the rows of a Bill it removes, and the next `refresh_select_committee_reports.py --commit` links the report again. |
 
+### BillAssent
+
+One row per Bill that an "Assents to Bills Passed" notice (`report_type` `atbp`) says received assent, unique on `bill_id`. `apply_bill_assents.py` reads each printed line of a notice and stores it on a Bill only when the line's title key equals the Bill's, the Bill's latest third reading falls on or up to 200 days before the assent date, the line is the first one of that title after the third reading, and no other Bill claims it. It refuses a line that names no Bill passed before it, a line two Bills claim, an unnumbered line whose numbered sibling (such as "(Amendment No. 2)") passed in that window and has no line of its own, and a line on a Bill whose Act number carries another year. It claims only that the notice prints the Bill's title under an assent date; it says nothing about when the Act came into force. A Bill without a third reading gets no row.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `printed_title` | str | The title as the notice prints it. |
+| `printed_date` | str | The date as the notice prints it, such as "13th July, 1962". |
+| `assent_date` | date | The date read from `printed_date`. |
+| `assent_date_kind` | BillAssentDateKind | `BillAssentDateKind`, Postgres type `billassentdatekind`: `ASSENT_DAY` when the notice gives the day of assent, `MESSAGE_DAY` when it gives only the date of the message (1956 and 1957), so the assent was on or before it. |
+| `source` | BillAssentSource | `BillAssentSource`, Postgres type `billassentsource`: `ASSENTS_TO_BILLS_PASSED`. |
+| `bill_id` | int | Unique FK → `Bill.id`. `apply_act_links.py` deletes the row of a Bill it removes, and the next `apply_bill_assents.py --commit` stores it again. |
+| `report_id` | int | Indexed FK → `Report.id`. The notice, the earliest one when two print the same line. |
+
 ### Act
 
 One row per Act of the SSO harvest, and one per Act a later harvest no longer lists that the SSO Repealed Acts listing holds, kept so its address stays. The Act's text is not stored (`docs/data-loss-register.md`).

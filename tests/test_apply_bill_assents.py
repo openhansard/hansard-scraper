@@ -1,0 +1,213 @@
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+from sqlalchemy.engine import Engine
+from sqlmodel import Session
+
+import scripts.apply_bill_assents as apply_bill_assents_script
+from crud.bill_assent import CRUDBillAssent
+from database.bill_stage_line import BillStageLine
+from database.report import Report
+from enums import (
+    BillAssentDateKind,
+    BillAssentRefusalReason,
+    BillAssentSource,
+    BillReportRole,
+    BillStage,
+    ReportType,
+    ReportVersion,
+)
+from exceptions import HansardWriteCheckError
+from schemas.bill_assent_plan import BillAssentPlan
+from scripts.apply_bill_assents import apply_bill_assents
+from tests.bill_seed import seed_bill, seed_bill_report
+
+_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**MESSAGE FROM THE YANG DI-PERTUAN NEGARA (Assents to Bills passed)**
+
+Honourable Members are informed that His Excellency the Yang di-pertuan Negara has, on the days stated, assented to the following Bills:-
+
+13th July, 1962
+
+(i) The Pensions (Amendment) Bill.
+
+(ii) The Advocates and Solicitors (Amendment) Bill.
+"""
+
+
+class _LogRecorder:
+    def __init__(self):
+        self.messages: list[str] = []
+
+    def info(self, message: str) -> None:
+        self.messages.append(message)
+
+
+def _seed_third_reading(session: Session, sprs_report_id: str) -> None:
+    session.add(
+        BillStageLine(
+            stage=BillStage.THIRD_READING,
+            printed_text="Bill read a Third time and passed.",
+            ordinal=1,
+            sprs_report_id=sprs_report_id,
+        )
+    )
+    session.commit()
+
+
+def _seed_notice(session: Session) -> int:
+    report = Report(
+        volumeNo=1,
+        parlNo=0,
+        sittingNo=None,
+        sittingDate=datetime(1962, 9, 5),
+        sno=1,
+        original_title="ASSENTS TO BILLS PASSED",
+        title="ASSENTS TO BILLS PASSED",
+        reportId="assents-1962",
+        reportType=ReportType.ATBP.value,
+        content="<p>notice</p>",
+        markdown_content=_NOTICE,
+        htmlFileName=None,
+        reportVersion=ReportVersion.SPRS2,
+    )
+    session.add(report)
+    session.commit()
+    assert report.id is not None
+    return report.id
+
+
+def _seed_1962_bills(session: Session) -> dict[str, int]:
+    pensions_report_id = seed_bill_report(
+        session,
+        "pensions-second",
+        ReportType.BILL,
+        datetime(1962, 7, 9),
+        "PENSIONS (AMENDMENT) BILL",
+        ["Bill read a Second time and committed to a Select Committee."],
+    )
+    pensions_two_report_id = seed_bill_report(
+        session,
+        "pensions-two-third",
+        ReportType.BILL,
+        datetime(1962, 7, 6),
+        "PENSIONS (AMENDMENT NO. 2) BILL",
+        ["Bill read a Third time and passed."],
+    )
+    advocates_report_id = seed_bill_report(
+        session,
+        "advocates-third",
+        ReportType.BILL,
+        datetime(1962, 7, 6),
+        "ADVOCATES AND SOLICITORS (AMENDMENT) BILL",
+        ["Bill read a Third time and passed."],
+    )
+    _seed_third_reading(session, "pensions-two-third")
+    _seed_third_reading(session, "advocates-third")
+    return {
+        "pensions": seed_bill(
+            session,
+            "PENSIONS (AMENDMENT) BILL",
+            {pensions_report_id: BillReportRole.READING},
+        ),
+        "pensions_two": seed_bill(
+            session,
+            "PENSIONS (AMENDMENT NO. 2) BILL",
+            {pensions_two_report_id: BillReportRole.READING},
+        ),
+        "advocates": seed_bill(
+            session,
+            "ADVOCATES AND SOLICITORS (AMENDMENT) BILL",
+            {advocates_report_id: BillReportRole.READING},
+        ),
+    }
+
+
+@pytest.fixture
+def log_recorder(
+    scratch_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> _LogRecorder:
+    recorder = _LogRecorder()
+    monkeypatch.setattr(apply_bill_assents_script, "engine", scratch_engine)
+    monkeypatch.setattr(apply_bill_assents_script, "logger", recorder)
+    monkeypatch.setattr(
+        apply_bill_assents_script, "validate_can_write", lambda database_url: None
+    )
+    monkeypatch.setattr(
+        apply_bill_assents_script,
+        "vacuum_analyze_written_tables",
+        lambda session, table_names: None,
+    )
+    return recorder
+
+
+def test_the_dry_run_plans_the_passed_bill_and_refuses_the_pensions_line(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    bill_ids = _seed_1962_bills(scratch_session)
+    notice_report_id = _seed_notice(scratch_session)
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert [
+        (
+            planned_assent.bill_id,
+            planned_assent.report_id,
+            planned_assent.printed_title,
+            planned_assent.assent_date,
+            planned_assent.assent_date_kind,
+            planned_assent.source,
+        )
+        for planned_assent in plan.assents
+    ] == [
+        (
+            bill_ids["advocates"],
+            notice_report_id,
+            "The Advocates and Solicitors (Amendment) Bill",
+            date(1962, 7, 13),
+            BillAssentDateKind.ASSENT_DAY,
+            BillAssentSource.ASSENTS_TO_BILLS_PASSED,
+        )
+    ]
+    assert [(refusal.reason, refusal.printed_title) for refusal in plan.refusals] == [
+        (BillAssentRefusalReason.NO_BILL_PASSED_BEFORE, "The Pensions (Amendment) Bill")
+    ]
+    assert CRUDBillAssent(scratch_session).get_count() == 0
+    assert "Dry run: nothing written" in log_recorder.messages
+
+
+def test_the_commit_stores_the_plan_once(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    bill_ids = _seed_1962_bills(scratch_session)
+    _seed_notice(scratch_session)
+    plan_path = tmp_path / "plan.json"
+    apply_bill_assents(plan_path, is_commit=False)
+
+    apply_bill_assents(plan_path, is_commit=True)
+    apply_bill_assents(plan_path, is_commit=True)
+
+    scratch_session.expire_all()
+    bill_assent_rows = CRUDBillAssent(scratch_session).get_rows()
+    assert [
+        (bill_assent_row.bill_id, bill_assent_row.printed_date)
+        for bill_assent_row in bill_assent_rows
+    ] == [(bill_ids["advocates"], "13th July, 1962")]
+
+
+def test_the_commit_refuses_a_plan_that_changed(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    _seed_1962_bills(scratch_session)
+    plan_path = tmp_path / "plan.json"
+    apply_bill_assents(plan_path, is_commit=False)
+    _seed_notice(scratch_session)
+
+    with pytest.raises(HansardWriteCheckError):
+        apply_bill_assents(plan_path, is_commit=True)
+
+    assert CRUDBillAssent(scratch_session).get_count() == 0

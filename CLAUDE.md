@@ -168,6 +168,8 @@ A write that adds, rewrites or deletes speech rows of any report ends with `pyth
 
 A run of `python -m scripts.apply_bill_speakers --commit` without `--report-id` follows each `apply_act_links.py --commit`, because a regroup gives new bills no key row and moves reports between bills. A run with `--report-id` (the integer `report.id`) follows any write that adds, rewrites, deletes or relinks speech rows of a report in `billreport`, and may list every report the write touched, joined to a bill or not.
 
+A run of `python -m scripts.apply_bill_assents --plan-file ... --commit`, after its dry run, follows each `apply_act_links.py --commit` and the `apply_bill_speakers` run after it, because `apply_act_links` deletes the `bill_assent` rows of the Bills it removes, and the assents read the third-reading lines in `billstageline`.
+
 A run of `python refresh_select_committee_reports.py --commit` follows each `apply_act_links.py --commit`, because `apply_act_links` deletes the `select_committee_report_bill` rows of the Bills it removes, and a regroup gives the new Bills none. Run it with `DATABASE_URL` set to the refresh role's login, as the timer does.
 
 A write that adds, rewrites or deletes speech rows of a report whose raw text holds a download link ends with `python -m scripts.apply_attached_files --commit --report-id ...` for the reports it touched. `apply_fresh_parse.py` does this inside its own write.

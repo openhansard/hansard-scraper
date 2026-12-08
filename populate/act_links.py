@@ -10,6 +10,7 @@ from crud.act import ActRow, CRUDAct
 from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.acts_supplement_entry import CRUDActsSupplementEntry
 from crud.bill import CRUDBill
+from crud.bill_assent import CRUDBillAssent
 from crud.bill_key import CRUDBillKey
 from crud.bill_report import CRUDBillReport
 from crud.bills_supplement_entry import CRUDBillsSupplementEntry
@@ -908,4 +909,5 @@ def write_act_link_plan(
     CRUDSelectCommitteeReportBill(session).delete_by_bill_ids(
         act_link_write.bill_ids_to_delete
     )
+    CRUDBillAssent(session).delete_by_bill_ids(act_link_write.bill_ids_to_delete)
     CRUDBill(session).delete_by_ids(act_link_write.bill_ids_to_delete)

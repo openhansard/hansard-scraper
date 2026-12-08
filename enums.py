@@ -285,6 +285,22 @@ class RepealedActUrlSource(StrEnum):
     REPEALED_ACTS_LISTING = "REPEALED_ACTS_LISTING"
 
 
+class BillAssentSource(StrEnum):
+    ASSENTS_TO_BILLS_PASSED = "ASSENTS_TO_BILLS_PASSED"
+
+
+class BillAssentDateKind(StrEnum):
+    ASSENT_DAY = "ASSENT_DAY"
+    MESSAGE_DAY = "MESSAGE_DAY"  # message date; the assent was on or before
+
+
+class BillAssentRefusalReason(StrEnum):
+    NO_BILL_PASSED_BEFORE = "NO_BILL_PASSED_BEFORE"
+    SEVERAL_BILLS = "SEVERAL_BILLS"
+    NUMBERED_SIBLING_UNPRINTED = "NUMBERED_SIBLING_UNPRINTED"
+    ACT_NUMBER_OF_ANOTHER_YEAR = "ACT_NUMBER_OF_ANOTHER_YEAR"
+
+
 class BillReportRole(StrEnum):
     READING = "READING"
     BUDGET_DEBATE = "BUDGET_DEBATE"

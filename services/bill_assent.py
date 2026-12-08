@@ -1,0 +1,416 @@
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Optional
+
+from enums import BillAssentDateKind, BillAssentRefusalReason
+from utils.title_key import get_bill_title_key
+
+_MONTH_NAMES = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+_PRINTED_DATE_PATTERN = re.compile(
+    r"\b(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:day\s+)?(?:of\s+)?("
+    + "|".join(_MONTH_NAMES)
+    + r")\s*,?\s*([\dl]{4})\b",
+    re.IGNORECASE,
+)
+_DAY_LIST_END_PATTERN = re.compile(
+    r"\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:,|and)\s*$", re.IGNORECASE
+)
+_MESSAGE_DATE_LEAD_PATTERN = re.compile(r"\bdated\s+(?:the\s+)?$", re.IGNORECASE)
+_PASSED_DATE_LEAD_PATTERN = re.compile(r"\bpassed\b[^.;:]{0,60}$", re.IGNORECASE)
+_SAME_DAY_PATTERN = re.compile(r"\b(?:this|that) day\b", re.IGNORECASE)
+_TITLE_END_PATTERN = re.compile(
+    r"\bBi(?:ll|11)\b(?!s)(?:,?\s+\d{4}\b)?|\bAct,?\s+\d{4}\b", re.IGNORECASE
+)
+_TITLE_START_PATTERN = re.compile(
+    r"(?:(?<=\s)|^)(?<!No\. )(?<!No )\(?(?:[ivx]{1,5}|\d{1,2})[.)](?=\s)"
+    r"|[;:]|\bassented to\b(?:\s+the)?|\bfollowing Bills?\b",
+    re.IGNORECASE,
+)
+_TITLE_LEAD_PATTERN = re.compile(r"^[\s,.\-]*(?:and\s+)?[\s,.\-]*", re.IGNORECASE)
+_ASSENT_LEAD_PATTERN = re.compile(r"\bassent", re.IGNORECASE)
+_OTHER_LEAD_PATTERN = re.compile(
+    r"\breserved\s+for\b|\bsignification\b|\bwithh[eo]ld\b|\bdisallow|\brefus",
+    re.IGNORECASE,
+)
+_NOT_TITLE_PATTERN = re.compile(
+    r"\b(?:passed|assents?|Speaker|President|Governor|Excellency|message"
+    r"|Order in Council|Negara)\b",
+    re.IGNORECASE,
+)
+_FLATTENED_PATTERN = re.compile(r"(?:[\s|_*#\"]|-{3,})+")
+_DATE_OF_ASSENT_COLUMN = "date of assent"
+_SECTION_NAME_LABEL = "Section Name:"
+_MISREAD_BILL_PATTERN = re.compile(r"\bBi11\b")
+_BILL_WORD = "Bill"
+_MISREAD_YEAR_DIGIT = "l"
+_YEAR_DIGIT = "1"
+_SPACE = " "
+_MAX_TITLE_LENGTH = 150
+_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT = 200
+_NUMBER_KEY_PART_PATTERN = re.compile(r"no\d+")
+_ACT_NUMBER_SEPARATOR = "/"
+
+
+@dataclass(frozen=True)
+class PrintedAssent:
+    printed_title: str
+    printed_date: str
+    assent_date: date
+    assent_date_kind: BillAssentDateKind
+
+
+@dataclass(frozen=True)
+class NoticeAssent:
+    report_id: int
+    notice_sitting_date: date
+    title_key: str
+    printed_assent: PrintedAssent
+
+
+@dataclass(frozen=True)
+class AssentBill:
+    bill_id: int
+    title_key: str
+    third_reading_dates: tuple[date, ...]
+    act_number: Optional[str]
+
+
+@dataclass(frozen=True)
+class BillAssentMatch:
+    bill_id: int
+    notice_assent: NoticeAssent
+
+
+@dataclass(frozen=True)
+class BillAssentRefusal:
+    reason: BillAssentRefusalReason
+    notice_assent: NoticeAssent
+    bill_ids: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class BillAssentMatching:
+    matches: list[BillAssentMatch]
+    refusals: list[BillAssentRefusal]
+    duplicate_printing_count: int
+
+
+@dataclass(frozen=True)
+class _PrintedDate:
+    start: int
+    end: int
+    printed_date: str
+    assent_date: date
+    assent_date_kind: BillAssentDateKind
+    is_shared_by_several_days: bool
+
+
+@dataclass(frozen=True)
+class _AssentKey:
+    title_key: str
+    assent_date: date
+
+
+def _get_notice_text(markdown_content: str) -> str:
+    section_name_start = markdown_content.find(_SECTION_NAME_LABEL)
+    body_start = (
+        0 if section_name_start < 0 else markdown_content.find("\n", section_name_start)
+    )
+    return _FLATTENED_PATTERN.sub(_SPACE, markdown_content[body_start:])
+
+
+def _get_printed_date_kind(text_before: str) -> BillAssentDateKind:
+    if _MESSAGE_DATE_LEAD_PATTERN.search(text_before) is not None:
+        return BillAssentDateKind.MESSAGE_DAY
+    return BillAssentDateKind.ASSENT_DAY
+
+
+def _get_printed_dates(notice_text: str) -> list[_PrintedDate]:
+    printed_dates: list[_PrintedDate] = []
+    for match in _PRINTED_DATE_PATTERN.finditer(notice_text):
+        text_before = notice_text[: match.start()]
+        if _PASSED_DATE_LEAD_PATTERN.search(text_before) is not None:
+            continue
+        printed_dates.append(
+            _PrintedDate(
+                start=match.start(),
+                end=match.end(),
+                printed_date=match.group(0),
+                assent_date=date(
+                    int(match.group(3).replace(_MISREAD_YEAR_DIGIT, _YEAR_DIGIT)),
+                    _MONTH_NAMES.index(match.group(2).lower()) + 1,
+                    int(match.group(1)),
+                ),
+                assent_date_kind=_get_printed_date_kind(text_before),
+                is_shared_by_several_days=_DAY_LIST_END_PATTERN.search(text_before)
+                is not None,
+            )
+        )
+    return printed_dates
+
+
+def _get_governing_date(
+    printed_dates: list[_PrintedDate],
+    notice_text: str,
+    title_start: int,
+    title_end: int,
+    is_date_after_title: bool,
+) -> Optional[_PrintedDate]:
+    if not is_date_after_title:
+        preceding_dates = [
+            printed_date
+            for printed_date in printed_dates
+            if printed_date.end <= title_start
+        ]
+        return preceding_dates[-1] if preceding_dates else None
+    following_dates = [
+        printed_date
+        for printed_date in printed_dates
+        if printed_date.start >= title_end
+    ]
+    if not following_dates:
+        return None
+    if _TITLE_END_PATTERN.search(notice_text[title_end : following_dates[0].start]):
+        return None
+    return following_dates[0]
+
+
+def _is_assent_lead(lead_text: str) -> bool:
+    last_assent_start = max(
+        (match.start() for match in _ASSENT_LEAD_PATTERN.finditer(lead_text)),
+        default=-1,
+    )
+    last_other_start = max(
+        (match.start() for match in _OTHER_LEAD_PATTERN.finditer(lead_text)),
+        default=-1,
+    )
+    return last_assent_start >= 0 and last_other_start < last_assent_start
+
+
+def _get_assent_date_kind(
+    governing_date: _PrintedDate, notice_text: str, title_start: int
+) -> BillAssentDateKind:
+    if governing_date.assent_date_kind == BillAssentDateKind.ASSENT_DAY:
+        return BillAssentDateKind.ASSENT_DAY
+    if _SAME_DAY_PATTERN.search(notice_text[governing_date.end : title_start]):
+        return BillAssentDateKind.ASSENT_DAY
+    return BillAssentDateKind.MESSAGE_DAY
+
+
+def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
+    notice_text = _get_notice_text(markdown_content)
+    printed_dates = _get_printed_dates(notice_text)
+    is_date_after_title = _DATE_OF_ASSENT_COLUMN in notice_text.lower()
+    printed_assents: list[PrintedAssent] = []
+    previous_title_end = 0
+    for title_end_match in _TITLE_END_PATTERN.finditer(notice_text):
+        title_start = max(
+            [previous_title_end]
+            + [
+                match.end()
+                for match in _TITLE_START_PATTERN.finditer(
+                    notice_text, previous_title_end, title_end_match.start()
+                )
+            ]
+            + [
+                printed_date.end
+                for printed_date in printed_dates
+                if previous_title_end <= printed_date.end <= title_end_match.start()
+            ]
+        )
+        previous_title_end = title_end_match.end()
+        printed_title = _TITLE_LEAD_PATTERN.sub(
+            "", notice_text[title_start : title_end_match.end()]
+        ).strip()
+        if not printed_title[:1].isupper():
+            continue
+        if len(printed_title) > _MAX_TITLE_LENGTH:
+            continue
+        if _NOT_TITLE_PATTERN.search(printed_title) is not None:
+            continue
+        governing_date = _get_governing_date(
+            printed_dates,
+            notice_text,
+            title_start,
+            title_end_match.end(),
+            is_date_after_title,
+        )
+        if governing_date is None:
+            continue
+        if governing_date.is_shared_by_several_days:
+            continue
+        if not _is_assent_lead(notice_text[:title_start]):
+            continue
+        printed_assents.append(
+            PrintedAssent(
+                printed_title=printed_title,
+                printed_date=governing_date.printed_date,
+                assent_date=governing_date.assent_date,
+                assent_date_kind=_get_assent_date_kind(
+                    governing_date, notice_text, title_start
+                ),
+            )
+        )
+    return printed_assents
+
+
+def get_printed_assent_title_key(printed_title: str) -> str:
+    return get_bill_title_key(_MISREAD_BILL_PATTERN.sub(_BILL_WORD, printed_title))
+
+
+def _get_unnumbered_title_key(title_key: str) -> str:
+    return _NUMBER_KEY_PART_PATTERN.sub("", title_key)
+
+
+def _is_within_assent_window(third_reading_date: date, assent_date: date) -> bool:
+    return (
+        third_reading_date
+        <= assent_date
+        <= third_reading_date + timedelta(days=_MAX_DAYS_FROM_THIRD_READING_TO_ASSENT)
+    )
+
+
+def _get_assent_dates_in_window(
+    assent_bill: AssentBill,
+    third_reading_date: date,
+    title_key_to_assent_dates: dict[str, list[date]],
+) -> list[date]:
+    return [
+        assent_date
+        for assent_date in title_key_to_assent_dates.get(assent_bill.title_key, [])
+        if _is_within_assent_window(third_reading_date, assent_date)
+    ]
+
+
+def _get_first_assent_key(
+    assent_bill: AssentBill, title_key_to_assent_dates: dict[str, list[date]]
+) -> Optional[_AssentKey]:
+    assent_dates = _get_assent_dates_in_window(
+        assent_bill, max(assent_bill.third_reading_dates), title_key_to_assent_dates
+    )
+    if not assent_dates:
+        return None
+    return _AssentKey(assent_bill.title_key, min(assent_dates))
+
+
+def _has_unprinted_numbered_sibling(
+    assent_key: _AssentKey,
+    unnumbered_title_key_to_bills: dict[str, list[AssentBill]],
+    title_key_to_assent_dates: dict[str, list[date]],
+) -> bool:
+    if _NUMBER_KEY_PART_PATTERN.search(assent_key.title_key) is not None:
+        return False
+    return any(
+        sibling_bill.title_key != assent_key.title_key
+        and _is_within_assent_window(third_reading_date, assent_key.assent_date)
+        and not _get_assent_dates_in_window(
+            sibling_bill, third_reading_date, title_key_to_assent_dates
+        )
+        for sibling_bill in unnumbered_title_key_to_bills.get(assent_key.title_key, [])
+        for third_reading_date in sibling_bill.third_reading_dates
+    )
+
+
+def _is_act_number_of_another_year(assent_bill: AssentBill, assent_date: date) -> bool:
+    if assent_bill.act_number is None:
+        return False
+    act_year = int(assent_bill.act_number.split(_ACT_NUMBER_SEPARATOR)[-1])
+    return act_year != assent_date.year
+
+
+def _get_refusal_reason(
+    assent_key: _AssentKey,
+    claiming_bills: list[AssentBill],
+    unnumbered_title_key_to_bills: dict[str, list[AssentBill]],
+    title_key_to_assent_dates: dict[str, list[date]],
+) -> Optional[BillAssentRefusalReason]:
+    if not claiming_bills:
+        return BillAssentRefusalReason.NO_BILL_PASSED_BEFORE
+    if len(claiming_bills) > 1:
+        return BillAssentRefusalReason.SEVERAL_BILLS
+    if _has_unprinted_numbered_sibling(
+        assent_key, unnumbered_title_key_to_bills, title_key_to_assent_dates
+    ):
+        return BillAssentRefusalReason.NUMBERED_SIBLING_UNPRINTED
+    if _is_act_number_of_another_year(claiming_bills[0], assent_key.assent_date):
+        return BillAssentRefusalReason.ACT_NUMBER_OF_ANOTHER_YEAR
+    return None
+
+
+def get_bill_assent_matching(
+    notice_assents: list[NoticeAssent], assent_bills: list[AssentBill]
+) -> BillAssentMatching:
+    assent_key_to_notice_assents: dict[_AssentKey, list[NoticeAssent]] = defaultdict(
+        list
+    )
+    for notice_assent in sorted(
+        notice_assents,
+        key=lambda notice_assent: (
+            notice_assent.notice_sitting_date,
+            notice_assent.report_id,
+        ),
+    ):
+        assent_key_to_notice_assents[
+            _AssentKey(
+                notice_assent.title_key, notice_assent.printed_assent.assent_date
+            )
+        ].append(notice_assent)
+    title_key_to_assent_dates: dict[str, list[date]] = defaultdict(list)
+    for assent_key in assent_key_to_notice_assents:
+        title_key_to_assent_dates[assent_key.title_key].append(assent_key.assent_date)
+    unnumbered_title_key_to_bills: dict[str, list[AssentBill]] = defaultdict(list)
+    assent_key_to_claiming_bills: dict[_AssentKey, list[AssentBill]] = defaultdict(list)
+    for assent_bill in assent_bills:
+        if not assent_bill.third_reading_dates:
+            continue
+        unnumbered_title_key_to_bills[
+            _get_unnumbered_title_key(assent_bill.title_key)
+        ].append(assent_bill)
+        first_assent_key = _get_first_assent_key(assent_bill, title_key_to_assent_dates)
+        if first_assent_key is not None:
+            assent_key_to_claiming_bills[first_assent_key].append(assent_bill)
+    matches: list[BillAssentMatch] = []
+    refusals: list[BillAssentRefusal] = []
+    for assent_key, key_notice_assents in assent_key_to_notice_assents.items():
+        claiming_bills = assent_key_to_claiming_bills[assent_key]
+        refusal_reason = _get_refusal_reason(
+            assent_key,
+            claiming_bills,
+            unnumbered_title_key_to_bills,
+            title_key_to_assent_dates,
+        )
+        if refusal_reason is not None:
+            refusals.append(
+                BillAssentRefusal(
+                    reason=refusal_reason,
+                    notice_assent=key_notice_assents[0],
+                    bill_ids=tuple(
+                        claiming_bill.bill_id for claiming_bill in claiming_bills
+                    ),
+                )
+            )
+            continue
+        matches.append(
+            BillAssentMatch(claiming_bills[0].bill_id, key_notice_assents[0])
+        )
+    return BillAssentMatching(
+        matches=matches,
+        refusals=refusals,
+        duplicate_printing_count=len(notice_assents)
+        - len(assent_key_to_notice_assents),
+    )

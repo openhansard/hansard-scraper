@@ -1,0 +1,289 @@
+from datetime import date
+from typing import Optional
+
+from enums import BillAssentDateKind, BillAssentRefusalReason
+from services.bill_assent import (
+    AssentBill,
+    NoticeAssent,
+    PrintedAssent,
+    get_bill_assent_matching,
+    get_printed_assent_title_key,
+    parse_printed_assents,
+)
+
+_PENSIONS_1962_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+Title:| MESSAGE FROM THE YANG DI-PERTUAN NEGARA (Assents to Bills passed)
+**MESSAGE FROM THE YANG DI-PERTUAN NEGARA (Assents to Bills passed)**
+
+Honourable Members are informed that His Excellency the Yang di-pertuan Negara has, on the days stated, assented to the following Bills:-
+
+13th July, 1962
+
+(i) The Final Appropriation (1961) Bill.
+
+(ii) The Pensions (Amendment) Bill.
+
+(iii) The Advocates and Solicitors (Amendment) Bill.
+
+14th July, 1962
+
+(i) The Tariff Advisory Commission Bill.
+"""
+_RESERVED_1958_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received two messages from His Excellency the Governor. The first message dated the 18th June, 1958, informs me that, in accordance with the provisions of section 62 (2) of the Singapore Colony Orders in Council, 1955 and 1956, His Excellency had reserved for the signification of Her Majesty's pleasure the following Bills:- (i) Military Manoeuvres (Amendment) Bill; (ii) Malayan Auxiliary Air Force (Amendment) Bill. The second message also dated the 18th June, 1958, states that, in accordance with the provisions of section 62 (2) of the Singapore Colony Orders in Council, 1955 and 1956, His Excellency had that day assented to the following Bills:- (i) Betting (Amendment) Bill; (ii) Malayan Royal Naval Volunteer Reserve (Amendment) Bill.
+"""
+_PASSED_ON_1957_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received two messages from His Excellency the Governor. The first message, dated the 12th September, 1957, informs me that, having received instructions from Her Majesty through the Secretary of State authorising him to do so, His Excellency had that day assented to the following Bills which were passed by the Legislative Assembly on the 22nd May, 1957:- (i) Singapore Military Forces (Amendment) Bill.
+"""
+_MESSAGE_1956_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received a message from His Excellency the Governor dated 10th October, 1956, informing me that His Excellency has, in accordance with the provisions of Section 62 (2) of the Singapore Colony Order in Council, 1955, assented to the following Bills: (i) Minor Offences (Amendment) Bill; (ii) Public Trustee (Amendment) Bill.
+"""
+_SEVERAL_MESSAGES_1957_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received three messages from His Excellency the Governor dated 10th, 13th and 18th December, 1956, respectively informing me that His Excellency has assented to the following Bills: i) Prisons (Amendment) Bill; ii) Public Service Commission Bill
+"""
+_DATE_COLUMN_1959_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+following is the information as to assents to Bills passed by the Assembly.
+        Date of Assent
+    (i)   Merchant Shipping (Amendment) Bill                 21st March, 1959.
+    (ii)   Laws of Singapore (Miscellaneous
+        Amendments) Bill 23rd March, 1959.
+"""
+_LIST_1993_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+The following Bills were assented to by the President of the Republic of Singapore on the dates stated:
+
+31st March, 1993
+
+(i) Civil Law (Amendment) Bill 1993; and
+
+(ii) Presidential Elections (Amendment) Bill 1993.
+
+| TAN SOO KHOON
+| _Speaker_
+"""
+_REPORT_ID = 1
+_NOTICE_SITTING_DATE = date(2000, 1, 1)
+
+
+def _get_printed(markdown_content: str) -> list[tuple[str, date]]:
+    return [
+        (printed_assent.printed_title, printed_assent.assent_date)
+        for printed_assent in parse_printed_assents(markdown_content)
+    ]
+
+
+def _build_notice_assent(printed_title: str, assent_date: date) -> NoticeAssent:
+    return NoticeAssent(
+        report_id=_REPORT_ID,
+        notice_sitting_date=_NOTICE_SITTING_DATE,
+        title_key=get_printed_assent_title_key(printed_title),
+        printed_assent=PrintedAssent(
+            printed_title=printed_title,
+            printed_date=str(assent_date),
+            assent_date=assent_date,
+            assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+        ),
+    )
+
+
+def _build_bill(
+    bill_id: int,
+    title: str,
+    third_reading_dates: tuple[date, ...],
+    act_number: Optional[str] = None,
+) -> AssentBill:
+    return AssentBill(
+        bill_id=bill_id,
+        title_key=get_printed_assent_title_key(title),
+        third_reading_dates=third_reading_dates,
+        act_number=act_number,
+    )
+
+
+def test_a_list_notice_gives_each_bill_the_date_heading_above_it() -> None:
+    assert _get_printed(_PENSIONS_1962_NOTICE) == [
+        ("The Final Appropriation (1961) Bill", date(1962, 7, 13)),
+        ("The Pensions (Amendment) Bill", date(1962, 7, 13)),
+        ("The Advocates and Solicitors (Amendment) Bill", date(1962, 7, 13)),
+        ("The Tariff Advisory Commission Bill", date(1962, 7, 14)),
+    ]
+
+
+def test_bills_reserved_for_her_majesty_are_not_read_as_assented() -> None:
+    assert _get_printed(_RESERVED_1958_NOTICE) == [
+        ("Betting (Amendment) Bill", date(1958, 6, 18)),
+        ("Malayan Royal Naval Volunteer Reserve (Amendment) Bill", date(1958, 6, 18)),
+    ]
+
+
+def test_a_passing_date_is_not_read_as_the_assent_date() -> None:
+    printed_assents = parse_printed_assents(_PASSED_ON_1957_NOTICE)
+
+    assert [
+        (printed_assent.printed_title, printed_assent.assent_date)
+        for printed_assent in printed_assents
+    ] == [("Singapore Military Forces (Amendment) Bill", date(1957, 9, 12))]
+    assert printed_assents[0].assent_date_kind == BillAssentDateKind.ASSENT_DAY
+
+
+def test_a_message_date_with_no_assent_day_is_marked_as_the_message_day() -> None:
+    printed_assents = parse_printed_assents(_MESSAGE_1956_NOTICE)
+
+    assert [printed_assent.assent_date_kind for printed_assent in printed_assents] == [
+        BillAssentDateKind.MESSAGE_DAY,
+        BillAssentDateKind.MESSAGE_DAY,
+    ]
+    assert printed_assents[0].printed_date == "10th October, 1956"
+
+
+def test_several_message_days_for_one_list_give_no_assent() -> None:
+    assert parse_printed_assents(_SEVERAL_MESSAGES_1957_NOTICE) == []
+
+
+def test_a_date_of_assent_column_gives_each_bill_the_date_after_it() -> None:
+    assert _get_printed(_DATE_COLUMN_1959_NOTICE) == [
+        ("Merchant Shipping (Amendment) Bill", date(1959, 3, 21)),
+        ("Laws of Singapore (Miscellaneous Amendments) Bill", date(1959, 3, 23)),
+    ]
+
+
+def test_a_title_holding_presidential_is_read() -> None:
+    assert _get_printed(_LIST_1993_NOTICE) == [
+        ("Civil Law (Amendment) Bill 1993", date(1993, 3, 31)),
+        ("Presidential Elections (Amendment) Bill 1993", date(1993, 3, 31)),
+    ]
+
+
+def test_the_1962_pensions_assent_goes_to_no_bill() -> None:
+    notice_assents = [
+        _build_notice_assent(printed_assent.printed_title, printed_assent.assent_date)
+        for printed_assent in parse_printed_assents(_PENSIONS_1962_NOTICE)
+    ]
+    first_pensions_bill = _build_bill(408, "PENSIONS (AMENDMENT) BILL", ())
+    second_pensions_bill = _build_bill(
+        414, "PENSIONS (AMENDMENT NO. 2) BILL", (date(1962, 7, 6),)
+    )
+
+    bill_assent_matching = get_bill_assent_matching(
+        notice_assents, [first_pensions_bill, second_pensions_bill]
+    )
+
+    assert bill_assent_matching.matches == []
+    assert [
+        (refusal.reason, refusal.notice_assent.printed_assent.printed_title)
+        for refusal in bill_assent_matching.refusals
+        if "Pensions" in refusal.notice_assent.printed_assent.printed_title
+    ] == [
+        (BillAssentRefusalReason.NO_BILL_PASSED_BEFORE, "The Pensions (Amendment) Bill")
+    ]
+
+
+def test_an_unprinted_numbered_sibling_refuses_the_older_bill() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [_build_notice_assent("The Road Traffic (Amendment) Bill", date(2003, 1, 30))],
+        [
+            _build_bill(1860, "ROAD TRAFFIC (AMENDMENT) BILL", (date(2002, 7, 23),)),
+            _build_bill(
+                1885, "ROAD TRAFFIC (AMENDMENT NO. 2) BILL", (date(2003, 1, 25),)
+            ),
+        ],
+    )
+
+    assert bill_assent_matching.matches == []
+    assert [refusal.reason for refusal in bill_assent_matching.refusals] == [
+        BillAssentRefusalReason.NUMBERED_SIBLING_UNPRINTED
+    ]
+
+
+def test_a_printed_numbered_sibling_leaves_the_match() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [
+            _build_notice_assent("Customs (Amendment) Bill", date(1991, 3, 23)),
+            _build_notice_assent("Customs (Amendment No. 2) Bill", date(1991, 3, 23)),
+        ],
+        [
+            _build_bill(1423, "CUSTOMS (AMENDMENT) BILL", (date(1991, 3, 15),)),
+            _build_bill(1428, "CUSTOMS (AMENDMENT NO. 2) BILL", (date(1991, 3, 22),)),
+        ],
+    )
+
+    assert sorted(match.bill_id for match in bill_assent_matching.matches) == [
+        1423,
+        1428,
+    ]
+
+
+def test_two_bills_whose_first_line_is_the_same_take_neither() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [_build_notice_assent("Supplementary Supply Bill", date(1970, 7, 2))],
+        [
+            _build_bill(1, "SUPPLEMENTARY SUPPLY BILL", (date(1970, 3, 30),)),
+            _build_bill(2, "SUPPLEMENTARY SUPPLY BILL", (date(1970, 6, 26),)),
+        ],
+    )
+
+    assert bill_assent_matching.matches == []
+    assert bill_assent_matching.refusals[0].reason == (
+        BillAssentRefusalReason.SEVERAL_BILLS
+    )
+    assert bill_assent_matching.refusals[0].bill_ids == (1, 2)
+
+
+def test_each_bill_of_one_title_takes_the_first_line_after_its_third_reading() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [
+            _build_notice_assent("Constitution (Amendment) Bill", date(1969, 12, 29)),
+            _build_notice_assent("Constitution (Amendment) Bill", date(1970, 6, 3)),
+        ],
+        [
+            _build_bill(669, "CONSTITUTION (AMENDMENT) BILL", (date(1969, 12, 23),)),
+            _build_bill(704, "CONSTITUTION (AMENDMENT) BILL", (date(1970, 3, 17),)),
+        ],
+    )
+
+    assert sorted(
+        (match.bill_id, match.notice_assent.printed_assent.assent_date)
+        for match in bill_assent_matching.matches
+    ) == [(669, date(1969, 12, 29)), (704, date(1970, 6, 3))]
+
+
+def test_an_assent_on_the_day_of_the_third_reading_is_taken() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [_build_notice_assent("Supply Bill", date(1985, 3, 29))],
+        [_build_bill(1239, "SUPPLY BILL", (date(1985, 3, 29),))],
+    )
+
+    assert [match.bill_id for match in bill_assent_matching.matches] == [1239]
+
+
+def test_a_third_reading_after_the_assent_date_takes_no_assent() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [_build_notice_assent("Supply Bill", date(1985, 3, 28))],
+        [_build_bill(1239, "SUPPLY BILL", (date(1985, 3, 29),))],
+    )
+
+    assert bill_assent_matching.matches == []
+
+
+def test_an_act_number_of_another_year_refuses_the_match() -> None:
+    bill_assent_matching = get_bill_assent_matching(
+        [_build_notice_assent("Road Traffic (Amendment) Bill", date(2003, 1, 30))],
+        [
+            _build_bill(
+                1860,
+                "ROAD TRAFFIC (AMENDMENT) BILL",
+                (date(2002, 12, 23),),
+                act_number="21/2002",
+            )
+        ],
+    )
+
+    assert [refusal.reason for refusal in bill_assent_matching.refusals] == [
+        BillAssentRefusalReason.ACT_NUMBER_OF_ANOTHER_YEAR
+    ]
