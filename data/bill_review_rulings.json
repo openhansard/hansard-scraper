@@ -1,1 +1,277 @@
-[]
+[
+  {
+    "kind": "HISTORY_LINK_RULES_DISAGREE",
+    "sso_code": "CoA1967",
+    "ordinal": 3,
+    "ruling_date": "2026-11-08",
+    "ruling": "Use the printed bill number only where no title rule finds a bill, never to override one; the title link stands (bill link gap report, section 5)"
+  },
+  {
+    "kind": "HISTORY_LINK_RULES_DISAGREE",
+    "sso_code": "EFMA1990",
+    "ordinal": 3,
+    "ruling_date": "2026-11-08",
+    "ruling": "Use the printed bill number only where no title rule finds a bill, never to override one; the title link stands (bill link gap report, section 5)"
+  },
+  {
+    "kind": "HISTORY_LINK_RULES_DISAGREE",
+    "sso_code": "ITA1947",
+    "ordinal": 180,
+    "ruling_date": "2026-11-08",
+    "ruling": "Use the printed bill number only where no title rule finds a bill, never to override one; the title link stands (bill link gap report, section 5)"
+  },
+  {
+    "kind": "HISTORY_LINK_RULES_DISAGREE",
+    "sso_code": "ITA1947",
+    "ordinal": 181,
+    "ruling_date": "2026-11-08",
+    "ruling": "Use the printed bill number only where no title rule finds a bill, never to override one; the title link stands (bill link gap report, section 5)"
+  },
+  {
+    "kind": "HISTORY_LINK_RULES_DISAGREE",
+    "sso_code": "PTA1960",
+    "ordinal": 12,
+    "ruling_date": "2026-11-08",
+    "ruling": "Use the printed bill number only where no title rule finds a bill, never to override one; the title link stands (bill link gap report, section 5)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068864-ZZ.00047219-ZZ_1#id006_19550825_S0002_T00021-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068866-ZZ.00047257-ZZ_1#id011_19550922_S0003_T00101-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068869-ZZ.00047348-ZZ_1#id021_19551109_S0003_T00061-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068871-ZZ.00047368-ZZ_1#id008_19551122_S0003_T00081-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068871-ZZ.00047367-ZZ_1#id007_19551122_S0003_T00071-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068883-ZZ.00047694-ZZ_1#id010_19560607_S0003_T00031-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068887-ZZ.00047757-ZZ_1#id003_19560907_S0002_T00021-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068887-ZZ.00047758-ZZ_1#id004_19560907_S0002_T00031-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068889-ZZ.00047799-ZZ_1#id007_19561004_S0003_T00031-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068902-ZZ.00048111-ZZ_1#id030_19570213_S0004_T00111-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068905-ZZ.00048171-ZZ_1#id011_19570425_S0003_T00081-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068918-ZZ.00048392-ZZ_1#id032_19570821_S0005_T00101-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068920-ZZ.00048426-ZZ_1#id004_19570912_S0002_T00021-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068921-ZZ.00048463-ZZ_1#id030_19571016_S0005_T00121-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068921-ZZ.00048462-ZZ_1#id029_19571016_S0005_T00111-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068921-ZZ.00048461-ZZ_1#id028_19571016_S0005_T00101-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068922-ZZ.00048503-ZZ_1#id023_19571118_S0005_T00121-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068930-ZZ.00048693-ZZ_1#id014_19580108_S0005_T00071-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068930-ZZ.00048694-ZZ_1#id015_19580108_S0005_T00081-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068937-ZZ.00048974-ZZ_1#id037_19580813_S0004_T00161-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068937-ZZ.00048973-ZZ_1#id036_19580813_S0004_T00171-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068938-ZZ.00049021-ZZ_1#id029_19580910_S0004_T00161-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068939-ZZ.00049049-ZZ_1#id022_19581008_S0004_T00121-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068940-ZZ.00049074-ZZ_1#id017_19581105_S0004_T00111-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068947-ZZ.00049254-ZZ_1#id033_19581218_S0002_T00301-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068947-ZZ.00049257-ZZ_1#id035_19581218_S0002_T00312-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068952-ZZ.00049332-ZZ_1#id016_19590211_S0004_T00161-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068954-ZZ.00049380-ZZ_1#id006_19590304_S0003_T00041-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068954-ZZ.00049382-ZZ_1#id008_19590304_S0003_T00051-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068955-ZZ.00049411-ZZ_1#id020_19590318_S0004_T00151-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITHOUT_SUPPLY_BILL",
+    "report_id": "00068955-ZZ.00049409-ZZ_1#id018_19590318_S0004_T00141-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069119-ZZ.00051886-ZZ_1#id021_19641102_S0005_T00151-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069127-ZZ.00052015-ZZ_1#id009_19641119_S0003_T00111-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069147-ZZ.00052486-ZZ_1#id026_19660817_S0004_T00181-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069149-ZZ.00052557-ZZ_1#id025_19661026_S0004_T00171-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069151-ZZ.00052644-ZZ_1#id020_19661212_S0004_T00071-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069196-ZZ.00053604-ZZ_1#id021_19681209_S0004_T00071-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "00069228-ZZ.00054376-ZZ_1#id026_19700722_S0004_T00152-budget#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "budget-1303#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  },
+  {
+    "kind": "BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS",
+    "report_id": "budget-1371#",
+    "ruling_date": "2026-11-09",
+    "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
+  }
+]
