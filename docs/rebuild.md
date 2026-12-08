@@ -24,7 +24,7 @@ unset FROM_DATE TO_DATE
 bash rebuild.sh
 ```
 
-The script has 69 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`69 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
+The script has 71 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`71 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
 
 Scripts that write a plan run their dry run first, then `--commit` against that plan. The wrapper does not pause for review between them. A step whose external input is unset is skipped and logged, so a completed run may still lack tables.
 
@@ -84,7 +84,7 @@ unset PICTURES_PLAN
 bash rebuild.sh
 ```
 
-Range mode skips five scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `refresh_select_committee_reports`, and `apply_report_links`. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
+Range mode skips six scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `apply_bill_fixes`, `refresh_select_committee_reports`, and `apply_report_links`. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
 
 The range database has no Bills, Acts, Legislative History entries, select committee reports, or report links. `apply_bill_speakers` and `apply_bill_assents` find no Bills and write nothing. Pictures also stay absent unless a plan is built for the range database.
 
@@ -98,7 +98,7 @@ Use a working copy of the `hansard-plans` repository's `table-build` files outsi
 2. `anchors.py --out anchors.json`
 3. `build_load_plan.py --anchors anchors.json --out load-plan.json`
 
-Then set `PICTURES_PLAN` to the resulting plan and run `bash rebuild.sh 68 69`. These steps dry-run and commit `apply_report_pictures`, whose checks are in [docs/scripts.md](scripts.md).
+Then set `PICTURES_PLAN` to the resulting plan and run `bash rebuild.sh 70 71`. These steps dry-run and commit `apply_report_pictures`, whose checks are in [docs/scripts.md](scripts.md).
 
 ## The 6 December 2026 run
 
