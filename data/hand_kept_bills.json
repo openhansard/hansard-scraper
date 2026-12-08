@@ -53,5 +53,13 @@
       "00068999-ZZ.00050118-ZZ_1#id025_19601116_S0001_T00242-motion#"
     ],
     "reason": "All three readings of the bill sit in one motion report titled ADJOURNMENT TO A LATER DAY MOTION."
+  },
+  {
+    "title": "PLANNING (AMENDMENT) BILL",
+    "report_ids": [
+      "#025_20031016_S0003_T0011.html-#",
+      "00075504-WA.00075083-ZZ_1##"
+    ],
+    "reason": "The first reading of the 2003 planning bill (Bill No. 27/2003) sits in a motion report whose title is cut to PLANNING (AMENDMENT) BIL, so no title rule reads it as a bill report. The Act's Legislative History prints this first reading date."
   }
 ]
