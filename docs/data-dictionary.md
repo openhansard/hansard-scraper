@@ -34,7 +34,7 @@ Person (one row per individual)
 
 `Report` and `Sitting` share `sitting_date`, `parliament_number`, and `volume_number` as natural join keys. `Speech.speaker_id` links to `Speaker.id` where the match has been resolved.
 
-The sitting API returns five nested lists: permissions to be absent (PTBA), debate sections, annexures, vernacular files, and absence-to-brief records. `Sitting` keeps them as serialised JSON in `ptba_list`, `sections`, `annexures`, `vernaculars`, and `a2b` for record purposes. The raw `hansardsittingdateresponse` table holds `sections`, `annexures`, `vernaculars`, and `a2b` too, with the same content. Only the annexure and vernacular lists are also stored row by row, in `AttachedFile`.
+The sitting API returns five nested lists: permissions to be absent (PTBA), debate sections, annexures, vernacular files, and the Assent to Bills Passed list (`a2bList`, the Bills assented to and their assent dates). `Sitting` keeps them as serialised JSON in `ptba_list`, `sections`, `annexures`, `vernaculars`, and `a2b` for record purposes. The raw `hansardsittingdateresponse` table holds `sections`, `annexures`, `vernaculars`, and `a2b` too, with the same content. Only the annexure and vernacular lists are also stored row by row, in `AttachedFile`.
 
 ---
 
@@ -230,7 +230,7 @@ One row per sitting date, covering a full day of proceedings and multiple report
 | `foot_note_question` | str | Footnote question (old format only). |
 | `foot_note_questions` | str | Footnote questions (old format only). |
 | `foot_note` | str (JSON) | Footnote list, serialised (old format only). |
-| `atbp_list` | str (JSON) | Absence-to-brief-permitted records, serialised (old format only). |
+| `atbp_list` | str (JSON) | The older format's Assent to Bills Passed list, serialised (old format only). It is `[]` on every older-format sitting, counted on 8 December 2026; the older system prints its assents in the `atbp` report's text instead. |
 | `ptba_list` | str (JSON) | Permissions to be absent, serialised from `ptbaList` in the API response. |
 | `attendance_list` | str (JSON) | Attendance list, serialised from `attendanceList` in the API response. The source of `Attendance` rows from 10 September 2012. |
 | `pdf_nodes` | str | PDF nodes (old format only). |
@@ -242,7 +242,7 @@ One row per sitting date, covering a full day of proceedings and multiple report
 | `sections` | str (JSON) | Debate sections from `takesSectionVOList`, serialised. New format only. |
 | `annexures` | str (JSON) | Annexure file references from `annexureList`, serialised. New format only. |
 | `vernaculars` | str (JSON) | Vernacular speech files from `vernacularList`, serialised. New format only. |
-| `a2b` | str (JSON) | Absence-to-brief records from `a2bList`, serialised. New format only. |
+| `a2b` | str (JSON) | The Assent to Bills Passed list from `a2bList`, serialised. New format only. Each item holds a Bill title as printed (`bill`, with its list numeral, such as " i. Good Samaritan Food Donation Bill") and an assent date as printed (`date`, such as "26 August 2024", null on an item that shares the date above it), plus `atbpPreviewText`. It is the bill list of the sitting's newer-system `atbp` report, whose `content` is null (scraper ADR 0003). On 8 December 2026, 114 sittings from 10 September 2012 to 3 November 2026 held 501 items. `apply_bill_assents.py` does not read it. |
 
 ### Attendance
 
