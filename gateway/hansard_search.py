@@ -150,6 +150,12 @@ def _get_page_with_retries(
             time.sleep(_BASE_DELAY * (_BACKOFF_BASE**attempt))
 
 
+def get_first_page_hansard_search_results(
+    from_date: date, to_date: date
+) -> list[HansardSearchResult]:
+    return _get_page_with_retries(0, from_date, to_date)
+
+
 def get_window_hansard_search_results(
     from_date: date, to_date: date
 ) -> list[HansardSearchResult]:

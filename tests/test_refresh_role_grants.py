@@ -360,6 +360,11 @@ def fake_parliament(monkeypatch: pytest.MonkeyPatch) -> FakeParliament:
     )
     monkeypatch.setattr(
         refresh_runs,
+        "get_first_page_hansard_search_results",
+        fake_parliament.get_first_page_hansard_search_results,
+    )
+    monkeypatch.setattr(
+        refresh_runs,
         "get_hansard_report_response",
         fake_parliament.get_hansard_report_response,
     )

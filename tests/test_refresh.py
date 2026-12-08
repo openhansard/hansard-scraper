@@ -206,6 +206,11 @@ def fake_parliament(monkeypatch: pytest.MonkeyPatch) -> FakeParliament:
     )
     monkeypatch.setattr(
         refresh_runs,
+        "get_first_page_hansard_search_results",
+        fake_parliament.get_first_page_hansard_search_results,
+    )
+    monkeypatch.setattr(
+        refresh_runs,
         "get_hansard_report_response",
         fake_parliament.get_hansard_report_response,
     )
@@ -2127,6 +2132,102 @@ def test_stale_running_row_is_marked_failed(
         len([message for message in alerts.messages if _SUMMARY_RE.match(message)]) == 1
     )
     _assert_success_pinged(alerts)
+
+
+def test_run_checks_search_on_the_latest_stored_sitting(
+    scratch_session: Session, fake_parliament: FakeParliament
+) -> None:
+    seed_stored_sitting(scratch_session)
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert fake_parliament.first_page_search_calls == [
+        (fake_parliament.stored_sitting_date, fake_parliament.stored_sitting_date)
+    ]
+
+
+def test_empty_first_page_for_the_latest_sitting_fails_the_run(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
+    fake_parliament.stored_search_results = []
+
+    with pytest.raises(HansardRefreshFailureError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _assert_failed(
+        scratch_engine,
+        alerts,
+        table_name_to_row_count_before,
+        "HansardRefreshFailureError",
+    )
+    assert refresh_run.failure_reason is not None
+    assert "held 0 results" in refresh_run.failure_reason
+    assert fake_parliament.search_calls == []
+
+
+def test_first_page_with_no_stored_report_id_fails_the_run(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
+    for search_result in fake_parliament.stored_search_results:
+        search_result["reportId"] = f"other-{search_result['reportId']}"
+
+    with pytest.raises(HansardRefreshFailureError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _assert_failed(
+        scratch_engine,
+        alerts,
+        table_name_to_row_count_before,
+        "HansardRefreshFailureError",
+    )
+    assert refresh_run.failure_reason is not None
+    assert "held 5 results" in refresh_run.failure_reason
+    assert fake_parliament.search_calls == [
+        (fake_parliament.stored_sitting_date, fake_parliament.stored_sitting_date)
+    ]
+
+
+def test_first_page_of_held_hits_reads_every_page_of_the_date(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    held_hit = HansardSearchResult.model_validate(
+        {**fake_parliament.stored_search_results[0], "reportId": "held-report"}
+    )
+    monkeypatch.setattr(
+        refresh_runs,
+        "get_first_page_hansard_search_results",
+        lambda from_date, to_date: [held_hit],
+    )
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert fake_parliament.search_calls[0] == (
+        fake_parliament.stored_sitting_date,
+        fake_parliament.stored_sitting_date,
+    )
 
 
 def _get_october_now() -> datetime:

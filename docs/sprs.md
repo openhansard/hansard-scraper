@@ -49,6 +49,8 @@ Search dates can be unpadded, such as `10-9-2012`. The scraper converts them to 
 
 A search with no hits can return HTTP 500 with `{"errorCode":0,"description":"No Results Found"}`. The scraper treats that body as an empty result without retrying; it also accepts HTTP 400 with that text. A 200 answer whose JSON is not a list is an empty result only when it holds "No Results Found". Any other such answer is a failed request, which the scraper retries and then raises.
 
+An empty list does not prove that nothing was published, so each [daily refresh](refresh.md#what-a-run-does) first searches a sitting date whose reports are already stored.
+
 ### Pagination and distinct ids
 
 The scraper deduplicates hits by `reportId`, because equal sort keys can return in a different order on each request. One pass can repeat hits and miss others. [The search gateway](../gateway/hansard_search.py) re-requests every page until the distinct ids reach `maxResult`, up to 25 passes.

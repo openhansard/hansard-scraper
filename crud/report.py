@@ -269,6 +269,10 @@ class CRUDReport:
         statement = select(Report.report_id)
         return set(self.session.exec(statement).all())
 
+    def get_report_ids_by_sitting_date(self, sitting_date: datetime) -> set[str]:
+        statement = select(Report.report_id).where(Report.sitting_date == sitting_date)
+        return set(self.session.exec(statement).all())
+
     def get_distinct_sitting_dates_by_sitting_date_from(
         self, first_sitting_date: datetime
     ) -> list[datetime]:

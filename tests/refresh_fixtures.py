@@ -204,6 +204,7 @@ class FakeParliament:
         self.new_sitting_date = _get_date(self.new_search_results[0]["sittingDate"])
         self.new_sitting: dict = copy.deepcopy(new_sitting["sitting"])
         self.search_calls: list[tuple[date, date]] = []
+        self.first_page_search_calls: list[tuple[date, date]] = []
         self.report_count_calls: list[tuple[date, date]] = []
         self.listed_report_counts: list[int] = []
         self.report_count_status_code = _HTTP_OK
@@ -224,6 +225,17 @@ class FakeParliament:
         self.search_calls.append((from_date, to_date))
         if self.on_search is not None:
             self.on_search()
+        return self._get_search_results(from_date, to_date)
+
+    def get_first_page_hansard_search_results(
+        self, from_date: date, to_date: date
+    ) -> list[HansardSearchResult]:
+        self.first_page_search_calls.append((from_date, to_date))
+        return self._get_search_results(from_date, to_date)[: settings.search_page_size]
+
+    def _get_search_results(
+        self, from_date: date, to_date: date
+    ) -> list[HansardSearchResult]:
         return [
             HansardSearchResult.model_validate(search_result)
             for search_result in [*self.stored_search_results, *self.new_search_results]

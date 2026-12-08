@@ -12,7 +12,7 @@ A run has 29 steps. It starts with these four:
 
 1. Marks any `RUNNING` row older than 12 hours as `FAILED` ("Run ended without finishing"), then inserts its own `RUNNING` row and commits it.
 2. Fails if another `RUNNING` row started less than 12 hours ago.
-3. Reads the stored sitting dates, report ids, and the highest stored Parliament number. It then commits, so no transaction stays open during the crawl.
+3. Reads the stored sitting dates, report ids, and the highest stored Parliament number, plus the report ids of the latest sitting date that has a stored report with text. It then commits, so no transaction stays open during the crawl. Before any other request, it checks that search works: it asks for the first page of search results for that sitting date. If the page holds hits but none of those report ids, as when every hit on it is a held hit, it reads every page for that date. It fails if the hits hold none of those report ids, an empty page included (see "Halts and how to clear each"). A database with no report with text has no such date, and the run skips the check.
 4. Splits the probe range into calendar months. The range runs from the day after the last stored sitting to today, or from 14 days ago if that is earlier. Dates are Singapore dates. A rerun works out its start the same way from what is stored by then, so it does not request the months an earlier run committed again, apart from the dates after the last stored sitting.
 
 For each calendar month in order, the run takes steps 5 to 23:
@@ -204,8 +204,9 @@ A `403` is never retried. `gateway/http.py` raises `HansardForbiddenError` at on
 
 The gap is the `CRAWL_GAP_SECONDS` setting, 2 by default, which is the crawl rate the project commits to. `settings.py` refuses a value below 2. The daily job keeps the default, and the recheck job sets 5.
 
-A daily run sends three kinds of request:
+A daily run sends four kinds of request:
 
+- one search page for the latest stored sitting date with text, to check that search works, and that date's other pages only when the first holds none of its stored reports (step 3)
 - the search pages for its date range
 - one topic request per new hit
 - one sitting request per date in the range with no stored sitting that has a search hit or falls in the last 14 days, retried up to four times when SPRS has no sitting for it, but only for a date with a new search hit
@@ -252,6 +253,8 @@ Four checks can halt a run. A halt keeps the months committed before it and writ
 On the first supervised run, read the log's "No sitting response" lines. Each one is a probed date with no sitting, and SPRS should answer it in a shape the run reads as nothing published. If a line shows an answer that looks like a real sitting, stop and check the gateway.
 
 A failure is any other error. The row is `FAILED` and `failure_reason` holds the error type and message. A failure keeps the months committed before it, and their rows stay stored; once a month has committed rows, `failure_reason` starts with "After the data commit". The next run retries. A run also ends `FAILED` when it fetched the topics of more than 5 new non-atbp hits and every one came back with no text. A run that fetched 5 or fewer, such as one whose only new hit is a held hit fetched again, does not fail this check. The months a failed run committed earlier stay committed.
+
+A search that cannot be checked is a failure too. SPRS can answer a broken search with an empty list, which would otherwise read as a day with nothing new, so step 3 searches for a sitting whose reports are already stored. If the search holds none of them, the run raises `HansardRefreshFailureError` ("Could not check for new reports"), stores nothing, and leaves the site's last-checked date where it was. One stored id is enough to pass, because SPRS delists and renames reports ([coverage gaps](coverage-gaps.md)), so a count of hits could fail every run through a recess. To clear it, search SPRS by hand from the home desktop for the date the alert names. If search shows the sitting's reports again, the next run passes by itself. If SPRS no longer lists any of the stored ids, or has changed its search answer, the run fails every day until the code is changed to match.
 
 A VACUUM that fails, or that Postgres skips, is a failure too. Postgres skips a table the role cannot `MAINTAIN` with only a warning, which the run never sees, so the run compares each table's `vacuum_count` before and after, and raises `HansardRefreshRunError` naming the table when it did not rise. A skip means the `MAINTAIN` grant in "Write role SQL" is missing on that table. The new rows are committed by then and stay, and the next run vacuums again.
 

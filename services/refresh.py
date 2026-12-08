@@ -30,6 +30,7 @@ _SENTENCE_SEPARATOR = " "
 _SITTING_NOUN = "sitting"
 _REPORT_NOUN = "report"
 _ROW_NOUN = "row"
+_RESULT_NOUN = "result"
 _ALERT_DATE_FORMAT = "%d %B %Y"
 _RECHECK_CRAWL_BUDGET_SECONDS = 1_320
 _NIGHTLY_QUIET_START = time(3, 45)
@@ -336,6 +337,13 @@ def is_every_topic_an_error_body(topic_count: int, error_body_count: int) -> boo
 
 def build_error_bodies_reason(topic_count: int) -> str:
     return f"All {topic_count} topic answers in the run were error bodies with no text. SPRS may have changed its format."
+
+
+def build_search_check_reason(sitting_date: date, result_count: int) -> str:
+    return (
+        f"Could not check for new reports. Search for the stored sitting of {sitting_date} "
+        f"held {_get_count_text(result_count, _RESULT_NOUN)} and none of its stored reports."
+    )
 
 
 def is_held_report_count_over_limit(held_report_count: int) -> bool:

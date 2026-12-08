@@ -30,7 +30,10 @@ from exceptions import (
     HansardRefreshRunError,
 )
 from gateway.hansard_report import get_hansard_report_response
-from gateway.hansard_search import get_all_hansard_search_results
+from gateway.hansard_search import (
+    get_all_hansard_search_results,
+    get_first_page_hansard_search_results,
+)
 from gateway.hansard_topic import get_hansard_topic_response_async
 from gateway.healthchecks import send_healthchecks_failure_ping, send_healthchecks_ping
 from gateway.http import MAX_RETRIES
@@ -90,6 +93,7 @@ from services.refresh import (
     build_late_sittings_message,
     build_many_held_reports_message,
     build_new_parliament_reason,
+    build_search_check_reason,
     build_stale_report_links_message,
     build_summary_message,
     build_unlinked_labels_message,
@@ -154,6 +158,8 @@ class StoredRefreshState:
     stored_report_ids: set[str]
     excluded_report_ids: set[str]
     stored_parliament_maximum: Optional[int]
+    latest_sitting_date_with_text: Optional[datetime]
+    latest_sitting_report_ids: set[str]
 
 
 @dataclass(frozen=True)
@@ -387,6 +393,17 @@ def _load_stored_refresh_state(session: Session) -> StoredRefreshState:
         excluded_report_id.report_id for excluded_report_id in get_excluded_report_ids()
     }
     stored_parliament_maximum = _get_stored_parliament_maximum(session)
+    # NOTE: an Assent to Bills report is stored with no text, and a date that holds only such rows
+    # could be missing from the first search page while search works
+    crud_report = CRUDReport(session)
+    latest_sitting_date_with_text = (
+        crud_report.get_max_sitting_date_by_content_not_null_and_content_not_empty()
+    )
+    latest_sitting_report_ids = (
+        set()
+        if latest_sitting_date_with_text is None
+        else crud_report.get_report_ids_by_sitting_date(latest_sitting_date_with_text)
+    )
     # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the crawl
     session.commit()
     return StoredRefreshState(
@@ -394,7 +411,34 @@ def _load_stored_refresh_state(session: Session) -> StoredRefreshState:
         stored_report_ids,
         excluded_report_ids,
         stored_parliament_maximum,
+        latest_sitting_date_with_text,
+        latest_sitting_report_ids,
     )
+
+
+def _has_stored_report_id(
+    search_results: list[HansardSearchResult], stored_report_ids: set[str]
+) -> bool:
+    return any(
+        search_result.report_id in stored_report_ids for search_result in search_results
+    )
+
+
+# NOTE: SPRS can answer a broken search as a day with nothing new, so search is asked for reports it must hold.
+# One shared id passes: SPRS delists and renames reports, so a count of hits would fail through a recess.
+# A held hit is never stored, so a first page of held hits sends the check on to every page of the date.
+def _validate_can_trust_search(stored_refresh_state: StoredRefreshState) -> None:
+    if stored_refresh_state.latest_sitting_date_with_text is None:
+        return
+    sitting_date = stored_refresh_state.latest_sitting_date_with_text.date()
+    stored_report_ids = stored_refresh_state.latest_sitting_report_ids
+    search_results = get_first_page_hansard_search_results(sitting_date, sitting_date)
+    if search_results and not _has_stored_report_id(search_results, stored_report_ids):
+        search_results = get_all_hansard_search_results(sitting_date, sitting_date)
+    if not _has_stored_report_id(search_results, stored_report_ids):
+        raise HansardRefreshFailureError(
+            build_search_check_reason(sitting_date, len(search_results))
+        )
 
 
 def _fetch_window(
@@ -916,6 +960,7 @@ def populate_refresh_runs(
     try:
         _validate_can_run(session, refresh_run_id, now)
         stored_refresh_state = _load_stored_refresh_state(session)
+        _validate_can_trust_search(stored_refresh_state)
         probe_start_date = get_probe_start_date(
             max(stored_refresh_state.stored_sitting_dates), today
         )
