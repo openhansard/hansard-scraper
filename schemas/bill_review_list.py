@@ -3,7 +3,13 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from enums import BillEra, BillReviewItemKind
+from enums import (
+    BillEra,
+    BillResidueKind,
+    BillResidueReason,
+    BillResidueStatus,
+    BillReviewItemKind,
+)
 
 
 class BillReviewItem(BaseModel):
@@ -14,6 +20,18 @@ class BillReviewItem(BaseModel):
     bill_number: Optional[str]
     printed_title: Optional[str]
     bill_title: Optional[str]
+    report_ids: list[int]
+    detail: str
+
+
+class BillResidueRow(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: BillResidueKind
+    status: BillResidueStatus
+    reason: BillResidueReason
+    era: BillEra
+    subject: str
     report_ids: list[int]
     detail: str
 
@@ -49,6 +67,7 @@ class BillEraDoneTests(BaseModel):
     budget_report_count: int
     budget_report_linked_count: int
     review_item_count: int
+    ruled_review_item_count: int
 
 
 class BillReviewList(BaseModel):
@@ -57,3 +76,4 @@ class BillReviewList(BaseModel):
     items: list[BillReviewItem]
     done_tests: list[BillEraDoneTests]
     third_reading_date_misses: list[ThirdReadingDateMiss]
+    residue_rows: list[BillResidueRow]
