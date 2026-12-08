@@ -53,3 +53,10 @@ class ActHistoryEntryUpdate:
     kind: ActHistoryEntryKind
     bill_link_source: Optional[BillLinkSource]
     bill_id: Optional[int]
+
+
+@dataclass(frozen=True)
+class ActHistoryEntryBillLinkUpdate:
+    id: int
+    bill_id: int
+    bill_link_source: BillLinkSource

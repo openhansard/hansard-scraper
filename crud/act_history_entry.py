@@ -7,7 +7,7 @@ from sqlmodel import Session, col, delete, func, select
 
 from database.act import ActHistoryEntry
 from enums import ActHistoryEntryKind, BillLinkSource
-from utils.act_link_update import ActHistoryEntryUpdate
+from utils.act_link_update import ActHistoryEntryBillLinkUpdate, ActHistoryEntryUpdate
 
 
 @dataclass(frozen=True)
@@ -112,6 +112,38 @@ class CRUDActHistoryEntry:
                 "bill_link_sources": list(
                     act_history_entry_id_to_bill_link_source.values()
                 ),
+            },
+        )
+
+        return update_result.rowcount
+
+    def set_bill_links_bulk(
+        self, act_history_entry_bill_link_updates: list[ActHistoryEntryBillLinkUpdate]
+    ) -> int:
+        if not act_history_entry_bill_link_updates:
+            return 0
+
+        update_result = self.session.execute(
+            text(
+                "UPDATE acthistoryentry SET bill_id = v.bill_id, bill_link_source = v.bill_link_source "
+                "FROM UNNEST(CAST(:ids AS integer[]), CAST(:bill_ids AS integer[]), "
+                "CAST(:bill_link_sources AS billlinksource[])) "
+                "AS v(id, bill_id, bill_link_source) "
+                "WHERE acthistoryentry.id = v.id"
+            ),
+            {
+                "ids": [
+                    bill_link_update.id
+                    for bill_link_update in act_history_entry_bill_link_updates
+                ],
+                "bill_ids": [
+                    bill_link_update.bill_id
+                    for bill_link_update in act_history_entry_bill_link_updates
+                ],
+                "bill_link_sources": [
+                    bill_link_update.bill_link_source
+                    for bill_link_update in act_history_entry_bill_link_updates
+                ],
             },
         )
 

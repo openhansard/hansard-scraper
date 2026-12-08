@@ -523,7 +523,7 @@ One row per entry of an Act's Legislative History, unique on `act_id` and `ordin
 | `commencement_date` | date | Commencement date, NULL where the source prints no usable date. |
 | `kind` | ActHistoryEntryKind | `ActHistoryEntryKind`, Postgres type `acthistoryentrykind`. |
 | `bill_id` | int | FK → `Bill.id`, NULL when no bill matches. |
-| `bill_link_source` | BillLinkSource | `BillLinkSource`, Postgres type `billlinksource`, saying which reading date, the looser title rule, or a hand-kept link matched. `ACT_TITLE_THIRD_READING_YEAR` is a value of the type for `Act.bill_link_source` and never appears on an entry. `SIMILAR_TITLE_READING_DATES` stays a value of the type for rows stored before the similarity rule was removed; `scripts/apply_hand_kept_act_links.py` relabels the eight that need it. |
+| `bill_link_source` | BillLinkSource | `BillLinkSource`, Postgres type `billlinksource`, saying which reading date, the looser title rule, or a hand-kept link matched. An entry whose printed third-reading date names another bill of the same looser title key carries THIRD_READING_DATE or LOOSE_TITLE_READING_DATES for that bill, whichever key it shares (`scripts/apply_third_reading_act_links.py`). `ACT_TITLE_THIRD_READING_YEAR` is a value of the type for `Act.bill_link_source` and never appears on an entry. `SIMILAR_TITLE_READING_DATES` stays a value of the type for rows stored before the similarity rule was removed; `scripts/apply_hand_kept_act_links.py` relabels the eight that need it. |
 
 ### BillsSupplementCapture
 

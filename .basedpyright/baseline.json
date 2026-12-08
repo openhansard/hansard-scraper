@@ -106,6 +106,14 @@
                     "endColumn": 37,
                     "lineCount": 1
                 }
+            },
+            {
+                "code": "reportAttributeAccessIssue",
+                "range": {
+                    "startColumn": 29,
+                    "endColumn": 37,
+                    "lineCount": 1
+                }
             }
         ],
         "./crud/acts_supplement_capture.py": [
@@ -4054,6 +4062,16 @@
                 "range": {
                     "startColumn": 48,
                     "endColumn": 68,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/apply_third_reading_act_links.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 48,
+                    "endColumn": 77,
                     "lineCount": 1
                 }
             }
