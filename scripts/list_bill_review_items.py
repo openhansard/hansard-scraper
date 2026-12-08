@@ -1021,23 +1021,27 @@ class _ResidueFact:
     is_awaiting_the_gazette: bool
 
 
+def _get_residue_fact_status(residue_rows: list[BillResidueRow]) -> BillResidueStatus:
+    if any(
+        residue_row.status == BillResidueStatus.OPEN for residue_row in residue_rows
+    ):
+        return BillResidueStatus.OPEN
+    if any(
+        residue_row.status == BillResidueStatus.RULED for residue_row in residue_rows
+    ):
+        return BillResidueStatus.RULED
+    return BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+
+
 def _build_residue_fact(residue_rows: list[BillResidueRow]) -> _ResidueFact:
     open_rows = [
         residue_row
         for residue_row in residue_rows
         if residue_row.status == BillResidueStatus.OPEN
     ]
-    if open_rows:
-        status = BillResidueStatus.OPEN
-    elif any(
-        residue_row.status == BillResidueStatus.RULED for residue_row in residue_rows
-    ):
-        status = BillResidueStatus.RULED
-    else:
-        status = BillResidueStatus.RESOLVED_BY_STORED_SOURCE
     return _ResidueFact(
         residue_rows[0].era,
-        status,
+        _get_residue_fact_status(residue_rows),
         bool(open_rows)
         and all(
             residue_row.reason == BillResidueReason.AWAITING_THE_GAZETTE
@@ -1202,9 +1206,8 @@ def _get_word_line(text: str) -> str:
 
 def _get_title_word_line(printed_title: str) -> str:
     title_words = _get_word_line(printed_title).split()
-    if title_words[:1] == [_THE_WORD]:
-        title_words = title_words[1:]
-    return f"{_SPACE}{_SPACE.join(title_words)}{_SPACE}"
+    words_after_the = title_words[1:] if title_words[:1] == [_THE_WORD] else title_words
+    return f"{_SPACE}{_SPACE.join(words_after_the)}{_SPACE}"
 
 
 def _is_bill_title_word_line(title_word_line: str) -> bool:
@@ -3216,7 +3219,6 @@ def _get_residue_inputs(
     ).get_markdown_rows_by_report_type_and_markdown_content_not_null(
         ReportType.ATBP.value
     )
-    minutes_crud = CRUDMinutes(session)
     hand_kept_third_readings = _get_hand_kept_third_readings(
         session, inputs.review_bills, hand_kept_passed_bills
     )
@@ -3259,10 +3261,12 @@ def _get_residue_inputs(
             inputs, CRUDReport(session).get_title_rows()
         ),
         sitting_date_to_minutes_bill_readings=_get_sitting_date_to_minutes_bill_readings(
-            minutes_crud.get_text_rows_by_ids_and_extracted_text_not_null(
+            CRUDMinutes(session).get_text_rows_by_ids_and_extracted_text_not_null(
                 [
                     minutes_date_row.id
-                    for minutes_date_row in minutes_crud.get_date_rows_by_extracted_text_not_null()
+                    for minutes_date_row in CRUDMinutes(
+                        session
+                    ).get_date_rows_by_extracted_text_not_null()
                 ]
             )
         ),
