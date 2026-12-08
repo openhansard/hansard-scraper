@@ -11,6 +11,7 @@ from services.act_link import (
     build_bill_lookups,
     get_act_title_bill_link,
     get_bill_link,
+    get_stored_third_reading_bill_link,
 )
 from services.bill import group_bills
 from utils.data_files import get_hand_kept_act_links
@@ -42,6 +43,11 @@ def _build_linkable_bills(
                 [
                     report_id_to_sitting_date[report_id]
                     for report_id in bill_group.report_ids
+                ],
+                [
+                    report_id_to_sitting_date[report_id]
+                    for report_id in bill_group.report_ids
+                    if report_id in third_reading_report_ids
                 ],
             )
         )
@@ -458,12 +464,107 @@ def test_an_entry_titled_as_the_first_reading_links_to_the_merged_bill() -> None
     assert bill_link == BillLink(0, BillLinkSource.FIRST_READING_DATE)
 
 
+_CADET_CORPS_BILLS = build_bill_lookups(
+    {
+        "nationalcadetcorpsbill": [
+            LinkableBill(0, [date(1972, 6, 2)], []),
+            LinkableBill(
+                1, [date(1972, 10, 24), date(1972, 11, 22)], [date(1972, 11, 22)]
+            ),
+        ]
+    },
+    {},
+)
+
+
+def _build_pensions_bills(
+    third_bill_third_reading_dates: list[date],
+) -> BillLookups:
+    return build_bill_lookups(
+        {
+            "pensionsamendmentbill": [
+                LinkableBill(0, [date(1962, 6, 27), date(1962, 7, 9)], []),
+            ],
+            "pensionsamendmentno2bill": [
+                LinkableBill(
+                    1, [date(1962, 6, 27), date(1962, 7, 6)], [date(1962, 7, 6)]
+                ),
+            ],
+            "pensionsamendmentno3bill": [
+                LinkableBill(
+                    2, third_bill_third_reading_dates, third_bill_third_reading_dates
+                ),
+            ],
+        },
+        {},
+    )
+
+
+def test_an_entry_moves_to_the_same_title_bill_read_a_third_time_on_its_date() -> None:
+    assert get_bill_link(
+        "National Cadet Corps Act, 1972",
+        date(1972, 6, 2),
+        date(1972, 11, 22),
+        date(1972, 11, 22),
+        _CADET_CORPS_BILLS,
+    ) == BillLink(1, BillLinkSource.THIRD_READING_DATE)
+
+
+def test_an_entry_moves_to_the_loose_title_bill_read_a_third_time_on_its_date() -> None:
+    assert get_bill_link(
+        "Pensions (Amendment) Ordinance, 1962",
+        date(1962, 6, 27),
+        date(1962, 7, 6),
+        date(1962, 7, 6),
+        _build_pensions_bills([]),
+    ) == BillLink(1, BillLinkSource.LOOSE_TITLE_READING_DATES)
+
+
+def test_an_entry_stays_when_two_bills_were_read_a_third_time_on_its_date() -> None:
+    assert get_bill_link(
+        "Pensions (Amendment) Ordinance, 1962",
+        date(1962, 6, 27),
+        date(1962, 7, 6),
+        date(1962, 7, 6),
+        _build_pensions_bills([date(1962, 7, 6)]),
+    ) == BillLink(0, BillLinkSource.FIRST_READING_DATE)
+
+
+def test_an_entry_stays_when_its_bill_holds_a_report_a_day_from_its_date() -> None:
+    assert get_bill_link(
+        "Pensions (Amendment) Ordinance, 1962",
+        date(1962, 6, 27),
+        date(1962, 7, 8),
+        date(1962, 7, 8),
+        build_bill_lookups(
+            {
+                "pensionsamendmentbill": [
+                    LinkableBill(0, [date(1962, 6, 27), date(1962, 7, 9)], []),
+                ],
+                "pensionsamendmentno2bill": [
+                    LinkableBill(1, [date(1962, 7, 8)], [date(1962, 7, 8)]),
+                ],
+            },
+            {},
+        ),
+    ) == BillLink(0, BillLinkSource.FIRST_READING_DATE)
+
+
+def test_a_stored_link_moves_by_the_same_rule() -> None:
+    assert get_stored_third_reading_bill_link(
+        "Pensions (Amendment) Ordinance, 1962",
+        BillLink(0, BillLinkSource.FIRST_READING_DATE),
+        date(1962, 7, 6),
+        _build_pensions_bills([]),
+    ) == BillLink(1, BillLinkSource.LOOSE_TITLE_READING_DATES)
+
+
 _SUPPLY_BILLS = {
     "supplybill": [
-        LinkableBill(0, [date(2024, 2, 26), date(2024, 3, 7)]),
-        LinkableBill(1, [date(2025, 2, 26), date(2025, 3, 10)]),
+        LinkableBill(0, [date(2024, 2, 26), date(2024, 3, 7)], [date(2024, 3, 7)]),
+        LinkableBill(1, [date(2025, 2, 26), date(2025, 3, 10)], [date(2025, 3, 10)]),
     ],
-    "thehospitalbill": [LinkableBill(2, [date(2017, 3, 1)])],
+    "thehospitalbill": [LinkableBill(2, [date(2017, 3, 1)], [date(2017, 3, 1)])],
 }
 _SUPPLY_BILL_THIRD_READING_YEARS = [
     frozenset({2024}),

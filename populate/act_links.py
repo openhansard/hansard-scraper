@@ -501,6 +501,11 @@ def build_bill_lookups_from_context(context: BillGroupingContext) -> BillLookups
                 context.report_id_to_sitting_date[report_id]
                 for report_id in bill_group.report_ids
             ],
+            [
+                context.report_id_to_sitting_date[report_id]
+                for report_id in bill_group.report_ids
+                if report_id in context.third_reading_report_ids
+            ],
         )
         title_key_to_linkable_bills[bill_group.title_key].append(linkable_bill)
         if bill_group.bill_number is not None:

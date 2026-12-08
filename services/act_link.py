@@ -22,6 +22,7 @@ _ACT_TITLE_YEAR_PATTERN = re.compile(r"\bAct (\d{4})$")
 class LinkableBill:
     bill_index: int
     report_dates: list[date]
+    third_reading_dates: list[date]
 
 
 @dataclass(frozen=True)
@@ -112,7 +113,7 @@ def _get_nearest_bill_index(
     return min(close_bills).bill_index
 
 
-def _build_bill_link_by_title_key(
+def _get_title_bill_link(
     title_key: str,
     first_reading_date: Optional[date],
     second_reading_date: Optional[date],
@@ -140,6 +141,60 @@ def _build_bill_link_by_title_key(
     if loose_bill_index is None:
         return None
     return BillLink(loose_bill_index, BillLinkSource.LOOSE_TITLE_READING_DATES)
+
+
+def _get_third_reading_bill_link(
+    title_key: str,
+    bill_link: BillLink,
+    third_reading_date: Optional[date],
+    bill_lookups: BillLookups,
+) -> BillLink:
+    if third_reading_date is None:
+        return bill_link
+    loose_linkable_bills = bill_lookups.loose_title_key_to_linkable_bills.get(
+        get_loose_title_key(title_key), []
+    )
+    if any(
+        linkable_bill.bill_index == bill_link.bill_index
+        and _is_near_reading(third_reading_date, linkable_bill.report_dates)
+        for linkable_bill in loose_linkable_bills
+    ):
+        return bill_link
+    third_reading_bill_indexes = {
+        linkable_bill.bill_index
+        for linkable_bill in loose_linkable_bills
+        if third_reading_date in linkable_bill.third_reading_dates
+    }
+    if len(third_reading_bill_indexes) != 1:
+        return bill_link
+    third_reading_bill_index = third_reading_bill_indexes.pop()
+    if any(
+        linkable_bill.bill_index == third_reading_bill_index
+        for linkable_bill in bill_lookups.title_key_to_linkable_bills.get(title_key, [])
+    ):
+        return BillLink(third_reading_bill_index, BillLinkSource.THIRD_READING_DATE)
+    return BillLink(third_reading_bill_index, BillLinkSource.LOOSE_TITLE_READING_DATES)
+
+
+def _build_bill_link_by_title_key(
+    title_key: str,
+    first_reading_date: Optional[date],
+    second_reading_date: Optional[date],
+    third_reading_date: Optional[date],
+    bill_lookups: BillLookups,
+) -> Optional[BillLink]:
+    bill_link = _get_title_bill_link(
+        title_key,
+        first_reading_date,
+        second_reading_date,
+        third_reading_date,
+        bill_lookups,
+    )
+    if bill_link is None:
+        return None
+    return _get_third_reading_bill_link(
+        title_key, bill_link, third_reading_date, bill_lookups
+    )
 
 
 def get_bill_link(
@@ -173,6 +228,26 @@ def get_bill_link(
         second_reading_date,
         third_reading_date,
         bill_lookups,
+    )
+
+
+def get_stored_third_reading_bill_link(
+    printed_title: str,
+    stored_bill_link: BillLink,
+    third_reading_date: Optional[date],
+    bill_lookups: BillLookups,
+) -> BillLink:
+    title_key = get_bill_title_key(printed_title)
+    the_title_key = f"{THE_KEY_PREFIX}{title_key}"
+    if is_leading_the_title(printed_title) and any(
+        linkable_bill.bill_index == stored_bill_link.bill_index
+        for linkable_bill in bill_lookups.loose_title_key_to_linkable_bills.get(
+            get_loose_title_key(the_title_key), []
+        )
+    ):
+        title_key = the_title_key
+    return _get_third_reading_bill_link(
+        title_key, stored_bill_link, third_reading_date, bill_lookups
     )
 
 

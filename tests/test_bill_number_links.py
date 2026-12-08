@@ -49,14 +49,16 @@ _ACTS_URL = "https://assets.egazette.gov.sg/2025/Legislative%20Supplements/Acts%
 _NUMBERED_BILLS = build_bill_lookups(
     {
         "roadtrafficamendmentbill": [
-            LinkableBill(0, [date(1970, 3, 2), date(1970, 4, 1)])
+            LinkableBill(0, [date(1970, 3, 2), date(1970, 4, 1)], [date(1970, 4, 1)])
         ]
     },
     {
-        "29/1970": [LinkableBill(0, [date(1970, 3, 2), date(1970, 4, 1)])],
+        "29/1970": [
+            LinkableBill(0, [date(1970, 3, 2), date(1970, 4, 1)], [date(1970, 4, 1)])
+        ],
         "30/1970": [
-            LinkableBill(1, [date(1970, 3, 2)]),
-            LinkableBill(2, [date(1970, 3, 3)]),
+            LinkableBill(1, [date(1970, 3, 2)], []),
+            LinkableBill(2, [date(1970, 3, 3)], []),
         ],
     },
 )
