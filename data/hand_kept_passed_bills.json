@@ -67,7 +67,7 @@
     "title": "Business Trusts (Amendment) Bill",
     "sso_code": "BTA2004",
     "ordinal": 14,
-    "reason": "The report of 3 October 2022 ends when the Sitting is suspended, before the committee stage and third reading. The Act's Legislative History prints that third reading."
+    "reason": "The report of 3 October 2022 prints the committee stage and third reading as a heading (\"###### [(proc text) Bill considered in Committee; reported without amendment; read a Third time and passed. (proc text)]\"), which the speech parse turns into no speech row, so no rule reads it. The Act's Legislative History prints that third reading."
   },
   {
     "report_id": "00000474-XA.00063308-ZZ_1#id014_20030828_S0002_T00031-bill#",
