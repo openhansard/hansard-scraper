@@ -250,6 +250,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         debate_complete_bill_count=2,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
+        third_reading_date_settled_count=0,
         passed_bill_count=3,
         outcome_resolved_bill_count=0,
         unclassed_passed_bill_count=3,
@@ -258,8 +259,11 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         repealed_act_only_resolved_bill_count=0,
         budget_report_count=0,
         budget_report_linked_count=0,
-        review_item_count=5,
-        ruled_review_item_count=0,
+        residue_row_count=20,
+        open_fact_count=15,
+        awaiting_gazette_fact_count=0,
+        resolved_fact_count=1,
+        ruled_fact_count=0,
     )
     assert (
         "2006 on, test 1 bill completeness: 2 of 14 (14.3%) Supplement numbers held; 6 bills from Hansard"
@@ -344,6 +348,7 @@ def test_the_egazette_rows_count_in_the_done_tests(scratch_session: Session) -> 
         debate_complete_bill_count=1,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
+        third_reading_date_settled_count=0,
         passed_bill_count=1,
         outcome_resolved_bill_count=1,
         unclassed_passed_bill_count=1,
@@ -352,8 +357,11 @@ def test_the_egazette_rows_count_in_the_done_tests(scratch_session: Session) -> 
         repealed_act_only_resolved_bill_count=0,
         budget_report_count=0,
         budget_report_linked_count=0,
-        review_item_count=0,
-        ruled_review_item_count=0,
+        residue_row_count=11,
+        open_fact_count=11,
+        awaiting_gazette_fact_count=0,
+        resolved_fact_count=0,
+        ruled_fact_count=0,
     )
 
 
@@ -450,6 +458,7 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
         debate_complete_bill_count=1,
         third_reading_date_count=1,
         third_reading_date_on_report_count=0,
+        third_reading_date_settled_count=0,
         passed_bill_count=1,
         outcome_resolved_bill_count=1,
         unclassed_passed_bill_count=1,
@@ -458,8 +467,11 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
         repealed_act_only_resolved_bill_count=0,
         budget_report_count=0,
         budget_report_linked_count=0,
-        review_item_count=2,
-        ruled_review_item_count=0,
+        residue_row_count=11,
+        open_fact_count=10,
+        awaiting_gazette_fact_count=0,
+        resolved_fact_count=1,
+        ruled_fact_count=0,
     )
 
 
@@ -555,7 +567,7 @@ def test_a_printed_third_reading_date_must_sit_on_a_report_of_the_group(
         if item.kind == BillReviewItemKind.HISTORY_LINK_WITHOUT_THIRD_READING_REPORT
     ] == ["Gamma Bill"]
     assert (
-        "2006 on, test 2 printed third reading: 1 of 3 (33.3%) bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group"
+        "2006 on, test 2 printed third reading: 1 of 3 (33.3%) bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group; a stored source settles 0 of the 2 that miss"
         in get_summary_lines(review_list)
     )
 
@@ -650,6 +662,7 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
         debate_complete_bill_count=0,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
+        third_reading_date_settled_count=0,
         passed_bill_count=2,
         outcome_resolved_bill_count=2,
         unclassed_passed_bill_count=1,
@@ -658,8 +671,11 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
         repealed_act_only_resolved_bill_count=0,
         budget_report_count=0,
         budget_report_linked_count=0,
-        review_item_count=7,
-        ruled_review_item_count=0,
+        residue_row_count=7,
+        open_fact_count=5,
+        awaiting_gazette_fact_count=0,
+        resolved_fact_count=2,
+        ruled_fact_count=0,
     )
     assert (
         "2006 on, test 3 outcome resolved: 2 of 2 (100.0%) passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; 1 of 1 (100.0%) passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; 0 passed bills link to a repealed Act's page, 0 of them resolved by that link alone"
@@ -1683,9 +1699,9 @@ def test_a_ruling_settles_a_budget_item_and_a_ruling_that_settles_none_raises(
         if residue_row.kind == BillResidueKind.REVIEW_ITEM
     }[budget_subject] == BillResidueReason.RULING_IN_THE_RULINGS_FILE
     assert (
-        review_list.done_tests[-1].review_item_count,
-        review_list.done_tests[-1].ruled_review_item_count,
-    ) == (unruled_done_tests.review_item_count - 1, 1)
+        review_list.done_tests[-1].open_fact_count,
+        review_list.done_tests[-1].ruled_fact_count,
+    ) == (unruled_done_tests.open_fact_count - 1, 1)
     with pytest.raises(HansardHandKeptEntryError):
         get_bill_review_list(
             scratch_session,
@@ -2393,3 +2409,64 @@ def test_a_repealed_list_printing_one_act_twice_settles_two_repealed_acts(
 
     assert repealed_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
     assert repealed_row.reason == BillResidueReason.REPEALED_LIST_PRINTS_ONE_TITLE_TWICE
+
+
+def test_test_4_counts_one_fact_once_and_can_reach_zero(
+    scratch_session: Session,
+) -> None:
+    title = "CareShield Life and Long-Term Care Bill"
+    report_ids = _seed_bill(
+        scratch_session, "careshield", title, datetime(2019, 8, 5), datetime(2019, 9, 2)
+    )
+    _seed_listing_entries(scratch_session, [(title, "1/2019", date(2019, 8, 6))])
+    stored_bill_id = _seed_stored_bill(scratch_session, title, report_ids, True)
+    for sso_code in ["CLLTCA2019", "MSA1953"]:
+        act = Act(sso_code=sso_code, title=sso_code)
+        scratch_session.add(act)
+        scratch_session.flush()
+        assert act.id is not None
+        scratch_session.add(
+            ActHistoryEntry(
+                ordinal=1,
+                printed_text="Act 26 of 2019",
+                printed_law_number="Act 26 of 2019",
+                printed_title="CareShield Life and Long-Term Care Act 2019",
+                printed_bill_number="1/2019",
+                first_reading_date=date(2019, 8, 5),
+                third_reading_date=date(2020, 9, 2),
+                kind=ActHistoryEntryKind.ACT,
+                bill_link_source=BillLinkSource.HAND_KEPT,
+                act_id=act.id,
+                bill_id=stored_bill_id,
+            )
+        )
+    scratch_session.commit()
+
+    done_tests = get_bill_review_list(scratch_session, [], [], [], []).done_tests[-1]
+
+    assert (
+        done_tests.residue_row_count,
+        done_tests.open_fact_count,
+        done_tests.resolved_fact_count,
+        done_tests.third_reading_date_settled_count,
+    ) == (2, 1, 0, 0)
+
+    _seed_minutes(
+        scratch_session,
+        date(2019, 9, 2),
+        f"4 {title} – read a second time and committed to a Committee of the whole"
+        " House. Bill reported, without amendment; read a third time and passed.",
+    )
+    review_list = get_bill_review_list(scratch_session, [], [], [], [])
+    done_tests = review_list.done_tests[-1]
+
+    assert (
+        done_tests.residue_row_count,
+        done_tests.open_fact_count,
+        done_tests.resolved_fact_count,
+        done_tests.third_reading_date_settled_count,
+    ) == (2, 0, 1, 1)
+    assert (
+        "2006 on, test 4 residue facts: 0 open, 0 of them awaiting the Gazette; 1 resolved by a stored source and 0 ruled, apart; from 2 residue rows, where rows that restate one fact count once"
+        in get_summary_lines(review_list)
+    )

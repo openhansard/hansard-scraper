@@ -28,6 +28,7 @@ class BillResidueRow(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     kind: BillResidueKind
+    fact: str
     status: BillResidueStatus
     reason: BillResidueReason
     era: BillEra
@@ -46,6 +47,7 @@ class ThirdReadingDateMiss(BaseModel):
     printed_law_number: str
     third_reading_date: date
     report_dates: list[date]
+    settled_by: Optional[BillResidueReason]
 
 
 class BillEraDoneTests(BaseModel):
@@ -58,6 +60,7 @@ class BillEraDoneTests(BaseModel):
     debate_complete_bill_count: int
     third_reading_date_count: int
     third_reading_date_on_report_count: int
+    third_reading_date_settled_count: int
     passed_bill_count: int
     outcome_resolved_bill_count: int
     unclassed_passed_bill_count: int
@@ -66,8 +69,11 @@ class BillEraDoneTests(BaseModel):
     repealed_act_only_resolved_bill_count: int
     budget_report_count: int
     budget_report_linked_count: int
-    review_item_count: int
-    ruled_review_item_count: int
+    residue_row_count: int
+    open_fact_count: int
+    awaiting_gazette_fact_count: int
+    resolved_fact_count: int
+    ruled_fact_count: int
 
 
 class BillReviewList(BaseModel):

@@ -979,24 +979,6 @@ def _get_third_reading_date_checks(
     return list(bill_index_and_date_to_check.values())
 
 
-def _build_third_reading_date_misses(
-    checks: list[_ThirdReadingDateCheck],
-) -> list[ThirdReadingDateMiss]:
-    return [
-        ThirdReadingDateMiss(
-            era=check.era,
-            bill_number=check.review_bill.bill_group.bill_number,
-            bill_title=check.review_bill.bill_group.title,
-            report_ids=check.review_bill.bill_group.report_ids,
-            printed_law_number=check.printed_law_number,
-            third_reading_date=check.third_reading_date,
-            report_dates=check.review_bill.report_dates,
-        )
-        for check in checks
-        if not check.is_on_report
-    ]
-
-
 def _get_linked_bill_indexes(inputs: _ReviewInputs) -> frozenset[int]:
     linked_stored_bill_ids = (
         [
@@ -1032,12 +1014,55 @@ def _get_repealed_act_bill_indexes(inputs: _ReviewInputs) -> frozenset[int]:
     )
 
 
+@dataclass(frozen=True)
+class _ResidueFact:
+    era: BillEra
+    status: BillResidueStatus
+    is_awaiting_the_gazette: bool
+
+
+def _build_residue_fact(residue_rows: list[BillResidueRow]) -> _ResidueFact:
+    open_rows = [
+        residue_row
+        for residue_row in residue_rows
+        if residue_row.status == BillResidueStatus.OPEN
+    ]
+    if open_rows:
+        status = BillResidueStatus.OPEN
+    elif any(
+        residue_row.status == BillResidueStatus.RULED for residue_row in residue_rows
+    ):
+        status = BillResidueStatus.RULED
+    else:
+        status = BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    return _ResidueFact(
+        residue_rows[0].era,
+        status,
+        bool(open_rows)
+        and all(
+            residue_row.reason == BillResidueReason.AWAITING_THE_GAZETTE
+            for residue_row in open_rows
+        ),
+    )
+
+
+def _get_residue_facts(residue_rows: list[BillResidueRow]) -> list[_ResidueFact]:
+    fact_to_residue_rows: dict[str, list[BillResidueRow]] = defaultdict(list)
+    for residue_row in residue_rows:
+        fact_to_residue_rows[residue_row.fact].append(residue_row)
+    return [
+        _build_residue_fact(fact_residue_rows)
+        for fact_residue_rows in fact_to_residue_rows.values()
+    ]
+
+
 def _build_done_tests(
     inputs: _ReviewInputs,
-    items: list[BillReviewItem],
     third_reading_date_checks: list[_ThirdReadingDateCheck],
+    third_reading_date_misses: list[ThirdReadingDateMiss],
     residue_rows: list[BillResidueRow],
 ) -> list[BillEraDoneTests]:
+    residue_facts = _get_residue_facts(residue_rows)
     linked_bill_indexes = _get_linked_bill_indexes(inputs)
     repealed_act_bill_indexes = _get_repealed_act_bill_indexes(inputs)
     resolved_bill_indexes = linked_bill_indexes | repealed_act_bill_indexes
@@ -1094,6 +1119,10 @@ def _build_done_tests(
                     check.era == era and check.is_on_report
                     for check in third_reading_date_checks
                 ),
+                third_reading_date_settled_count=sum(
+                    miss.era == era and miss.settled_by is not None
+                    for miss in third_reading_date_misses
+                ),
                 passed_bill_count=len(passed_bills),
                 outcome_resolved_bill_count=sum(
                     review_bill.bill_index in resolved_bill_indexes
@@ -1120,16 +1149,28 @@ def _build_done_tests(
                     report_row.id in inputs.stored_budget_report_ids
                     for report_row in era_budget_report_rows
                 ),
-                review_item_count=sum(item.era == era for item in items)
-                - sum(
-                    residue_row.era == era
-                    and residue_row.status == BillResidueStatus.RULED
-                    for residue_row in residue_rows
+                residue_row_count=sum(
+                    residue_row.era == era for residue_row in residue_rows
                 ),
-                ruled_review_item_count=sum(
-                    residue_row.era == era
-                    and residue_row.status == BillResidueStatus.RULED
-                    for residue_row in residue_rows
+                open_fact_count=sum(
+                    residue_fact.era == era
+                    and residue_fact.status == BillResidueStatus.OPEN
+                    for residue_fact in residue_facts
+                ),
+                awaiting_gazette_fact_count=sum(
+                    residue_fact.era == era and residue_fact.is_awaiting_the_gazette
+                    for residue_fact in residue_facts
+                ),
+                resolved_fact_count=sum(
+                    residue_fact.era == era
+                    and residue_fact.status
+                    == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+                    for residue_fact in residue_facts
+                ),
+                ruled_fact_count=sum(
+                    residue_fact.era == era
+                    and residue_fact.status == BillResidueStatus.RULED
+                    for residue_fact in residue_facts
                 ),
             )
         )
@@ -1426,6 +1467,18 @@ def _format_series_number(series_number: tuple[int, int]) -> str:
     return f"{series_number[1]} of the {series_number[0]} series"
 
 
+def _get_number_fact(series_number: tuple[int, int]) -> str:
+    return f"Supplement number {_format_series_number(series_number)}"
+
+
+def _get_outcome_fact(review_bill: _ReviewBill) -> str:
+    return f"Outcome of {_format_bills([review_bill])}"
+
+
+def _get_hand_kept_owner_fact(review_bill: _ReviewBill) -> str:
+    return f"Owner of the reports of {_format_bills([review_bill])}"
+
+
 def _build_listed_number_row(
     bill_number: str,
     printed_titles: list[str],
@@ -1439,6 +1492,7 @@ def _build_listed_number_row(
     if listing_bill is not None:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            fact=_get_number_fact(series_number),
             status=BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             reason=BillResidueReason.LISTING_NAMES_ONE_UNNUMBERED_BILL_READ_IN_ITS_WINDOW,
             era=era,
@@ -1450,6 +1504,7 @@ def _build_listed_number_row(
     if len(fit_bills) > 1:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            fact=_get_number_fact(series_number),
             status=BillResidueStatus.OPEN,
             reason=BillResidueReason.LISTING_TITLE_FITS_SEVERAL_UNNUMBERED_BILLS_IN_ITS_WINDOW,
             era=era,
@@ -1460,6 +1515,7 @@ def _build_listed_number_row(
     if fit_bills:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            fact=_get_number_fact(series_number),
             status=BillResidueStatus.OPEN,
             reason=BillResidueReason.LISTING_TITLE_FITS_A_BILL_ANOTHER_NUMBER_ALSO_FITS,
             era=era,
@@ -1469,6 +1525,7 @@ def _build_listed_number_row(
         )
     return BillResidueRow(
         kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+        fact=_get_number_fact(series_number),
         status=BillResidueStatus.OPEN,
         reason=BillResidueReason.LISTING_TITLE_FITS_NO_UNNUMBERED_BILL_IN_ITS_WINDOW,
         era=era,
@@ -1508,6 +1565,7 @@ def _build_missing_number_row(
         ]
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            fact=_get_number_fact(series_number),
             status=BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
             reason=BillResidueReason.HISTORY_PRINTS_THE_NUMBER_ON_AN_UNNUMBERED_BILL,
             era=era,
@@ -1530,6 +1588,7 @@ def _build_missing_number_row(
     if history_entry_rows:
         return BillResidueRow(
             kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+            fact=_get_number_fact(series_number),
             status=BillResidueStatus.OPEN,
             reason=BillResidueReason.PRINTED_ONLY_IN_A_HISTORY_ENTRY,
             era=era,
@@ -1546,6 +1605,7 @@ def _build_missing_number_row(
     gap_bills = series_number_to_gap_bills[series_number]
     return BillResidueRow(
         kind=BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL,
+        fact=_get_number_fact(series_number),
         status=BillResidueStatus.OPEN,
         reason=BillResidueReason.PRINTED_BY_NO_STORED_SOURCE,
         era=era,
@@ -2080,6 +2140,10 @@ def _build_passed_bill_row(
 ) -> BillResidueRow:
     return BillResidueRow(
         kind=BillResidueKind.PASSED_BILL_WITHOUT_OUTCOME,
+        fact=_get_hand_kept_owner_fact(review_bill)
+        if verdict.reason
+        == BillResidueReason.HAND_KEPT_LIST_GIVES_ITS_REPORTS_TO_ANOTHER_BILL
+        else _get_outcome_fact(review_bill),
         status=verdict.status,
         reason=verdict.reason,
         era=get_bill_era(review_bill.report_dates[0].year),
@@ -2177,9 +2241,12 @@ def _build_passed_bill_rows(
     ]
 
 
-def _build_item_row(item: BillReviewItem, verdict: _ResidueVerdict) -> BillResidueRow:
+def _build_item_row(
+    item: BillReviewItem, verdict: _ResidueVerdict, fact: str
+) -> BillResidueRow:
     return BillResidueRow(
         kind=BillResidueKind.REVIEW_ITEM,
+        fact=fact,
         status=verdict.status,
         reason=verdict.reason,
         era=item.era,
@@ -2228,6 +2295,13 @@ def _get_supplement_item_verdict(
     )
 
 
+def _get_supplement_item_fact(item: BillReviewItem) -> str:
+    series_number = _get_series_number(item.bill_number or "")
+    if series_number is None:
+        return f"Supplement entry {item.bill_number}"
+    return _get_number_fact(series_number)
+
+
 def _build_supplement_item_rows(
     inputs: _ReviewInputs,
     series_number_to_number_row: dict[tuple[int, int], BillResidueRow],
@@ -2244,6 +2318,7 @@ def _build_supplement_item_rows(
             _get_supplement_item_verdict(
                 item, held_series_numbers, series_number_to_number_row
             ),
+            _get_supplement_item_fact(item),
         )
         for entry_row in inputs.bills_supplement_entry_rows
         for item in _build_supplement_entry_items(entry_row, inputs, numbered_bills)
@@ -2356,6 +2431,7 @@ def _build_split_merge_rows(
                     report_id_to_review_bill[split_merge.head_report_ids[0]].bill_index
                 ],
             ),
+            f"Merge of reports {split_merge.head_report_ids} and {split_merge.tail_report_ids}",
         )
         for split_merge, item in zip(
             inputs.context.bill_grouping.split_merges,
@@ -2500,7 +2576,9 @@ def _build_history_item_rows(
 ) -> list[BillResidueRow]:
     return [
         _build_item_row(
-            item, _get_history_item_verdict(item, entry_row, inputs, residue_inputs)
+            item,
+            _get_history_item_verdict(item, entry_row, inputs, residue_inputs),
+            f"{item.kind.value}: {entry_row.printed_law_number}, {item.bill_title}",
         )
         for entry_row in inputs.act_history_entry_rows
         for item in _build_history_entry_items(entry_row, inputs)
@@ -2563,36 +2641,110 @@ def _get_passed_bill_item_verdict(
     )
 
 
+def _get_gap_bill_index_to_number_fact(
+    gap_item_bills: list[_ReviewBill],
+    series_number_to_gap_bills: dict[tuple[int, int], list[_ReviewBill]],
+    open_series_numbers: frozenset[tuple[int, int]],
+) -> dict[int, str]:
+    gap_bill_indexes_to_series_numbers: dict[frozenset[int], list[tuple[int, int]]] = (
+        defaultdict(list)
+    )
+    for series_number, gap_bills in series_number_to_gap_bills.items():
+        if gap_bills and series_number in open_series_numbers:
+            gap_bill_indexes_to_series_numbers[
+                frozenset(review_bill.bill_index for review_bill in gap_bills)
+            ].append(series_number)
+    return {
+        review_bill.bill_index: _get_number_fact(series_number)
+        for gap_bill_indexes, series_numbers in gap_bill_indexes_to_series_numbers.items()
+        for series_number, review_bill in zip(
+            sorted(series_numbers),
+            sorted(
+                (
+                    review_bill
+                    for review_bill in gap_item_bills
+                    if review_bill.bill_index in gap_bill_indexes
+                ),
+                key=lambda review_bill: review_bill.first_reading_dates[0],
+            ),
+        )
+    }
+
+
+def _get_passed_bill_item_fact(
+    review_bill: _ReviewBill,
+    verdict: _ResidueVerdict,
+    report_ids_to_number_row: dict[frozenset[int], BillResidueRow],
+    gap_bill_index_to_number_fact: dict[int, str],
+) -> str:
+    number_row = report_ids_to_number_row.get(
+        frozenset(review_bill.bill_group.report_ids)
+    )
+    if number_row is not None:
+        return number_row.fact
+    if (
+        verdict.reason
+        == BillResidueReason.HAND_KEPT_LIST_GIVES_ITS_REPORTS_TO_ANOTHER_BILL
+    ):
+        return _get_hand_kept_owner_fact(review_bill)
+    return gap_bill_index_to_number_fact.get(
+        review_bill.bill_index, f"Supplement number of {_format_bills([review_bill])}"
+    )
+
+
 def _build_passed_bill_item_rows(
     inputs: _ReviewInputs,
     residue_inputs: _ResidueInputs,
-    number_rows: list[BillResidueRow],
+    series_number_to_number_row: dict[tuple[int, int], BillResidueRow],
 ) -> list[BillResidueRow]:
     report_ids_to_number_row = {
         frozenset(number_row.report_ids): number_row
-        for number_row in number_rows
+        for number_row in series_number_to_number_row.values()
         if number_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
     }
     series_number_to_gap_bills = _get_series_number_to_gap_bills(inputs)
+    item_bills = [
+        review_bill
+        for review_bill in inputs.review_bills
+        if _is_passed_without_supplement_entry(review_bill)
+    ]
+    verdicts = [
+        _get_passed_bill_item_verdict(
+            review_bill,
+            inputs,
+            residue_inputs,
+            report_ids_to_number_row,
+            series_number_to_gap_bills,
+        )
+        for review_bill in item_bills
+    ]
+    gap_bill_index_to_number_fact = _get_gap_bill_index_to_number_fact(
+        [
+            review_bill
+            for review_bill, verdict in zip(item_bills, verdicts, strict=True)
+            if verdict.reason
+            == BillResidueReason.FIRST_READ_IN_THE_GAP_OF_A_MISSING_NUMBER
+        ],
+        series_number_to_gap_bills,
+        frozenset(
+            series_number
+            for series_number, number_row in series_number_to_number_row.items()
+            if number_row.status == BillResidueStatus.OPEN
+        ),
+    )
     return [
         _build_item_row(
             item,
-            _get_passed_bill_item_verdict(
+            verdict,
+            _get_passed_bill_item_fact(
                 review_bill,
-                inputs,
-                residue_inputs,
+                verdict,
                 report_ids_to_number_row,
-                series_number_to_gap_bills,
+                gap_bill_index_to_number_fact,
             ),
         )
-        for review_bill, item in zip(
-            [
-                review_bill
-                for review_bill in inputs.review_bills
-                if _is_passed_without_supplement_entry(review_bill)
-            ],
-            _build_passed_bill_items(inputs),
-            strict=True,
+        for review_bill, verdict, item in zip(
+            item_bills, verdicts, _build_passed_bill_items(inputs), strict=True
         )
     ]
 
@@ -2626,7 +2778,11 @@ def _get_two_act_number_verdict(
 
 def _build_two_act_number_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
     return [
-        _build_item_row(item, _get_two_act_number_verdict(review_bill, inputs))
+        _build_item_row(
+            item,
+            _get_two_act_number_verdict(review_bill, inputs),
+            f"Act number of {_format_bills([review_bill])}",
+        )
         for review_bill, item in zip(
             [
                 review_bill
@@ -2710,6 +2866,7 @@ def _build_unplaced_act_rows(
             _get_unplaced_act_verdict(
                 entry_row, inputs, residue_inputs, unplaced_act_entry_rows
             ),
+            f"Bill of Act {entry_row.act_number}",
         )
         for entry_row in unplaced_act_entry_rows
     ]
@@ -2758,7 +2915,9 @@ def _build_two_repealed_act_rows(
 ) -> list[BillResidueRow]:
     return [
         _build_item_row(
-            item, _get_two_repealed_act_verdict(review_bill, inputs, residue_inputs)
+            item,
+            _get_two_repealed_act_verdict(review_bill, inputs, residue_inputs),
+            f"Repealed Act of {_format_bills([review_bill])}",
         )
         for review_bill, item in zip(
             [
@@ -2800,11 +2959,19 @@ def _get_budget_item_verdict(
     )
 
 
+def _get_budget_report_fact(item: BillReviewItem) -> str:
+    return f"Supply Bill of budget report {item.report_ids[0]}"
+
+
 def _build_budget_item_rows(
     inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[BillResidueRow]:
     return [
-        _build_item_row(item, _get_budget_item_verdict(item, residue_inputs))
+        _build_item_row(
+            item,
+            _get_budget_item_verdict(item, residue_inputs),
+            _get_budget_report_fact(item),
+        )
         for item in _build_budget_report_items(inputs)
     ]
 
@@ -2820,6 +2987,7 @@ def _build_supplementary_provision_motion_rows(
                 BillResidueReason.TYPED_MOTION_SO_THE_BUDGET_RULE_NEVER_READS_IT,
                 "The budget rule reads only reports typed budget",
             ),
+            _get_budget_report_fact(item),
         )
         for item in _build_supplementary_provision_motion_items(inputs)
     ]
@@ -2841,16 +3009,31 @@ def _get_fragment_bill_verdict(item: BillReviewItem) -> _ResidueVerdict:
 
 def _build_fragment_bill_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
     return [
-        _build_item_row(item, _get_fragment_bill_verdict(item))
+        _build_item_row(
+            item,
+            _get_fragment_bill_verdict(item),
+            f"Whether {item.bill_title} (reports {item.report_ids}) is a bill",
+        )
         for item in _build_fragment_bill_items(inputs)
     ]
+
+
+def _get_refusal_fact(refusal_reading: _RefusalReading, inputs: _ReviewInputs) -> str:
+    if refusal_reading.named_bill_index is not None:
+        return _get_outcome_fact(inputs.review_bills[refusal_reading.named_bill_index])
+    if len(refusal_reading.candidate_bill_indexes) == 1:
+        (candidate_bill_index,) = refusal_reading.candidate_bill_indexes
+        return _get_outcome_fact(inputs.review_bills[candidate_bill_index])
+    return f"Bill of the assent line {refusal_reading.refusal.printed_title!r} of {refusal_reading.refusal.assent_date} in notice {refusal_reading.refusal.report_id}"
 
 
 def _build_refusal_rows(
     inputs: _ReviewInputs, refusal_readings: list[_RefusalReading]
 ) -> list[BillResidueRow]:
     return [
-        _build_item_row(item, refusal_reading.verdict)
+        _build_item_row(
+            item, refusal_reading.verdict, _get_refusal_fact(refusal_reading, inputs)
+        )
         for refusal_reading, item in zip(
             refusal_readings, _build_assent_refusal_items(inputs), strict=True
         )
@@ -2861,17 +3044,19 @@ def _build_residue_rows(
     inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[BillResidueRow]:
     number_rows = _build_missing_number_rows(inputs)
+    series_number_to_number_row = dict(
+        zip(_get_missing_series_numbers(inputs), number_rows, strict=True)
+    )
     passed_bill_readings = _get_passed_bill_readings(inputs, residue_inputs)
     return (
         number_rows
         + _build_passed_bill_rows(inputs, residue_inputs, passed_bill_readings)
-        + _build_supplement_item_rows(
-            inputs,
-            dict(zip(_get_missing_series_numbers(inputs), number_rows, strict=True)),
-        )
+        + _build_supplement_item_rows(inputs, series_number_to_number_row)
         + _build_split_merge_rows(inputs, residue_inputs)
         + _build_history_item_rows(inputs, residue_inputs)
-        + _build_passed_bill_item_rows(inputs, residue_inputs, number_rows)
+        + _build_passed_bill_item_rows(
+            inputs, residue_inputs, series_number_to_number_row
+        )
         + _build_two_act_number_rows(inputs)
         + _build_unplaced_act_rows(inputs, residue_inputs)
         + _build_two_repealed_act_rows(inputs, residue_inputs)
@@ -3096,6 +3281,40 @@ def _get_residue_inputs(
     )
 
 
+def _get_third_reading_miss_settled_by(
+    check: _ThirdReadingDateCheck, residue_inputs: _ResidueInputs
+) -> Optional[BillResidueReason]:
+    if (
+        residue_inputs.hand_kept_bill_index_to_third_reading_date.get(
+            check.review_bill.bill_index
+        )
+        == check.third_reading_date
+    ):
+        return BillResidueReason.HAND_KEPT_THIRD_READING_ON_THE_PRINTED_DATE
+    if _get_minutes_third_reading_dates(check.review_bill, residue_inputs):
+        return BillResidueReason.MINUTES_READ_THE_BILL_A_THIRD_TIME_ON_A_REPORT_DATE
+    return None
+
+
+def _build_third_reading_date_misses(
+    checks: list[_ThirdReadingDateCheck], residue_inputs: _ResidueInputs
+) -> list[ThirdReadingDateMiss]:
+    return [
+        ThirdReadingDateMiss(
+            era=check.era,
+            bill_number=check.review_bill.bill_group.bill_number,
+            bill_title=check.review_bill.bill_group.title,
+            report_ids=check.review_bill.bill_group.report_ids,
+            printed_law_number=check.printed_law_number,
+            third_reading_date=check.third_reading_date,
+            report_dates=check.review_bill.report_dates,
+            settled_by=_get_third_reading_miss_settled_by(check, residue_inputs),
+        )
+        for check in checks
+        if not check.is_on_report
+    ]
+
+
 def _validate_can_apply_rulings(
     bill_review_rulings: list[BillReviewRuling], residue_rows: list[BillResidueRow]
 ) -> None:
@@ -3196,27 +3415,25 @@ def get_bill_review_list(
             (ReportType.BUDGET,), _SUPPLEMENTARY_PROVISION_TITLE_PATTERN
         ),
     )
-    items = _build_items(inputs)
-    residue_rows = _build_residue_rows(
+    residue_inputs = _get_residue_inputs(
+        session,
         inputs,
-        _get_residue_inputs(
-            session,
-            inputs,
-            hand_kept_passed_bills,
-            bill_review_rulings,
-            bill_assent_plan.assents,
-        ),
+        hand_kept_passed_bills,
+        bill_review_rulings,
+        bill_assent_plan.assents,
     )
+    residue_rows = _build_residue_rows(inputs, residue_inputs)
     _validate_can_apply_rulings(bill_review_rulings, residue_rows)
     third_reading_date_checks = _get_third_reading_date_checks(inputs)
+    third_reading_date_misses = _build_third_reading_date_misses(
+        third_reading_date_checks, residue_inputs
+    )
     return BillReviewList(
-        items=items,
+        items=_build_items(inputs),
         done_tests=_build_done_tests(
-            inputs, items, third_reading_date_checks, residue_rows
+            inputs, third_reading_date_checks, third_reading_date_misses, residue_rows
         ),
-        third_reading_date_misses=_build_third_reading_date_misses(
-            third_reading_date_checks
-        ),
+        third_reading_date_misses=third_reading_date_misses,
         residue_rows=residue_rows,
     )
 
@@ -3255,13 +3472,13 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
             f"{era_label}, test 2 debate completeness: {_format_share(done_tests.debate_complete_bill_count, done_tests.numbered_bill_count)} numbered bills hold their first reading and, when passed, their third"
         )
         lines.append(
-            f"{era_label}, test 2 printed third reading: {_format_share(done_tests.third_reading_date_on_report_count, done_tests.third_reading_date_count)} bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group"
+            f"{era_label}, test 2 printed third reading: {_format_share(done_tests.third_reading_date_on_report_count, done_tests.third_reading_date_count)} bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group; a stored source settles {done_tests.third_reading_date_settled_count:,} of the {done_tests.third_reading_date_count - done_tests.third_reading_date_on_report_count:,} that miss"
         )
         lines.append(
             f"{era_label}, test 3 outcome resolved: {_format_share(done_tests.outcome_resolved_bill_count, done_tests.passed_bill_count)} passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; {_format_share(done_tests.unclassed_outcome_resolved_bill_count, done_tests.unclassed_passed_bill_count)} passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; {done_tests.repealed_act_linked_bill_count:,} passed bills link to a repealed Act's page, {done_tests.repealed_act_only_resolved_bill_count:,} of them resolved by that link alone"
         )
         lines.append(
-            f"{era_label}, test 4 review items: {done_tests.review_item_count:,} no ruling settles, {done_tests.ruled_review_item_count:,} ruled"
+            f"{era_label}, test 4 residue facts: {done_tests.open_fact_count:,} open, {done_tests.awaiting_gazette_fact_count:,} of them awaiting the Gazette; {done_tests.resolved_fact_count:,} resolved by a stored source and {done_tests.ruled_fact_count:,} ruled, apart; from {done_tests.residue_row_count:,} residue rows, where rows that restate one fact count once"
         )
         lines.append(
             f"{era_label}, budget debates attached: {_format_share(done_tests.budget_report_linked_count, done_tests.budget_report_count)} budget reports attach to a Supply Bill"
@@ -3293,6 +3510,12 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
     lines.extend(
         f"Test 2 printed third reading missed, {_get_era_label(miss.era)}: {miss.bill_title} (bill number {miss.bill_number}, reports {miss.report_ids}), {miss.printed_law_number} prints {miss.third_reading_date}, the group's reports fall on {[str(report_date) for report_date in miss.report_dates]}"
         for miss in review_list.third_reading_date_misses
+        if miss.settled_by is None
+    )
+    lines.extend(
+        f"Test 2 printed third reading missed and settled by {miss.settled_by.value}, {_get_era_label(miss.era)}: {miss.bill_title} (bill number {miss.bill_number}), {miss.printed_law_number} prints {miss.third_reading_date}"
+        for miss in review_list.third_reading_date_misses
+        if miss.settled_by is not None
     )
     return lines
 
