@@ -230,6 +230,8 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         supplement_bill_number_count=14,
         numbered_bill_count=2,
         debate_complete_bill_count=2,
+        third_reading_date_count=0,
+        third_reading_date_on_report_count=0,
         passed_bill_count=3,
         outcome_resolved_bill_count=0,
         unclassed_passed_bill_count=3,
@@ -321,6 +323,8 @@ def test_the_egazette_rows_count_in_the_done_tests(scratch_session: Session) -> 
         supplement_bill_number_count=12,
         numbered_bill_count=1,
         debate_complete_bill_count=1,
+        third_reading_date_count=0,
+        third_reading_date_on_report_count=0,
         passed_bill_count=1,
         outcome_resolved_bill_count=1,
         unclassed_passed_bill_count=1,
@@ -424,6 +428,8 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
         supplement_bill_number_count=10,
         numbered_bill_count=1,
         debate_complete_bill_count=1,
+        third_reading_date_count=1,
+        third_reading_date_on_report_count=0,
         passed_bill_count=1,
         outcome_resolved_bill_count=1,
         unclassed_passed_bill_count=1,
@@ -433,6 +439,103 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
         budget_report_count=0,
         budget_report_linked_count=0,
         review_item_count=2,
+    )
+
+
+def _seed_history_entry_linked_to_bill(
+    session: Session,
+    title: str,
+    report_ids: list[int],
+    law_number: int,
+    third_reading_date: date,
+) -> None:
+    stored_bill = Bill(
+        title=title,
+        title_key=title.lower().replace(" ", ""),
+        first_sitting_date=datetime(2024, 3, 4),
+        last_sitting_date=datetime(2024, 4, 10),
+        is_passed=True,
+    )
+    act = Act(sso_code=f"{law_number}A2024", title=f"{title} Act")
+    session.add_all([stored_bill, act])
+    session.flush()
+    assert stored_bill.id is not None
+    assert act.id is not None
+    session.add_all(
+        BillReport(
+            bill_id=stored_bill.id,
+            report_id=report_id,
+            role=BillReportRole.READING,
+        )
+        for report_id in report_ids
+    )
+    session.add(
+        ActHistoryEntry(
+            ordinal=law_number,
+            printed_text=f"Act {law_number} of 2024",
+            printed_law_number=f"Act {law_number} of 2024",
+            printed_title=f"{title} Act",
+            third_reading_date=third_reading_date,
+            kind=ActHistoryEntryKind.ACT,
+            bill_link_source=BillLinkSource.HAND_KEPT,
+            act_id=act.id,
+            bill_id=stored_bill.id,
+        )
+    )
+    session.commit()
+
+
+def test_a_printed_third_reading_date_must_sit_on_a_report_of_the_group(
+    scratch_session: Session,
+) -> None:
+    on_report_ids = _seed_bill(
+        scratch_session,
+        "alpha",
+        "Alpha Bill",
+        datetime(2024, 3, 4),
+        datetime(2024, 4, 10),
+    )
+    one_day_off_ids = _seed_bill(
+        scratch_session,
+        "beta",
+        "Beta Bill",
+        datetime(2024, 3, 11),
+        datetime(2024, 4, 10),
+    )
+    missing_report_ids = _seed_bill(
+        scratch_session, "gamma", "Gamma Bill", datetime(2024, 3, 18), None
+    )
+    _seed_history_entry_linked_to_bill(
+        scratch_session, "Alpha Bill", on_report_ids, 1, date(2024, 4, 10)
+    )
+    _seed_history_entry_linked_to_bill(
+        scratch_session, "Beta Bill", one_day_off_ids, 2, date(2024, 4, 11)
+    )
+    _seed_history_entry_linked_to_bill(
+        scratch_session, "Gamma Bill", missing_report_ids, 3, date(2024, 4, 10)
+    )
+
+    review_list = get_bill_review_list(scratch_session, [], [])
+
+    assert [
+        (miss.bill_title, miss.printed_law_number, miss.third_reading_date)
+        for miss in review_list.third_reading_date_misses
+    ] == [
+        ("Beta Bill", "Act 2 of 2024", date(2024, 4, 11)),
+        ("Gamma Bill", "Act 3 of 2024", date(2024, 4, 10)),
+    ]
+    assert (
+        review_list.done_tests[-1].third_reading_date_count,
+        review_list.done_tests[-1].third_reading_date_on_report_count,
+    ) == (3, 1)
+    assert [
+        item.bill_title
+        for item in review_list.items
+        if item.kind == BillReviewItemKind.HISTORY_LINK_WITHOUT_THIRD_READING_REPORT
+    ] == ["Gamma Bill"]
+    assert (
+        "2006 on, test 2 printed third reading: 1 of 3 (33.3%) bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group"
+        in get_summary_lines(review_list)
     )
 
 
@@ -524,6 +627,8 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
         supplement_bill_number_count=0,
         numbered_bill_count=0,
         debate_complete_bill_count=0,
+        third_reading_date_count=0,
+        third_reading_date_on_report_count=0,
         passed_bill_count=2,
         outcome_resolved_bill_count=2,
         unclassed_passed_bill_count=1,

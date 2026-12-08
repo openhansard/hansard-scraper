@@ -38,7 +38,12 @@ from populate.act_links import (
 from populate.bill_assents import get_bill_assent_plan
 from populate.hand_kept_reports import get_report_id_to_row_id
 from schemas.bill_assent_plan import RefusedBillAssent
-from schemas.bill_review_list import BillEraDoneTests, BillReviewItem, BillReviewList
+from schemas.bill_review_list import (
+    BillEraDoneTests,
+    BillReviewItem,
+    BillReviewList,
+    ThirdReadingDateMiss,
+)
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
 from services.act_link import BillLookups, get_bill_number_link_index
@@ -771,8 +776,70 @@ def _is_debate_complete(review_bill: _ReviewBill, context: BillGroupingContext) 
     )
 
 
+@dataclass(frozen=True)
+class _ThirdReadingDateCheck:
+    review_bill: _ReviewBill
+    printed_law_number: str
+    third_reading_date: date
+    era: BillEra
+
+    @property
+    def is_on_report(self) -> bool:
+        return self.third_reading_date in self.review_bill.report_dates
+
+
+def _get_third_reading_date_checks(
+    inputs: _ReviewInputs,
+) -> list[_ThirdReadingDateCheck]:
+    bill_index_and_date_to_check: dict[tuple[int, date], _ThirdReadingDateCheck] = {}
+    for entry_row in inputs.act_history_entry_rows:
+        if (
+            entry_row.kind != ActHistoryEntryKind.ACT
+            and entry_row.kind != ActHistoryEntryKind.ORDINANCE
+        ) or entry_row.third_reading_date is None:
+            continue
+        bill_index = (
+            None
+            if entry_row.bill_id is None
+            else inputs.stored_bill_id_to_bill_index.get(entry_row.bill_id)
+        )
+        if bill_index is None:
+            continue
+        review_bill = inputs.review_bills[bill_index]
+        bill_index_and_date_to_check.setdefault(
+            (bill_index, entry_row.third_reading_date),
+            _ThirdReadingDateCheck(
+                review_bill,
+                entry_row.printed_law_number,
+                entry_row.third_reading_date,
+                _get_entry_era(entry_row, review_bill),
+            ),
+        )
+    return list(bill_index_and_date_to_check.values())
+
+
+def _build_third_reading_date_misses(
+    checks: list[_ThirdReadingDateCheck],
+) -> list[ThirdReadingDateMiss]:
+    return [
+        ThirdReadingDateMiss(
+            era=check.era,
+            bill_number=check.review_bill.bill_group.bill_number,
+            bill_title=check.review_bill.bill_group.title,
+            report_ids=check.review_bill.bill_group.report_ids,
+            printed_law_number=check.printed_law_number,
+            third_reading_date=check.third_reading_date,
+            report_dates=check.review_bill.report_dates,
+        )
+        for check in checks
+        if not check.is_on_report
+    ]
+
+
 def _build_done_tests(
-    inputs: _ReviewInputs, items: list[BillReviewItem]
+    inputs: _ReviewInputs,
+    items: list[BillReviewItem],
+    third_reading_date_checks: list[_ThirdReadingDateCheck],
 ) -> list[BillEraDoneTests]:
     linked_stored_bill_ids = (
         [
@@ -849,6 +916,13 @@ def _build_done_tests(
                 debate_complete_bill_count=sum(
                     _is_debate_complete(review_bill, inputs.context)
                     for review_bill in numbered_bills
+                ),
+                third_reading_date_count=sum(
+                    check.era == era for check in third_reading_date_checks
+                ),
+                third_reading_date_on_report_count=sum(
+                    check.era == era and check.is_on_report
+                    for check in third_reading_date_checks
                 ),
                 passed_bill_count=len(passed_bills),
                 outcome_resolved_bill_count=sum(
@@ -959,7 +1033,14 @@ def get_bill_review_list(
         get_bill_assent_plan(session).refusals,
     )
     items = _build_items(inputs)
-    return BillReviewList(items=items, done_tests=_build_done_tests(inputs, items))
+    third_reading_date_checks = _get_third_reading_date_checks(inputs)
+    return BillReviewList(
+        items=items,
+        done_tests=_build_done_tests(inputs, items, third_reading_date_checks),
+        third_reading_date_misses=_build_third_reading_date_misses(
+            third_reading_date_checks
+        ),
+    )
 
 
 def _format_share(count: int, total: int) -> str:
@@ -996,6 +1077,9 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
             f"{era_label}, test 2 debate completeness: {_format_share(done_tests.debate_complete_bill_count, done_tests.numbered_bill_count)} numbered bills hold their first reading and, when passed, their third"
         )
         lines.append(
+            f"{era_label}, test 2 printed third reading: {_format_share(done_tests.third_reading_date_on_report_count, done_tests.third_reading_date_count)} bill and date pairs, where a linked history entry prints a third-reading date, sit on a report in the bill's group"
+        )
+        lines.append(
             f"{era_label}, test 3 outcome resolved: {_format_share(done_tests.outcome_resolved_bill_count, done_tests.passed_bill_count)} passed bills link to an Act, an Act number, an assent notice or a repealed Act's page or carry a class; {_format_share(done_tests.unclassed_outcome_resolved_bill_count, done_tests.unclassed_passed_bill_count)} passed bills of no class link to an Act, an Act number, an assent notice or a repealed Act's page; {done_tests.repealed_act_linked_bill_count:,} passed bills link to a repealed Act's page, {done_tests.repealed_act_only_resolved_bill_count:,} of them resolved by that link alone"
         )
         lines.append(
@@ -1004,6 +1088,10 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
         lines.append(
             f"{era_label}, budget debates attached: {_format_share(done_tests.budget_report_linked_count, done_tests.budget_report_count)} budget reports attach to a Supply Bill"
         )
+    lines.extend(
+        f"Test 2 printed third reading missed, {_get_era_label(miss.era)}: {miss.bill_title} (bill number {miss.bill_number}, reports {miss.report_ids}), {miss.printed_law_number} prints {miss.third_reading_date}, the group's reports fall on {[str(report_date) for report_date in miss.report_dates]}"
+        for miss in review_list.third_reading_date_misses
+    )
     return lines
 
 
