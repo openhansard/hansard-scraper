@@ -31,7 +31,11 @@ _DAY_LIST_END_PATTERN = re.compile(
     r"\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:,|and)\s*$", re.IGNORECASE
 )
 _MESSAGE_DATE_LEAD_PATTERN = re.compile(r"\bdated\s+(?:the\s+)?$", re.IGNORECASE)
+_RECEIPT_DATE_TAIL_PATTERN = re.compile(r"\s*,?\s*I\s+received\b", re.IGNORECASE)
 _PASSED_DATE_LEAD_PATTERN = re.compile(r"\bpassed\b[^.;:]{0,60}$", re.IGNORECASE)
+_REFERENCE_DATE_LEAD_PATTERN = re.compile(
+    r"\bwith reference to\b[^;:]{0,60}$", re.IGNORECASE
+)
 _SAME_DAY_PATTERN = re.compile(r"\b(?:this|that) day\b", re.IGNORECASE)
 _TITLE_END_PATTERN = re.compile(
     r"\bBi(?:ll|11)\b(?!s)(?:,?\s+\d{4}\b)?|\bAct,?\s+\d{4}\b", re.IGNORECASE
@@ -65,6 +69,17 @@ _MAX_DAYS_FROM_THIRD_READING_TO_ASSENT = 200
 _MAX_DAYS_FROM_ASSENT_TO_NOTICE = 300
 _MAX_DAYS_FROM_NOTICE_TO_ASSENT = 60
 _NUMBER_KEY_PART_PATTERN = re.compile(r"no\d+")
+_LONG_TITLE_ITEM_PATTERN = re.compile(
+    r"\bAn\s+Ordinance\s+((?:to|for)\b.*?)(?=\.\s+[A-Z(]|\(\s*[ivx]{1,5}\s*\)|\.?\s*$)"
+)
+_QUOTED_LONG_TITLE_PATTERN = re.compile(
+    r"[\"“]\s*(?:An\s+Ordinance\s+)?((?:to|for)\s[^\"“”]+)[\"”]",
+    re.IGNORECASE,
+)
+_FIRST_READING_TEXT = "First time"
+_BRACKETED_PATTERN = re.compile(r"\([^()]*\)")
+_NOT_LETTER_PATTERN = re.compile(r"[^a-z]")
+_LONG_TITLE_LEAD = "An Ordinance "
 
 
 @dataclass(frozen=True)
@@ -89,6 +104,14 @@ class AssentBill:
     title_key: str
     third_reading_dates: tuple[date, ...]
     act_publication_date: Optional[date]
+
+
+@dataclass(frozen=True)
+class LongTitleBill:
+    bill_id: int
+    long_title_key: str
+    first_sitting_date: date
+    third_reading_dates: tuple[date, ...]
 
 
 @dataclass(frozen=True)
@@ -119,6 +142,7 @@ class _PrintedDate:
     assent_date: date
     assent_date_kind: BillAssentDateKind
     is_shared_by_several_days: bool
+    is_receipt_day: bool
 
 
 @dataclass(frozen=True)
@@ -147,6 +171,8 @@ def _get_printed_dates(notice_text: str) -> list[_PrintedDate]:
         text_before = notice_text[: match.start()]
         if _PASSED_DATE_LEAD_PATTERN.search(text_before) is not None:
             continue
+        if _REFERENCE_DATE_LEAD_PATTERN.search(text_before) is not None:
+            continue
         printed_dates.append(
             _PrintedDate(
                 start=match.start(),
@@ -159,6 +185,10 @@ def _get_printed_dates(notice_text: str) -> list[_PrintedDate]:
                 ),
                 assent_date_kind=_get_printed_date_kind(text_before),
                 is_shared_by_several_days=_DAY_LIST_END_PATTERN.search(text_before)
+                is not None,
+                is_receipt_day=_RECEIPT_DATE_TAIL_PATTERN.match(
+                    notice_text, match.end()
+                )
                 is not None,
             )
         )
@@ -206,6 +236,8 @@ def _is_assent_lead(lead_text: str) -> bool:
 def _get_assent_date_kind(
     governing_date: _PrintedDate, notice_text: str, title_start: int
 ) -> BillAssentDateKind:
+    if governing_date.is_receipt_day:
+        return BillAssentDateKind.MESSAGE_DAY
     if governing_date.assent_date_kind == BillAssentDateKind.ASSENT_DAY:
         return BillAssentDateKind.ASSENT_DAY
     if _SAME_DAY_PATTERN.search(notice_text[governing_date.end : title_start]):
@@ -272,6 +304,59 @@ def parse_printed_assents(markdown_content: str) -> list[PrintedAssent]:
 
 def get_printed_assent_title_key(printed_title: str) -> str:
     return get_bill_title_key(_MISREAD_BILL_PATTERN.sub(_BILL_WORD, printed_title))
+
+
+def get_long_title_key(long_title: str) -> str:
+    return _NOT_LETTER_PATTERN.sub(
+        "",
+        _BRACKETED_PATTERN.sub("", long_title.removeprefix(_LONG_TITLE_LEAD)).lower(),
+    )
+
+
+def parse_printed_long_title_assents(markdown_content: str) -> list[PrintedAssent]:
+    notice_text = _get_notice_text(markdown_content)
+    printed_dates = _get_printed_dates(notice_text)
+    printed_assents: list[PrintedAssent] = []
+    for item_match in _LONG_TITLE_ITEM_PATTERN.finditer(notice_text):
+        governing_date = _get_governing_date(
+            printed_dates,
+            notice_text,
+            item_match.start(),
+            item_match.end(),
+            is_date_after_title=False,
+        )
+        if governing_date is None or governing_date.is_shared_by_several_days:
+            continue
+        if not _is_assent_lead(notice_text[: item_match.start()]):
+            continue
+        printed_assents.append(
+            PrintedAssent(
+                printed_title=_LONG_TITLE_LEAD + item_match.group(1).strip(),
+                printed_date=governing_date.printed_date,
+                assent_date=governing_date.assent_date,
+                assent_date_kind=_get_assent_date_kind(
+                    governing_date, notice_text, item_match.start()
+                ),
+            )
+        )
+    return printed_assents
+
+
+def get_first_reading_long_title_key(
+    reading_markdown_contents: list[str],
+) -> Optional[str]:
+    for markdown_content in reading_markdown_contents:
+        first_reading_start = markdown_content.find(_FIRST_READING_TEXT)
+        if first_reading_start < 0:
+            continue
+        long_title_keys = {
+            get_long_title_key(long_title)
+            for long_title in _QUOTED_LONG_TITLE_PATTERN.findall(
+                markdown_content[:first_reading_start]
+            )
+        }
+        return long_title_keys.pop() if len(long_title_keys) == 1 else None
+    return None
 
 
 def _get_unnumbered_title_key(title_key: str) -> str:
@@ -365,15 +450,18 @@ def _get_refusal_reason(
     return None
 
 
-def get_bill_assent_matching(
-    notice_assents: list[NoticeAssent], assent_bills: list[AssentBill]
-) -> BillAssentMatching:
-    near_notice_assents = [
+def _get_near_notice_assents(notice_assents: list[NoticeAssent]) -> list[NoticeAssent]:
+    return [
         notice_assent
         for notice_assent in notice_assents
         if _is_assent_near_notice(notice_assent)
     ]
-    refusals = [
+
+
+def _get_far_from_notice_refusals(
+    notice_assents: list[NoticeAssent],
+) -> list[BillAssentRefusal]:
+    return [
         BillAssentRefusal(
             reason=BillAssentRefusalReason.ASSENT_DATE_FAR_FROM_NOTICE,
             notice_assent=notice_assent,
@@ -382,6 +470,13 @@ def get_bill_assent_matching(
         for notice_assent in notice_assents
         if not _is_assent_near_notice(notice_assent)
     ]
+
+
+def get_bill_assent_matching(
+    notice_assents: list[NoticeAssent], assent_bills: list[AssentBill]
+) -> BillAssentMatching:
+    near_notice_assents = _get_near_notice_assents(notice_assents)
+    refusals = _get_far_from_notice_refusals(notice_assents)
     assent_key_to_notice_assents: dict[_AssentKey, list[NoticeAssent]] = defaultdict(
         list
     )
@@ -439,4 +534,66 @@ def get_bill_assent_matching(
         refusals=refusals,
         duplicate_printing_count=len(near_notice_assents)
         - len(assent_key_to_notice_assents),
+    )
+
+
+def _get_long_title_refusal_reason(
+    notice_assent: NoticeAssent,
+    claiming_bills: list[LongTitleBill],
+    taken_bill_ids: set[int],
+) -> Optional[BillAssentRefusalReason]:
+    if not claiming_bills:
+        return BillAssentRefusalReason.LONG_TITLE_OF_NO_BILL
+    if len(claiming_bills) > 1:
+        return BillAssentRefusalReason.LONG_TITLE_OF_SEVERAL_BILLS
+    if not claiming_bills[0].third_reading_dates or not _is_within_assent_window(
+        max(claiming_bills[0].third_reading_dates),
+        notice_assent.printed_assent.assent_date,
+    ):
+        return BillAssentRefusalReason.LONG_TITLE_BILL_NOT_PASSED_BEFORE
+    if claiming_bills[0].bill_id in taken_bill_ids:
+        return BillAssentRefusalReason.LONG_TITLE_BILL_TAKEN
+    return None
+
+
+def get_long_title_assent_matching(
+    notice_assents: list[NoticeAssent],
+    long_title_bills: list[LongTitleBill],
+    title_matched_bill_ids: set[int],
+) -> BillAssentMatching:
+    refusals = _get_far_from_notice_refusals(notice_assents)
+    matches: list[BillAssentMatch] = []
+    taken_bill_ids = set(title_matched_bill_ids)
+    for notice_assent in sorted(
+        _get_near_notice_assents(notice_assents),
+        key=lambda notice_assent: (
+            notice_assent.printed_assent.assent_date,
+            notice_assent.report_id,
+        ),
+    ):
+        claiming_bills = [
+            long_title_bill
+            for long_title_bill in long_title_bills
+            if long_title_bill.long_title_key == notice_assent.title_key
+            and long_title_bill.first_sitting_date
+            <= notice_assent.printed_assent.assent_date
+        ]
+        refusal_reason = _get_long_title_refusal_reason(
+            notice_assent, claiming_bills, taken_bill_ids
+        )
+        if refusal_reason is not None:
+            refusals.append(
+                BillAssentRefusal(
+                    reason=refusal_reason,
+                    notice_assent=notice_assent,
+                    bill_ids=tuple(
+                        claiming_bill.bill_id for claiming_bill in claiming_bills
+                    ),
+                )
+            )
+            continue
+        taken_bill_ids.add(claiming_bills[0].bill_id)
+        matches.append(BillAssentMatch(claiming_bills[0].bill_id, notice_assent))
+    return BillAssentMatching(
+        matches=matches, refusals=refusals, duplicate_printing_count=0
     )

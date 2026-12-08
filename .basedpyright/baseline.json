@@ -1470,6 +1470,14 @@
             {
                 "code": "reportArgumentType",
                 "range": {
+                    "startColumn": 16,
+                    "endColumn": 39,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
                     "startColumn": 22,
                     "endColumn": 31,
                     "lineCount": 1

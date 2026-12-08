@@ -6,9 +6,9 @@ from sqlmodel import Session
 from crud.acts_supplement_entry import CRUDActsSupplementEntry
 from crud.bill import BillRow, CRUDBill
 from crud.bill_assent import BillAssentRow, CRUDBillAssent
-from crud.bill_report import CRUDBillReport
+from crud.bill_report import BillReportSittingDateReportTypeRow, CRUDBillReport
 from crud.bill_stage_line import CRUDBillStageLine
-from crud.report import CRUDReport
+from crud.report import CRUDReport, ReportMarkdownRow
 from database.bill_assent import BillAssent
 from enums import BillAssentSource, BillReportRole, BillStage, ReportType
 from schemas.bill_assent_plan import (
@@ -19,21 +19,29 @@ from schemas.bill_assent_plan import (
 from services.bill_assent import (
     AssentBill,
     BillAssentRefusal,
+    LongTitleBill,
     NoticeAssent,
+    PrintedAssent,
     get_bill_assent_matching,
+    get_first_reading_long_title_key,
+    get_long_title_assent_matching,
+    get_long_title_key,
     get_printed_assent_title_key,
     parse_printed_assents,
+    parse_printed_long_title_assents,
 )
 
 _MAX_DAYS_FROM_NOT_PASSED_BILL_TO_ASSENT = 200
 
 
-def _get_bill_id_to_third_reading_dates(session: Session) -> dict[int, list[date]]:
+def _get_bill_id_to_third_reading_dates(
+    session: Session, bill_report_rows: list[BillReportSittingDateReportTypeRow]
+) -> dict[int, list[date]]:
     third_reading_sprs_report_ids = frozenset(
         CRUDBillStageLine(session).get_sprs_report_ids_by_stage(BillStage.THIRD_READING)
     )
     bill_id_to_third_reading_dates: dict[int, list[date]] = defaultdict(list)
-    for bill_report_row in CRUDBillReport(session).get_sitting_date_report_type_rows():
+    for bill_report_row in bill_report_rows:
         if bill_report_row.role != BillReportRole.READING:
             continue
         if bill_report_row.sprs_report_id not in third_reading_sprs_report_ids:
@@ -73,6 +81,66 @@ def _get_not_passed_bill_ids(
     ]
 
 
+def _get_long_title_bills(
+    session: Session,
+    bill_rows: list[BillRow],
+    bill_report_rows: list[BillReportSittingDateReportTypeRow],
+    bill_id_to_third_reading_dates: dict[int, list[date]],
+    latest_assent_date: date,
+) -> list[LongTitleBill]:
+    bill_id_to_reading_report_ids: dict[int, list[int]] = defaultdict(list)
+    for bill_report_row in bill_report_rows:
+        if bill_report_row.role != BillReportRole.READING:
+            continue
+        if bill_report_row.sitting_date.date() > latest_assent_date:
+            continue
+        bill_id_to_reading_report_ids[bill_report_row.bill_id].append(
+            bill_report_row.report_id
+        )
+    report_id_to_markdown_content = {
+        report_row.id: report_row.markdown_content or ""
+        for report_row in CRUDReport(session).get_markdown_rows_by_ids(
+            [
+                report_id
+                for report_ids in bill_id_to_reading_report_ids.values()
+                for report_id in report_ids
+            ]
+        )
+    }
+    long_title_bills: list[LongTitleBill] = []
+    for bill_row in bill_rows:
+        long_title_key = get_first_reading_long_title_key(
+            [
+                report_id_to_markdown_content[report_id]
+                for report_id in bill_id_to_reading_report_ids[bill_row.id]
+            ]
+        )
+        if long_title_key is None:
+            continue
+        long_title_bills.append(
+            LongTitleBill(
+                bill_id=bill_row.id,
+                long_title_key=long_title_key,
+                first_sitting_date=bill_row.first_sitting_date.date(),
+                third_reading_dates=tuple(
+                    sorted(bill_id_to_third_reading_dates[bill_row.id])
+                ),
+            )
+        )
+    return long_title_bills
+
+
+def _build_notice_assent(
+    notice_row: ReportMarkdownRow, title_key: str, printed_assent: PrintedAssent
+) -> NoticeAssent:
+    return NoticeAssent(
+        report_id=notice_row.id,
+        notice_sitting_date=notice_row.sitting_date.date(),
+        title_key=title_key,
+        printed_assent=printed_assent,
+    )
+
+
 def get_bill_assent_plan(session: Session) -> BillAssentPlan:
     notice_rows = CRUDReport(
         session
@@ -80,21 +148,35 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
         ReportType.ATBP.value
     )
     notice_assents: list[NoticeAssent] = []
+    long_title_notice_assents: list[NoticeAssent] = []
     notice_without_assent_count = 0
     for notice_row in notice_rows:
         printed_assents = parse_printed_assents(notice_row.markdown_content or "")
-        if not printed_assents:
+        printed_long_title_assents = parse_printed_long_title_assents(
+            notice_row.markdown_content or ""
+        )
+        if not printed_assents and not printed_long_title_assents:
             notice_without_assent_count += 1
         notice_assents.extend(
-            NoticeAssent(
-                report_id=notice_row.id,
-                notice_sitting_date=notice_row.sitting_date.date(),
-                title_key=get_printed_assent_title_key(printed_assent.printed_title),
-                printed_assent=printed_assent,
+            _build_notice_assent(
+                notice_row,
+                get_printed_assent_title_key(printed_assent.printed_title),
+                printed_assent,
             )
             for printed_assent in printed_assents
         )
-    bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(session)
+        long_title_notice_assents.extend(
+            _build_notice_assent(
+                notice_row,
+                get_long_title_key(printed_assent.printed_title),
+                printed_assent,
+            )
+            for printed_assent in printed_long_title_assents
+        )
+    bill_report_rows = CRUDBillReport(session).get_sitting_date_report_type_rows()
+    bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(
+        session, bill_report_rows
+    )
     act_number_to_publication_date = _get_act_number_to_publication_date(session)
     bill_rows = CRUDBill(session).get_rows()
     bill_assent_matching = get_bill_assent_matching(
@@ -115,10 +197,28 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
             for bill_row in bill_rows
         ],
     )
+    long_title_assent_matching = get_long_title_assent_matching(
+        long_title_notice_assents,
+        _get_long_title_bills(
+            session,
+            bill_rows,
+            bill_report_rows,
+            bill_id_to_third_reading_dates,
+            max(
+                (
+                    notice_assent.printed_assent.assent_date
+                    for notice_assent in long_title_notice_assents
+                ),
+                default=date.min,
+            ),
+        ),
+        {match.bill_id for match in bill_assent_matching.matches},
+    )
     return BillAssentPlan(
         notice_count=len(notice_rows),
         notice_without_assent_count=notice_without_assent_count,
         printed_assent_count=len(notice_assents),
+        printed_long_title_count=len(long_title_notice_assents),
         duplicate_printing_count=bill_assent_matching.duplicate_printing_count,
         assents=sorted(
             (
@@ -132,6 +232,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
                     report_id=match.notice_assent.report_id,
                 )
                 for match in bill_assent_matching.matches
+                + long_title_assent_matching.matches
             ),
             key=lambda planned_assent: planned_assent.bill_id,
         ),
@@ -145,6 +246,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
                 not_passed_bill_ids=_get_not_passed_bill_ids(refusal, bill_rows),
             )
             for refusal in bill_assent_matching.refusals
+            + long_title_assent_matching.refusals
         ],
     )
 

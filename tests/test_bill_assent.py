@@ -6,11 +6,16 @@ import pytest
 from enums import BillAssentDateKind, BillAssentRefusalReason
 from services.bill_assent import (
     AssentBill,
+    LongTitleBill,
     NoticeAssent,
     PrintedAssent,
     get_bill_assent_matching,
+    get_first_reading_long_title_key,
+    get_long_title_assent_matching,
+    get_long_title_key,
     get_printed_assent_title_key,
     parse_printed_assents,
+    parse_printed_long_title_assents,
 )
 
 _PENSIONS_1962_NOTICE = """\
@@ -68,6 +73,41 @@ The following Bills were assented to by the President of the Republic of Singapo
 
 | TAN SOO KHOON
 | _Speaker_
+"""
+# NOTE: trimmed from report 41659
+_LONG_TITLE_1955_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** I have received a message from His Excellency the Governor in connection with Bills which have been passed by the Assembly. It is dated 31st August, 1955, and is addressed to me.
+
+"Sir,
+
+I have the honour to inform you that in accordance with the provisions of Section 62 (2) of the Singapore Colony Order in Council, 1955, I have this day assented to the Bills intituled: -
+
+(i) "An Ordinance to make provision for the authorisation of measures for the control of traffic, at places where children cross roads on their way to or from school, by persons other than police officers."
+
+(ii) "An Ordinance to amend the Nurses Registration Ordinance, 1949 (No. 3 of 1949)."
+I have the honour to be,
+Sir,
+Your obedient servant,
+R. B. BLACK,
+Governor."
+"""
+# NOTE: trimmed from report 41437
+_RECEIVED_1955_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** On the 29th of November, 1955, I received a message from the Governor's Deputy in connection with Bills which have been passed by the Assembly. This is the message: "Sir, I have the honour to inform you that in accordance with the provisions of Section 62 (2) of the Singapore Colony Order in Council, 1955, I have this day assented to the Bills intituled: - (i) An Ordinance to increase the rates of Estate Duty. (ii) An Ordinance to consolidate and amend the law relating to labour. I have the honour to be, Sir, Your obedient servant, (Sd.) JOHN D. HIGHAM, Governor's Deputy."
+"""
+# NOTE: trimmed from report 41174
+_REFERENCE_1956_NOTICE = """\
+Section Name:| ASSENTS TO BILLS PASSED
+**Mr Speaker:** The second message is dated 16th May, 1956: "Sir, With reference to your S/LA 6/55 Pt. II (28) of 27th March, 1956, I have the honour to inform you that, having received instructions from Her Majesty through the Secretary of State authorising me so to do, I have this day assented to the Bill, passed by the Legislative Assembly at its meeting on the 7th March, 1956 intituled: - "An Ordinance to make provision for the winding up of the War Damage Fund". I have the honour to be, Sir, Your obedient servant, W. A. C. GOODE, Officer Administering the Government."
+"""
+# NOTE: trimmed from report 41757
+_FIRST_READING_1955_REPORT = """\
+**First Reading** **Mr Lim Yew Hock:** Sir, I have to introduce to this Assembly a Bill intituled "An Ordinance to amend the Central Provident Fund Ordinance, 1953 (No. 34 of 1953)". **Mr Speaker:** May I have the typed copies, please? Bill read the First time. **Mr Lim Yew Hock:** Sir, under Standing Order 46, I move that the Bill intituled "An Ordinance to amend the Central Provident Fund Ordinance, 1953 (No. 34 of 1953)" be read a Second time.
+"""
+_SECOND_READING_REPORT = """\
+**Mr Lim Yew Hock:** Sir, I beg to move, "That the Bill be now read a Second time."
 """
 _REPORT_ID = 1
 
@@ -357,3 +397,160 @@ def test_a_misprinted_year_puts_no_line_on_the_neighbouring_bill(
         get_bill_assent_matching(build_notice_assents(year_shift), supply_bills).matches
         == []
     )
+
+
+def test_a_message_naming_bills_by_long_title_gives_each_its_line() -> None:
+    printed_assents = parse_printed_long_title_assents(_LONG_TITLE_1955_NOTICE)
+
+    assert [
+        (printed_assent.printed_title, printed_assent.assent_date)
+        for printed_assent in printed_assents
+    ] == [
+        (
+            "An Ordinance to make provision for the authorisation of measures for the control of traffic, at places where children cross roads on their way to or from school, by persons other than police officers",
+            date(1955, 8, 31),
+        ),
+        (
+            "An Ordinance to amend the Nurses Registration Ordinance, 1949 (No. 3 of 1949)",
+            date(1955, 8, 31),
+        ),
+    ]
+    assert {printed_assent.assent_date_kind for printed_assent in printed_assents} == {
+        BillAssentDateKind.ASSENT_DAY
+    }
+
+
+def test_the_day_a_message_was_received_is_marked_as_the_message_day() -> None:
+    printed_assents = parse_printed_long_title_assents(_RECEIVED_1955_NOTICE)
+
+    assert [
+        (printed_assent.assent_date, printed_assent.assent_date_kind)
+        for printed_assent in printed_assents
+    ] == [(date(1955, 11, 29), BillAssentDateKind.MESSAGE_DAY)] * 2
+
+
+def test_the_date_of_a_letter_the_message_cites_is_not_the_assent_date() -> None:
+    assert [
+        (printed_assent.assent_date, printed_assent.assent_date_kind)
+        for printed_assent in parse_printed_long_title_assents(_REFERENCE_1956_NOTICE)
+    ] == [(date(1956, 5, 16), BillAssentDateKind.ASSENT_DAY)]
+
+
+def test_the_long_title_comes_from_the_first_report_printing_a_first_reading() -> None:
+    assert get_first_reading_long_title_key(
+        [_SECOND_READING_REPORT, _FIRST_READING_1955_REPORT]
+    ) == get_long_title_key(
+        "An Ordinance to amend the Central Provident Fund Ordinance, 1953"
+    )
+
+
+def test_two_long_titles_before_the_first_reading_give_none() -> None:
+    assert (
+        get_first_reading_long_title_key(
+            [
+                'Bills intituled "to amend the Poisons Ordinance" and '
+                '"to amend the Income Tax Ordinance" read the First time.'
+            ]
+        )
+        is None
+    )
+
+
+def _build_long_title_notice_assent(long_title: str, assent_date: date) -> NoticeAssent:
+    return NoticeAssent(
+        report_id=_REPORT_ID,
+        notice_sitting_date=assent_date,
+        title_key=get_long_title_key(long_title),
+        printed_assent=PrintedAssent(
+            printed_title=long_title,
+            printed_date=str(assent_date),
+            assent_date=assent_date,
+            assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+        ),
+    )
+
+
+def _build_long_title_bill(
+    bill_id: int,
+    long_title: str,
+    first_sitting_date: date,
+    third_reading_dates: tuple[date, ...],
+) -> LongTitleBill:
+    return LongTitleBill(
+        bill_id=bill_id,
+        long_title_key=get_long_title_key(long_title),
+        first_sitting_date=first_sitting_date,
+        third_reading_dates=third_reading_dates,
+    )
+
+
+_CIVIL_LAW_LONG_TITLE = "An Ordinance to amend the Civil Law Ordinance (Chapter 42)"
+
+
+def test_a_long_title_goes_to_the_one_bill_read_before_the_assent() -> None:
+    long_title_assent_matching = get_long_title_assent_matching(
+        [_build_long_title_notice_assent(_CIVIL_LAW_LONG_TITLE, date(1955, 10, 18))],
+        [
+            _build_long_title_bill(
+                21, _CIVIL_LAW_LONG_TITLE, date(1955, 9, 21), (date(1955, 10, 12),)
+            ),
+            _build_long_title_bill(
+                92, _CIVIL_LAW_LONG_TITLE, date(1956, 11, 5), (date(1957, 1, 9),)
+            ),
+        ],
+        set(),
+    )
+
+    assert [match.bill_id for match in long_title_assent_matching.matches] == [21]
+
+
+def test_a_long_title_two_bills_printed_before_the_assent_takes_neither() -> None:
+    long_title_assent_matching = get_long_title_assent_matching(
+        [_build_long_title_notice_assent(_CIVIL_LAW_LONG_TITLE, date(1955, 10, 18))],
+        [
+            _build_long_title_bill(
+                21, _CIVIL_LAW_LONG_TITLE, date(1955, 9, 21), (date(1955, 10, 12),)
+            ),
+            _build_long_title_bill(
+                92, _CIVIL_LAW_LONG_TITLE, date(1955, 9, 20), (date(1955, 10, 12),)
+            ),
+        ],
+        set(),
+    )
+
+    assert long_title_assent_matching.matches == []
+    assert [
+        (refusal.reason, refusal.bill_ids)
+        for refusal in long_title_assent_matching.refusals
+    ] == [(BillAssentRefusalReason.LONG_TITLE_OF_SEVERAL_BILLS, (21, 92))]
+
+
+def test_a_long_title_on_a_bill_without_a_third_reading_is_refused() -> None:
+    long_title = (
+        "An Ordinance to declare and define certain powers of the Legislative Assembly"
+    )
+    long_title_assent_matching = get_long_title_assent_matching(
+        [_build_long_title_notice_assent(long_title, date(1955, 11, 3))],
+        [_build_long_title_bill(1, long_title, date(1955, 4, 26), ())],
+        set(),
+    )
+
+    assert [refusal.reason for refusal in long_title_assent_matching.refusals] == [
+        BillAssentRefusalReason.LONG_TITLE_BILL_NOT_PASSED_BEFORE
+    ]
+
+
+def test_a_long_title_on_a_bill_a_title_line_took_is_refused() -> None:
+    long_title_assent_matching = get_long_title_assent_matching(
+        [_build_long_title_notice_assent(_CIVIL_LAW_LONG_TITLE, date(1955, 10, 18))],
+        [
+            _build_long_title_bill(
+                21, _CIVIL_LAW_LONG_TITLE, date(1955, 9, 21), (date(1955, 10, 12),)
+            )
+        ],
+        {21},
+    )
+
+    assert [refusal.reason for refusal in long_title_assent_matching.refusals] == [
+        BillAssentRefusalReason.LONG_TITLE_BILL_TAKEN
+    ]

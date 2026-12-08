@@ -426,6 +426,18 @@ class CRUDReport:
         )
         return [ReportMarkdownRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_markdown_rows_by_ids(
+        self, report_ids: list[int]
+    ) -> list[ReportMarkdownRow]:
+        statement = (
+            select(
+                col(Report.id), col(Report.sitting_date), col(Report.markdown_content)
+            )
+            .where(col(Report.id).in_(report_ids))
+            .order_by(col(Report.sitting_date), col(Report.id))
+        )
+        return [ReportMarkdownRow(*row) for row in self.session.exec(statement).all()]
+
     def get_markdown_rows_by_markdown_content_regex(
         self, pattern: str
     ) -> list[ReportMarkdownRow]:
