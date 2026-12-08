@@ -25,6 +25,7 @@ class RefusedBillAssent(BaseModel):
     assent_date: date
     report_id: int
     bill_ids: list[int]
+    not_passed_bill_ids: list[int]
 
 
 class BillAssentPlan(BaseModel):

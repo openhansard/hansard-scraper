@@ -4,7 +4,6 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from crud.bill import CRUDBill
 from crud.bill_assent import CRUDBillAssent
 from database.bill_assent import BillAssent
 from database.init import engine
@@ -40,13 +39,11 @@ def _log_plan(session: Session, plan: BillAssentPlan) -> None:
             logger.info(
                 f"Refused {refusal.reason.value}: {refusal.printed_title!r} assented {refusal.assent_date}, report {refusal.report_id}, bills {refusal.bill_ids}"
             )
-    not_passed_bill_ids = {
-        bill_row.id
-        for bill_row in CRUDBill(session).get_rows()
-        if not bill_row.is_passed
-    }
+    refusals_naming_not_passed_bills = [
+        refusal for refusal in plan.refusals if refusal.not_passed_bill_ids
+    ]
     logger.info(
-        f"Assents on bills stored as not passed: {sum(planned_assent.bill_id in not_passed_bill_ids for planned_assent in plan.assents):,}"
+        f"Refused lines whose title key names a bill stored as not passed: {len(refusals_naming_not_passed_bills):,}, bills {[bill_id for refusal in refusals_naming_not_passed_bills for bill_id in refusal.not_passed_bill_ids]}"
     )
     stored_assents = {
         (bill_assent_row.bill_id, bill_assent_row.report_id)

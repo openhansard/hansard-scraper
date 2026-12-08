@@ -1,10 +1,10 @@
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from sqlmodel import Session
 
 from crud.acts_supplement_entry import CRUDActsSupplementEntry
-from crud.bill import CRUDBill
+from crud.bill import BillRow, CRUDBill
 from crud.bill_assent import BillAssentRow, CRUDBillAssent
 from crud.bill_report import CRUDBillReport
 from crud.bill_stage_line import CRUDBillStageLine
@@ -18,11 +18,14 @@ from schemas.bill_assent_plan import (
 )
 from services.bill_assent import (
     AssentBill,
+    BillAssentRefusal,
     NoticeAssent,
     get_bill_assent_matching,
     get_printed_assent_title_key,
     parse_printed_assents,
 )
+
+_MAX_DAYS_FROM_NOT_PASSED_BILL_TO_ASSENT = 200
 
 
 def _get_bill_id_to_third_reading_dates(session: Session) -> dict[int, list[date]]:
@@ -53,6 +56,23 @@ def _get_act_number_to_publication_date(session: Session) -> dict[str, date]:
     return act_number_to_publication_date
 
 
+def _get_not_passed_bill_ids(
+    refusal: BillAssentRefusal, bill_rows: list[BillRow]
+) -> list[int]:
+    assent_date = refusal.notice_assent.printed_assent.assent_date
+    earliest_last_sitting_date = assent_date - timedelta(
+        days=_MAX_DAYS_FROM_NOT_PASSED_BILL_TO_ASSENT
+    )
+    return [
+        bill_row.id
+        for bill_row in bill_rows
+        if not bill_row.is_passed
+        and bill_row.title_key == refusal.notice_assent.title_key
+        and bill_row.first_sitting_date.date() <= assent_date
+        and bill_row.last_sitting_date.date() >= earliest_last_sitting_date
+    ]
+
+
 def get_bill_assent_plan(session: Session) -> BillAssentPlan:
     notice_rows = CRUDReport(
         session
@@ -76,6 +96,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
         )
     bill_id_to_third_reading_dates = _get_bill_id_to_third_reading_dates(session)
     act_number_to_publication_date = _get_act_number_to_publication_date(session)
+    bill_rows = CRUDBill(session).get_rows()
     bill_assent_matching = get_bill_assent_matching(
         notice_assents,
         [
@@ -91,7 +112,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
                     else act_number_to_publication_date.get(bill_row.act_number)
                 ),
             )
-            for bill_row in CRUDBill(session).get_rows()
+            for bill_row in bill_rows
         ],
     )
     return BillAssentPlan(
@@ -121,6 +142,7 @@ def get_bill_assent_plan(session: Session) -> BillAssentPlan:
                 assent_date=refusal.notice_assent.printed_assent.assent_date,
                 report_id=refusal.notice_assent.report_id,
                 bill_ids=list(refusal.bill_ids),
+                not_passed_bill_ids=_get_not_passed_bill_ids(refusal, bill_rows),
             )
             for refusal in bill_assent_matching.refusals
         ],

@@ -173,9 +173,20 @@ def test_the_dry_run_plans_the_passed_bill_and_refuses_the_pensions_line(
             BillAssentSource.ASSENTS_TO_BILLS_PASSED,
         )
     ]
-    assert [(refusal.reason, refusal.printed_title) for refusal in plan.refusals] == [
-        (BillAssentRefusalReason.NO_BILL_PASSED_BEFORE, "The Pensions (Amendment) Bill")
+    assert [
+        (refusal.reason, refusal.printed_title, refusal.not_passed_bill_ids)
+        for refusal in plan.refusals
+    ] == [
+        (
+            BillAssentRefusalReason.NO_BILL_PASSED_BEFORE,
+            "The Pensions (Amendment) Bill",
+            [bill_ids["pensions"]],
+        )
     ]
+    assert (
+        f"Refused lines whose title key names a bill stored as not passed: 1, bills {[bill_ids['pensions']]}"
+        in log_recorder.messages
+    )
     assert CRUDBillAssent(scratch_session).get_count() == 0
     assert "Dry run: nothing written" in log_recorder.messages
 
