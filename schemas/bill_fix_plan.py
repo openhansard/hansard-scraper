@@ -28,9 +28,18 @@ class PlannedBillFix(BaseModel):
     bill_text_url: Optional[str]
 
 
+class PlannedBillRetirement(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    bill_id: int
+    into_bill_id: Optional[int]
+    report_ids: list[int]
+
+
 class BillFixPlan(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     bill_fixes: list[PlannedBillFix]
+    retired_bills: list[PlannedBillRetirement]
     regrouped_report_ids: list[list[int]]
     unmatched_stored_bill_ids: list[int]

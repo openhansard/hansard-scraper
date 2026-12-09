@@ -1,13 +1,34 @@
-from datetime import datetime
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from typing import Optional
 
 import pytest
 from sqlmodel import Session
 
-from database.bill import Bill
-from enums import BillNumberSource, ReportType
+from crud.bill import CRUDBill
+from crud.bill_key import CRUDBillKey
+from crud.bill_report import CRUDBillReport
+from database.act import Act, ActHistoryEntry
+from database.bill import Bill, BillReport
+from database.bill_assent import BillAssent
+from database.egazette_supplement import EgazetteSupplement
+from database.select_committee_report import SelectCommitteeReport
+from database.select_committee_report_bill import SelectCommitteeReportBill
+from enums import (
+    ActHistoryEntryKind,
+    BillAssentDateKind,
+    BillAssentSource,
+    BillNumberSource,
+    BillReportRole,
+    EgazetteSupplementKind,
+    ReportType,
+    SelectCommitteeLinkRule,
+    SpeechKind,
+)
 from exceptions import HansardHandKeptEntryError, HansardWriteCheckError
 from populate.bill_fixes import get_bill_fix_plan, write_bill_fix_plan
+from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_passed_bill import HandKeptPassedBill
 from services.bill import (
     BillGroup,
@@ -16,7 +37,7 @@ from services.bill import (
     fix_bill_groups,
     get_bill_number_of_printed_bill_number,
 )
-from tests.bill_seed import seed_bill_report, seed_stored_bill
+from tests.bill_seed import seed_bill_report, seed_speech, seed_stored_bill
 from utils.title_key import get_title_key
 
 _LISTING_URL = "https://sso.agc.gov.sg/Bills-Supp/3-1970/Published/19700203"
@@ -351,3 +372,392 @@ def test_a_plan_with_a_regrouped_bill_is_refused(scratch_session: Session) -> No
 
     with pytest.raises(HansardWriteCheckError, match="apply_act_links"):
         write_bill_fix_plan(scratch_session, plan)
+
+
+_COMMITTEE_REPORT_ID = "muslims-committee"
+_COMMITTEE_CORRECTION = BillTitleCorrection(
+    report_id=_COMMITTEE_REPORT_ID,
+    printed_title="SELECT COMMITTEE ON MUSLIMS BILL",
+    corrected_title="MUSLIMS BILL",
+    reason="The motion names the Bill's own Select Committee.",
+)
+
+
+@dataclass(frozen=True)
+class _SeededFragment:
+    survivor_id: int
+    fragment_id: int
+    first_report_id: int
+    committee_report_id: int
+    third_report_id: int
+
+
+def _seed_bill_and_committee_fragment(session: Session) -> _SeededFragment:
+    first_report_id = seed_bill_report(
+        session,
+        "muslims-first",
+        ReportType.BILL_INTRODUCTION,
+        datetime(1956, 10, 3),
+        "MUSLIMS BILL",
+        [_FIRST_READING_LINE],
+    )
+    committee_report_id = seed_bill_report(
+        session,
+        _COMMITTEE_REPORT_ID,
+        ReportType.BILL,
+        datetime(1956, 11, 5),
+        "SELECT COMMITTEE ON MUSLIMS BILL",
+        ["The House instructs the Select Committee."],
+    )
+    third_report_id = seed_bill_report(
+        session,
+        "muslims-third",
+        ReportType.BILL,
+        datetime(1957, 4, 26),
+        "MUSLIMS BILL",
+        [_PRINTED_PASSED_LINE],
+    )
+    survivor_id = seed_stored_bill(
+        session,
+        "MUSLIMS BILL",
+        [first_report_id, third_report_id],
+        datetime(1956, 10, 3),
+        datetime(1957, 4, 26),
+        True,
+        "muslims-first",
+    )
+    fragment_id = seed_stored_bill(
+        session,
+        "SELECT COMMITTEE ON MUSLIMS BILL",
+        [committee_report_id],
+        datetime(1956, 11, 5),
+        datetime(1956, 11, 5),
+        False,
+        _COMMITTEE_REPORT_ID,
+    )
+    return _SeededFragment(
+        survivor_id,
+        fragment_id,
+        first_report_id,
+        committee_report_id,
+        third_report_id,
+    )
+
+
+def _seed_act(session: Session, bill_id: Optional[int]) -> int:
+    act = Act(sso_code="MA1957", title="Muslims Act", bill_id=bill_id)
+    session.add(act)
+    session.commit()
+    assert act.id is not None
+    return act.id
+
+
+def _seed_act_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    _seed_act(session, seeded.fragment_id)
+
+
+def _seed_history_entry_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    session.add(
+        ActHistoryEntry(
+            ordinal=1,
+            printed_text="Muslims Bill",
+            printed_law_number="1",
+            printed_title="Muslims Act",
+            kind=ActHistoryEntryKind.ACT,
+            act_id=_seed_act(session, None),
+            bill_id=seeded.fragment_id,
+        )
+    )
+    session.commit()
+
+
+def _seed_assent_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    session.add(
+        BillAssent(
+            printed_title="Muslims Bill",
+            printed_date="1 May 1957",
+            assent_date=date(1957, 5, 1),
+            assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+            source=BillAssentSource.ASSENTS_TO_BILLS_PASSED,
+            bill_id=seeded.fragment_id,
+            report_id=seeded.committee_report_id,
+        )
+    )
+    session.commit()
+
+
+def _seed_supplement_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    session.add(
+        EgazetteSupplement(
+            url="https://example.org/muslims",
+            year=1957,
+            supplement_kind=EgazetteSupplementKind.ACTS,
+            number=1,
+            file_path="muslims.pdf",
+            size_bytes=1,
+            sha256="0",
+            printed_title="Muslims Act",
+            printed_bill_number="68/56",
+            bill_number="68/1956",
+            first_reading_date=date(1956, 10, 3),
+            fetched_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+            bill_id=seeded.fragment_id,
+        )
+    )
+    session.commit()
+
+
+def _seed_budget_debate_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    session.add(
+        BillReport(
+            role=BillReportRole.BUDGET_DEBATE,
+            bill_id=seeded.fragment_id,
+            report_id=seeded.first_report_id,
+        )
+    )
+    session.commit()
+
+
+def _seed_select_committee_link_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    select_committee_report = SelectCommitteeReport(
+        parliament_report_id=1,
+        printed_title="Report of the Select Committee on the Muslims Bill",
+        presentation_date=date(1957, 3, 5),
+        printed_parliament="1",
+        printed_session="1",
+    )
+    session.add(select_committee_report)
+    session.flush()
+    assert select_committee_report.id is not None
+    session.add(
+        SelectCommitteeReportBill(
+            rule=SelectCommitteeLinkRule.HAND_KEPT,
+            select_committee_report_id=select_committee_report.id,
+            bill_id=seeded.fragment_id,
+        )
+    )
+    session.commit()
+
+
+def test_a_fragment_bill_is_retired_into_the_bill_its_title_correction_names(
+    scratch_session: Session,
+) -> None:
+    seeded = _seed_bill_and_committee_fragment(scratch_session)
+
+    plan = get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+    (planned_retirement,) = plan.retired_bills
+    assert planned_retirement.bill_id == seeded.fragment_id
+    assert planned_retirement.into_bill_id == seeded.survivor_id
+    assert planned_retirement.report_ids == [seeded.committee_report_id]
+    (planned_bill_fix,) = plan.bill_fixes
+    assert planned_bill_fix.bill_id == seeded.survivor_id
+    assert planned_bill_fix.added_report_ids == [seeded.committee_report_id]
+    assert plan.regrouped_report_ids == []
+    assert plan.unmatched_stored_bill_ids == []
+
+    write_bill_fix_plan(scratch_session, plan)
+    scratch_session.commit()
+
+    assert [bill_row.id for bill_row in CRUDBill(scratch_session).get_rows()] == [
+        seeded.survivor_id
+    ]
+    assert sorted(
+        bill_report_row.report_id
+        for bill_report_row in CRUDBillReport(scratch_session).get_rows()
+        if bill_report_row.bill_id == seeded.survivor_id
+    ) == [seeded.first_report_id, seeded.committee_report_id, seeded.third_report_id]
+    assert [
+        bill_key_row.bill_id for bill_key_row in CRUDBillKey(scratch_session).get_rows()
+    ] == [seeded.survivor_id]
+    next_plan = get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+    assert next_plan.bill_fixes == []
+    assert next_plan.retired_bills == []
+
+
+def test_a_merged_group_keeps_the_stored_bill_that_holds_its_first_report_and_its_number(
+    scratch_session: Session,
+) -> None:
+    seeded = _seed_bill_and_committee_fragment(scratch_session)
+    scratch_session.add(
+        ActHistoryEntry(
+            ordinal=1,
+            printed_text="Muslims Bill",
+            printed_law_number="1",
+            printed_title="Muslims Act",
+            printed_bill_number="68/56",
+            kind=ActHistoryEntryKind.ACT,
+            act_id=_seed_act(scratch_session, seeded.survivor_id),
+            bill_id=seeded.survivor_id,
+        )
+    )
+    scratch_session.commit()
+
+    plan = get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+    (planned_bill_fix,) = plan.bill_fixes
+    assert planned_bill_fix.bill_id == seeded.survivor_id
+    assert planned_bill_fix.bill_number == "68/1956"
+    assert planned_bill_fix.bill_number_source == BillNumberSource.LEGISLATIVE_HISTORY
+
+
+@pytest.mark.parametrize(
+    ("table", "seed_dependent"),
+    [
+        pytest.param("act", _seed_act_pointing_at_the_fragment, id="act"),
+        pytest.param(
+            "acthistoryentry",
+            _seed_history_entry_pointing_at_the_fragment,
+            id="history entry",
+        ),
+        pytest.param("bill_assent", _seed_assent_pointing_at_the_fragment, id="assent"),
+        pytest.param(
+            "egazettesupplement",
+            _seed_supplement_pointing_at_the_fragment,
+            id="Gazette supplement",
+        ),
+        pytest.param(
+            "select_committee_report_bill",
+            _seed_select_committee_link_pointing_at_the_fragment,
+            id="select committee link",
+        ),
+        pytest.param(
+            "billreport",
+            _seed_budget_debate_pointing_at_the_fragment,
+            id="budget debate",
+        ),
+    ],
+)
+def test_a_fragment_bill_that_a_row_points_at_is_not_retired(
+    scratch_session: Session,
+    table: str,
+    seed_dependent: Callable[[Session, _SeededFragment], None],
+) -> None:
+    seeded = _seed_bill_and_committee_fragment(scratch_session)
+    seed_dependent(scratch_session, seeded)
+
+    with pytest.raises(HansardWriteCheckError, match=f"rows of {table} point at it"):
+        get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+
+def test_a_stored_bill_whose_reports_the_rule_leaves_out_is_retired_with_no_target(
+    scratch_session: Session,
+) -> None:
+    deferral_report_id = seed_bill_report(
+        scratch_session,
+        "betting-deferral",
+        ReportType.BILL,
+        datetime(1960, 3, 2),
+        "BETTING BILL",
+        ["The introduction of the Bill is deferred."],
+    )
+    fragment_id = seed_stored_bill(
+        scratch_session,
+        "BETTING BILL",
+        [deferral_report_id],
+        datetime(1960, 3, 2),
+        datetime(1960, 3, 2),
+        False,
+        "betting-deferral",
+    )
+    water_report_id = seed_bill_report(
+        scratch_session,
+        "water-third",
+        ReportType.BILL,
+        datetime(1960, 3, 9),
+        "Water Bill",
+        [_PRINTED_PASSED_LINE],
+    )
+    water_bill_id = seed_stored_bill(
+        scratch_session,
+        "Water Bill",
+        [water_report_id],
+        datetime(1960, 3, 9),
+        datetime(1960, 3, 9),
+        True,
+        None,
+    )
+
+    plan = get_bill_fix_plan(scratch_session, [], [], [], [])
+
+    (planned_retirement,) = plan.retired_bills
+    assert planned_retirement.bill_id == fragment_id
+    assert planned_retirement.into_bill_id is None
+    assert planned_retirement.report_ids == [deferral_report_id]
+    assert plan.bill_fixes == []
+
+    write_bill_fix_plan(scratch_session, plan)
+    scratch_session.commit()
+
+    assert [bill_row.id for bill_row in CRUDBill(scratch_session).get_rows()] == [
+        water_bill_id
+    ]
+    assert [
+        bill_report_row.report_id
+        for bill_report_row in CRUDBillReport(scratch_session).get_rows()
+    ] == [water_report_id]
+    assert CRUDBillKey(scratch_session).get_rows() == []
+
+
+@pytest.mark.parametrize(
+    ("report_id", "title", "kind", "transcript"),
+    [
+        pytest.param(
+            "securities-first",
+            "SECURITIES INDUSTRY BILL",
+            SpeechKind.SPEECH,
+            "Sir, I beg to present a Bill for the regulation of the industry. Bill read the First time.",
+            id="first reading printed inside a speech row (Securities Industry Bill 1/1986)",
+        ),
+        pytest.param(
+            "utilities-second",
+            "PUBLIC UTILITIES BILL",
+            SpeechKind.PROCEDURAL,
+            "Order for Second Reading read.",
+            id="second reading only (Public Utilities Bill 179/1962)",
+        ),
+    ],
+)
+def test_a_bill_with_a_reading_line_in_any_speech_row_is_not_retired(
+    scratch_session: Session,
+    report_id: str,
+    title: str,
+    kind: SpeechKind,
+    transcript: str,
+) -> None:
+    report_row_id = seed_bill_report(
+        scratch_session,
+        report_id,
+        ReportType.BILL,
+        datetime(1986, 1, 10),
+        title,
+        [],
+    )
+    seed_speech(scratch_session, report_row_id, 1, None, None, kind, transcript)
+    seed_stored_bill(
+        scratch_session,
+        title,
+        [report_row_id],
+        datetime(1986, 1, 10),
+        datetime(1986, 1, 10),
+        False,
+        report_id,
+    )
+
+    plan = get_bill_fix_plan(scratch_session, [], [], [], [])
+
+    assert plan.retired_bills == []
+    assert plan.unmatched_stored_bill_ids == []
+    assert plan.regrouped_report_ids == []

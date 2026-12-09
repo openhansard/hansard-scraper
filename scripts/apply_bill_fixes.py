@@ -37,6 +37,13 @@ def _log_plan(plan: BillFixPlan) -> None:
             f"Bill {planned_bill_fix.bill_id} {planned_bill_fix.title!r}: {', '.join(planned_bill_fix.changed_fields)}; number {planned_bill_fix.bill_number} ({None if planned_bill_fix.bill_number_source is None else planned_bill_fix.bill_number_source.value}), passed {planned_bill_fix.is_passed}, reports added {planned_bill_fix.added_report_ids}"
         )
     logger.info(
+        f"Bills to retire: {len(plan.retired_bills):,}, {sum(planned_retirement.into_bill_id is not None for planned_retirement in plan.retired_bills):,} of them into another bill and {sum(planned_retirement.into_bill_id is None for planned_retirement in plan.retired_bills):,} with every report left out of the bills"
+    )
+    for planned_retirement in plan.retired_bills:
+        logger.info(
+            f"Retire bill {planned_retirement.bill_id}: reports {planned_retirement.report_ids}, into {planned_retirement.into_bill_id}"
+        )
+    logger.info(
         f"Planned bills that regroup stored reports: {len(plan.regrouped_report_ids):,}; stored bills matching no planned bill: {len(plan.unmatched_stored_bill_ids):,}"
     )
     for report_ids in plan.regrouped_report_ids:
@@ -81,7 +88,7 @@ def apply_bill_fixes(plan_path: Path, is_commit: bool) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Bring stored bills to what the grouping rules and their fixes plan (cut-off first readings joined, numbers the Acts' histories print, numbers by title and year, and passed bills the grouping misses), checked against a reviewed plan"
+        description="Bring stored bills to what the grouping rules and their fixes plan (cut-off first readings joined, headings and select committee motions joined to their Bills, bills the rules leave out retired, numbers the Acts' histories print, numbers by title and year, and passed bills the grouping misses), checked against a reviewed plan"
     )
     parser.add_argument(
         "--plan-file",

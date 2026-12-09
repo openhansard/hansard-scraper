@@ -8,10 +8,13 @@ from crud.act import CRUDAct
 from crud.act_history_entry import ActHistoryEntryRow, CRUDActHistoryEntry
 from crud.acts_supplement_entry import ActsSupplementEntryRow, CRUDActsSupplementEntry
 from crud.bill import BillRow, CRUDBill
+from crud.bill_assent import CRUDBillAssent
+from crud.bill_key import CRUDBillKey
 from crud.bill_report import CRUDBillReport
 from crud.bills_supplement_entry import CRUDBillsSupplementEntry
 from crud.repealed_act_entry import CRUDRepealedActEntry
 from crud.report import CRUDReport
+from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from crud.speech import CRUDSpeech
 from database.bill import BillReport
 from enums import (
@@ -26,7 +29,7 @@ from populate.act_links import (
     get_budget_report_bill_indexes,
 )
 from populate.hand_kept_reports import get_report_id_to_row_id
-from schemas.bill_fix_plan import BillFixPlan, PlannedBillFix
+from schemas.bill_fix_plan import BillFixPlan, PlannedBillFix, PlannedBillRetirement
 from schemas.bill_title_correction import BillTitleCorrection
 from schemas.hand_kept_bill import HandKeptBill
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebate
@@ -67,6 +70,12 @@ _COMPARED_BILL_FIELDS = (
     "repealed_act_url_source",
     "bill_text_url",
 )
+
+
+@dataclass(frozen=True)
+class _StoredBillMerge:
+    survivor_bill_id: int
+    retired_bill_ids: list[int]
 
 
 @dataclass(frozen=True)
@@ -341,6 +350,104 @@ def _get_joined_stored_bill_id(
     return stored_bill_id
 
 
+def _get_stored_bill_merge(
+    report_ids: list[int],
+    stored_bill_id_to_report_ids: dict[int, list[int]],
+    report_id_to_stored_bill_id: dict[int, int],
+) -> Optional[_StoredBillMerge]:
+    survivor_bill_id = report_id_to_stored_bill_id.get(report_ids[0])
+    if survivor_bill_id is None:
+        return None
+    stored_bill_ids = {
+        report_id_to_stored_bill_id[report_id]
+        for report_id in report_ids
+        if report_id in report_id_to_stored_bill_id
+    }
+    if any(
+        not set(stored_bill_id_to_report_ids[stored_bill_id]) <= set(report_ids)
+        for stored_bill_id in stored_bill_ids
+    ):
+        return None
+    return _StoredBillMerge(
+        survivor_bill_id, sorted(stored_bill_ids - {survivor_bill_id})
+    )
+
+
+def _get_left_out_retirements(
+    context: BillGroupingContext,
+    stored_bill_id_to_report_ids: dict[int, list[int]],
+    placed_or_retired_bill_ids: set[int],
+) -> list[PlannedBillRetirement]:
+    left_out_report_ids = {
+        report_id
+        for left_out_bill in context.bill_grouping.left_out_bills
+        for report_id in left_out_bill.report_ids
+    }
+    return [
+        PlannedBillRetirement(
+            bill_id=stored_bill_id, into_bill_id=None, report_ids=report_ids
+        )
+        for stored_bill_id, report_ids in stored_bill_id_to_report_ids.items()
+        if stored_bill_id not in placed_or_retired_bill_ids
+        and set(report_ids) <= left_out_report_ids
+    ]
+
+
+def _get_table_to_pointed_bill_ids(
+    session: Session, context: BillGroupingContext
+) -> dict[str, frozenset[int]]:
+    return {
+        "act": frozenset(
+            act_row.bill_id
+            for act_row in CRUDAct(session).get_rows()
+            if act_row.bill_id is not None
+        ),
+        "acthistoryentry": frozenset(
+            entry_row.bill_id
+            for entry_row in CRUDActHistoryEntry(session).get_rows()
+            if entry_row.bill_id is not None
+        ),
+        "bill_assent": frozenset(
+            bill_assent_row.bill_id
+            for bill_assent_row in CRUDBillAssent(session).get_rows()
+        ),
+        "egazettesupplement": frozenset(
+            egazette_supplement_row.bill_id
+            for egazette_supplement_row in context.egazette_supplement_rows
+            if egazette_supplement_row.bill_id is not None
+        ),
+        "select_committee_report_bill": frozenset(
+            select_committee_report_bill_row.bill_id
+            for select_committee_report_bill_row in CRUDSelectCommitteeReportBill(
+                session
+            ).get_rows()
+        ),
+        "billreport": frozenset(
+            bill_report_row.bill_id
+            for bill_report_row in CRUDBillReport(session).get_rows()
+            if bill_report_row.role != BillReportRole.READING
+        ),
+    }
+
+
+def _validate_can_retire_bills(
+    session: Session,
+    context: BillGroupingContext,
+    planned_retirements: list[PlannedBillRetirement],
+) -> None:
+    table_to_pointed_bill_ids = _get_table_to_pointed_bill_ids(session, context)
+    for planned_retirement in planned_retirements:
+        pointing_tables = [
+            table
+            for table, pointed_bill_ids in table_to_pointed_bill_ids.items()
+            if planned_retirement.bill_id in pointed_bill_ids
+        ]
+        if pointing_tables:
+            raise HansardWriteCheckError(
+                f"Bill {planned_retirement.bill_id} cannot be retired, rows of {', '.join(pointing_tables)} point at it"
+            )
+
+
 def _build_planned_bill_fix(
     stored_bill_row: BillRow,
     stored_report_ids: list[int],
@@ -395,16 +502,44 @@ def get_bill_fix_plan(
     }
     stored_bill_id_to_bill_index: dict[int, int] = {}
     regrouped_report_ids: list[list[int]] = []
+    planned_retirements: list[PlannedBillRetirement] = []
     for bill_index, bill_group in enumerate(context.bill_grouping.bill_groups):
         stored_bill_id = _get_joined_stored_bill_id(
             bill_group.report_ids,
             stored_bill_id_to_report_ids,
             report_id_to_stored_bill_id,
         )
-        if stored_bill_id is None:
+        if stored_bill_id is not None:
+            stored_bill_id_to_bill_index[stored_bill_id] = bill_index
+            continue
+        stored_bill_merge = _get_stored_bill_merge(
+            bill_group.report_ids,
+            stored_bill_id_to_report_ids,
+            report_id_to_stored_bill_id,
+        )
+        if stored_bill_merge is None:
             regrouped_report_ids.append(bill_group.report_ids)
             continue
-        stored_bill_id_to_bill_index[stored_bill_id] = bill_index
+        stored_bill_id_to_bill_index[stored_bill_merge.survivor_bill_id] = bill_index
+        planned_retirements.extend(
+            PlannedBillRetirement(
+                bill_id=retired_bill_id,
+                into_bill_id=stored_bill_merge.survivor_bill_id,
+                report_ids=stored_bill_id_to_report_ids[retired_bill_id],
+            )
+            for retired_bill_id in stored_bill_merge.retired_bill_ids
+        )
+    planned_retirements.extend(
+        _get_left_out_retirements(
+            context,
+            stored_bill_id_to_report_ids,
+            set(stored_bill_id_to_bill_index)
+            | {
+                planned_retirement.bill_id for planned_retirement in planned_retirements
+            },
+        )
+    )
+    _validate_can_retire_bills(session, context, planned_retirements)
     fixed_context = get_fixed_bill_grouping_context(
         session, context, hand_kept_passed_bills, stored_bill_id_to_bill_index
     )
@@ -424,9 +559,12 @@ def get_bill_fix_plan(
             for planned_bill_fix in planned_bill_fixes
             if planned_bill_fix.changed_fields or planned_bill_fix.added_report_ids
         ],
+        retired_bills=planned_retirements,
         regrouped_report_ids=regrouped_report_ids,
         unmatched_stored_bill_ids=sorted(
-            set(stored_bill_id_to_report_ids) - set(stored_bill_id_to_bill_index)
+            set(stored_bill_id_to_report_ids)
+            - set(stored_bill_id_to_bill_index)
+            - {planned_retirement.bill_id for planned_retirement in planned_retirements}
         ),
     )
 
@@ -450,6 +588,11 @@ def _validate_can_commit_bill_fix_plan(session: Session, plan: BillFixPlan) -> N
         for stored_bill_row in CRUDBill(session).get_rows()
     }
     stored_bill_id_to_report_ids = _get_stored_bill_id_to_report_ids(session)
+    for planned_retirement in plan.retired_bills:
+        if planned_retirement.bill_id in bill_id_to_stored_bill_row:
+            raise HansardWriteCheckError(
+                f"Bill {planned_retirement.bill_id}: still stored after its retirement"
+            )
     for planned_bill_fix in plan.bill_fixes:
         changed_field_names = _get_changed_field_names(
             bill_id_to_stored_bill_row[planned_bill_fix.bill_id], planned_bill_fix
@@ -474,6 +617,11 @@ def _validate_can_commit_bill_fix_plan(session: Session, plan: BillFixPlan) -> N
 
 def write_bill_fix_plan(session: Session, plan: BillFixPlan) -> None:
     _validate_can_write_bill_fix_plan(plan)
+    retired_bill_ids = [
+        planned_retirement.bill_id for planned_retirement in plan.retired_bills
+    ]
+    CRUDBillKey(session).delete_by_bill_ids(retired_bill_ids)
+    CRUDBillReport(session).delete_by_bill_ids(retired_bill_ids)
     joined_bill_ids = {
         planned_bill_fix.bill_id
         for planned_bill_fix in plan.bill_fixes
@@ -520,4 +668,5 @@ def write_bill_fix_plan(session: Session, plan: BillFixPlan) -> None:
             for planned_bill_fix in plan.bill_fixes
         ]
     )
+    CRUDBill(session).delete_by_ids(retired_bill_ids)
     _validate_can_commit_bill_fix_plan(session, plan)
