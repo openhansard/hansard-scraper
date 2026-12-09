@@ -66,6 +66,20 @@ Write #12 and the Andrew Fong links stored the figures in the last column. The l
 
 [vision.md](../vision.md#7-bills-linked-to-their-debates) holds the current Act link figures. When a write replaces them, the replaced paragraphs move here.
 
+The rewrite of objective 7 on 9 December 2026 replaced the paragraphs below with the precision-first rule and the figures counted that day ([figures](../figures/2026-12-09-bill-review.txt)). The paragraphs hold the figures of the Act-link write of 13 November 2026. The five tests then carried the targets 100% (tests 1 and 2, test 1 from 1961), 95% (test 3), 0 (test 4) and Tier A under 1% (test 5). The measure of test 3 ended "(2,507 of 2,684 on 13 November 2026)" after the passed bills that are neither supply nor repeal bills. The 1955 to 1960 line of test 1 read "344 bills from Hansard, no outside list".
+
+Not met. After the Act-link write, three of the five tests below fall short of their targets: bill completeness (96.1% for 1961 to 2005, 99.3% from 2006, against 100%), outcome resolution (92.6% against 95%) and the review list (325 items against 0).
+
+After the Act-link write, which read 526 Acts from copies fetched on 13 November 2026, production holds: 2,799 bills (2,684 passed), 5,833 reports grouped as readings, 2,936 budget reports attached to a Supply Bill, 526 Acts, and 10,258 Legislative History entries, 5,462 of them linked to a bill. Bill numbers come from the Bills Supplement listing for 2,344 bills and from the eGazette for 6, Act numbers from the Acts Supplement listing for 1,393 passed bills, and 441 passed bills link to a repealed Act's page. Current law is linked out to Singapore Statutes Online (SSO) and the eGazette, not hosted. Bills before 1961 and Acts as passed before 1985 have no free original text online, and the project will link their debates without one.
+
+Five gaps remain. Bill-link counts below were counted on production on 13 November 2026:
+
+- 20 of the 67 passed bills last debated after 14 October 2024 have no Act history link. 11 of them, the 4 Supply Bills among them, link to their eGazette Acts Supplement, and the 9 passed from 4 August 2026 on have neither.
+- 599 earlier passed bills have no Act history link, and 190 of them have no Act number, repealed Act page, or class either.
+- The bills have not been compared with Parliament's count of 781 for 2006 to 2026.
+
+The current bill tests were counted after the Act-link write, in the review summary [`docs/figures/2026-11-13-bill-review.txt`](../figures/2026-11-13-bill-review.txt). Test 1 holds 1,587 of 1,651 Supplement numbers for 1961 to 2005 (96.1%) and 763 of 768 from 2006 (99.3%), and test 2 is 100% in both eras. Test 3 resolves 2,485 of 2,684 passed bills (92.6%) and 2,308 of the 2,507 of no class (92.1%): 216 of 320 for 1955 to 1960, 1,504 of 1,590 for 1961 to 2005, and 765 of 774 from 2006. Test 4 lists 325 review items. The commands, in order, are in [bill-linking-build-2026-11-08.md](bill-linking-build-2026-11-08.md).
+
 The write of 13 November 2026 replaced the paragraphs below. The test 3 row of the done tests read "2,444 of 2,682 on 8 November 2026" for the passed bills of no class.
 
 Production has held Act links since 5 November 2026, with 2,811 bills (2,682 passed), 5,827 bill reports, 523 Acts and 9,905 Legislative History entries, 5,107 of them linked to a bill. All 523 Acts come from Internet Archive copies of their SSO PDFs captured between July and December 2024, because SSO's firewall answered the live trial at 03:00 with empty 202 pages after 6 requests and the full SSO download never ran. Current law is linked out to SSO and the eGazette, not hosted. Bills before 1961 and Acts as passed before 1985 have no free original text online, and the project will link their debates without one.
