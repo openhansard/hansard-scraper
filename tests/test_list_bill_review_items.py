@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime, timezone
 from typing import Optional
 
@@ -16,6 +17,7 @@ from database.repealed_acts import RepealedActEntry, RepealedActsCapture
 from database.report import Report
 from database.select_committee_report import SelectCommitteeReport
 from database.select_committee_report_bill import SelectCommitteeReportBill
+from database.sitting import Sitting
 from enums import (
     ActHistoryEntryKind,
     ActNumberSource,
@@ -960,6 +962,52 @@ def test_an_undated_assent_refusal_reads_on_or_before(
     assert item.detail.startswith(
         "Refused NO_ASSENT_DATE_PRINTED, assented on or before 1956-08-29"
     )
+
+
+def test_a_refused_a2b_line_on_a_textless_notice_makes_a_residue_row(
+    scratch_session: Session,
+) -> None:
+    notice = Report(
+        volumeNo=13,
+        parlNo=13,
+        sittingNo=None,
+        sittingDate=datetime(2017, 4, 3),
+        sno=1,
+        original_title="ASSENTS TO BILLS PASSED",
+        title="ASSENTS TO BILLS PASSED",
+        reportId="assents-2017",
+        reportType=ReportType.ATBP.value,
+        content=None,
+        markdown_content=None,
+        htmlFileName=None,
+        reportVersion=ReportVersion.SPRS2,
+    )
+    scratch_session.add(notice)
+    scratch_session.add(
+        Sitting(
+            parlement_no=13,
+            sitting_date="3-4-2017",
+            a2b=json.dumps(
+                [
+                    {
+                        "date": "13 March 2017",
+                        "bill": " i. Parks and Trees (Amendment) Bill",
+                        "atbpPreviewText": "null",
+                    }
+                ]
+            ),
+        )
+    )
+    scratch_session.commit()
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [], [])
+
+    assert [
+        residue_row.reason
+        for residue_row in review_list.residue_rows
+        if residue_row.kind == BillResidueKind.REVIEW_ITEM
+        and "PARKS AND TREES" in residue_row.subject.upper()
+    ] == [BillResidueReason.REFUSED_LINE_FITS_NO_PASSED_BILL_IN_ITS_WINDOW]
 
 
 def test_a_budget_report_with_two_supply_bills_makes_one_item(

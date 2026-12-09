@@ -3246,6 +3246,11 @@ def _get_residue_inputs(
     ).get_markdown_rows_by_report_type_and_markdown_content_not_null(
         ReportType.ATBP.value
     )
+    # NOTE: from 10 Sep 2012 a notice prints no text and its sitting's a2b list holds the lines, so a refused a2b line sits on a textless notice
+    textless_notice_rows = CRUDReport(
+        session
+    ).get_markdown_rows_by_report_type_and_markdown_content_null(ReportType.ATBP.value)
+    assent_notice_rows = notice_rows + textless_notice_rows
     hand_kept_third_readings = _get_hand_kept_third_readings(
         session, inputs.review_bills, hand_kept_passed_bills
     )
@@ -3258,10 +3263,11 @@ def _get_residue_inputs(
             notice_row.id: _get_word_line(
                 _PRINTED_DATE.sub(_SPACE, notice_row.markdown_content or "")
             )
-            for notice_row in notice_rows
+            for notice_row in assent_notice_rows
         },
         notice_id_to_sitting_date={
-            notice_row.id: notice_row.sitting_date.date() for notice_row in notice_rows
+            notice_row.id: notice_row.sitting_date.date()
+            for notice_row in assent_notice_rows
         },
         planned_assents=planned_assents,
         planned_assent_stored_bill_ids=frozenset(
