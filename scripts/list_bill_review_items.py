@@ -1237,7 +1237,7 @@ class _ResidueInputs:
     hand_kept_bill_index_to_third_reading_date: dict[int, date]
     hand_kept_third_reading_row_id_to_bill_index: dict[int, int]
     repealed_act_sso_code_to_title_key: dict[str, str]
-    budget_report_id_to_ruling: dict[int, BillReviewRuling]
+    report_row_id_to_ruling: dict[int, BillReviewRuling]
     series_number_to_urgent_ruling: dict[tuple[int, int], BillReviewRuling]
     report_row_id_to_urgent_series_number: dict[int, tuple[int, int]]
     history_entry_key_to_ruling: dict[tuple[str, int], BillReviewRuling]
@@ -3030,10 +3030,10 @@ def _build_two_repealed_act_rows(
     ]
 
 
-def _get_budget_item_ruling(
+def _get_report_item_ruling(
     item: BillReviewItem, residue_inputs: _ResidueInputs
 ) -> Optional[BillReviewRuling]:
-    ruling = residue_inputs.budget_report_id_to_ruling.get(item.report_ids[0])
+    ruling = residue_inputs.report_row_id_to_ruling.get(item.report_ids[0])
     if ruling is not None and ruling.kind == item.kind:
         return ruling
     return None
@@ -3042,7 +3042,7 @@ def _get_budget_item_ruling(
 def _get_budget_item_verdict(
     item: BillReviewItem, residue_inputs: _ResidueInputs
 ) -> _ResidueVerdict:
-    ruling = _get_budget_item_ruling(item, residue_inputs)
+    ruling = _get_report_item_ruling(item, residue_inputs)
     if ruling is not None:
         return _build_ruled_verdict(ruling)
     if item.kind == BillReviewItemKind.BUDGET_REPORT_WITH_TWO_SUPPLY_BILLS:
@@ -3078,7 +3078,7 @@ def _build_budget_item_rows(
 def _get_supplementary_provision_motion_verdict(
     item: BillReviewItem, residue_inputs: _ResidueInputs
 ) -> _ResidueVerdict:
-    ruling = _get_budget_item_ruling(item, residue_inputs)
+    ruling = _get_report_item_ruling(item, residue_inputs)
     if ruling is not None:
         return _build_ruled_verdict(ruling)
     return _ResidueVerdict(
@@ -3118,7 +3118,7 @@ def _get_fragment_bill_verdict(item: BillReviewItem) -> _ResidueVerdict:
 def _get_left_out_bill_verdict(
     item: BillReviewItem, residue_inputs: _ResidueInputs
 ) -> _ResidueVerdict:
-    ruling = _get_budget_item_ruling(item, residue_inputs)
+    ruling = _get_report_item_ruling(item, residue_inputs)
     if ruling is not None:
         return _build_ruled_verdict(ruling)
     return _ResidueVerdict(
@@ -3380,7 +3380,7 @@ def _get_residue_inputs(
     bill_review_rulings: list[BillReviewRuling],
     planned_assents: list[PlannedBillAssent],
 ) -> _ResidueInputs:
-    report_id_to_budget_ruling = {
+    report_id_to_ruling = {
         ruling.report_id: ruling
         for ruling in bill_review_rulings
         if ruling.report_id is not None
@@ -3390,7 +3390,7 @@ def _get_residue_inputs(
         for ruling in bill_review_rulings
         if ruling.kind == BillReviewItemKind.SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL
     ]
-    cited_report_ids = sorted(report_id_to_budget_ruling)
+    cited_report_ids = sorted(report_id_to_ruling)
     report_id_to_row_id = build_report_id_to_row_id(
         cited_report_ids, CRUDReport(session).get_by_report_ids(cited_report_ids)
     )
@@ -3434,9 +3434,9 @@ def _get_residue_inputs(
             )
             for entry_row in CRUDRepealedActEntry(session).get_rows()
         },
-        budget_report_id_to_ruling={
+        report_row_id_to_ruling={
             report_id_to_row_id[report_id]: ruling
-            for report_id, ruling in report_id_to_budget_ruling.items()
+            for report_id, ruling in report_id_to_ruling.items()
         },
         series_number_to_urgent_ruling={
             _get_urgent_ruling_series_number(ruling): ruling
