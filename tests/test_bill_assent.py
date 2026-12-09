@@ -10,6 +10,7 @@ from services.bill_assent import (
     LongTitleBill,
     NoticeAssent,
     PrintedAssent,
+    get_a2b_assent_title_key,
     get_bill_assent_matching,
     get_first_reading_long_title_key,
     get_long_title_assent_matching,
@@ -783,3 +784,21 @@ def test_an_a2b_line_with_no_date_to_take_gives_no_assent(
             date(2017, 4, 3),
         )
     ]
+
+
+@pytest.mark.parametrize(
+    "printed_title",
+    ["Supply Bill*", "Supply Bill *", "Supply Bill**"],
+)
+def test_an_a2b_title_key_drops_a_trailing_footnote_asterisk(
+    printed_title: str,
+) -> None:
+    assert get_a2b_assent_title_key(printed_title) == get_printed_assent_title_key(
+        "Supply Bill"
+    )
+
+
+def test_a_text_line_title_key_keeps_a_trailing_asterisk() -> None:
+    assert get_printed_assent_title_key("Supply Bill*") != get_printed_assent_title_key(
+        "Supply Bill"
+    )

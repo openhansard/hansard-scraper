@@ -502,3 +502,40 @@ def test_a_sitting_with_an_empty_a2b_list_needs_no_notice(
 
     plan = BillAssentPlan.model_validate_json(plan_path.read_text())
     assert (plan.a2b_sitting_count, plan.printed_a2b_count) == (0, 0)
+
+
+def test_the_dry_run_plans_an_a2b_line_whose_title_ends_in_a_footnote_asterisk(
+    scratch_session: Session, log_recorder: _LogRecorder, tmp_path: Path
+) -> None:
+    report_id = seed_bill_report(
+        scratch_session,
+        "supply-third",
+        ReportType.BILL,
+        datetime(2017, 3, 7),
+        "SUPPLY BILL",
+        ["Bill read a Third time and passed."],
+    )
+    _seed_third_reading(scratch_session, "supply-third")
+    bill_id = seed_bill(
+        scratch_session, "SUPPLY BILL", {report_id: BillReportRole.READING}
+    )
+    notice_report_id = _seed_notice(scratch_session, datetime(2017, 4, 3), None)
+    _seed_a2b_sitting(
+        scratch_session,
+        "3-4-2017",
+        [{"date": "13 March 2017", "bill": " i. Supply Bill*"}],
+    )
+    plan_path = tmp_path / "plan.json"
+
+    apply_bill_assents(plan_path, is_commit=False)
+
+    plan = BillAssentPlan.model_validate_json(plan_path.read_text())
+    assert [
+        (
+            planned_assent.bill_id,
+            planned_assent.report_id,
+            planned_assent.printed_title,
+        )
+        for planned_assent in plan.assents
+    ] == [(bill_id, notice_report_id, "Supply Bill*")]
+    assert plan.refusals == []

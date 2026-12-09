@@ -86,6 +86,7 @@ _A2B_ITEM_PATTERN = re.compile(
     r"^\s*(?:(?P<numeral>[ivxlc]+|\d{1,3})\.\s+)?(?P<title>\S.*?)\s*$", re.IGNORECASE
 )
 _A2B_LIST_START_NUMERALS = frozenset({"i", "1"})
+_A2B_TRAILING_FOOTNOTE_MARK = re.compile(r"[\s*]*\*$")
 
 
 @dataclass(frozen=True)
@@ -437,6 +438,14 @@ def parse_a2b_assents(
 
 def get_printed_assent_title_key(printed_title: str) -> str:
     return get_bill_title_key(_MISREAD_BILL_PATTERN.sub(_BILL_WORD, printed_title))
+
+
+def get_a2b_assent_title_key(printed_title: str) -> str:
+    # A footnote mark follows some Supply Bill lines ("Supply Bill*"). The stored
+    # title keeps it, and only the key leaves it out.
+    return get_printed_assent_title_key(
+        _A2B_TRAILING_FOOTNOTE_MARK.sub("", printed_title)
+    )
 
 
 def get_long_title_key(long_title: str) -> str:

@@ -33,6 +33,7 @@ from services.bill_assent import (
     LongTitleBill,
     NoticeAssent,
     PrintedAssent,
+    get_a2b_assent_title_key,
     get_bill_assent_matching,
     get_first_reading_long_title_key,
     get_long_title_assent_matching,
@@ -191,7 +192,7 @@ def _get_a2b_notice_assents(session: Session) -> _A2bNoticeAssents:
         notice_assents.extend(
             _build_notice_assent(
                 sitting_atbp_rows[0],
-                get_printed_assent_title_key(printed_assent.printed_title),
+                get_a2b_assent_title_key(printed_assent.printed_title),
                 printed_assent,
             )
             for printed_assent in a2b_assents.printed_assents
@@ -201,7 +202,7 @@ def _get_a2b_notice_assents(session: Session) -> _A2bNoticeAssents:
                 undated_printed_assent.reason,
                 _build_notice_assent(
                     sitting_atbp_rows[0],
-                    get_printed_assent_title_key(
+                    get_a2b_assent_title_key(
                         undated_printed_assent.printed_assent.printed_title
                     ),
                     undated_printed_assent.printed_assent,
