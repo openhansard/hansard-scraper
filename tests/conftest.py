@@ -83,6 +83,7 @@ import database.sitting  # noqa: F401 registers the table for create_all
 import database.speaker  # noqa: F401 registers the table for create_all
 import database.speech  # noqa: F401 registers the table for create_all
 from settings import settings
+from tests.report_search_views import create_report_search_views
 
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 _SCRATCH_PORT = 5435
@@ -203,6 +204,9 @@ def scratch_engine() -> Iterator[Engine]:
         # NOTE: a checked create sees public's tables through the search path and would create nothing
         SQLModel.metadata.create_all(engine, checkfirst=False)
         _validate_can_use_test_schema(engine, schema)
+        # NOTE: the views are not SQLModel tables, so create_all leaves them out; the refresh run refreshes them
+        with engine.begin() as connection:
+            create_report_search_views(connection, schema)
         yield engine
     finally:
         engine.dispose()

@@ -1,0 +1,277 @@
+import io
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import DBAPIError
+from sqlmodel import Session, SQLModel
+
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
+from enums import ReportType
+from tests.bill_seed import seed_bill_report
+from tests.report_search_views import drop_report_search_views
+
+_ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
+_DOWN_REVISION = "711e4cf78235"
+_REVISION = "d4a91c7e5b28"
+_VIEW_COUNT = len(REPORT_SEARCH_VIEW_NAMES)
+_SITTING_DATE = datetime(2025, 3, 5)
+_FIRST_TEXT = "Housing grants help families."
+_SECOND_TEXT = "Housing rules change slowly."
+_THIRD_TEXT = "Hawker centres need rent relief."
+_VIEW_NAMES = frozenset(REPORT_SEARCH_VIEW_NAMES)
+_CURRENT_SCHEMA_STATEMENT = text("SELECT current_schema()")
+_VIEW_EXISTS_STATEMENT = text("SELECT to_regclass(:name) IS NOT NULL")
+_AGGREGATE_EXISTS_STATEMENT = text(
+    "SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'tsvector_agg' "
+    "AND pronamespace = current_schema()::regnamespace)"
+)
+_INDEX_NAMES_STATEMENT = text(
+    "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() "
+    "AND tablename IN ('report_search', 'report_search_word')"
+)
+
+
+def _seed_reports(session: Session) -> dict[str, int]:
+    return {
+        "first": seed_bill_report(
+            session,
+            "bill-1#",
+            ReportType.BILL,
+            _SITTING_DATE,
+            "Housing Bill",
+            [_FIRST_TEXT, _SECOND_TEXT],
+        ),
+        "second": seed_bill_report(
+            session,
+            "bill-2#",
+            ReportType.BILL,
+            _SITTING_DATE,
+            "Hawker Rent",
+            [_THIRD_TEXT],
+        ),
+        "textless": seed_bill_report(
+            session, "bill-3#", ReportType.BILL, _SITTING_DATE, "Adjournment", []
+        ),
+    }
+
+
+def _refresh(session: Session) -> None:
+    CRUDReportSearch(session).refresh_views()
+    session.commit()
+
+
+def _get_search_tsv(session: Session, report_id: int) -> str:
+    return session.execute(
+        text("SELECT search_tsv::text FROM report_search WHERE report_id = :report_id"),
+        {"report_id": report_id},
+    ).scalar_one()
+
+
+def test_report_search_has_one_row_for_each_report_with_or_without_text(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+
+    _refresh(scratch_session)
+
+    rows = scratch_session.execute(
+        text("SELECT report_id, character_count FROM report_search ORDER BY report_id")
+    ).all()
+    assert rows == [
+        (report_ids["first"], len(_FIRST_TEXT) + len(_SECOND_TEXT)),
+        (report_ids["second"], len(_THIRD_TEXT)),
+        (report_ids["textless"], 0),
+    ]
+
+
+def test_report_search_vector_weights_the_title_and_keeps_the_paragraph_order(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+
+    _refresh(scratch_session)
+
+    first_vector = _get_search_tsv(scratch_session, report_ids["first"])
+    assert "'bill':2A" in first_vector
+    assert "'grant':" in first_vector
+    assert "'rule':" in first_vector
+    # NOTE: "housing" is in the title and in both paragraphs, so its title position comes first and the paragraph positions are the lowest weight
+    assert "'hous':1A," in first_vector
+    textless_vector = _get_search_tsv(scratch_session, report_ids["textless"])
+    assert "'adjourn':1A" in textless_vector
+    assert "D" not in textless_vector
+    first_paragraph_position = scratch_session.execute(
+        text(
+            "SELECT (ts_rank_cd(search_tsv, to_tsquery('english', 'grant <-> help')) > 0) "
+            "FROM report_search WHERE report_id = :report_id"
+        ),
+        {"report_id": report_ids["first"]},
+    ).scalar_one()
+    assert first_paragraph_position
+
+
+def test_report_search_word_counts_the_reports_that_hold_each_word(
+    scratch_session: Session,
+) -> None:
+    _seed_reports(scratch_session)
+
+    _refresh(scratch_session)
+
+    lexeme_to_report_count = dict(
+        scratch_session.execute(
+            text("SELECT lexeme, report_count FROM report_search_word")
+        ).all()
+    )
+    assert lexeme_to_report_count["hous"] == 1
+    assert lexeme_to_report_count["hawker"] == 1
+    assert lexeme_to_report_count["adjourn"] == 1
+    assert "the" not in lexeme_to_report_count
+
+
+def test_a_text_write_reaches_the_views_at_the_next_refresh(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+    _refresh(scratch_session)
+    scratch_session.execute(
+        text("UPDATE speech SET transcript = :transcript WHERE report_id = :report_id"),
+        {"transcript": "Hawker rent again", "report_id": report_ids["first"]},
+    )
+    scratch_session.commit()
+    stale_vector = _get_search_tsv(scratch_session, report_ids["first"])
+
+    _refresh(scratch_session)
+
+    assert "'hawker'" not in stale_vector
+    assert "'hawker'" in _get_search_tsv(scratch_session, report_ids["first"])
+
+
+def test_the_word_view_names_its_own_schema_in_the_ts_stat_string(
+    scratch_session: Session,
+) -> None:
+    schema = scratch_session.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+
+    definition = scratch_session.execute(
+        text("SELECT pg_get_viewdef('report_search_word'::regclass)")
+    ).scalar_one()
+
+    assert f'"{schema}".report_search' in definition
+    assert "public.report_search" not in definition
+
+
+def test_a_refresh_under_the_search_path_postgres_17_sets_still_reads_the_report_view(
+    scratch_session: Session,
+) -> None:
+    _seed_reports(scratch_session)
+    _refresh(scratch_session)
+    schema = scratch_session.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+    scratch_session.execute(text("SET LOCAL search_path = pg_catalog, pg_temp"))
+
+    scratch_session.execute(
+        text(f'REFRESH MATERIALIZED VIEW CONCURRENTLY "{schema}".report_search_word')
+    )
+    scratch_session.commit()
+
+    assert scratch_session.execute(
+        text(f'SELECT count(*) FROM "{schema}".report_search_word')
+    ).scalar_one()
+
+
+def test_the_views_have_the_unique_and_gin_indexes_a_concurrent_refresh_needs(
+    scratch_session: Session,
+) -> None:
+    index_names = set(scratch_session.execute(_INDEX_NAMES_STATEMENT).scalars())
+
+    assert index_names == {
+        "ix_report_search_report_id",
+        "ix_report_search_search_tsv",
+        "ix_report_search_word_lexeme",
+    }
+
+
+def test_the_downgrade_drops_both_views_and_the_aggregate(
+    scratch_engine: Engine,
+) -> None:
+    with scratch_engine.connect() as connection:
+        transaction = connection.begin()
+        schema = connection.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+        try:
+            drop_report_search_views(connection, schema)
+
+            for view_name in REPORT_SEARCH_VIEW_NAMES:
+                assert not connection.execute(
+                    _VIEW_EXISTS_STATEMENT, {"name": view_name}
+                ).scalar_one()
+            assert not connection.execute(_AGGREGATE_EXISTS_STATEMENT).scalar_one()
+        finally:
+            transaction.rollback()
+        for view_name in REPORT_SEARCH_VIEW_NAMES:
+            assert connection.execute(
+                _VIEW_EXISTS_STATEMENT, {"name": view_name}
+            ).scalar_one()
+
+
+def test_the_views_have_no_model_and_the_metadata_comparison_does_not_report_them(
+    scratch_engine: Engine,
+) -> None:
+    assert not _VIEW_NAMES & {table.name for table in SQLModel.metadata.sorted_tables}
+
+    with scratch_engine.connect() as connection:
+        diffs = compare_metadata(
+            MigrationContext.configure(connection), SQLModel.metadata
+        )
+
+    assert not [diff for diff in diffs if "report_search" in repr(diff)]
+
+
+def test_a_view_refresh_without_the_unique_index_is_refused(
+    scratch_engine: Engine,
+) -> None:
+    with scratch_engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            connection.execute(text("DROP INDEX ix_report_search_report_id"))
+            with pytest.raises(DBAPIError, match="unique index"):
+                connection.execute(
+                    text("REFRESH MATERIALIZED VIEW CONCURRENTLY report_search")
+                )
+        finally:
+            transaction.rollback()
+
+
+def _get_sql(from_revision: str, to_revision: str, is_upgrade: bool) -> str:
+    output = io.StringIO()
+    config = Config(str(_ALEMBIC_INI), output_buffer=output)
+    if is_upgrade:
+        command.upgrade(config, f"{from_revision}:{to_revision}", sql=True)
+    else:
+        command.downgrade(config, f"{from_revision}:{to_revision}", sql=True)
+    return output.getvalue()
+
+
+def test_the_upgrade_builds_two_views_and_the_aggregate_in_public() -> None:
+    upgrade_sql = _get_sql(_DOWN_REVISION, _REVISION, True)
+
+    assert upgrade_sql.count("CREATE MATERIALIZED VIEW") == _VIEW_COUNT
+    assert upgrade_sql.count("WITH DATA") == _VIEW_COUNT
+    assert upgrade_sql.count("CREATE AGGREGATE") == 1
+    assert upgrade_sql.count("CREATE UNIQUE INDEX") == _VIEW_COUNT
+    assert upgrade_sql.count("USING gin (search_tsv)") == 1
+    assert "ts_stat('SELECT search_tsv FROM \"public\".report_search')" in upgrade_sql
+    assert "CREATE TABLE" not in upgrade_sql
+
+
+def test_the_downgrade_drops_what_the_upgrade_creates() -> None:
+    downgrade_sql = _get_sql(_REVISION, _DOWN_REVISION, False)
+
+    assert downgrade_sql.count("DROP MATERIALIZED VIEW") == _VIEW_COUNT
+    assert downgrade_sql.count("DROP AGGREGATE") == 1
+    word_drop = downgrade_sql.index('"public".report_search_word')
+    report_drop = downgrade_sql.index('"public".report_search;')
+    assert word_drop < report_drop
