@@ -2878,7 +2878,7 @@ def test_the_series_checkpoint_replaces_the_bare_count_in_test_1_of_1955_to_1960
     assert second_checkpoint.bill_count == 0
     lines = get_summary_lines(review_list)
     assert (
-        "1955 to 1960, test 1 bill completeness: April 1955 to March 1959, 3 bills against numbers known up to 4, 1 of 2 known numbers miss the checkpoint; July 1959 to December 1960, 0 bills against 123 numbers, the Bills Supplement listing opening at 124, 0 of 0 known numbers miss the checkpoint; 4 bills from Hansard; fragment bills left out of the checkpoint: 1"
+        "1955 to 1960, test 1 bill completeness: April 1955 to March 1959, 3 bills against numbers known up to 4, 1 of 2 known numbers miss the checkpoint; July 1959 to December 1960, 0 bills against 123 numbers, the Bills Supplement listing opening at 124, 0 of 0 known numbers miss the checkpoint; 3 bills from Hansard; fragment bills left out of the checkpoint: 0"
         in lines
     )
     assert not any("no outside list" in line for line in lines)

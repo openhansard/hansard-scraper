@@ -41,6 +41,14 @@ def test_plan_groups_bill_reports_and_reads_third_reading_lines(
         "Estate Duty Bill",
         [_PASSING_LINE],
     )
+    water_first_reading_id = seed_bill_report(
+        scratch_session,
+        "water-first-reading",
+        ReportType.BILL_INTRODUCTION,
+        datetime(2025, 5, 5),
+        "Water Bill",
+        ["Bill read a First time."],
+    )
     motion_id = seed_bill_report(
         scratch_session,
         "motion-to-read",
@@ -82,7 +90,7 @@ def test_plan_groups_bill_reports_and_reads_third_reading_lines(
             [first_reading_id, second_reading_id, third_reading_id],
             True,
         ),
-        ("waterbill", [motion_id], False),
+        ("waterbill", [water_first_reading_id, motion_id], False),
     ]
     assert plan.skipped_reports == [
         SkippedReport(report_id=adjournment_id, title="ADJOURNMENT")
