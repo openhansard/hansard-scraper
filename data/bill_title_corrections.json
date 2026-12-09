@@ -172,5 +172,11 @@
     "printed_title": "CONSIDERATION OF MORE THAN ONE ITEM OF SUPPLY BILL",
     "corrected_title": "SUPPLY BILL",
     "reason": "The report holds the second and third readings of the 1970 Supply Bill (Bill No. 3/1970) under a heading that names no Bill. Its third reading line is the printed one that hand_kept_passed_bills.json cited for this Bill."
+  },
+  {
+    "report_id": "00068853-ZZ.00052320-ZZ_1#id003_19550426_S0002_T00031-bill#",
+    "printed_title": "LEGISLATIVE ASSEMBLY (PRIVILEGES AND POWERS) BILL",
+    "corrected_title": "LEGISLATIVE ASSEMBLY (POWERS AND PRIVILEGES) BILL",
+    "reason": "The first reading of 26 April 1955 prints PRIVILEGES AND POWERS, and the report of 25 May 1955 that reads the same Bill a second time prints POWERS AND PRIVILEGES, the title Bill 1/1955 holds."
   }
 ]
