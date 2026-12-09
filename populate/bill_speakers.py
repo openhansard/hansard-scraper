@@ -447,11 +447,9 @@ def _get_bill_report_rows(
     session: Session,
     report_ids: list[int],
     first_reading_report_ids: frozenset[int],
+    second_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
 ) -> list[ReportPlacementRow]:
-    second_reading_report_ids = get_matching_report_ids(
-        session, report_ids, SECOND_READING_PATTERN, ()
-    )
     return [
         report_row
         for report_row in CRUDReport(session).get_placement_rows_by_ids(report_ids)
@@ -469,11 +467,18 @@ def _get_bill_placement(session: Session, report_ids: list[int]) -> BillPlacemen
     first_reading_report_ids = get_matching_report_ids(
         session, report_ids, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
     )
+    second_reading_report_ids = get_matching_report_ids(
+        session, report_ids, SECOND_READING_PATTERN, ()
+    )
     third_reading_report_ids = get_matching_report_ids(
         session, report_ids, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
     )
     report_rows = _get_bill_report_rows(
-        session, report_ids, first_reading_report_ids, third_reading_report_ids
+        session,
+        report_ids,
+        first_reading_report_ids,
+        second_reading_report_ids,
+        third_reading_report_ids,
     )
     stored_bill_rows = CRUDBill(session).get_rows_by_title_keys(
         sorted({get_title_key(report_row.title) for report_row in report_rows})
@@ -487,6 +492,7 @@ def _get_bill_placement(session: Session, report_ids: list[int]) -> BillPlacemen
     return place_bill_reports(
         report_rows,
         first_reading_report_ids,
+        second_reading_report_ids,
         third_reading_report_ids,
         stored_bill_rows,
         bill_id_to_bill_key,

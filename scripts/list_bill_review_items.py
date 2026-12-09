@@ -893,6 +893,27 @@ def _build_fragment_bill_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     ]
 
 
+def _build_left_out_bill_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
+    items: list[BillReviewItem] = []
+    for left_out_bill in inputs.context.bill_grouping.left_out_bills:
+        report_dates = sorted(
+            inputs.context.report_id_to_sitting_date[report_id]
+            for report_id in left_out_bill.report_ids
+        )
+        items.append(
+            BillReviewItem(
+                kind=BillReviewItemKind.NOT_PASSED_BILL_WITHOUT_FIRST_READING,
+                era=get_bill_era(report_dates[0].year),
+                bill_number=None,
+                printed_title=None,
+                bill_title=left_out_bill.title,
+                report_ids=left_out_bill.report_ids,
+                detail=f"Debated {_LIST_SEPARATOR.join(str(report_date) for report_date in report_dates)}; left out of the bills, because no report of it holds a first, second or third reading line",
+            )
+        )
+    return items
+
+
 def _describe_refused_assent_date(refusal: RefusedBillAssent) -> str:
     if refusal.reason in UNDATED_ASSENT_REFUSAL_REASONS:
         return f"assented on or before {refusal.assent_date}"
@@ -940,6 +961,7 @@ def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
         + _build_supplementary_provision_motion_items(inputs)
         + _build_assent_refusal_items(inputs)
         + _build_fragment_bill_items(inputs)
+        + _build_left_out_bill_items(inputs)
     )
 
 
@@ -3093,7 +3115,22 @@ def _get_fragment_bill_verdict(item: BillReviewItem) -> _ResidueVerdict:
     )
 
 
-def _build_fragment_bill_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
+def _get_left_out_bill_verdict(
+    item: BillReviewItem, residue_inputs: _ResidueInputs
+) -> _ResidueVerdict:
+    ruling = _get_budget_item_ruling(item, residue_inputs)
+    if ruling is not None:
+        return _build_ruled_verdict(ruling)
+    return _ResidueVerdict(
+        BillResidueStatus.OPEN,
+        BillResidueReason.LEFT_OUT_OF_BILLS_FOR_NO_READING_LINE,
+        "The grouping leaves it out of the bill table and no ruling covers it",
+    )
+
+
+def _build_fragment_bill_rows(
+    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> list[BillResidueRow]:
     return [
         _build_item_row(
             item,
@@ -3101,6 +3138,13 @@ def _build_fragment_bill_rows(inputs: _ReviewInputs) -> list[BillResidueRow]:
             f"Whether {item.bill_title} (reports {item.report_ids}) is a bill",
         )
         for item in _build_fragment_bill_items(inputs)
+    ] + [
+        _build_item_row(
+            item,
+            _get_left_out_bill_verdict(item, residue_inputs),
+            f"Whether {item.bill_title} (reports {item.report_ids}) is a bill",
+        )
+        for item in _build_left_out_bill_items(inputs)
     ]
 
 
@@ -3177,7 +3221,7 @@ def _build_residue_rows(
         + _build_budget_item_rows(inputs, residue_inputs)
         + _build_supplementary_provision_motion_rows(inputs, residue_inputs)
         + _build_refusal_rows(inputs, passed_bill_readings.refusal_readings)
-        + _build_fragment_bill_rows(inputs)
+        + _build_fragment_bill_rows(inputs, residue_inputs)
     )
 
 

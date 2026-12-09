@@ -57,10 +57,12 @@ def _place(
     first_reading_report_ids: frozenset[int] = frozenset(),
     third_reading_report_ids: frozenset[int] = frozenset(),
     bill_id_to_bill_key: dict[int, str] = {},
+    unread_report_ids: frozenset[int] = frozenset(),
 ) -> BillPlacement:
     return place_bill_reports(
         report_rows,
         first_reading_report_ids,
+        frozenset(report_row.id for report_row in report_rows) - unread_report_ids,
         third_reading_report_ids,
         stored_bill_rows,
         bill_id_to_bill_key,
@@ -360,6 +362,7 @@ def test_batch_grouping_and_placement_make_the_same_bills() -> None:
             for report_id, sitting_date, title in dated_titles
         ],
         first_reading_report_ids,
+        frozenset(report_id for report_id, _, _ in dated_titles),
         third_reading_report_ids,
         [],
         [],
@@ -387,3 +390,74 @@ def test_batch_grouping_and_placement_make_the_same_bills() -> None:
         sorted(report_row.id for report_row in placed_bill.report_rows)
         for placed_bill in placement.placed_bills
     )
+
+
+def test_a_deferral_that_would_start_a_bill_with_no_reading_line_is_left_out() -> None:
+    report_row = _build_report_row(1, "betting-1", datetime(1960, 3, 2), "BETTING BILL")
+
+    placement = _place([report_row], unread_report_ids=frozenset({1}))
+
+    assert placement.placed_bills == []
+    assert [
+        (left_out_report.report_row, left_out_report.reason)
+        for left_out_report in placement.left_out_reports
+    ] == [(report_row, BillLeftOutReason.NO_READING_LINE_IN_A_NEW_BILL)]
+
+
+def test_a_heading_with_no_stored_bill_of_its_title_is_left_out() -> None:
+    report_row = _build_report_row(
+        1, "appendix-1", datetime(1974, 11, 6), "APPENDIX - ABORTION BILL"
+    )
+
+    placement = _place([report_row], unread_report_ids=frozenset({1}))
+
+    assert placement.placed_bills == []
+    assert [
+        left_out_report.reason for left_out_report in placement.left_out_reports
+    ] == [BillLeftOutReason.NO_READING_LINE_IN_A_NEW_BILL]
+
+
+def test_a_deferral_before_the_first_reading_of_its_bill_is_left_out_of_it() -> None:
+    deferral_row = _build_report_row(
+        1, "educ-1", datetime(1957, 1, 9), "EDUCATION BILL"
+    )
+    first_reading_row = _build_report_row(
+        2, "educ-2", datetime(1957, 2, 13), "EDUCATION BILL"
+    )
+
+    placement = _place(
+        [deferral_row, first_reading_row],
+        first_reading_report_ids=frozenset({2}),
+        unread_report_ids=frozenset({1}),
+    )
+
+    assert [
+        [report_row.id for report_row in placed_bill.report_rows]
+        for placed_bill in placement.placed_bills
+    ] == [[2]]
+    assert [
+        left_out_report.report_row.id for left_out_report in placement.left_out_reports
+    ] == [1]
+
+
+def test_a_report_with_no_reading_line_that_joins_a_stored_bill_stays_in_it() -> None:
+    stored_bill_row = _build_stored_bill_row(
+        _STORED_BILL_ID,
+        _TITLE,
+        datetime(2025, 1, 15),
+        datetime(2025, 1, 15),
+        False,
+    )
+    report_row = _build_report_row(1, "estate-2", datetime(2025, 2, 19), _TITLE)
+
+    placement = _place(
+        [report_row],
+        stored_bill_rows=[stored_bill_row],
+        unread_report_ids=frozenset({1}),
+    )
+
+    assert [
+        (placed_bill.bill_id, placed_bill.report_rows)
+        for placed_bill in placement.placed_bills
+    ] == [(_STORED_BILL_ID, [report_row])]
+    assert placement.left_out_reports == []

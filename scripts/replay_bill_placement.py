@@ -163,6 +163,7 @@ def _place_replayed_reports(
     is_flip_start_new_bill: bool,
     report_rows: list[ReportPlacementRow],
     first_reading_report_ids: frozenset[int],
+    second_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
     stored_bill_rows: list[BillRow],
     bill_id_to_bill_key: dict[int, str],
@@ -171,6 +172,7 @@ def _place_replayed_reports(
         return place_bill_reports(
             report_rows,
             first_reading_report_ids,
+            second_reading_report_ids,
             third_reading_report_ids,
             stored_bill_rows,
             bill_id_to_bill_key,
@@ -183,6 +185,7 @@ def _place_replayed_reports(
         return place_bill_reports(
             report_rows,
             first_reading_report_ids,
+            second_reading_report_ids,
             third_reading_report_ids,
             stored_bill_rows,
             bill_id_to_bill_key,
@@ -279,6 +282,9 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
     first_reading_report_ids = get_matching_report_ids(
         session, replayed_report_ids, FIRST_READING_PATTERN, NOT_FIRST_READING_PATTERNS
     )
+    second_reading_report_ids = get_matching_report_ids(
+        session, replayed_report_ids, SECOND_READING_PATTERN, ()
+    )
     third_reading_report_ids = get_matching_report_ids(
         session, replayed_report_ids, THIRD_READING_PATTERN, NOT_THIRD_READING_PATTERNS
     )
@@ -332,6 +338,7 @@ def get_bill_replay(session: Session, is_flip_start_new_bill: bool) -> BillRepla
         is_flip_start_new_bill,
         replayed_report_rows,
         first_reading_report_ids,
+        second_reading_report_ids,
         third_reading_report_ids,
         bill_rows_before_replay,
         bill_id_to_bill_key,

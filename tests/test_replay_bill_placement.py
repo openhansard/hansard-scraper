@@ -85,7 +85,12 @@ def test_a_report_the_rule_places_that_billreport_does_not_hold_is_listed(
 ) -> None:
     _seed_estate_duty_bill(scratch_session)
     seed_bill_report(
-        scratch_session, "estate-3", ReportType.BILL, _THIRD_DATE, "Gamma Bill", []
+        scratch_session,
+        "estate-3",
+        ReportType.BILL,
+        _THIRD_DATE,
+        "Gamma Bill",
+        ["Bill read a First time."],
     )
 
     bill_replay = get_bill_replay(scratch_session, False)

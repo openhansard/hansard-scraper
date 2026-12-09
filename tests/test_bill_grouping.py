@@ -29,10 +29,12 @@ def _group_bills(
     title_corrections: list[ResolvedBillTitleCorrection] = [],
     hand_kept_bills: list[ResolvedHandKeptBill] = [],
     hand_kept_report_rows: list[ReportSittingDateTitleRow] = [],
+    unread_report_ids: frozenset[int] = frozenset(),
 ) -> BillGrouping:
     return group_bills(
         report_rows,
         first_reading_report_ids,
+        frozenset(report_row.id for report_row in report_rows) - unread_report_ids,
         frozenset(third_reading_report_ids),
         title_corrections,
         hand_kept_bills,
@@ -514,3 +516,61 @@ def test_the_gap_limit_is_366_days_and_the_366th_day_still_joins() -> None:
         last_sitting_date + timedelta(days=_MAX_DAYS_BETWEEN_REPORTS + 1),
         False,
     )
+
+
+def test_a_report_with_no_reading_line_and_no_passing_is_left_out_of_the_bills() -> (
+    None
+):
+    grouping = _group_bills(
+        [_build_report_row(1, datetime(1960, 3, 2), "BETTING BILL")],
+        set(),
+        unread_report_ids=frozenset({1}),
+    )
+
+    assert grouping.bill_groups == []
+    assert [left_out_bill.report_ids for left_out_bill in grouping.left_out_bills] == [
+        [1]
+    ]
+
+
+def test_a_deferral_before_the_first_reading_of_its_bill_is_left_out_of_it() -> None:
+    grouping = _group_bills(
+        [
+            _build_report_row(1, datetime(1957, 1, 9), "EDUCATION BILL"),
+            _build_report_row(2, datetime(1957, 2, 13), "EDUCATION BILL"),
+        ],
+        set(),
+        first_reading_report_ids=frozenset({2}),
+        unread_report_ids=frozenset({1}),
+    )
+
+    assert [bill_group.report_ids for bill_group in grouping.bill_groups] == [[2]]
+    assert [left_out_bill.report_ids for left_out_bill in grouping.left_out_bills] == [
+        [1]
+    ]
+
+
+def test_a_title_correction_joins_a_heading_to_its_bill_before_the_left_out_rule() -> (
+    None
+):
+    grouping = _group_bills(
+        [
+            _build_report_row(1, datetime(1974, 10, 23), "ABORTION BILL"),
+            _build_report_row(2, datetime(1974, 11, 6), "ABORTION BILL"),
+            _build_report_row(3, datetime(1974, 11, 6), "APPENDIX - ABORTION BILL"),
+        ],
+        {2},
+        first_reading_report_ids=frozenset({1}),
+        unread_report_ids=frozenset({3}),
+        title_corrections=[
+            ResolvedBillTitleCorrection(
+                report_id=3,
+                printed_title="APPENDIX - ABORTION BILL",
+                corrected_title="ABORTION BILL",
+                reason="The appendix prints its Bill's title behind a heading.",
+            )
+        ],
+    )
+
+    assert [bill_group.report_ids for bill_group in grouping.bill_groups] == [[1, 2, 3]]
+    assert grouping.left_out_bills == []

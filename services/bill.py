@@ -169,10 +169,17 @@ class SplitMerge:
 
 
 @dataclass(frozen=True)
+class LeftOutBill:
+    title: str
+    report_ids: list[int]
+
+
+@dataclass(frozen=True)
 class BillGrouping:
     bill_groups: list[BillGroup]
     skipped_report_rows: list[ReportSittingDateTitleRow]
     split_merges: list[SplitMerge]
+    left_out_bills: list[LeftOutBill]
 
 
 @dataclass(frozen=True)
@@ -790,6 +797,7 @@ def _group_rule_bills(
 def group_bills(
     report_rows: list[ReportSittingDateTitleRow],
     first_reading_report_ids: frozenset[int],
+    second_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
     title_corrections: list[ResolvedBillTitleCorrection],
     hand_kept_bills: list[ResolvedHandKeptBill],
@@ -805,12 +813,23 @@ def group_bills(
         if _BILL_WORD_PATTERN.search(report_row.title) is None
     ]
     title_key_to_candidates = _build_title_key_to_candidates(bill_number_candidates)
-    merged_rule_bills = _merge_split_bills(
-        _group_rule_bills(
-            corrected_report_rows, first_reading_report_ids, third_reading_report_ids
-        ),
-        title_key_to_candidates,
+    reading_report_ids = (
+        first_reading_report_ids | second_reading_report_ids | third_reading_report_ids
     )
+    grouped_rule_bills = _group_rule_bills(
+        corrected_report_rows, first_reading_report_ids, third_reading_report_ids
+    )
+    read_rule_bills = [
+        rule_bill
+        for rule_bill in grouped_rule_bills
+        if not reading_report_ids.isdisjoint(rule_bill.report_ids)
+    ]
+    unread_rule_bills = [
+        rule_bill
+        for rule_bill in grouped_rule_bills
+        if reading_report_ids.isdisjoint(rule_bill.report_ids)
+    ]
+    merged_rule_bills = _merge_split_bills(read_rule_bills, title_key_to_candidates)
     rule_bills = merged_rule_bills.rule_bills
     split_merges = merged_rule_bills.split_merges
     report_id_to_row = {
@@ -864,6 +883,11 @@ def group_bills(
             if report_row.id not in hand_kept_report_ids
         ],
         split_merges,
+        [
+            LeftOutBill(rule_bill.title, rule_bill.report_ids)
+            for rule_bill in unread_rule_bills
+            if hand_kept_report_ids.isdisjoint(rule_bill.report_ids)
+        ],
     )
 
 
@@ -1112,9 +1136,18 @@ class _OpenBill:
     report_rows: list[ReportPlacementRow]
 
 
+def _is_unread_new_bill(
+    open_bill: _OpenBill, reading_report_ids: frozenset[int]
+) -> bool:
+    return open_bill.bill_id is None and reading_report_ids.isdisjoint(
+        report_row.id for report_row in open_bill.report_rows
+    )
+
+
 def place_bill_reports(
     report_rows: list[ReportPlacementRow],
     first_reading_report_ids: frozenset[int],
+    second_reading_report_ids: frozenset[int],
     third_reading_report_ids: frozenset[int],
     stored_bill_rows: list[BillRow],
     bill_id_to_bill_key: dict[int, str],
@@ -1212,6 +1245,15 @@ def place_bill_reports(
             open_bill.is_passed or report_row.id in third_reading_report_ids
         )
         open_bill.report_rows.append(report_row)
+    reading_report_ids = (
+        first_reading_report_ids | second_reading_report_ids | third_reading_report_ids
+    )
+    left_out_reports.extend(
+        LeftOutReport(report_row, BillLeftOutReason.NO_READING_LINE_IN_A_NEW_BILL)
+        for open_bill in open_bills
+        if _is_unread_new_bill(open_bill, reading_report_ids)
+        for report_row in open_bill.report_rows
+    )
     return BillPlacement(
         [
             PlacedBill(
@@ -1225,6 +1267,7 @@ def place_bill_reports(
             )
             for open_bill in open_bills
             if open_bill.report_rows
+            and not _is_unread_new_bill(open_bill, reading_report_ids)
         ],
         left_out_reports,
     )

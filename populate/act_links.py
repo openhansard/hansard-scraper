@@ -457,6 +457,12 @@ def get_bill_grouping_context(
     second_reading_report_ids = frozenset(
         CRUDSpeech(
             session
+        ).get_report_ids_by_report_types_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
+            _BILL_REPORT_TYPES, SECOND_READING_PHRASE, SECOND_READING_PATTERN, ()
+        )
+    ) | frozenset(
+        CRUDSpeech(
+            session
         ).get_report_ids_by_report_ids_and_transcript_ilike_and_transcript_regex_and_transcript_not_regexes(
             other_report_ids, SECOND_READING_PHRASE, SECOND_READING_PATTERN, ()
         )
@@ -479,6 +485,7 @@ def get_bill_grouping_context(
     bill_grouping = group_bills(
         report_rows,
         first_reading_report_ids,
+        second_reading_report_ids,
         third_reading_report_ids,
         bill_title_corrections,
         hand_kept_bills,

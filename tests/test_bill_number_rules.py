@@ -43,6 +43,7 @@ def _group_bills(
     return group_bills(
         report_rows,
         frozenset(first_reading_report_ids),
+        frozenset(report_row.id for report_row in report_rows),
         frozenset(third_reading_report_ids),
         [],
         hand_kept_bills,

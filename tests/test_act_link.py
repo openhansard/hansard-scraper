@@ -28,6 +28,7 @@ def _build_linkable_bills(
     grouping = group_bills(
         report_rows,
         frozenset(),
+        frozenset(report_row.id for report_row in report_rows),
         frozenset(third_reading_report_ids),
         [],
         [],
@@ -441,7 +442,16 @@ def test_an_entry_titled_as_the_first_reading_links_to_the_merged_bill() -> None
         ),
     ]
     grouping = group_bills(
-        report_rows, frozenset({1}), frozenset({2}), [], [], report_rows, [], [], []
+        report_rows,
+        frozenset({1}),
+        frozenset(),
+        frozenset({2}),
+        [],
+        [],
+        report_rows,
+        [],
+        [],
+        [],
     )
     context = BillGroupingContext(
         grouping,

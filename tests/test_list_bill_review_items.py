@@ -2478,7 +2478,7 @@ def test_a_question_13_ruling_settles_a_supplementary_provision_motion_and_a_det
     } == {BillResidueReason.RULING_IN_THE_RULINGS_FILE}
 
 
-def test_a_bill_with_no_first_reading_and_no_passing_gets_a_fragment_row(
+def test_reports_left_out_for_no_reading_line_get_a_fragment_row_until_ruled(
     scratch_session: Session,
 ) -> None:
     for report_id, title in [
@@ -2492,6 +2492,51 @@ def test_a_bill_with_no_first_reading_and_no_passing_gets_a_fragment_row(
             datetime(2006, 1, 16),
             title,
             ["The second reading is deferred."],
+        )
+    ruling = BillReviewRuling(
+        kind=BillReviewItemKind.NOT_PASSED_BILL_WITHOUT_FIRST_READING,
+        report_id="accountants",
+        ruling_date=date(2026, 12, 9),
+        ruling="The record says the Bill was not introduced, so it is no Bill",
+    )
+
+    unruled_reasons = _get_review_item_reasons(scratch_session, [], [], [])
+    ruled_reasons = _get_review_item_reasons(scratch_session, [], [], [ruling])
+
+    for subject in (
+        "NOT_PASSED_BILL_WITHOUT_FIRST_READING: APPENDIX - ABORTION BILL",
+        "NOT_PASSED_BILL_WITHOUT_FIRST_READING: ACCOUNTANTS (AMENDMENT) BILL",
+    ):
+        assert (
+            unruled_reasons[subject]
+            == BillResidueReason.LEFT_OUT_OF_BILLS_FOR_NO_READING_LINE
+        )
+    assert (
+        ruled_reasons[
+            "NOT_PASSED_BILL_WITHOUT_FIRST_READING: ACCOUNTANTS (AMENDMENT) BILL"
+        ]
+        == BillResidueReason.RULING_IN_THE_RULINGS_FILE
+    )
+    assert (
+        ruled_reasons["NOT_PASSED_BILL_WITHOUT_FIRST_READING: APPENDIX - ABORTION BILL"]
+        == BillResidueReason.LEFT_OUT_OF_BILLS_FOR_NO_READING_LINE
+    )
+
+
+def test_a_bill_with_a_second_reading_and_no_first_reading_still_gets_a_fragment_row(
+    scratch_session: Session,
+) -> None:
+    for report_id, title in [
+        ("appendix", "APPENDIX - ABORTION BILL"),
+        ("accountants", "ACCOUNTANTS (AMENDMENT) BILL"),
+    ]:
+        seed_bill_report(
+            scratch_session,
+            report_id,
+            ReportType.BILL,
+            datetime(2006, 1, 16),
+            title,
+            ["Order for Second Reading read."],
         )
 
     reasons = _get_review_item_reasons(scratch_session, [], [], [])
