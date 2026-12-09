@@ -715,10 +715,11 @@ def test_a_clarification_correcting_a_personal_explanation_keeps_its_rule() -> N
     assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE
 
 
-def test_the_shipped_rules_do_not_fire_the_personal_explanation_rule() -> None:
+def test_the_earlier_rules_do_not_fire_the_personal_explanation_rule() -> None:
     plan = _build_plan(
         [_build_source(ReportType.PERSONAL_EXPLANATION), _build_target()],
         [_build_citation()],
+        shipped_rules=_EXTENDED_RULES,
     )
 
     assert _get_only_reason(plan) == ReportLinkUnplacedReason.SOURCE_NOT_AN_ANSWER
@@ -795,10 +796,11 @@ def test_a_heading_of_another_debate_does_not_link_to_the_statement() -> None:
     assert _get_only_reason(plan) == ReportLinkUnplacedReason.NO_REPORT_WITH_TITLE
 
 
-def test_the_shipped_rules_do_not_fire_the_budget_statement_rule() -> None:
+def test_the_earlier_rules_do_not_fire_the_budget_statement_rule() -> None:
     plan = _build_plan(
         [_build_budget_debate_source(), _build_budget_statement()],
         resumption_headings=[_build_heading()],
+        shipped_rules=_EXTENDED_RULES,
     )
 
     assert _get_only_reason(plan) == ReportLinkUnplacedReason.NO_REPORT_WITH_TITLE
