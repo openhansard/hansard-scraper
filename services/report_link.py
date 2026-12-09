@@ -62,6 +62,12 @@ class _RuleMatch:
     rule: ReportLinkRule
 
 
+@dataclass(frozen=True)
+class _CitationLink:
+    link_type: ReportLinkType
+    rule: ReportLinkRule
+
+
 def _is_correction_report(report_type: str) -> bool:
     return (
         report_type == ReportType.CLARIFICATION
@@ -255,6 +261,42 @@ def _get_citation_link_type(
     return None
 
 
+def _is_personal_explanation_correction(
+    source: ReportLinkReportRow, target: ReportLinkReportRow
+) -> bool:
+    if (
+        source.report_type == ReportType.PERSONAL_EXPLANATION
+        and source.sitting_date >= target.sitting_date
+    ):
+        return True
+    return (
+        target.report_type == ReportType.PERSONAL_EXPLANATION
+        and target.sitting_date >= source.sitting_date
+    )
+
+
+def _get_citation_link(
+    source: ReportLinkReportRow,
+    citation_match: _RuleMatch,
+    shipped_rules: Sequence[ReportLinkRule],
+) -> Optional[_CitationLink]:
+    link_type = _get_citation_link_type(source, citation_match.target)
+    if link_type == ReportLinkType.CORRECTION:
+        return _CitationLink(link_type, citation_match.rule)
+    if (
+        citation_match.rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE
+        and ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE in shipped_rules
+        and _is_personal_explanation_correction(source, citation_match.target)
+    ):
+        return _CitationLink(
+            ReportLinkType.CORRECTION,
+            ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE,
+        )
+    if link_type is None:
+        return None
+    return _CitationLink(link_type, citation_match.rule)
+
+
 def _get_validated_report_title_to_corrected_title(
     title_corrections: list[ReportLinkTitleCorrection],
     printed_citations: list[PrintedCitation],
@@ -341,8 +383,8 @@ def build_report_link_plan(
                 _build_unplaced_citation(source, printed_citation, citation_match)
             )
             continue
-        link_type = _get_citation_link_type(source, citation_match.target)
-        if link_type is None:
+        citation_link = _get_citation_link(source, citation_match, shipped_rules)
+        if citation_link is None:
             unplaced_citations.append(
                 _build_unplaced_citation(
                     source,
@@ -352,10 +394,14 @@ def build_report_link_plan(
             )
             continue
         key_to_planned_link.setdefault(
-            (source.report_id, citation_match.target.report_id, link_type),
+            (
+                source.report_id,
+                citation_match.target.report_id,
+                citation_link.link_type,
+            ),
             PlannedReportLink(
-                link_type,
-                citation_match.rule,
+                citation_link.link_type,
+                citation_link.rule,
                 printed_citation.printed_citation,
                 source.report_id,
                 citation_match.target.report_id,

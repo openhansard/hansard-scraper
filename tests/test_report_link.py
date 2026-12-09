@@ -44,6 +44,10 @@ _EXTENDED_RULES = (
     ReportLinkRule.TITLE_KEY_ON_PRINTED_DATE,
     ReportLinkRule.HAND_KEPT_TITLE_ON_PRINTED_DATE,
 )
+_ROUND_113_RULES = (
+    *_EXTENDED_RULES,
+    ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE,
+)
 
 
 def _build_report(
@@ -635,6 +639,86 @@ def test_the_certain_rules_do_not_fire_the_looser_rules() -> None:
     )
 
     assert plan.planned_links == []
+
+
+def test_a_personal_explanation_dated_after_the_target_is_a_correction() -> None:
+    plan = _build_plan(
+        [_build_source(ReportType.PERSONAL_EXPLANATION), _build_target()],
+        [_build_citation()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    planned_link = _get_only_link(plan)
+    assert planned_link.link_type == ReportLinkType.CORRECTION
+    assert planned_link.rule == (
+        ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE
+    )
+
+
+def test_an_answer_citing_a_later_personal_explanation_is_a_correction() -> None:
+    plan = _build_plan(
+        [
+            _build_source(ReportType.ORAL_ANSWER, _TARGET_DAY),
+            _build_target(ReportType.PERSONAL_EXPLANATION, day=_SOURCE_DAY),
+        ],
+        [_build_citation(printed_date=_SOURCE_DAY)],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    planned_link = _get_only_link(plan)
+    assert planned_link.link_type == ReportLinkType.CORRECTION
+    assert planned_link.rule == (
+        ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE
+    )
+
+
+def test_a_bill_citing_an_earlier_personal_explanation_is_not_an_answer_source() -> (
+    None
+):
+    plan = _build_plan(
+        [
+            _build_source(ReportType.BILL),
+            _build_target(ReportType.PERSONAL_EXPLANATION),
+        ],
+        [_build_citation()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.SOURCE_NOT_AN_ANSWER
+
+
+def test_a_personal_explanation_title_found_by_key_gets_no_link() -> None:
+    target = replace(_build_target(title="Other"), original_title="TITLE, A")
+
+    plan = _build_plan(
+        [_build_source(ReportType.PERSONAL_EXPLANATION), target],
+        [_build_citation()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.SOURCE_NOT_AN_ANSWER
+
+
+def test_a_clarification_correcting_a_personal_explanation_keeps_its_rule() -> None:
+    plan = _build_plan(
+        [
+            _build_source(ReportType.CLARIFICATION),
+            _build_target(ReportType.PERSONAL_EXPLANATION),
+        ],
+        [_build_citation()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE
+
+
+def test_the_shipped_rules_do_not_fire_the_personal_explanation_rule() -> None:
+    plan = _build_plan(
+        [_build_source(ReportType.PERSONAL_EXPLANATION), _build_target()],
+        [_build_citation()],
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.SOURCE_NOT_AN_ANSWER
 
 
 def test_a_repeat_call_gives_an_equal_plan() -> None:
