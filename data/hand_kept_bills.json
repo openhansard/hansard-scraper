@@ -61,5 +61,14 @@
       "00075504-WA.00075083-ZZ_1##"
     ],
     "reason": "The first reading of the 2003 planning bill (Bill No. 27/2003) sits in a motion report whose title is cut to PLANNING (AMENDMENT) BIL, so no title rule reads it as a bill report. The Act's Legislative History prints this first reading date."
+  },
+  {
+    "title": "OFFENCES RELATING TO VEHICLES (AMENDMENT) BILL",
+    "report_ids": [
+      "00069015-ZZ.00050343-ZZ_1#id011_19610322_S0002_T00081-bill#",
+      "00069018-ZZ.00050390-ZZ_1#id014_19610426_S0002_T00051-bill#",
+      "00069019-ZZ.00050420-ZZ_1#id019_19610524_S0006_T00201-motion#"
+    ],
+    "reason": "The 1961 vehicles amendment bill (Bill No. 130/1961) was read a first time on 22 March, debated on 26 April and withdrawn on 24 May 1961 in a report typed motion, which the title rule cannot read as a bill report. Another bill of the same name is introduced and passed the same day, and its speakers call the Amendment Bill a different Bill."
   }
 ]

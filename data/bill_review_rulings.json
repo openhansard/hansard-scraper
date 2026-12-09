@@ -551,5 +551,41 @@
     "report_id": "00068955-ZZ.00049410-ZZ_1#id019_19590318_S0005_T00171-motion#",
     "ruling_date": "2026-12-09",
     "ruling": "The Assembly voted supplementary provision by resolution, so these are not bills (build report question 13)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00068900-ZZ.00048051-ZZ_1#id027_19570109_S0003_T00061-bill#",
+    "ruling_date": "2026-12-09",
+    "ruling": "The Education Bill's introduction is deferred and then withdrawn on 9 January 1957; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00068981-ZZ.00049821-ZZ_1#id013_19600302_S0003_T00031-bill#",
+    "ruling_date": "2026-12-09",
+    "ruling": "The order for the Betting Bill's introduction is discharged on 2 March 1960; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00068997-ZZ.00050046-ZZ_1#id028_19600921_S0002_T00141-bill#",
+    "ruling_date": "2026-12-09",
+    "ruling": "The Transfer of Powers Bill is withdrawn from the Order Paper on 21 September 1960; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00069292-ZZ.00055646-ZZ_1#id003_19740319_S0002_T00021-bill#",
+    "ruling_date": "2026-12-09",
+    "ruling": "The introduction of the Electrical Workers and Contractors Licensing Bill is deferred a day on 19 March 1974; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00069501-ZZ.00059759-ZZ_1#id003_19860224_S0002_T00021-bill#",
+    "ruling_date": "2026-12-09",
+    "ruling": "The Minister defers the presentation of the Futures Trading Bill and the Securities Industry Bill on 24 February 1986; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
+  },
+  {
+    "kind": "NOT_PASSED_BILL_WITHOUT_FIRST_READING",
+    "report_id": "00075183-ZZ.00071207-ZZ_1##",
+    "ruling_date": "2026-12-09",
+    "ruling": "The Accountants (Amendment) Bill is deferred on 16 January 2006; the record says no Bill was introduced, so the report is left out of the bills (fragment Bills plan, decision 2)"
   }
 ]
