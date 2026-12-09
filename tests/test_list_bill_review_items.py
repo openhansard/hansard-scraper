@@ -2886,3 +2886,312 @@ def test_the_series_checkpoint_replaces_the_bare_count_in_test_1_of_1955_to_1960
         "Test 1 series checkpoint missed, April 1955 to March 1959: fewer bills than the number, Third Bill (number 4, first read 1957-04-01), 3 bills first read on or before it against at least 4"
         in lines
     )
+
+
+def _get_residue_rows_of_kind(
+    session: Session,
+    kind: BillResidueKind,
+    hand_kept_passed_bills: list[HandKeptPassedBill],
+    bill_review_rulings: list[BillReviewRuling],
+) -> list[BillResidueRow]:
+    return [
+        residue_row
+        for residue_row in get_bill_review_list(
+            session, [], [], [], hand_kept_passed_bills, bill_review_rulings
+        ).residue_rows
+        if residue_row.kind == kind
+    ]
+
+
+def _seed_numbered_bill_without_its_first_reading(session: Session) -> None:
+    report_ids = [
+        seed_bill_report(
+            session,
+            "alpha-second",
+            ReportType.BILL,
+            datetime(2024, 3, 4),
+            "Alpha Bill",
+            ["Order for Second Reading read."],
+        ),
+        seed_bill_report(
+            session,
+            "alpha-third",
+            ReportType.BILL,
+            datetime(2024, 3, 18),
+            "Alpha Bill",
+            [_THIRD_READING_LINE],
+        ),
+    ]
+    _seed_act_history_entry(
+        session,
+        "AA2024",
+        "Alpha Act 2024",
+        "1/2024",
+        None,
+        None,
+        _seed_stored_bill(session, "Alpha Bill", report_ids, True),
+    )
+
+
+def _build_miss_ruling(kind: BillReviewItemKind, report_id: str) -> BillReviewRuling:
+    return BillReviewRuling(
+        kind=kind,
+        report_id=report_id,
+        ruling_date=date(2026, 12, 9),
+        ruling="The record prints no such reading.",
+    )
+
+
+def test_a_numbered_bill_without_a_first_reading_is_listed_until_a_source_places_it(
+    scratch_session: Session,
+) -> None:
+    _seed_numbered_bill_without_its_first_reading(scratch_session)
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [], [])
+    (miss_row,) = [
+        residue_row
+        for residue_row in review_list.residue_rows
+        if residue_row.kind == BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING
+    ]
+    third_era_tests = next(
+        done_tests
+        for done_tests in review_list.done_tests
+        if done_tests.era == BillEra.YEARS_2006_ON
+    )
+
+    assert (miss_row.subject, miss_row.era, miss_row.status, miss_row.reason) == (
+        "1/2024",
+        BillEra.YEARS_2006_ON,
+        BillResidueStatus.OPEN,
+        BillResidueReason.NO_STORED_SOURCE_PLACES_THE_FIRST_READING_ON_A_REPORT_DATE,
+    )
+    assert (
+        third_era_tests.numbered_bill_count - third_era_tests.debate_complete_bill_count
+        == 1
+    )
+
+    _seed_minutes(
+        scratch_session, date(2024, 3, 4), "3 Alpha Bill – read the first time."
+    )
+    minutes_row = _get_residue_rows_of_kind(
+        scratch_session, BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING, [], []
+    )[0]
+
+    assert minutes_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        minutes_row.reason
+        == BillResidueReason.MINUTES_READ_THE_BILL_A_FIRST_TIME_ON_A_REPORT_DATE
+    )
+
+    history_entry = scratch_session.exec(select(ActHistoryEntry)).one()
+    history_entry.first_reading_date = date(2024, 3, 4)
+    scratch_session.commit()
+    history_row = _get_residue_rows_of_kind(
+        scratch_session, BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING, [], []
+    )[0]
+
+    assert history_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        history_row.reason
+        == BillResidueReason.HISTORY_PRINTS_THE_READING_ON_A_REPORT_DATE
+    )
+
+
+def test_a_passed_bill_without_a_third_reading_is_listed_until_a_source_places_it(
+    scratch_session: Session,
+) -> None:
+    gamma_report_ids = _seed_bill(
+        scratch_session, "gamma", "Gamma Bill", datetime(2024, 3, 4), None
+    )
+    gamma_report_ids.append(
+        seed_bill_report(
+            scratch_session,
+            "gamma-second",
+            ReportType.BILL,
+            datetime(2024, 3, 18),
+            "Gamma Bill",
+            ["Order for Second Reading read."],
+        )
+    )
+    _seed_act_history_entry(
+        scratch_session,
+        "GA2024",
+        "Gamma Act 2024",
+        "1/2024",
+        None,
+        date(2024, 4, 10),
+        _seed_stored_bill(scratch_session, "Gamma Bill", gamma_report_ids, True),
+    )
+    _seed_bill(
+        scratch_session,
+        "omnibus",
+        "Omnibus Bill",
+        datetime(2024, 3, 25),
+        datetime(2024, 4, 10),
+    )
+    passed_by_history = HandKeptPassedBill(
+        report_id="gamma-first",
+        title="Gamma Bill",
+        sso_code="GA2024",
+        ordinal=1,
+        reason="A reason.",
+    )
+    passed_by_third_reading_report = HandKeptPassedBill(
+        report_id="gamma-first",
+        title="Gamma Bill",
+        third_reading_report_id="omnibus-third",
+        printed_line=_THIRD_READING_LINE,
+        reason="A reason.",
+    )
+
+    (open_row,) = _get_residue_rows_of_kind(
+        scratch_session,
+        BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING,
+        [passed_by_history],
+        [],
+    )
+    (hand_kept_row,) = _get_residue_rows_of_kind(
+        scratch_session,
+        BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING,
+        [passed_by_third_reading_report],
+        [],
+    )
+
+    assert open_row.status == BillResidueStatus.OPEN
+    assert (
+        open_row.reason
+        == BillResidueReason.NO_STORED_SOURCE_PLACES_THE_THIRD_READING_ON_A_REPORT_DATE
+    )
+    assert hand_kept_row.status == BillResidueStatus.RESOLVED_BY_STORED_SOURCE
+    assert (
+        hand_kept_row.reason
+        == BillResidueReason.HAND_KEPT_LIST_NAMES_THE_THIRD_READING_REPORT
+    )
+
+    _seed_minutes(
+        scratch_session,
+        date(2024, 3, 18),
+        "3 Gamma Bill – read a second time and committed to a Committee of the whole House. Bill reported, without amendment; read a third time and passed.",
+    )
+    (minutes_row,) = _get_residue_rows_of_kind(
+        scratch_session,
+        BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING,
+        [passed_by_history],
+        [],
+    )
+
+    assert (
+        minutes_row.reason
+        == BillResidueReason.MINUTES_READ_THE_BILL_A_THIRD_TIME_ON_A_REPORT_DATE
+    )
+
+    history_entry = scratch_session.exec(select(ActHistoryEntry)).one()
+    history_entry.third_reading_date = date(2024, 3, 18)
+    scratch_session.commit()
+    (history_row,) = _get_residue_rows_of_kind(
+        scratch_session,
+        BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING,
+        [passed_by_history],
+        [],
+    )
+
+    assert (
+        history_row.reason
+        == BillResidueReason.HISTORY_PRINTS_THE_READING_ON_A_REPORT_DATE
+    )
+
+
+def test_a_ruling_settles_a_numbered_bill_without_a_reading_only_when_no_source_does(
+    scratch_session: Session,
+) -> None:
+    _seed_numbered_bill_without_its_first_reading(scratch_session)
+    ruling = _build_miss_ruling(
+        BillReviewItemKind.NUMBERED_BILL_WITHOUT_A_READING, "alpha-third"
+    )
+
+    (ruled_row,) = _get_residue_rows_of_kind(
+        scratch_session, BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING, [], [ruling]
+    )
+
+    assert ruled_row.status == BillResidueStatus.RULED
+    assert ruled_row.reason == BillResidueReason.RULING_IN_THE_RULINGS_FILE
+
+    history_entry = scratch_session.exec(select(ActHistoryEntry)).one()
+    history_entry.first_reading_date = date(2024, 3, 4)
+    scratch_session.commit()
+
+    with pytest.raises(HansardHandKeptEntryError):
+        get_bill_review_list(scratch_session, [], [], [], [], [ruling])
+
+
+def test_every_series_checkpoint_miss_makes_one_residue_row_until_ruled(
+    scratch_session: Session,
+) -> None:
+    stored_bill_ids = []
+    for report_id, title, first_reading_date in [
+        ("first", "First Bill", datetime(1957, 2, 1)),
+        ("second", "Second Bill", datetime(1957, 3, 1)),
+        ("third", "Third Bill", datetime(1957, 4, 1)),
+    ]:
+        report_ids = _seed_bill(
+            scratch_session,
+            report_id,
+            title,
+            first_reading_date,
+            first_reading_date.replace(day=15),
+        )
+        stored_bill_ids.append(
+            _seed_stored_bill(scratch_session, title, report_ids, True)
+        )
+    for sso_code, title, bill_number, stored_bill_id in [
+        ("SA1957", "Second Act 1957", "1/1957", stored_bill_ids[1]),
+        ("TA1957", "Third Act 1957", "4/1957", stored_bill_ids[2]),
+    ]:
+        _seed_act_history_entry(
+            scratch_session, sso_code, title, bill_number, None, None, stored_bill_id
+        )
+    ruling = _build_miss_ruling(
+        BillReviewItemKind.SERIES_CHECKPOINT_MISS, "third-first"
+    )
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [], [])
+    miss_rows = {
+        residue_row.subject: residue_row
+        for residue_row in review_list.residue_rows
+        if residue_row.kind == BillResidueKind.SERIES_CHECKPOINT_MISS
+    }
+    ruled_rows = _get_residue_rows_of_kind(
+        scratch_session, BillResidueKind.SERIES_CHECKPOINT_MISS, [], [ruling]
+    )
+
+    assert len(miss_rows) == sum(
+        len(checkpoint.misses) for checkpoint in review_list.series_checkpoints
+    )
+    assert {
+        subject: (miss_row.era, miss_row.status, miss_row.reason)
+        for subject, miss_row in miss_rows.items()
+    } == {
+        "Second Bill (number 1)": (
+            BillEra.YEARS_1955_TO_1960,
+            BillResidueStatus.OPEN,
+            BillResidueReason.MORE_BILLS_FIRST_READ_BEFORE_IT_THAN_ITS_NUMBER_ALLOWS,
+        ),
+        "Third Bill (number 4)": (
+            BillEra.YEARS_1955_TO_1960,
+            BillResidueStatus.OPEN,
+            BillResidueReason.FEWER_BILLS_FIRST_READ_BY_ITS_DATE_THAN_ITS_NUMBER_NEEDS,
+        ),
+    }
+    assert {
+        residue_row.subject: (residue_row.status, residue_row.reason)
+        for residue_row in ruled_rows
+    } == {
+        "Second Bill (number 1)": (
+            BillResidueStatus.OPEN,
+            BillResidueReason.MORE_BILLS_FIRST_READ_BEFORE_IT_THAN_ITS_NUMBER_ALLOWS,
+        ),
+        "Third Bill (number 4)": (
+            BillResidueStatus.RULED,
+            BillResidueReason.RULING_IN_THE_RULINGS_FILE,
+        ),
+    }

@@ -965,14 +965,23 @@ def _build_items(inputs: _ReviewInputs) -> list[BillReviewItem]:
     )
 
 
-def _is_debate_complete(review_bill: _ReviewBill, context: BillGroupingContext) -> bool:
-    if not review_bill.first_reading_dates:
-        return False
-    if not review_bill.bill_group.is_passed:
-        return True
-    return any(
+def _is_first_reading_missing(review_bill: _ReviewBill) -> bool:
+    return not review_bill.first_reading_dates
+
+
+def _is_third_reading_missing(
+    review_bill: _ReviewBill, context: BillGroupingContext
+) -> bool:
+    return review_bill.bill_group.is_passed and not any(
         report_id in context.third_reading_report_ids
         for report_id in review_bill.bill_group.report_ids
+    )
+
+
+def _is_debate_complete(review_bill: _ReviewBill, context: BillGroupingContext) -> bool:
+    return not (
+        _is_first_reading_missing(review_bill)
+        or _is_third_reading_missing(review_bill, context)
     )
 
 
@@ -1310,6 +1319,22 @@ def _get_minutes_third_reading_dates(
         for report_date in sorted(set(review_bill.report_dates))
         if any(
             minutes_bill_reading.is_third_reading
+            for minutes_bill_reading in _get_minutes_bill_readings_of_titles(
+                report_date, title_keys, residue_inputs
+            )
+        )
+    ]
+
+
+def _get_minutes_first_reading_dates(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> list[date]:
+    title_keys = _get_bill_title_keys(review_bill, residue_inputs)
+    return [
+        report_date
+        for report_date in sorted(set(review_bill.report_dates))
+        if any(
+            minutes_bill_reading.is_first_reading
             for minutes_bill_reading in _get_minutes_bill_readings_of_titles(
                 report_date, title_keys, residue_inputs
             )
@@ -3170,6 +3195,220 @@ def _build_refusal_rows(
     ]
 
 
+def _get_miss_ruling(
+    kind: BillReviewItemKind, review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> Optional[BillReviewRuling]:
+    for report_id in review_bill.bill_group.report_ids:
+        ruling = residue_inputs.report_row_id_to_ruling.get(report_id)
+        if ruling is not None and ruling.kind == kind:
+            return ruling
+    return None
+
+
+def _build_series_checkpoint_miss_row(
+    miss: BillSeriesCheckpointMiss,
+    review_bill: _ReviewBill,
+    residue_inputs: _ResidueInputs,
+) -> BillResidueRow:
+    ruling = _get_miss_ruling(
+        BillReviewItemKind.SERIES_CHECKPOINT_MISS, review_bill, residue_inputs
+    )
+    if ruling is not None:
+        verdict = _build_ruled_verdict(ruling)
+    elif miss.kind == BillSeriesCheckpointMissKind.MORE_BILLS_THAN_NUMBERS:
+        verdict = _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.MORE_BILLS_FIRST_READ_BEFORE_IT_THAN_ITS_NUMBER_ALLOWS,
+            "No stored source settles it and no ruling covers it",
+        )
+    else:
+        verdict = _ResidueVerdict(
+            BillResidueStatus.OPEN,
+            BillResidueReason.FEWER_BILLS_FIRST_READ_BY_ITS_DATE_THAN_ITS_NUMBER_NEEDS,
+            "No stored source settles it and no ruling covers it",
+        )
+    return BillResidueRow(
+        kind=BillResidueKind.SERIES_CHECKPOINT_MISS,
+        fact=f"Series checkpoint of {_format_bills([review_bill])}",
+        status=verdict.status,
+        reason=verdict.reason,
+        era=BillEra.YEARS_1955_TO_1960,
+        subject=f"{miss.title} (number {miss.ordinal})",
+        report_ids=review_bill.bill_group.report_ids,
+        detail=f"{_describe_series_checkpoint_miss(miss)}. {verdict.detail}",
+    )
+
+
+def _build_series_checkpoint_miss_rows(
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    series_checkpoints: list[BillSeriesCheckpoint],
+) -> list[BillResidueRow]:
+    known_number_to_review_bill = {
+        KnownBillNumber(
+            review_bill.report_dates[0],
+            _get_bill_number_ordinal(review_bill.bill_group.bill_number),
+            review_bill.bill_group.title,
+        ): review_bill
+        for review_bill in _get_series_review_bills(inputs)
+        if _is_known_series_bill(review_bill)
+        and review_bill.bill_group.bill_number is not None
+    }
+    return [
+        _build_series_checkpoint_miss_row(
+            miss,
+            known_number_to_review_bill[
+                KnownBillNumber(miss.first_sitting_date, miss.ordinal, miss.title)
+            ],
+            residue_inputs,
+        )
+        for checkpoint in series_checkpoints
+        for miss in checkpoint.misses
+    ]
+
+
+def _get_linked_law_entry_rows(
+    review_bill: _ReviewBill, inputs: _ReviewInputs
+) -> list[ActHistoryEntryRow]:
+    return [
+        entry_row
+        for entry_row in inputs.act_history_entry_rows
+        if _is_law_entry(entry_row)
+        and entry_row.bill_id is not None
+        and inputs.stored_bill_id_to_bill_index.get(entry_row.bill_id)
+        == review_bill.bill_index
+    ]
+
+
+def _get_missing_first_reading_verdict(
+    review_bill: _ReviewBill, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> _ResidueVerdict:
+    printed_dates = {
+        entry_row.first_reading_date
+        for entry_row in _get_linked_law_entry_rows(review_bill, inputs)
+    }
+    history_dates = [
+        report_date
+        for report_date in sorted(set(review_bill.report_dates))
+        if report_date in printed_dates
+    ]
+    if history_dates:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.HISTORY_PRINTS_THE_READING_ON_A_REPORT_DATE,
+            f"A linked Act history entry prints a first reading on {history_dates[0]}, a report date of the bill",
+        )
+    minutes_dates = _get_minutes_first_reading_dates(review_bill, residue_inputs)
+    if minutes_dates:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.MINUTES_READ_THE_BILL_A_FIRST_TIME_ON_A_REPORT_DATE,
+            f"The Votes and Proceedings of {minutes_dates[0]}, a report date of the bill, read it a first time",
+        )
+    return _ResidueVerdict(
+        BillResidueStatus.OPEN,
+        BillResidueReason.NO_STORED_SOURCE_PLACES_THE_FIRST_READING_ON_A_REPORT_DATE,
+        "No report of the bill holds a first reading, and no linked Act history entry or Votes and Proceedings places one on a report date",
+    )
+
+
+def _get_missing_third_reading_verdict(
+    review_bill: _ReviewBill, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> _ResidueVerdict:
+    if (
+        review_bill.bill_index
+        in residue_inputs.hand_kept_bill_index_to_third_reading_date
+    ):
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.HAND_KEPT_LIST_NAMES_THE_THIRD_READING_REPORT,
+            "The hand-kept passed bills list names a report holding the bill's third reading",
+        )
+    printed_dates = {
+        entry_row.third_reading_date
+        for entry_row in _get_linked_law_entry_rows(review_bill, inputs)
+    }
+    history_dates = [
+        report_date
+        for report_date in sorted(set(review_bill.report_dates))
+        if report_date in printed_dates
+    ]
+    if history_dates:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.HISTORY_PRINTS_THE_READING_ON_A_REPORT_DATE,
+            f"A linked Act history entry prints a third reading on {history_dates[0]}, a report date of the bill",
+        )
+    minutes_dates = _get_minutes_third_reading_dates(review_bill, residue_inputs)
+    if minutes_dates:
+        return _ResidueVerdict(
+            BillResidueStatus.RESOLVED_BY_STORED_SOURCE,
+            BillResidueReason.MINUTES_READ_THE_BILL_A_THIRD_TIME_ON_A_REPORT_DATE,
+            f"The Votes and Proceedings of {minutes_dates[0]}, a report date of the bill, read it a third time",
+        )
+    return _ResidueVerdict(
+        BillResidueStatus.OPEN,
+        BillResidueReason.NO_STORED_SOURCE_PLACES_THE_THIRD_READING_ON_A_REPORT_DATE,
+        "No report of the bill holds a third reading, and no hand-kept list, linked Act history entry or Votes and Proceedings places one on a report date",
+    )
+
+
+def _get_missing_reading_verdict(
+    review_bill: _ReviewBill, inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> _ResidueVerdict:
+    verdicts: list[_ResidueVerdict] = []
+    if _is_first_reading_missing(review_bill):
+        verdicts.append(
+            _get_missing_first_reading_verdict(review_bill, inputs, residue_inputs)
+        )
+    if _is_third_reading_missing(review_bill, inputs.context):
+        verdicts.append(
+            _get_missing_third_reading_verdict(review_bill, inputs, residue_inputs)
+        )
+    detail = _CLAUSE_SEPARATOR.join(verdict.detail for verdict in verdicts)
+    open_verdicts = [
+        verdict for verdict in verdicts if verdict.status == BillResidueStatus.OPEN
+    ]
+    if not open_verdicts:
+        return _ResidueVerdict(verdicts[0].status, verdicts[0].reason, detail)
+    # NOTE: a ruling settles only what no stored source resolves, so a ruling the sources overtake goes stale
+    ruling = _get_miss_ruling(
+        BillReviewItemKind.NUMBERED_BILL_WITHOUT_A_READING, review_bill, residue_inputs
+    )
+    if ruling is not None:
+        ruled_verdict = _build_ruled_verdict(ruling)
+        return _ResidueVerdict(
+            ruled_verdict.status,
+            ruled_verdict.reason,
+            f"{detail}{_CLAUSE_SEPARATOR}{ruled_verdict.detail}",
+        )
+    return _ResidueVerdict(open_verdicts[0].status, open_verdicts[0].reason, detail)
+
+
+def _build_numbered_bill_without_a_reading_rows(
+    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+) -> list[BillResidueRow]:
+    rows: list[BillResidueRow] = []
+    for review_bill in inputs.review_bills:
+        bill_number = review_bill.bill_group.bill_number
+        if bill_number is None or _is_debate_complete(review_bill, inputs.context):
+            continue
+        verdict = _get_missing_reading_verdict(review_bill, inputs, residue_inputs)
+        rows.append(
+            BillResidueRow(
+                kind=BillResidueKind.NUMBERED_BILL_WITHOUT_A_READING,
+                fact=f"Readings of {_format_bills([review_bill])}",
+                status=verdict.status,
+                reason=verdict.reason,
+                era=get_bill_era(_get_bill_number_year(bill_number)),
+                subject=bill_number,
+                report_ids=review_bill.bill_group.report_ids,
+                detail=f"Bill number {bill_number}, {'passed' if review_bill.bill_group.is_passed else 'not passed'}, read {_LIST_SEPARATOR.join(str(report_date) for report_date in review_bill.report_dates)}; {verdict.detail}",
+            )
+        )
+    return rows
+
+
 def _get_number_row_after_urgent_ruling(
     series_number: tuple[int, int],
     number_row: BillResidueRow,
@@ -3193,7 +3432,9 @@ def _get_number_row_after_urgent_ruling(
 
 
 def _build_residue_rows(
-    inputs: _ReviewInputs, residue_inputs: _ResidueInputs
+    inputs: _ReviewInputs,
+    residue_inputs: _ResidueInputs,
+    series_checkpoints: list[BillSeriesCheckpoint],
 ) -> list[BillResidueRow]:
     missing_series_numbers = _get_missing_series_numbers(inputs)
     number_rows = [
@@ -3222,6 +3463,8 @@ def _build_residue_rows(
         + _build_supplementary_provision_motion_rows(inputs, residue_inputs)
         + _build_refusal_rows(inputs, passed_bill_readings.refusal_readings)
         + _build_fragment_bill_rows(inputs, residue_inputs)
+        + _build_series_checkpoint_miss_rows(inputs, residue_inputs, series_checkpoints)
+        + _build_numbered_bill_without_a_reading_rows(inputs, residue_inputs)
     )
 
 
@@ -3515,13 +3758,25 @@ def _build_third_reading_date_misses(
     ]
 
 
-def _get_series_checkpoints(inputs: _ReviewInputs) -> list[BillSeriesCheckpoint]:
-    series_bills = [
+def _get_series_review_bills(inputs: _ReviewInputs) -> list[_ReviewBill]:
+    return [
         review_bill
         for review_bill in inputs.review_bills
         if get_bill_era(review_bill.report_dates[0].year) == BillEra.YEARS_1955_TO_1960
         and not _is_fragment_bill(review_bill)
     ]
+
+
+def _is_known_series_bill(review_bill: _ReviewBill) -> bool:
+    return (
+        review_bill.bill_group.bill_number is not None
+        and get_bill_era(_get_bill_number_year(review_bill.bill_group.bill_number))
+        == BillEra.YEARS_1955_TO_1960
+    )
+
+
+def _get_series_checkpoints(inputs: _ReviewInputs) -> list[BillSeriesCheckpoint]:
+    series_bills = _get_series_review_bills(inputs)
     return get_bill_series_checkpoints(
         [review_bill.report_dates[0] for review_bill in series_bills],
         [
@@ -3532,8 +3787,7 @@ def _get_series_checkpoints(inputs: _ReviewInputs) -> list[BillSeriesCheckpoint]
             )
             for review_bill in series_bills
             if review_bill.bill_group.bill_number is not None
-            and get_bill_era(_get_bill_number_year(review_bill.bill_group.bill_number))
-            == BillEra.YEARS_1955_TO_1960
+            and _is_known_series_bill(review_bill)
         ],
     )
 
@@ -3661,7 +3915,8 @@ def get_bill_review_list(
         bill_review_rulings,
         bill_assent_plan.assents,
     )
-    residue_rows = _build_residue_rows(inputs, residue_inputs)
+    series_checkpoints = _get_series_checkpoints(inputs)
+    residue_rows = _build_residue_rows(inputs, residue_inputs, series_checkpoints)
     _validate_can_apply_rulings(bill_review_rulings, residue_rows)
     third_reading_date_checks = _get_third_reading_date_checks(inputs)
     third_reading_date_misses = _build_third_reading_date_misses(
@@ -3673,7 +3928,7 @@ def get_bill_review_list(
             inputs, third_reading_date_checks, third_reading_date_misses, residue_rows
         ),
         third_reading_date_misses=third_reading_date_misses,
-        series_checkpoints=_get_series_checkpoints(inputs),
+        series_checkpoints=series_checkpoints,
         residue_rows=residue_rows,
     )
 
