@@ -151,7 +151,7 @@ One row per printed citation of another report, stored on the report that prints
 | Field | Type | Meaning |
 |---|---|---|
 | `link_type` | ReportLinkType | `ReportLinkType`, Postgres type `reportlinktype`: `CORRECTION`, `REPLY`, or `CONTINUATION`. |
-| `rule` | ReportLinkRule | `ReportLinkRule`, Postgres type `reportlinkrule`: the rule that found the one target, `PRINTED_TITLE_ON_PRINTED_DATE`, `SAME_TITLE_ON_PRINTED_DATE`, `LAST_PART_ON_PRINTED_DATE`, `TITLE_KEY_ON_PRINTED_DATE`, `HAND_KEPT_TITLE_ON_PRINTED_DATE`, or `PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE` (a correction to or from a personal explanation, found by its exact printed title). The last makes no rows until it is in `SHIPPED_REPORT_LINK_RULES`. |
+| `rule` | ReportLinkRule | `ReportLinkRule`, Postgres type `reportlinkrule`: the rule that found the one target, `PRINTED_TITLE_ON_PRINTED_DATE`, `SAME_TITLE_ON_PRINTED_DATE`, `LAST_PART_ON_PRINTED_DATE`, `TITLE_KEY_ON_PRINTED_DATE`, `HAND_KEPT_TITLE_ON_PRINTED_DATE`, `PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE` (a correction to or from a personal explanation, found by its exact printed title), or `ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE` (a Budget debate heading to the Annual Budget Statement of its printed date). The last two make no rows until they are in `SHIPPED_REPORT_LINK_RULES`. |
 | `printed_citation` | str | Citation as the record prints it. |
 | `source_report_id` | str | FK → `Report.report_id`, the report printing the citation. |
 | `target_report_id` | str | FK → `Report.report_id`, the cited report. |

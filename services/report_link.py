@@ -26,6 +26,8 @@ SHIPPED_REPORT_LINK_RULES = (
 _NEWER_SYSTEM_PART_NUMBER_RE = re.compile(r"(\d+)#?$")
 _OLDER_SYSTEM_PART_NUMBER_RE = re.compile(r"^(\d+)")
 _SPACE = " "
+_BUDGET_DEBATE_TITLE_KEY = get_title_key("Debate on Annual Budget Statement")
+_BUDGET_STATEMENT_TITLE_KEY = get_title_key("Annual Budget Statement")
 
 
 @dataclass(frozen=True)
@@ -238,6 +240,21 @@ def _get_continuation_match(
         if len(corrected_titled) == 1:
             return _RuleMatch(
                 corrected_titled[0], ReportLinkRule.HAND_KEPT_TITLE_ON_PRINTED_DATE
+            )
+    if (
+        not key_titled
+        and get_title_key(source.title) == _BUDGET_DEBATE_TITLE_KEY
+        and ReportLinkRule.ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE in shipped_rules
+    ):
+        budget_statements = [
+            report_row
+            for report_row in day_report_rows
+            if get_title_key(report_row.title) == _BUDGET_STATEMENT_TITLE_KEY
+        ]
+        if len(budget_statements) == 1:
+            return _RuleMatch(
+                budget_statements[0],
+                ReportLinkRule.ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE,
             )
     if len(key_titled) > 1:
         return ReportLinkUnplacedReason.SEVERAL_REPORTS_WITH_TITLE

@@ -47,7 +47,10 @@ _EXTENDED_RULES = (
 _ROUND_113_RULES = (
     *_EXTENDED_RULES,
     ReportLinkRule.PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE,
+    ReportLinkRule.ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE,
 )
+_BUDGET_DEBATE_TITLE = "DEBATE ON ANNUAL BUDGET STATEMENT"
+_BUDGET_STATEMENT_TITLE = "Annual Budget Statement"
 
 
 def _build_report(
@@ -719,6 +722,86 @@ def test_the_shipped_rules_do_not_fire_the_personal_explanation_rule() -> None:
     )
 
     assert _get_only_reason(plan) == ReportLinkUnplacedReason.SOURCE_NOT_AN_ANSWER
+
+
+def _build_budget_debate_source(
+    title: str = _BUDGET_DEBATE_TITLE,
+) -> ReportLinkReportRow:
+    return _build_report(
+        _SOURCE_ID, _SOURCE_REPORT_ID, ReportType.BUDGET, _SOURCE_DAY, title
+    )
+
+
+def _build_budget_statement(
+    id: int = _TARGET_ID, title: str = _BUDGET_STATEMENT_TITLE
+) -> ReportLinkReportRow:
+    return _build_report(id, f"BUDGET#{id}", ReportType.BUDGET, _TARGET_DAY, title)
+
+
+def test_a_budget_debate_heading_links_to_the_statement_of_the_printed_date() -> None:
+    plan = _build_plan(
+        [
+            _build_budget_debate_source(),
+            _build_budget_statement(),
+            _build_budget_statement(3, "APPENDIX - ANNUAL BUDGET STATEMENT"),
+        ],
+        resumption_headings=[_build_heading()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    planned_link = _get_only_link(plan)
+    assert planned_link.link_type == ReportLinkType.CONTINUATION
+    assert planned_link.rule == ReportLinkRule.ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE
+    assert planned_link.target_report_id == f"BUDGET#{_TARGET_ID}"
+
+
+def test_two_budget_statements_on_the_printed_date_give_no_link() -> None:
+    plan = _build_plan(
+        [
+            _build_budget_debate_source(),
+            _build_budget_statement(),
+            _build_budget_statement(3, "ANNUAL BUDGET STATEMENT"),
+        ],
+        resumption_headings=[_build_heading()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.NO_REPORT_WITH_TITLE
+
+
+def test_a_budget_debate_on_the_printed_date_keeps_the_certain_rule() -> None:
+    plan = _build_plan(
+        [
+            _build_budget_debate_source(),
+            _build_budget_statement(),
+            _build_budget_statement(3, _BUDGET_DEBATE_TITLE),
+        ],
+        resumption_headings=[_build_heading()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    planned_link = _get_only_link(plan)
+    assert planned_link.rule == ReportLinkRule.SAME_TITLE_ON_PRINTED_DATE
+    assert planned_link.target_report_id == "BUDGET#3"
+
+
+def test_a_heading_of_another_debate_does_not_link_to_the_statement() -> None:
+    plan = _build_plan(
+        [_build_budget_debate_source("Debate on Supply"), _build_budget_statement()],
+        resumption_headings=[_build_heading()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.NO_REPORT_WITH_TITLE
+
+
+def test_the_shipped_rules_do_not_fire_the_budget_statement_rule() -> None:
+    plan = _build_plan(
+        [_build_budget_debate_source(), _build_budget_statement()],
+        resumption_headings=[_build_heading()],
+    )
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.NO_REPORT_WITH_TITLE
 
 
 def test_a_repeat_call_gives_an_equal_plan() -> None:
