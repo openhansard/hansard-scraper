@@ -353,6 +353,134 @@
     "ruling": "Leave the debate unattached; a reader reaches both Supply Bills by date (build report question 14)"
   },
   {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069019-ZZ.00050421-ZZ_1#id020_19610524_S0004_T00081-bill#",
+    "series_year": 1961,
+    "ordinal": 141,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 31 of 24 May 1961 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 1. It takes 141. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069019-ZZ.00050422-ZZ_1#id021_19610524_S0004_T00071-bill#",
+    "series_year": 1961,
+    "ordinal": 142,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 31 of 24 May 1961 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 2. It takes 142. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069020-ZZ.00050454-ZZ_1#id004_19610531_S0002_T00021-bill#",
+    "series_year": 1961,
+    "ordinal": 147,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. It is the only Bill first read between its numbered neighbours, 146 and 148 of the 1961 series. It takes 147. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069026-ZZ.00050579-ZZ_1#id004_19611120_S0002_T00021-bill#",
+    "series_year": 1961,
+    "ordinal": 150,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. It is the only Bill first read between its numbered neighbours, 149 and 151 of the 1961 series. It takes 150. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069069-ZZ.00051092-ZZ_1#id008_19620326_S0002_T00061-bill#",
+    "series_year": 1961,
+    "ordinal": 177,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. It is the only Bill first read between its numbered neighbours, 176 and 178 of the 1961 series. It takes 177. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069087-ZZ.00051351-ZZ_1#id056_19630405_S0002_T00132-bill#",
+    "series_year": 1961,
+    "ordinal": 200,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 2 of 5 Apr 1963 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 14. It takes 200. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069087-ZZ.00051352-ZZ_1#id057_19630405_S0002_T00061-bill#",
+    "series_year": 1961,
+    "ordinal": 201,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 2 of 5 Apr 1963 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 15. It takes 201. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069087-ZZ.00051354-ZZ_1#id058_19630405_S0002_T00152-bill#",
+    "series_year": 1961,
+    "ordinal": 202,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 2 of 5 Apr 1963 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 16. It takes 202. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069118-ZZ.00051862-ZZ_1#id022_19640610_S0003_T00041-bill#",
+    "series_year": 1963,
+    "ordinal": 27,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Foreshores (Amendment) and Land Acquisition (Amendment) 1964 take 27 and 29 of the 1963 series as a pair, both first read on 10 Jun 1964. Only Order Paper No. 15 of that day can say which is which, so the order here is a placeholder. It takes 27 here. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069118-ZZ.00051860-ZZ_1#id020_19640610_S0003_T00071-bill#",
+    "series_year": 1963,
+    "ordinal": 29,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Foreshores (Amendment) and Land Acquisition (Amendment) 1964 take 27 and 29 of the 1963 series as a pair, both first read on 10 Jun 1964. Only Order Paper No. 15 of that day can say which is which, so the order here is a placeholder. It takes 29 here. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069119-ZZ.00051884-ZZ_1#id019_19641102_S0004_T00061-bill#",
+    "series_year": 1963,
+    "ordinal": 30,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Three Bills fall in the gap of 27, 29 and 30 of the 1963 series. The two first read on 10 Jun 1964 take 27 and 29, so this one, first read on 2 Nov 1964, takes 30. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069127-ZZ.00052013-ZZ_1#id007_19641119_S0002_T00032-bill#",
+    "series_year": 1963,
+    "ordinal": 41,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Two Bills fall between 40 of 1964 and 43 of 1965 in the 1963 series. In first-reading order this one, first read on 19 Nov 1964, takes 41. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069128-ZZ.00052033-ZZ_1#id012_19650616_S0003_T00071-bill#",
+    "series_year": 1963,
+    "ordinal": 42,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Two Bills fall between 40 of 1964 and 43 of 1965 in the 1963 series. In first-reading order this one, first read on 16 Jun 1965, takes 42. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069145-ZZ.00052393-ZZ_1#id015_19660421_S0004_T00231-bill#",
+    "series_year": 1966,
+    "ordinal": 22,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Two Bills fall in the gap of 22 and 27 of the 1966 series. The Bretton Woods Agreements Bill takes 27 (Order Paper No. 18 of 22 Jun 1966, item 5), so this one, first read on 21 Apr 1966, takes 22. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069146-ZZ.00052439-ZZ_1#id026_19660622_S0003_T00041-bill#",
+    "series_year": 1966,
+    "ordinal": 27,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. Order Paper No. 18 of 22 Jun 1966 lists the numbered Bills in number order, and this Bill sits where the gap falls, as item 5. It takes 27. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
+    "kind": "SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL",
+    "report_id": "00069149-ZZ.00052559-ZZ_1#id027_19661026_S0003_T00031-bill#",
+    "series_year": 1966,
+    "ordinal": 39,
+    "ruling_date": "2026-12-09",
+    "ruling": "An urgent Bill whose number no public source prints. It is the only Bill first read between its numbered neighbours, 38 and 40 of the 1966 series. It takes 39. bill_number stays NULL (Order Papers report, 9 Dec 2026)."
+  },
+  {
     "kind": "SUPPLEMENTARY_PROVISION_REPORT_TYPED_MOTION",
     "report_id": "00068866-ZZ.00047258-ZZ_1#id012_19550922_S0004_T00131-motion#",
     "ruling_date": "2026-12-09",

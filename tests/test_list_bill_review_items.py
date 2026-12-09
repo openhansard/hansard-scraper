@@ -249,6 +249,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         hansard_bill_count=6,
         supplement_bill_number_count=14,
         numbered_bill_count=2,
+        ruled_bill_number_count=0,
         debate_complete_bill_count=2,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
@@ -268,7 +269,7 @@ def test_the_supplement_items_and_the_done_tests(scratch_session: Session) -> No
         ruled_fact_count=0,
     )
     assert (
-        "2006 on, test 1 bill completeness: 2 of 14 (14.3%) Supplement numbers held; 6 bills from Hansard"
+        "2006 on, test 1 bill completeness: 2 of 14 (14.3%) Supplement numbers held, 0 of them by ruling; 6 bills from Hansard"
         in get_summary_lines(review_list)
     )
 
@@ -347,6 +348,7 @@ def test_the_egazette_rows_count_in_the_done_tests(scratch_session: Session) -> 
         hansard_bill_count=1,
         supplement_bill_number_count=12,
         numbered_bill_count=1,
+        ruled_bill_number_count=0,
         debate_complete_bill_count=1,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
@@ -457,6 +459,7 @@ def test_the_history_items_compare_the_stored_link_with_the_number_rule(
         hansard_bill_count=1,
         supplement_bill_number_count=10,
         numbered_bill_count=1,
+        ruled_bill_number_count=0,
         debate_complete_bill_count=1,
         third_reading_date_count=1,
         third_reading_date_on_report_count=0,
@@ -661,6 +664,7 @@ def test_the_acts_supplement_items_and_the_act_number_in_test_3(
         hansard_bill_count=2,
         supplement_bill_number_count=0,
         numbered_bill_count=0,
+        ruled_bill_number_count=0,
         debate_complete_bill_count=0,
         third_reading_date_count=0,
         third_reading_date_on_report_count=0,
@@ -2643,6 +2647,143 @@ def test_test_4_counts_one_fact_once_and_can_reach_zero(
         "2006 on, test 4 residue facts: 0 open, 0 of them awaiting the Gazette; 1 resolved by a stored source and 0 ruled, apart; from 2 residue rows, where rows that restate one fact count once"
         in get_summary_lines(review_list)
     )
+
+
+def _build_urgent_ruling(
+    report_id: str, series_year: int, ordinal: int
+) -> BillReviewRuling:
+    return BillReviewRuling(
+        kind=BillReviewItemKind.SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL,
+        report_id=report_id,
+        series_year=series_year,
+        ordinal=ordinal,
+        ruling_date=date(2026, 12, 9),
+        ruling="An urgent Bill whose number no public source prints.",
+    )
+
+
+def _seed_two_urgent_bills_in_a_gap(session: Session) -> None:
+    _seed_bill(session, "alpha", "Alpha Bill", datetime(1961, 3, 1), None)
+    _seed_bill(
+        session, "beta", "Beta Bill", datetime(1961, 3, 10), datetime(1961, 3, 15)
+    )
+    _seed_bill(
+        session,
+        "epsilon",
+        "Epsilon Bill",
+        datetime(1961, 3, 12),
+        datetime(1961, 3, 16),
+    )
+    _seed_bill(session, "gamma", "Gamma Bill", datetime(1961, 3, 20), None)
+    _seed_bill(
+        session, "zeta", "Zeta Bill", datetime(1961, 4, 10), datetime(1961, 4, 20)
+    )
+    _seed_listing_entries(
+        session,
+        [
+            ("Alpha Bill", "124/1961", date(1961, 3, 2)),
+            ("Gamma Bill", "127/1961", date(1961, 3, 21)),
+        ],
+    )
+
+
+def test_a_ruling_numbers_an_urgent_bill_and_closes_its_number_in_tests_1_and_4(
+    scratch_session: Session,
+) -> None:
+    _seed_two_urgent_bills_in_a_gap(scratch_session)
+    open_done_tests = get_bill_review_list(
+        scratch_session, [], [], [], [], []
+    ).done_tests[1]
+    rulings = [
+        _build_urgent_ruling("epsilon-first", 1961, 125),
+        _build_urgent_ruling("beta-first", 1961, 126),
+    ]
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [], rulings)
+
+    number_rows = {
+        residue_row.fact: residue_row
+        for residue_row in review_list.residue_rows
+        if residue_row.kind == BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL
+    }
+    assert {
+        fact: (residue_row.status, residue_row.reason)
+        for fact, residue_row in number_rows.items()
+    } == {
+        "Supplement number 125 of the 1961 series": (
+            BillResidueStatus.RULED,
+            BillResidueReason.RULING_IN_THE_RULINGS_FILE,
+        ),
+        "Supplement number 126 of the 1961 series": (
+            BillResidueStatus.RULED,
+            BillResidueReason.RULING_IN_THE_RULINGS_FILE,
+        ),
+    }
+    assert (
+        "Ruled 2026-12-09: An urgent Bill"
+        in number_rows["Supplement number 125 of the 1961 series"].detail
+    )
+    bill_row_facts = {
+        residue_row.subject: (
+            residue_row.fact,
+            residue_row.status,
+            residue_row.reason,
+        )
+        for residue_row in review_list.residue_rows
+        if residue_row.kind == BillResidueKind.REVIEW_ITEM
+        and residue_row.subject.startswith("PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY")
+    }
+    assert bill_row_facts["PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: Epsilon Bill"] == (
+        "Supplement number 125 of the 1961 series",
+        BillResidueStatus.RULED,
+        BillResidueReason.NUMBER_PLACED_BY_RULING,
+    )
+    assert bill_row_facts["PASSED_BILL_WITHOUT_SUPPLEMENT_ENTRY: Beta Bill"] == (
+        "Supplement number 126 of the 1961 series",
+        BillResidueStatus.RULED,
+        BillResidueReason.NUMBER_PLACED_BY_RULING,
+    )
+    done_tests = review_list.done_tests[1]
+    assert (
+        done_tests.numbered_bill_count,
+        done_tests.ruled_bill_number_count,
+        done_tests.open_fact_count,
+        done_tests.ruled_fact_count,
+    ) == (
+        open_done_tests.numbered_bill_count,
+        2,
+        open_done_tests.open_fact_count - 2,
+        2,
+    )
+    assert (
+        "1961 to 2005, test 1 bill completeness: 4 of 4 (100.0%) Supplement numbers held, 2 of them by ruling; 5 bills from Hansard"
+        in get_summary_lines(review_list)
+    )
+
+
+def test_an_urgent_number_ruling_that_settles_no_number_or_no_bill_raises(
+    scratch_session: Session,
+) -> None:
+    _seed_two_urgent_bills_in_a_gap(scratch_session)
+
+    with pytest.raises(HansardHandKeptEntryError):
+        get_bill_review_list(
+            scratch_session,
+            [],
+            [],
+            [],
+            [],
+            [_build_urgent_ruling("beta-first", 1961, 130)],
+        )
+    with pytest.raises(HansardHandKeptEntryError):
+        get_bill_review_list(
+            scratch_session,
+            [],
+            [],
+            [],
+            [],
+            [_build_urgent_ruling("alpha-first", 1961, 125)],
+        )
 
 
 def test_the_series_checkpoint_replaces_the_bare_count_in_test_1_of_1955_to_1960(

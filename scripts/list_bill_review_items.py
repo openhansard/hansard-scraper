@@ -1129,6 +1129,12 @@ def _build_done_tests(
                     numbered_bill_numbers, era
                 ),
                 numbered_bill_count=len(numbered_bills),
+                ruled_bill_number_count=sum(
+                    residue_row.kind == BillResidueKind.SUPPLEMENT_NUMBER_WITHOUT_BILL
+                    and residue_row.status == BillResidueStatus.RULED
+                    and residue_row.era == era
+                    for residue_row in residue_rows
+                ),
                 debate_complete_bill_count=sum(
                     _is_debate_complete(review_bill, inputs.context)
                     for review_bill in numbered_bills
@@ -1210,6 +1216,8 @@ class _ResidueInputs:
     hand_kept_third_reading_row_id_to_bill_index: dict[int, int]
     repealed_act_sso_code_to_title_key: dict[str, str]
     budget_report_id_to_ruling: dict[int, BillReviewRuling]
+    series_number_to_urgent_ruling: dict[tuple[int, int], BillReviewRuling]
+    report_row_id_to_urgent_series_number: dict[int, tuple[int, int]]
     history_entry_key_to_ruling: dict[tuple[str, int], BillReviewRuling]
     bill_index_to_printed_titles: dict[int, frozenset[str]]
     sitting_date_to_minutes_bill_readings: dict[date, list[MinutesBillReading]]
@@ -2605,6 +2613,28 @@ def _build_history_item_rows(
     ]
 
 
+def _get_urgent_series_number_of_bill(
+    review_bill: _ReviewBill, residue_inputs: _ResidueInputs
+) -> Optional[tuple[int, int]]:
+    for report_id in review_bill.bill_group.report_ids:
+        series_number = residue_inputs.report_row_id_to_urgent_series_number.get(
+            report_id
+        )
+        if series_number is not None:
+            return series_number
+    return None
+
+
+def _build_urgent_placed_verdict(
+    ruling: BillReviewRuling, series_number: tuple[int, int]
+) -> _ResidueVerdict:
+    return _ResidueVerdict(
+        BillResidueStatus.RULED,
+        BillResidueReason.NUMBER_PLACED_BY_RULING,
+        f"Ruled {ruling.ruling_date} to hold {_format_series_number(series_number)}: {ruling.ruling}",
+    )
+
+
 def _get_passed_bill_item_verdict(
     review_bill: _ReviewBill,
     inputs: _ReviewInputs,
@@ -2639,6 +2669,14 @@ def _get_passed_bill_item_verdict(
     owner_bill_index = _get_hand_kept_owner_bill_index(review_bill, residue_inputs)
     if owner_bill_index is not None:
         return _build_hand_kept_owner_verdict(owner_bill_index, inputs)
+    urgent_series_number = _get_urgent_series_number_of_bill(
+        review_bill, residue_inputs
+    )
+    if urgent_series_number is not None:
+        return _build_urgent_placed_verdict(
+            residue_inputs.series_number_to_urgent_ruling[urgent_series_number],
+            urgent_series_number,
+        )
     gap_series_numbers = [
         series_number
         for series_number, gap_bills in series_number_to_gap_bills.items()
@@ -2694,6 +2732,7 @@ def _get_gap_bill_index_to_number_fact(
 def _get_passed_bill_item_fact(
     review_bill: _ReviewBill,
     verdict: _ResidueVerdict,
+    residue_inputs: _ResidueInputs,
     report_ids_to_number_row: dict[frozenset[int], BillResidueRow],
     gap_bill_index_to_number_fact: dict[int, str],
 ) -> str:
@@ -2707,6 +2746,14 @@ def _get_passed_bill_item_fact(
         == BillResidueReason.HAND_KEPT_LIST_GIVES_ITS_REPORTS_TO_ANOTHER_BILL
     ):
         return _get_hand_kept_owner_fact(review_bill)
+    urgent_series_number = _get_urgent_series_number_of_bill(
+        review_bill, residue_inputs
+    )
+    if (
+        verdict.reason == BillResidueReason.NUMBER_PLACED_BY_RULING
+        and urgent_series_number is not None
+    ):
+        return _get_number_fact(urgent_series_number)
     return gap_bill_index_to_number_fact.get(
         review_bill.bill_index, f"Supplement number of {_format_bills([review_bill])}"
     )
@@ -2759,6 +2806,7 @@ def _build_passed_bill_item_rows(
             _get_passed_bill_item_fact(
                 review_bill,
                 verdict,
+                residue_inputs,
                 report_ids_to_number_row,
                 gap_bill_index_to_number_fact,
             ),
@@ -3078,12 +3126,40 @@ def _build_refusal_rows(
     ]
 
 
+def _get_number_row_after_urgent_ruling(
+    series_number: tuple[int, int],
+    number_row: BillResidueRow,
+    residue_inputs: _ResidueInputs,
+) -> BillResidueRow:
+    ruling = residue_inputs.series_number_to_urgent_ruling.get(series_number)
+    # NOTE: a ruling settles only what no stored source resolves, so a ruling the sources overtake goes stale
+    if (
+        ruling is None
+        or number_row.reason != BillResidueReason.PRINTED_BY_NO_STORED_SOURCE
+    ):
+        return number_row
+    ruled_verdict = _build_ruled_verdict(ruling)
+    return number_row.model_copy(
+        update={
+            "status": ruled_verdict.status,
+            "reason": ruled_verdict.reason,
+            "detail": f"{number_row.detail}. {ruled_verdict.detail}",
+        }
+    )
+
+
 def _build_residue_rows(
     inputs: _ReviewInputs, residue_inputs: _ResidueInputs
 ) -> list[BillResidueRow]:
-    number_rows = _build_missing_number_rows(inputs)
+    missing_series_numbers = _get_missing_series_numbers(inputs)
+    number_rows = [
+        _get_number_row_after_urgent_ruling(series_number, number_row, residue_inputs)
+        for series_number, number_row in zip(
+            missing_series_numbers, _build_missing_number_rows(inputs), strict=True
+        )
+    ]
     series_number_to_number_row = dict(
-        zip(_get_missing_series_numbers(inputs), number_rows, strict=True)
+        zip(missing_series_numbers, number_rows, strict=True)
     )
     passed_bill_readings = _get_passed_bill_readings(inputs, residue_inputs)
     return (
@@ -3233,6 +3309,26 @@ def _get_sitting_date_to_minutes_bill_readings(
     return dict(sitting_date_to_minutes_bill_readings)
 
 
+def _get_urgent_ruling_series_number(ruling: BillReviewRuling) -> tuple[int, int]:
+    if ruling.series_year is None:
+        raise HansardHandKeptEntryError(
+            f"The urgent number ruling of {ruling.report_id} names no series year"
+        )
+    if ruling.ordinal is None:
+        raise HansardHandKeptEntryError(
+            f"The urgent number ruling of {ruling.report_id} names no ordinal"
+        )
+    return (ruling.series_year, ruling.ordinal)
+
+
+def _get_urgent_ruling_report_id(ruling: BillReviewRuling) -> str:
+    if ruling.report_id is None:
+        raise HansardHandKeptEntryError(
+            f"The urgent number ruling of {ruling.ordinal} of the {ruling.series_year} series cites no report of its bill"
+        )
+    return ruling.report_id
+
+
 def _get_residue_inputs(
     session: Session,
     inputs: _ReviewInputs,
@@ -3245,6 +3341,11 @@ def _get_residue_inputs(
         for ruling in bill_review_rulings
         if ruling.report_id is not None
     }
+    urgent_rulings = [
+        ruling
+        for ruling in bill_review_rulings
+        if ruling.kind == BillReviewItemKind.SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL
+    ]
     cited_report_ids = sorted(report_id_to_budget_ruling)
     report_id_to_row_id = build_report_id_to_row_id(
         cited_report_ids, CRUDReport(session).get_by_report_ids(cited_report_ids)
@@ -3292,6 +3393,16 @@ def _get_residue_inputs(
         budget_report_id_to_ruling={
             report_id_to_row_id[report_id]: ruling
             for report_id, ruling in report_id_to_budget_ruling.items()
+        },
+        series_number_to_urgent_ruling={
+            _get_urgent_ruling_series_number(ruling): ruling
+            for ruling in urgent_rulings
+        },
+        report_row_id_to_urgent_series_number={
+            report_id_to_row_id[_get_urgent_ruling_report_id(ruling)]: (
+                _get_urgent_ruling_series_number(ruling)
+            )
+            for ruling in urgent_rulings
         },
         history_entry_key_to_ruling={
             (ruling.sso_code, ruling.ordinal): ruling
@@ -3387,11 +3498,25 @@ def _validate_can_apply_rulings(
     bill_review_rulings: list[BillReviewRuling], residue_rows: list[BillResidueRow]
 ) -> None:
     ruled_row_count = sum(
-        residue_row.status == BillResidueStatus.RULED for residue_row in residue_rows
+        residue_row.status == BillResidueStatus.RULED
+        and residue_row.reason == BillResidueReason.RULING_IN_THE_RULINGS_FILE
+        for residue_row in residue_rows
     )
     if ruled_row_count != len(bill_review_rulings):
         raise HansardHandKeptEntryError(
             f"The {len(bill_review_rulings)} rulings in data/bill_review_rulings.json settle {ruled_row_count} review items; each ruling must settle exactly one"
+        )
+    urgent_ruling_count = sum(
+        ruling.kind == BillReviewItemKind.SUPPLEMENT_NUMBER_OF_AN_URGENT_BILL
+        for ruling in bill_review_rulings
+    )
+    placed_bill_row_count = sum(
+        residue_row.reason == BillResidueReason.NUMBER_PLACED_BY_RULING
+        for residue_row in residue_rows
+    )
+    if placed_bill_row_count != urgent_ruling_count:
+        raise HansardHandKeptEntryError(
+            f"The {urgent_ruling_count} urgent number rulings in data/bill_review_rulings.json place {placed_bill_row_count} bills; each ruling must place exactly one"
         )
 
 
@@ -3580,7 +3705,7 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
             )
         else:
             lines.append(
-                f"{era_label}, test 1 bill completeness: {_format_share(done_tests.numbered_bill_count, done_tests.supplement_bill_number_count)} Supplement numbers held; {done_tests.hansard_bill_count:,} bills from Hansard"
+                f"{era_label}, test 1 bill completeness: {_format_share(done_tests.numbered_bill_count + done_tests.ruled_bill_number_count, done_tests.supplement_bill_number_count)} Supplement numbers held, {done_tests.ruled_bill_number_count:,} of them by ruling; {done_tests.hansard_bill_count:,} bills from Hansard"
             )
         lines.append(
             f"{era_label}, test 2 debate completeness: {_format_share(done_tests.debate_complete_bill_count, done_tests.numbered_bill_count)} numbered bills hold their first reading and, when passed, their third"

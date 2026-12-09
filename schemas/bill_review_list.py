@@ -79,6 +79,7 @@ class BillEraDoneTests(BaseModel):
     hansard_bill_count: int
     supplement_bill_number_count: int
     numbered_bill_count: int
+    ruled_bill_number_count: int
     debate_complete_bill_count: int
     third_reading_date_count: int
     third_reading_date_on_report_count: int

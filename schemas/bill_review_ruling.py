@@ -13,6 +13,7 @@ class BillReviewRuling(BaseModel):
     report_id: Optional[str] = None
     sso_code: Optional[str] = None
     ordinal: Optional[int] = None
+    series_year: Optional[int] = None
     ruling_date: date
     ruling: str
 
