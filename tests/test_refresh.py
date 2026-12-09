@@ -16,6 +16,7 @@ import populate.refresh_runs as refresh_runs
 import services.hansard_sitting_date_response as hansard_sitting_date_response_service
 from crud.attendance import CRUDAttendance
 from crud.refresh_run import CRUDRefreshRun
+from crud.report_search import CRUDReportSearch
 from crud.speech import CRUDSpeech
 from crud.vacuum import CRUDVacuum
 from database.attached_file import AttachedFile
@@ -1014,6 +1015,164 @@ def test_clean_run_links_reports_after_the_vacuum(
     assert run_statuses_at_link == [RefreshRunStatus.RUNNING]
     assert _get_only_refresh_run(scratch_engine).status == RefreshRunStatus.SUCCEEDED
     _assert_success_pinged(alerts)
+
+
+def _get_report_search_counts(scratch_engine: Engine) -> tuple[int, int]:
+    with Session(scratch_engine) as session:
+        report_count = session.exec(select(func.count()).select_from(Report)).one()
+        view_count = session.execute(
+            text("SELECT count(*) FROM report_search")
+        ).scalar_one()
+    return report_count, view_count
+
+
+def test_clean_run_refreshes_report_search_after_the_vacuum_and_before_report_links(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # NOTE: the views outlive the tables a test truncates, so empty them before the run refills them
+    CRUDReportSearch(scratch_session).refresh_views()
+    scratch_session.commit()
+    assert _get_report_search_counts(scratch_engine) == (0, 0)
+    seed_stored_sitting(scratch_session)
+    vacuum_analyze = CRUDVacuum.vacuum_analyze
+    refresh_views = CRUDReportSearch.refresh_views
+    events: list[str] = []
+
+    def record_and_vacuum_analyze(crud_vacuum: CRUDVacuum, table_name: str) -> None:
+        vacuum_analyze(crud_vacuum, table_name)
+        events.append(f"vacuum {table_name}")
+
+    def record_and_refresh_views(crud_report_search: CRUDReportSearch) -> None:
+        events.append("refresh views")
+        refresh_views(crud_report_search)
+
+    def record_and_populate_report_links(session: Session) -> int:
+        events.append("report links")
+        return 0
+
+    monkeypatch.setattr(CRUDVacuum, "vacuum_analyze", record_and_vacuum_analyze)
+    monkeypatch.setattr(CRUDReportSearch, "refresh_views", record_and_refresh_views)
+    monkeypatch.setattr(
+        refresh_runs, "populate_report_links", record_and_populate_report_links
+    )
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert events[-3:] == ["vacuum attendance", "refresh views", "report links"]
+    report_count, view_count = _get_report_search_counts(scratch_engine)
+    assert report_count > 0
+    assert view_count == report_count
+    _assert_success_pinged(alerts)
+
+
+def test_run_that_adds_nothing_still_refreshes_report_search(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
+    refresh_views = CRUDReportSearch.refresh_views
+    refresh_count = 0
+
+    def count_and_refresh_views(crud_report_search: CRUDReportSearch) -> None:
+        nonlocal refresh_count
+        refresh_count += 1
+        refresh_views(crud_report_search)
+
+    monkeypatch.setattr(CRUDReportSearch, "refresh_views", count_and_refresh_views)
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert refresh_count == 1
+
+
+def test_report_search_refresh_failure_fails_the_run_and_keeps_its_rows(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
+    report_links_populated = False
+
+    def refresh_views_that_fails(crud_report_search: CRUDReportSearch) -> None:
+        raise SQLAlchemyError("report search refresh failure")
+
+    def populate_report_links_that_records(session: Session) -> int:
+        nonlocal report_links_populated
+        report_links_populated = True
+        return 0
+
+    monkeypatch.setattr(CRUDReportSearch, "refresh_views", refresh_views_that_fails)
+    monkeypatch.setattr(
+        refresh_runs, "populate_report_links", populate_report_links_that_records
+    )
+
+    with pytest.raises(SQLAlchemyError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _get_only_refresh_run(scratch_engine)
+    assert refresh_run.status == RefreshRunStatus.FAILED
+    assert refresh_run.failure_reason is not None
+    assert refresh_run.failure_reason.startswith(
+        "After the data commit: SQLAlchemyError"
+    )
+    assert "report search refresh failure" in refresh_run.failure_reason
+    assert not report_links_populated
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
+    failure_messages = [
+        message
+        for message in alerts.messages
+        if message.startswith("Hansard refresh failed.")
+    ]
+    assert failure_messages == [
+        "Hansard refresh failed. SQLAlchemyError after the data commit"
+    ]
+    _assert_failure_pinged(alerts)
+
+
+def test_report_search_refresh_database_error_fails_the_run_and_keeps_its_rows(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
+    monkeypatch.setattr(
+        "crud.report_search.REPORT_SEARCH_VIEW_NAMES", ("no_such_view",)
+    )
+
+    with pytest.raises(SQLAlchemyError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _get_only_refresh_run(scratch_engine)
+    assert refresh_run.status == RefreshRunStatus.FAILED
+    assert refresh_run.failure_reason is not None
+    assert refresh_run.failure_reason.startswith(
+        "After the data commit: ProgrammingError"
+    )
+    assert "no_such_view" in refresh_run.failure_reason
+    _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
+    _assert_failure_pinged(alerts)
 
 
 def test_stale_report_links_are_alerted(

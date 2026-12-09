@@ -18,6 +18,7 @@ _INSERT_PATTERN = re.compile(r"^insert into (\w+)")
 _UPDATE_PATTERN = re.compile(r"^update (\w+) set (.*?)(?: where | returning |$)")
 _SET_COLUMN_PATTERN = re.compile(r"(?:^|,\s*)(\w+)\s*=")
 _VACUUM_PATTERN = re.compile(r"^vacuum \(analyze\) (\w+)")
+_REFRESH_PATTERN = re.compile(r"^refresh materialized view (?:concurrently )?(\w+)")
 _TABLE_TO_SEQUENCE = {"attendance": "sittingattendance_id_seq"}
 _DELETE_KEYWORD = "delete"
 _TRUNCATE_KEYWORD = "truncate"
@@ -124,6 +125,13 @@ def _get_statement_violations(
         not in role_grants.table_privileges
     ):
         violations.append(f"MAINTAIN on {vacuum_match[1]}")
+    refresh_match = _REFRESH_PATTERN.match(statement)
+    if (
+        refresh_match is not None
+        and _MAINTAIN_PRIVILEGE.format(table=refresh_match[1])
+        not in role_grants.table_privileges
+    ):
+        violations.append(f"MAINTAIN on {refresh_match[1]}")
     for table in _FROM_OR_JOIN_PATTERN.findall(statement):
         if table not in table_names:
             continue

@@ -115,6 +115,8 @@ _REFRESH_STATEMENT_STARTS = (
     "VACUUM (ANALYZE) speech",
     "VACUUM (ANALYZE) report",
     "VACUUM (ANALYZE) attendance",
+    "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search",
+    "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_word",
     "INSERT INTO report_link ",
     "UPDATE refresh_run SET",
 )
@@ -508,6 +510,22 @@ def test_dropping_maintain_on_speech_fails_the_refresh_run(
     )
 
     assert violations == ["MAINTAIN on speech"]
+
+
+def test_dropping_maintain_on_a_report_search_view_fails_the_refresh_run(
+    recorded_refresh_statements: list[str],
+) -> None:
+    role_grants = _get_role_grants()
+    weakened_grants = replace(
+        role_grants,
+        table_privileges=role_grants.table_privileges - {"MAINTAIN report_search_word"},
+    )
+
+    violations = get_grant_violations(
+        recorded_refresh_statements, _TABLE_NAMES, weakened_grants
+    )
+
+    assert violations == ["MAINTAIN on report_search_word"]
 
 
 def test_attendance_inserts_need_the_sequence_named_in_the_doc(
