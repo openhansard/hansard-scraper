@@ -36,12 +36,14 @@ from enums import (
     ActHistoryEntryKind,
     BillClass,
     BillEra,
+    BillNumberSeries,
     BillNumberSource,
     BillReportRole,
     BillResidueKind,
     BillResidueReason,
     BillResidueStatus,
     BillReviewItemKind,
+    BillSeriesCheckpointMissKind,
     EgazetteSupplementKind,
     ReportType,
 )
@@ -62,6 +64,8 @@ from schemas.bill_review_list import (
     BillResidueRow,
     BillReviewItem,
     BillReviewList,
+    BillSeriesCheckpoint,
+    BillSeriesCheckpointMiss,
     ThirdReadingDateMiss,
 )
 from schemas.bill_review_ruling import BillReviewRuling
@@ -87,6 +91,10 @@ from services.bill import (
     is_publication_date_misprinted,
 )
 from services.bill_assent import UNDATED_ASSENT_REFUSAL_REASONS
+from services.bill_series_checkpoint import (
+    KnownBillNumber,
+    get_bill_series_checkpoints,
+)
 from services.hand_kept_report import (
     ResolvedHandKeptBill,
     build_report_id_to_row_id,
@@ -3352,6 +3360,29 @@ def _build_third_reading_date_misses(
     ]
 
 
+def _get_series_checkpoints(inputs: _ReviewInputs) -> list[BillSeriesCheckpoint]:
+    series_bills = [
+        review_bill
+        for review_bill in inputs.review_bills
+        if get_bill_era(review_bill.report_dates[0].year) == BillEra.YEARS_1955_TO_1960
+        and not _is_fragment_bill(review_bill)
+    ]
+    return get_bill_series_checkpoints(
+        [review_bill.report_dates[0] for review_bill in series_bills],
+        [
+            KnownBillNumber(
+                review_bill.report_dates[0],
+                _get_bill_number_ordinal(review_bill.bill_group.bill_number),
+                review_bill.bill_group.title,
+            )
+            for review_bill in series_bills
+            if review_bill.bill_group.bill_number is not None
+            and get_bill_era(_get_bill_number_year(review_bill.bill_group.bill_number))
+            == BillEra.YEARS_1955_TO_1960
+        ],
+    )
+
+
 def _validate_can_apply_rulings(
     bill_review_rulings: list[BillReviewRuling], residue_rows: list[BillResidueRow]
 ) -> None:
@@ -3473,6 +3504,7 @@ def get_bill_review_list(
             inputs, third_reading_date_checks, third_reading_date_misses, residue_rows
         ),
         third_reading_date_misses=third_reading_date_misses,
+        series_checkpoints=_get_series_checkpoints(inputs),
         residue_rows=residue_rows,
     )
 
@@ -3491,6 +3523,41 @@ def _get_era_label(era: BillEra) -> str:
     return "2006 on"
 
 
+def _get_series_label(series: BillNumberSeries) -> str:
+    if series == BillNumberSeries.APRIL_1955_TO_MARCH_1959:
+        return "April 1955 to March 1959"
+    return "July 1959 to December 1960"
+
+
+def _describe_series_numbers(checkpoint: BillSeriesCheckpoint) -> str:
+    if checkpoint.series == BillNumberSeries.JULY_1959_TO_DECEMBER_1960:
+        return f"{_LAST_ORDINAL_BEFORE_THE_LISTING:,} numbers, the Bills Supplement listing opening at {_LAST_ORDINAL_BEFORE_THE_LISTING + 1:,}"
+    return f"numbers known up to {checkpoint.top_known_number:,}"
+
+
+def _describe_series_checkpoint(checkpoint: BillSeriesCheckpoint) -> str:
+    return f"{_get_series_label(checkpoint.series)}, {checkpoint.bill_count:,} bills against {_describe_series_numbers(checkpoint)}, {len(checkpoint.misses):,} of {checkpoint.known_number_count:,} known numbers miss the checkpoint"
+
+
+def _describe_series_checkpoint_miss(miss: BillSeriesCheckpointMiss) -> str:
+    printed = (
+        f"{miss.title} (number {miss.ordinal}, first read {miss.first_sitting_date})"
+    )
+    if miss.kind == BillSeriesCheckpointMissKind.MORE_BILLS_THAN_NUMBERS:
+        return f"more bills than the number, {printed}, {miss.bill_count:,} bills first read before it against at most {miss.ordinal - 1:,}"
+    return f"fewer bills than the number, {printed}, {miss.bill_count:,} bills first read on or before it against at least {miss.ordinal:,}"
+
+
+def _get_series_checkpoint_miss_lines(
+    series_checkpoints: list[BillSeriesCheckpoint],
+) -> list[str]:
+    return [
+        f"Test 1 series checkpoint missed, {_get_series_label(checkpoint.series)}: {_describe_series_checkpoint_miss(miss)}"
+        for checkpoint in series_checkpoints
+        for miss in checkpoint.misses
+    ]
+
+
 def get_summary_lines(review_list: BillReviewList) -> list[str]:
     lines = [
         f"Review items: {len(review_list.items):,}",
@@ -3500,8 +3567,16 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
     for done_tests in review_list.done_tests:
         era_label = _get_era_label(done_tests.era)
         if done_tests.era == BillEra.YEARS_1955_TO_1960:
+            fragment_bill_count = done_tests.hansard_bill_count - sum(
+                checkpoint.bill_count for checkpoint in review_list.series_checkpoints
+            )
             lines.append(
-                f"{era_label}, test 1 bill completeness: {done_tests.hansard_bill_count:,} bills from Hansard, no outside list"
+                f"{era_label}, test 1 bill completeness: "
+                + _CLAUSE_SEPARATOR.join(
+                    _describe_series_checkpoint(checkpoint)
+                    for checkpoint in review_list.series_checkpoints
+                )
+                + f"; {done_tests.hansard_bill_count:,} bills from Hansard; fragment bills left out of the checkpoint: {fragment_bill_count:,}"
             )
         else:
             lines.append(
@@ -3546,6 +3621,7 @@ def get_summary_lines(review_list: BillReviewList) -> list[str]:
             for residue_row in review_list.residue_rows
         )
     )
+    lines.extend(_get_series_checkpoint_miss_lines(review_list.series_checkpoints))
     lines.extend(
         f"Test 2 printed third reading missed, {_get_era_label(miss.era)}: {miss.bill_title} (bill number {miss.bill_number}, reports {miss.report_ids}), {miss.printed_law_number} prints {miss.third_reading_date}, the group's reports fall on {[str(report_date) for report_date in miss.report_dates]}"
         for miss in review_list.third_reading_date_misses

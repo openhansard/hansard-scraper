@@ -5,10 +5,12 @@ from pydantic import BaseModel, ConfigDict
 
 from enums import (
     BillEra,
+    BillNumberSeries,
     BillResidueKind,
     BillResidueReason,
     BillResidueStatus,
     BillReviewItemKind,
+    BillSeriesCheckpointMissKind,
 )
 
 
@@ -50,6 +52,26 @@ class ThirdReadingDateMiss(BaseModel):
     settled_by: Optional[BillResidueReason]
 
 
+class BillSeriesCheckpointMiss(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: BillSeriesCheckpointMissKind
+    first_sitting_date: date
+    ordinal: int
+    bill_count: int
+    title: str
+
+
+class BillSeriesCheckpoint(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    series: BillNumberSeries
+    bill_count: int
+    known_number_count: int
+    top_known_number: int
+    misses: list[BillSeriesCheckpointMiss]
+
+
 class BillEraDoneTests(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -82,4 +104,5 @@ class BillReviewList(BaseModel):
     items: list[BillReviewItem]
     done_tests: list[BillEraDoneTests]
     third_reading_date_misses: list[ThirdReadingDateMiss]
+    series_checkpoints: list[BillSeriesCheckpoint]
     residue_rows: list[BillResidueRow]

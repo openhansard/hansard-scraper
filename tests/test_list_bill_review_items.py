@@ -2643,3 +2643,60 @@ def test_test_4_counts_one_fact_once_and_can_reach_zero(
         "2006 on, test 4 residue facts: 0 open, 0 of them awaiting the Gazette; 1 resolved by a stored source and 0 ruled, apart; from 2 residue rows, where rows that restate one fact count once"
         in get_summary_lines(review_list)
     )
+
+
+def test_the_series_checkpoint_replaces_the_bare_count_in_test_1_of_1955_to_1960(
+    scratch_session: Session,
+) -> None:
+    stored_bill_ids = []
+    for report_id, title, first_reading_date in [
+        ("first", "First Bill", datetime(1957, 2, 1)),
+        ("second", "Second Bill", datetime(1957, 3, 1)),
+        ("third", "Third Bill", datetime(1957, 4, 1)),
+    ]:
+        report_ids = _seed_bill(
+            scratch_session,
+            report_id,
+            title,
+            first_reading_date,
+            first_reading_date.replace(day=15),
+        )
+        stored_bill_ids.append(
+            _seed_stored_bill(scratch_session, title, report_ids, True)
+        )
+    for sso_code, title, bill_number, stored_bill_id in [
+        ("FA1957", "First Act 1957", "1/1957", stored_bill_ids[0]),
+        ("TA1957", "Third Act 1957", "4/1957", stored_bill_ids[2]),
+    ]:
+        _seed_act_history_entry(
+            scratch_session, sso_code, title, bill_number, None, None, stored_bill_id
+        )
+    seed_bill_report(
+        scratch_session,
+        "appendix",
+        ReportType.BILL,
+        datetime(1957, 5, 1),
+        "APPENDIX - ABORTION BILL",
+        ["The second reading is deferred."],
+    )
+
+    review_list = get_bill_review_list(scratch_session, [], [], [], [], [])
+
+    first_checkpoint, second_checkpoint = review_list.series_checkpoints
+    assert (
+        first_checkpoint.bill_count,
+        first_checkpoint.known_number_count,
+        first_checkpoint.top_known_number,
+        len(first_checkpoint.misses),
+    ) == (3, 2, 4, 1)
+    assert second_checkpoint.bill_count == 0
+    lines = get_summary_lines(review_list)
+    assert (
+        "1955 to 1960, test 1 bill completeness: April 1955 to March 1959, 3 bills against numbers known up to 4, 1 of 2 known numbers miss the checkpoint; July 1959 to December 1960, 0 bills against 123 numbers, the Bills Supplement listing opening at 124, 0 of 0 known numbers miss the checkpoint; 4 bills from Hansard; fragment bills left out of the checkpoint: 1"
+        in lines
+    )
+    assert not any("no outside list" in line for line in lines)
+    assert (
+        "Test 1 series checkpoint missed, April 1955 to March 1959: fewer bills than the number, Third Bill (number 4, first read 1957-04-01), 3 bills first read on or before it against at least 4"
+        in lines
+    )
