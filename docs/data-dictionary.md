@@ -40,7 +40,7 @@ The sitting API returns five nested lists: permissions to be absent (PTBA), deba
 
 ## Tables
 
-The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, and recorded votes. Every table also has an integer primary key `id`, which the field tables leave out.
+The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, and recorded votes, then the two report search views. Every table also has an integer primary key `id`, which the field tables leave out. The two views have no `id` column.
 
 ### Report
 
@@ -823,6 +823,25 @@ One row per division, side, and party: how many Members of the party stood on th
 | `list_source` | DivisionVoteListSource | The list the rows came from. |
 | `vote_choice` | DivisionVoteChoice | `AYE`, `NO`, or `ABSTAIN`. A check constraint refuses any other. |
 | `division_id` | int | FK → `Division.id`. Unique with `vote_choice` and `party`. NULLs are not distinct in that uniqueness rule. |
+
+### report_search
+
+A materialized view with one row per report, whether or not the report has text. It has no SQLModel class. Migration `d4a91c7e5b28` builds it from `report.title_tsv` and the stored paragraph vectors in `speech.transcript_tsv`, never from the text, so it can never stem or split a word differently from paragraph search. Step 26 of the daily refresh rebuilds it with `REFRESH MATERIALIZED VIEW CONCURRENTLY`, so a supervised write to speech text or a title reaches it by the next run. The view includes reports on the takedown list, and the API leaves those out of every search. `rebuild.sh` refreshes it in its last step. See [refresh.md](refresh.md) and the data loss register row for the position cap.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `report_id` | int | `Report.id`. Unique, so the view can refresh concurrently. |
+| `search_tsv` | tsvector | The report's title vector at weight `A`, joined to its paragraph vectors in `speech.ordinal` order at weight `D`. A report with no title vector or no speech rows gets an empty vector for that part. Postgres keeps no word position past 16,383 and at most 256 positions per word, so a position past 16,383 counts as 16,383. GIN index. |
+| `character_count` | bigint | The sum of `char_length(speech.transcript)` over the report's speech rows, 0 for a report with none. The API reads it as the report's length. |
+
+### report_search_word
+
+A materialized view with one row per word that `report_search.search_tsv` holds, built with `ts_stat` over that column. It has no SQLModel class. The API reads it for the rarity of each typed word. The query inside `ts_stat` is a string that names the schema of `report_search`, and Postgres reads it at refresh time. Because pg_dump cannot see that dependency, a restore refreshes the two views in name order, so neither view may be renamed. Step 26 of the daily refresh refreshes it right after `report_search`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lexeme` | text | A stemmed word as the `english` search configuration stores it. Unique. |
+| `report_count` | int | How many reports' `search_tsv` hold the word, counted once per report. |
 
 ---
 

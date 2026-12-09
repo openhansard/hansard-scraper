@@ -24,9 +24,11 @@ unset FROM_DATE TO_DATE
 bash rebuild.sh
 ```
 
-The script has 71 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`71 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
+The script has 72 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`72 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
 
 Scripts that write a plan run their dry run first, then `--commit` against that plan. The wrapper does not pause for review between them. A step whose external input is unset is skipped and logged, so a completed run may still lack tables.
+
+The last step, `refresh_report_search_views`, fills the `report_search` and `report_search_word` materialized views. Setup's `create_tables` step builds them empty, because the migration runs before any speech row exists. The step runs last so that the views hold the final speech text and report titles. It refreshes `report_search` first, because the word view reads it.
 
 ## Variables
 
