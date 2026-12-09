@@ -640,16 +640,37 @@ def test_a_merged_group_keeps_the_stored_bill_that_holds_its_first_report_and_it
         ),
     ],
 )
-def test_a_fragment_bill_that_a_row_points_at_is_not_retired(
+def test_a_merge_with_rows_pointing_at_two_of_its_bills_is_refused(
     scratch_session: Session,
     table: str,
     seed_dependent: Callable[[Session, _SeededFragment], None],
 ) -> None:
     seeded = _seed_bill_and_committee_fragment(scratch_session)
     seed_dependent(scratch_session, seeded)
+    scratch_session.add(
+        Act(
+            sso_code="MAA1958",
+            title="Muslims (Amendment) Act",
+            bill_id=seeded.survivor_id,
+        )
+    )
+    scratch_session.commit()
 
     with pytest.raises(HansardWriteCheckError, match=f"rows of {table} point at it"):
         get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+
+def test_a_merge_keeps_the_one_stored_bill_a_row_points_at(
+    scratch_session: Session,
+) -> None:
+    seeded = _seed_bill_and_committee_fragment(scratch_session)
+    _seed_history_entry_pointing_at_the_fragment(scratch_session, seeded)
+
+    plan = get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+    (planned_retirement,) = plan.retired_bills
+    assert planned_retirement.bill_id == seeded.survivor_id
+    assert planned_retirement.into_bill_id == seeded.fragment_id
 
 
 def test_a_stored_bill_whose_reports_the_rule_leaves_out_is_retired_with_no_target(

@@ -354,9 +354,10 @@ def _get_stored_bill_merge(
     report_ids: list[int],
     stored_bill_id_to_report_ids: dict[int, list[int]],
     report_id_to_stored_bill_id: dict[int, int],
+    pointed_bill_ids: frozenset[int],
 ) -> Optional[_StoredBillMerge]:
-    survivor_bill_id = report_id_to_stored_bill_id.get(report_ids[0])
-    if survivor_bill_id is None:
+    first_report_bill_id = report_id_to_stored_bill_id.get(report_ids[0])
+    if first_report_bill_id is None:
         return None
     stored_bill_ids = {
         report_id_to_stored_bill_id[report_id]
@@ -368,6 +369,13 @@ def _get_stored_bill_merge(
         for stored_bill_id in stored_bill_ids
     ):
         return None
+    # NOTE: the one stored bill other rows point at survives, so those rows keep their bill; with two or more pointed at, the others' retirement is refused
+    pointed_stored_bill_ids = stored_bill_ids & pointed_bill_ids
+    survivor_bill_id = (
+        next(iter(pointed_stored_bill_ids))
+        if len(pointed_stored_bill_ids) == 1
+        else first_report_bill_id
+    )
     return _StoredBillMerge(
         survivor_bill_id, sorted(stored_bill_ids - {survivor_bill_id})
     )
@@ -431,11 +439,9 @@ def _get_table_to_pointed_bill_ids(
 
 
 def _validate_can_retire_bills(
-    session: Session,
-    context: BillGroupingContext,
+    table_to_pointed_bill_ids: dict[str, frozenset[int]],
     planned_retirements: list[PlannedBillRetirement],
 ) -> None:
-    table_to_pointed_bill_ids = _get_table_to_pointed_bill_ids(session, context)
     for planned_retirement in planned_retirements:
         pointing_tables = [
             table
@@ -500,6 +506,8 @@ def get_bill_fix_plan(
         for stored_bill_id, report_ids in stored_bill_id_to_report_ids.items()
         for report_id in report_ids
     }
+    table_to_pointed_bill_ids = _get_table_to_pointed_bill_ids(session, context)
+    pointed_bill_ids = frozenset().union(*table_to_pointed_bill_ids.values())
     stored_bill_id_to_bill_index: dict[int, int] = {}
     regrouped_report_ids: list[list[int]] = []
     planned_retirements: list[PlannedBillRetirement] = []
@@ -516,6 +524,7 @@ def get_bill_fix_plan(
             bill_group.report_ids,
             stored_bill_id_to_report_ids,
             report_id_to_stored_bill_id,
+            pointed_bill_ids,
         )
         if stored_bill_merge is None:
             regrouped_report_ids.append(bill_group.report_ids)
@@ -539,7 +548,7 @@ def get_bill_fix_plan(
             },
         )
     )
-    _validate_can_retire_bills(session, context, planned_retirements)
+    _validate_can_retire_bills(table_to_pointed_bill_ids, planned_retirements)
     fixed_context = get_fixed_bill_grouping_context(
         session, context, hand_kept_passed_bills, stored_bill_id_to_bill_index
     )
