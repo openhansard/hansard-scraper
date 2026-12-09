@@ -67,7 +67,7 @@ _MONEYLENDERS_BILLS = _build_linkable_bills(
     {1, 2},
 )
 
-_HAND_KEPT_ENTRY_COUNT = 11
+_HAND_KEPT_ENTRY_COUNT = 20
 _HAND_KEPT_ENTRIES = frozenset(
     {
         ("ABA1965", 10),
@@ -81,6 +81,15 @@ _HAND_KEPT_ENTRIES = frozenset(
         ("SFA2001", 11),
         ("SWA1995", 2),
         ("TMA1998", 4),
+        ("AHPA2011", 11),
+        ("CLLTCA2019", 8),
+        ("DRA1999", 38),
+        ("GCA1973", 7),
+        ("HPA2007", 13),
+        ("MECESA2000", 12),
+        ("MLSA2015", 5),
+        ("MRA1997", 34),
+        ("NRDA2007", 10),
     }
 )
 
@@ -410,7 +419,7 @@ def test_a_misprinted_title_links_to_nothing_by_rule() -> None:
     )
 
 
-def test_the_hand_kept_file_names_the_eleven_entries_once_each() -> None:
+def test_the_hand_kept_file_names_the_twenty_entries_once_each() -> None:
     entries = [(link.sso_code, link.ordinal) for link in get_hand_kept_act_links()]
 
     assert len(entries) == _HAND_KEPT_ENTRY_COUNT
