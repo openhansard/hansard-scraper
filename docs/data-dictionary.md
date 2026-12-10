@@ -30,7 +30,7 @@ Person (one row per individual)
   └── Speaker    (one row per person per parliament)
 ```
 
-`Sitting` also has `AttachedFile` rows, one per file it lists. `Report` has `AttachedFilePointer` rows, one per download link in its raw HTML, and a pointer can name its `AttachedFile`. `AttachedFileAddressCheck` holds what SPRS answered for each address, joined to both by `download_value`. `Report` also has `ReportPicture` rows, one per inline picture in its raw HTML.
+`Sitting` also has `AttachedFile` rows, one per file it lists. `Report` has `AttachedFilePointer` rows, one per download link in its raw HTML, and a pointer can name its `AttachedFile`. `AttachedFileAddressCheck` holds what SPRS answered for each address, joined to both by `download_value`. `Report` also has `ReportPicture` rows, one per inline picture in its raw HTML. `ReportAskerRepeat` marks the `ReportAsker` credits whose question another report holds.
 
 `Report` and `Sitting` share `sitting_date`, `parliament_number`, and `volume_number` as natural join keys. `Speech.speaker_id` links to `Speaker.id` where the match has been resolved.
 
@@ -101,6 +101,17 @@ One row per asker of a parliamentary question in a report.
 | `report_id` | int | FK → `Report.id`. |
 | `speaker_id` | int | FK → `Speaker.id`, NULL when the printed name resolves to no single Membership. |
 | `reader_speaker_id` | int | FK → `Speaker.id`, for the reader. |
+
+### ReportAskerRepeat
+
+One row for each credit that does not count and each report where its question counts. A credit whose questions are kept in three reports has three rows. Unique on `report_asker_id` and `kept_report_id`. Neither the credit nor the report is deleted, so a reader who wants every credit ignores this table. See [ADR 0024](adr/0024-count-a-repeated-question-once.md).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rule` | RepeatRule | `RepeatRule`, Postgres type `repeatrule`: `SAME_TEXT` (the same question text within 30 days), `CITATION` (a report cites the date of the earlier answer), or `HAND_KEPT` (a pair in `data/question_repeats.json`). |
+| `kind` | RepeatKind | `RepeatKind`, Postgres type `repeatkind`: `DEFERRED`, `WRITTEN_COPY`, `CONTINUED`, `FURTHER_INFORMATION`, or `TAKEN_IN_STATEMENT`. |
+| `report_asker_id` | int | FK → `ReportAsker.id`, the credit that does not count. |
+| `kept_report_id` | int | FK → `Report.id`, the report where the question counts. Indexed. |
 
 ### ReportParticipant
 
