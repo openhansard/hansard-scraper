@@ -399,6 +399,9 @@ _INLINE_LABEL_TITLE_WORD_RE = re.compile(
 _INLINE_LABEL_NAME_WORD_RE = re.compile(r"[A-Za-z][A-Za-z'’-]+")
 _MAX_INLINE_LABEL_WORDS = 12
 _INLINE_LABEL_QUESTION_TEXT_RE = re.compile(r"^\W*To ask\b", re.IGNORECASE)
+_BOLD_OFFICE_NAME_RE = re.compile(
+    r"^\(\s*(?P<name>" + _INLINE_HONORIFIC + r" [^()]{2,50}?)\s*\)?\s*:"
+)
 
 # NOTE: the list is explicit on purpose: other headings sit inside a member's speech.
 _SECTION_BOUNDARY_HEADINGS = frozenset(
@@ -1353,6 +1356,15 @@ def _get_inline_name_label_match(
     return label_match
 
 
+def _get_bold_office_name(raw_speaker: str, transcript: str) -> Optional[str]:
+    if not raw_speaker.startswith(_DEFINITE_ARTICLE + _SPACE) or (
+        OPENING_PARENTHESIS in raw_speaker
+    ):
+        return None
+    name_match = _BOLD_OFFICE_NAME_RE.match(transcript.replace(BOLD_MARKER, "").strip())
+    return None if name_match is None else name_match.group("name")
+
+
 def _get_language_note(note_match: Optional[re.Match]) -> Optional[str]:
     if note_match is None:
         return None
@@ -1618,6 +1630,11 @@ def _parse_speeches(
                 ):
                     current_speaker = None
                 continue
+            # NOTE: the source bolds an office and leaves its name bracket outside the bold run, so the label takes the name as printed and the row keeps its text.
+            if report_version == ReportVersion.SPRS2:
+                office_name = _get_bold_office_name(raw_speaker, transcript)
+                if office_name is not None:
+                    raw_speaker += f" ({office_name})"
             new_speaker = raw_speaker
             new_speaker = _QUESTION_NUMBER_PREFIX_RE.sub("", new_speaker)
             new_speaker = _UNSPACED_HONORIFIC_RE.sub(r"\1 \2", new_speaker)

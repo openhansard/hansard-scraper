@@ -1,0 +1,27 @@
+{
+  "why": "The markup bolds the office and leaves the name bracket outside the bold run, so the row holds \"(Assoc Prof Dr Yaacob Ibrahim):\". The label takes the name as printed and the row keeps its text.",
+  "source_report_id": 20916,
+  "report_version": "sprs2",
+  "report_type": "president-address",
+  "title": "Ministry of Information, Communications and The Arts",
+  "subtitle": null,
+  "original_title": "Ministry of Information, Communications and The Arts",
+  "html": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\r\n<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" /><head></head><body><div class=\"hansardContent\"><table bgcolor=\"#FFFFFF\" border=\"1\" bordercolor=\"#000000\" cellpadding=\"1\" cellspacing=\"0\" width=\"100%\"><tr><td><table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">12</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">1</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">88</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">1</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">10-10-2011</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">President's Address</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">Ministry of Information, Communications and The Arts</font></td></tr><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Assoc Prof Dr  Yaacob Ibrahim</font></td></tr></table></td></tr></table><p class=\"column\">Page: 34</p><h1 class=\"title topictitle1\">Ministry of Information, Communications and The Arts<!--topictitle--></h1>\r\n<div class=\"body hansardBaseBody hansardContenteBody\" id=\"id-18ab04dc-17b5-4ecd-8fc9-20ca5f9dcdbd\"><a name=\"id-18ab04dc-17b5-4ecd-8fc9-20ca5f9dcdbd\"><!--a--></a><h2 class=\"shortdesc hcSubTitle\">(Addendum to the President’s\r\nAddress)</h2>\r\n<div class=\"section hcSection hcSpeech\" id=\"id-4525f30f-7331-417c-be81-bb1bb1f5cbe4\"><a name=\"president-address__id-4525f30f-7331-417c-be81-bb1bb1f5cbe4\"><!--a--></a><p class=\"p hcParagraph\" id=\"id-5d3dda89-ba8d-421b-823d-d3f6213e0cb8\"><a name=\"president-address__id-5d3dda89-ba8d-421b-823d-d3f6213e0cb8\"><!--a--></a><strong class=\"ph b\">The Minister for Information,\r\nCommunications and the Arts</strong> (<span class=\"ph hcInline hcMember\"><strong class=\"ph b\">Assoc Prof Dr Yaacob Ibrahim)</strong></span><strong class=\"ph b\">:</strong></p>\r\n<p class=\"p hcParagraph\" id=\"id-35e5bf85-b805-4360-8b88-cfd06595f1a9\"><a name=\"president-address__id-35e5bf85-b805-4360-8b88-cfd06595f1a9\"><!--a--></a>MICA’s mission is to build\r\na Creative People, a Gracious Community and a Connected Singapore.\r\nSingapore will be celebrating its 50th year of independence in 2015.\r\nWe have achieved much economically and become a vibrant global city\r\nwith world-class living environment and infrastructure. We need\r\nto focus equally on making Singapore an endearing home for our people\r\nand foster a strong sense of belonging and national identity. </p>\r\n<p class=\"p hcParagraph\" id=\"id-31ef00c8-d9f0-4c0e-9427-29c820cec7d2\"><a name=\"president-address__id-31ef00c8-d9f0-4c0e-9427-29c820cec7d2\"><!--a--></a>Arts and culture serve as\r\nan important platform for us to celebrate our heritage and shared\r\nvalues. With this objective, MICA embarked on the Arts and Culture\r\nStrategic Review (ACSR) last year. One of the recommendations of\r\nthe People Sector-led ACSR committee is to strengthen arts and cultural\r\nofferings, making it an integral part of everyday life for all.</p>\r\n</div>\r\n</div>\r\n</div></body></html>",
+  "expected_rows": [
+    [
+      "The Minister for Information, Communications and the Arts (Assoc Prof Dr Yaacob Ibrahim)",
+      "(Assoc Prof Dr Yaacob Ibrahim):",
+      "SPEECH"
+    ],
+    [
+      "The Minister for Information, Communications and the Arts (Assoc Prof Dr Yaacob Ibrahim)",
+      "MICA’s mission is to build a Creative People, a Gracious Community and a Connected Singapore. Singapore will be celebrating its 50th year of independence in 2015. We have achieved much economically and become a vibrant global city with world-class living environment and infrastructure. We need to focus equally on making Singapore an endearing home for our people and foster a strong sense of belonging and national identity.",
+      "SPEECH"
+    ],
+    [
+      "The Minister for Information, Communications and the Arts (Assoc Prof Dr Yaacob Ibrahim)",
+      "Arts and culture serve as an important platform for us to celebrate our heritage and shared values. With this objective, MICA embarked on the Arts and Culture Strategic Review (ACSR) last year. One of the recommendations of the People Sector-led ACSR committee is to strengthen arts and cultural offerings, making it an integral part of everyday life for all.",
+      "SPEECH"
+    ]
+  ]
+}
