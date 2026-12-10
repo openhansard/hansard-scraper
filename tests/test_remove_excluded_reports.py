@@ -585,6 +585,45 @@ def test_commit_deletes_the_repeat_rows_of_a_removed_credit_and_of_a_removed_kep
     assert _get_repeat_pairs(scratch_session) == [(_KEPT_REPORT_ID, _OTHER_REPORT_ID)]
 
 
+def test_commit_counts_a_repeat_row_between_two_removed_reports_once(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_speech(
+        scratch_session, _add_report(scratch_session, _SECOND_EXCLUDED_REPORT_ID, _TEXT)
+    )
+    excluded_report_ids = [
+        ExcludedReportId(
+            report_id=report_id,
+            kept_report_id=_KEPT_REPORT_ID,
+            reason="duplicate",
+        )
+        for report_id in (_EXCLUDED_REPORT_ID, _SECOND_EXCLUDED_REPORT_ID)
+    ]
+    monkeypatch.setattr(
+        remove_excluded_reports_script,
+        "get_excluded_report_ids",
+        lambda: excluded_report_ids,
+    )
+    _add_askers(scratch_session, _EXCLUDED_REPORT_ID, 1)
+    scratch_session.add(
+        ReportAskerRepeat(
+            rule=RepeatRule.SAME_TEXT,
+            kind=RepeatKind.DEFERRED,
+            report_asker_id=_get_credit_id(scratch_session, _EXCLUDED_REPORT_ID),
+            kept_report_id=_get_report_row_id(
+                scratch_session, _SECOND_EXCLUDED_REPORT_ID
+            ),
+        )
+    )
+    scratch_session.commit()
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_repeat_pairs(scratch_session) == []
+
+
 def test_commit_refuses_when_fewer_repeat_rows_are_deleted_than_planned(
     scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
