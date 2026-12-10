@@ -23,7 +23,7 @@ from enums import (
 )
 from populate.report_asker_repeats import get_report_asker_repeat_plan
 
-_FIXTURE_PATH = Path(__file__).parent / "fixtures" / "question_repeats.json"
+_FIXTURE_PATH = Path(__file__).parent / "fixtures" / "question_repeats" / "reports.json"
 _PARLIAMENT_NUMBER = 14
 _NOT_ASKED_ALOUD_TEXT = "NOT_ASKED_ALOUD"
 
