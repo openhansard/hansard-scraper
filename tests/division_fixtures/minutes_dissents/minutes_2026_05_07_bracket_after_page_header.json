@@ -1,0 +1,26 @@
+{
+ "why": "7 May 2026, minutes id 618: after the list and a page header, a line opens a bracket the next line does not close. Expected values hand-checked against the printed text on 10 Dec 2026.",
+ "expected_recorded_dissents": [
+  {
+   "ordinal": 1,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put and agreed to",
+   "question_text": null,
+   "printed_names": [
+    "Mr Abdul Muhaimin Abdul Malik (Sengkang)",
+    "Ms Eileen Chong Pei Shan (Non-Constituency Member)",
+    "Mr Chua Kheng Wee Louis (Sengkang)",
+    "Mr Fadli Fawzi (Aljunied)",
+    "Mr Gerald Giam Yean Song (Aljunied)",
+    "Ms He Ting Ru (Sengkang)",
+    "Ms Sylvia Lim (Aljunied)",
+    "Mr Low Wu Yang Andre (Non-Constituency Member)",
+    "Mr Pritam Singh (Aljunied)",
+    "Mr Dennis Tan Lip Fong (Hougang)",
+    "Mr Kenneth Tiong Boon Kiat (Aljunied)"
+   ]
+  }
+ ]
+}

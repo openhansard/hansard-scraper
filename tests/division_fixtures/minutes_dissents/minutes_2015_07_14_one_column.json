@@ -1,0 +1,39 @@
+{
+ "why": "14 Jul 2015, minutes id 288: the first 'with the following Members dissenting' lists, one name a line, then blank lines. Expected values hand-checked against the printed text on 10 Dec 2026.",
+ "expected_recorded_dissents": [
+  {
+   "ordinal": 1,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a second time.",
+   "printed_names": [
+    "Ms Sylvia Lim (Aljunied)",
+    "Mr Low Thia Khiang (Aljunied)",
+    "Mr Muhamad Faisal Abdul Manap (Aljunied)",
+    "Mr Pritam Singh (Aljunied)",
+    "Mr Png Eng Huat (Hougang)",
+    "Mr Gerald Giam Yean Song (Non-Constituency Member)",
+    "Mr Yee Jenn Jong (Non-Constituency Member)"
+   ]
+  },
+  {
+   "ordinal": 2,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a third time.",
+   "printed_names": [
+    "Ms Sylvia Lim (Aljunied)",
+    "Mr Low Thia Khiang (Aljunied)",
+    "Mr Muhamad Faisal Abdul Manap (Aljunied)",
+    "Mr Pritam Singh (Aljunied)",
+    "Mr Png Eng Huat (Hougang)",
+    "Mr Gerald Giam Yean Song (Non-Constituency Member)",
+    "Mr Yee Jenn Jong (Non-Constituency Member)"
+   ]
+  }
+ ]
+}

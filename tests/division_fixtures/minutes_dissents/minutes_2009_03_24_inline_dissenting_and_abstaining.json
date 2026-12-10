@@ -1,0 +1,66 @@
+{
+ "why": "24 Mar 2009, minutes id 120: the older inline wording, one sentence naming a dissent and four abstentions. Expected values hand-checked against the printed text on 10 Dec 2026.",
+ "expected_recorded_dissents": [
+  {
+   "ordinal": 1,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a second time.",
+   "printed_names": [
+    "Mr Christopher De Souza (Member for Holland-Bukit Timah)"
+   ]
+  },
+  {
+   "ordinal": 2,
+   "choice": "ABSTENTION",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a second time.",
+   "printed_names": [
+    "Mdm Halimah Yacob (Member for Jurong)",
+    "Ms Sylvia Lim (Non-Constituency Member)",
+    "Mr Low Thia Khiang (Member for Hougang)",
+    "Ms Denise Phua Lay Peng (Member for Jalan Besar)"
+   ]
+  },
+  {
+   "ordinal": 3,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Clauses 1 to 6 inclusive agreed to",
+   "question_text": null,
+   "printed_names": [
+    "Mr Christopher De Souza (Member for Holland-Bukit Timah)"
+   ]
+  },
+  {
+   "ordinal": 4,
+   "choice": "DISSENT",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a third time.",
+   "printed_names": [
+    "Mr Christopher De Souza (Member for Holland-Bukit Timah)"
+   ]
+  },
+  {
+   "ordinal": 5,
+   "choice": "ABSTENTION",
+   "list_status": "STORED",
+   "printed_count": null,
+   "printed_decision": "Question put, and agreed to",
+   "question_text": "That the Bill be now read a third time.",
+   "printed_names": [
+    "Mdm Halimah Yacob (Member for Jurong)",
+    "Ms Sylvia Lim (Non-Constituency Member)",
+    "Mr Low Thia Khiang (Member for Hougang)",
+    "Ms Denise Phua Lay Peng (Member for Jalan Besar)"
+   ]
+  }
+ ]
+}

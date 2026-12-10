@@ -4062,6 +4062,16 @@
                 }
             }
         ],
+        "./scripts/apply_minutes_recorded_dissents.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 13,
+                    "lineCount": 5
+                }
+            }
+        ],
         "./scripts/apply_printed_places.py": [
             {
                 "code": "reportArgumentType",
