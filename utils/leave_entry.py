@@ -4,7 +4,14 @@ from datetime import date
 from typing import Optional, Sequence
 
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
-from utils.names import normalize_name, period_normalize, strip_title
+from utils.names import (
+    normalize_name,
+    period_normalize,
+    spelling_normalize,
+    strip_bin,
+    strip_middle_haji,
+    strip_title,
+)
 
 YEAR_ORDER_BREAK_GROUP = "year_order_break"
 
@@ -25,6 +32,8 @@ _LETTER_SEPARATOR_RE = re.compile(r"[.\s]")
 _LEAVE_TITLE_PREFIXES = ("A/P ", "Radm ")
 _MD_WORD_RE = re.compile(r"\bMd\b")
 _MOHD = "Mohd"
+_APOSTROPHE_RE = re.compile(r"['`’]")
+_NAME_MARK_RE = re.compile(r"[.,?]")
 
 MONTH_NAME_TO_NUMBER = {
     "jan": 1,
@@ -233,3 +242,11 @@ def get_leave_name_form(name: str) -> str:
 # NOTE: the key drops the full stops after initials, because a sitting's attendance list prints "David T. E. Lim" where its leave table prints "David T E Lim".
 def get_leave_name_key(name: str) -> str:
     return period_normalize(strip_title(normalize_name(get_leave_name_form(name))))
+
+
+def get_leave_clean_name_key(name: str) -> str:
+    unmarked_name = _NAME_MARK_RE.sub(
+        _SPACE,
+        _APOSTROPHE_RE.sub("", strip_title(normalize_name(get_leave_name_form(name)))),
+    )
+    return strip_middle_haji(strip_bin(spelling_normalize(unmarked_name))).lower()

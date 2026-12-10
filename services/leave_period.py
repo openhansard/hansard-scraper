@@ -1,5 +1,6 @@
 import json
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -19,12 +20,13 @@ from utils.leave_entry import (
     LeaveDates,
     LeaveEntry,
     get_candidate_years,
+    get_leave_clean_name_key,
     get_leave_name_form,
     get_leave_name_key,
     get_nearest_year_dates,
     get_open_period_candidate_years,
 )
-from utils.names import normalize_name, strip_title
+from utils.names import invert_to_natural, normalize_name, strip_title
 from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
 from utils.speaker_resolution_constants import (
     COLONIAL_PARLIAMENT_FALLBACKS,
@@ -135,6 +137,28 @@ class LeaveNameLookups:
     inverted_name_to_canonical: dict[tuple[str, int], str]
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
     speaker_id_to_person_id: dict[int, Optional[int]]
+    clean_name_key_to_speaker_ids: dict[tuple[str, int], list[int]]
+
+
+def _build_clean_name_key_to_speaker_ids(
+    speakers: list[Speaker],
+) -> dict[tuple[str, int], list[int]]:
+    clean_name_key_to_speaker_ids: defaultdict[tuple[str, int], list[int]] = (
+        defaultdict(list)
+    )
+    for speaker in speakers:
+        if speaker.id is None:
+            continue
+        clean_name_keys = {
+            get_leave_clean_name_key(roster_name)
+            for roster_name in (speaker.name, invert_to_natural(speaker.name))
+            if roster_name is not None
+        }
+        for clean_name_key in clean_name_keys:
+            clean_name_key_to_speaker_ids[
+                (clean_name_key, speaker.parliament_number)
+            ].append(speaker.id)
+    return clean_name_key_to_speaker_ids
 
 
 def build_leave_name_lookups(
@@ -155,6 +179,7 @@ def build_leave_name_lookups(
             for speaker in speakers
             if speaker.id is not None
         },
+        _build_clean_name_key_to_speaker_ids(speakers),
     )
 
 
@@ -203,6 +228,21 @@ def _get_roster_name_form_speaker_ids(
     return speaker_ids
 
 
+def _get_clean_name_speaker_ids(
+    name: str, parliament_number: int, leave_name_lookups: LeaveNameLookups
+) -> list[int]:
+    clean_name_key = get_leave_clean_name_key(name)
+    return [
+        speaker_id
+        for roster_parliament_number in _get_roster_parliament_numbers(
+            parliament_number
+        )
+        for speaker_id in leave_name_lookups.clean_name_key_to_speaker_ids.get(
+            (clean_name_key, roster_parliament_number), []
+        )
+    ]
+
+
 def get_leave_entry_speaker_link(
     name: str,
     parliament_number: Optional[int],
@@ -228,7 +268,8 @@ def get_leave_entry_speaker_link(
     if parliament_number is None:
         return None
     speaker_id = _get_one_member_speaker_id(
-        _get_roster_name_form_speaker_ids(name, parliament_number, leave_name_lookups),
+        _get_roster_name_form_speaker_ids(name, parliament_number, leave_name_lookups)
+        or _get_clean_name_speaker_ids(name, parliament_number, leave_name_lookups),
         leave_name_lookups.speaker_id_to_person_id,
     )
     if speaker_id is None:

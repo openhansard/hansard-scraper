@@ -65,6 +65,7 @@ def _get_link(
             _INVERTED_NAME_TO_CANONICAL,
             _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID,
             {},
+            {},
         ),
         entry_name_key_to_speaker_ids or {},
     )
@@ -225,12 +226,15 @@ def test_get_sitting_entry_lines_on_a_list_sitting_keeps_the_printed_entry() -> 
 _JULY_1997_PARLIAMENT_NUMBER = 9
 _JULY_1997_SPEAKERS = [
     Speaker(
+        id=speaker_id,
         name=name,
         party="PAP",
         is_legislative_assembly=False,
         parliament_number=_JULY_1997_PARLIAMENT_NUMBER,
     )
-    for name in ("Lim T E, David", "Sinnakaruppan, R", "Vasoo, S", "Lim Hwee Hua")
+    for speaker_id, name in enumerate(
+        ("Lim T E, David", "Sinnakaruppan, R", "Vasoo, S", "Lim Hwee Hua"), start=1
+    )
 ]
 _JULY_1997_SPEAKER_NAME_TO_ID = {
     speaker.name: speaker_id
@@ -266,14 +270,10 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     return get_leave_entry_speaker_link(
         name,
         _JULY_1997_PARLIAMENT_NUMBER,
-        LeaveNameLookups(
+        build_leave_name_lookups(
+            _JULY_1997_SPEAKERS,
             lookups,
             build_inverted_name_to_canonical(_JULY_1997_SPEAKERS),
-            {
-                (speaker.name, _JULY_1997_PARLIAMENT_NUMBER): speaker_id
-                for speaker_id, speaker in enumerate(_JULY_1997_SPEAKERS, start=1)
-            },
-            {},
         ),
         entry_name_key_to_speaker_ids,
     )
@@ -297,7 +297,12 @@ def test_a_name_that_differs_from_the_attendance_entry_in_more_than_full_stops_l
     None
 ):
     assert _get_july_1997_link("Mr David T Lim") is None
-    assert _get_july_1997_link("Mr Lim T E David") is None
+
+
+def test_a_roster_name_printed_without_its_comma_links_the_roster_name() -> None:
+    assert _get_july_1997_link("Mr Lim T E David") == LeaveEntrySpeakerLink(
+        1, LeaveSpeakerLinkSource.ROSTER_NAME
+    )
 
 
 def test_the_leave_name_key_ignores_full_stops_after_initials() -> None:
@@ -317,15 +322,20 @@ _FORMS_SPEAKER_NAMES = (
     "Beng Kian Lam, Arthur",
     "Yaacob Bin Mohamed",
     "Lee Yock Suan",
+    "Low Seow Chay, Assoc Prof",
+    "Hu Tsu Tau, Richard",
+    "Saidi Shariff",
+    "Yu-Foo Yee Shoon",
 )
 _FORMS_SPEAKERS = [
     Speaker(
+        id=speaker_id,
         name=name,
         party="PAP",
         is_legislative_assembly=False,
         parliament_number=_FORMS_PARLIAMENT_NUMBER,
     )
-    for name in _FORMS_SPEAKER_NAMES
+    for speaker_id, name in enumerate(_FORMS_SPEAKER_NAMES, start=1)
 ]
 _FORMS_NAME_TO_SPEAKER_ID = {
     name: speaker_id for speaker_id, name in enumerate(_FORMS_SPEAKER_NAMES, start=1)
@@ -336,14 +346,10 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     return get_leave_entry_speaker_link(
         name,
         _FORMS_PARLIAMENT_NUMBER,
-        LeaveNameLookups(
+        build_leave_name_lookups(
+            _FORMS_SPEAKERS,
             build_speaker_lookups(_FORMS_SPEAKERS),
             build_inverted_name_to_canonical(_FORMS_SPEAKERS),
-            {
-                (name, _FORMS_PARLIAMENT_NUMBER): speaker_id
-                for name, speaker_id in _FORMS_NAME_TO_SPEAKER_ID.items()
-            },
-            {},
         ),
         {},
     )
@@ -363,6 +369,12 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
         ("Mr Zulkifli Baharudin", "Zulkifli Bin Baharudin"),
         ("Dr Arthur Beng Kian Lam", "Beng Kian Lam, Arthur"),
         ("Inche Yaacob Bin Mohamed Al-Haj", "Yaacob Bin Mohamed"),
+        ("A/P Low Seow Chay`", "Low Seow Chay, Assoc Prof"),
+        ("Dr Hu Tsu Tau Richard", "Hu Tsu Tau, Richard"),
+        ("Encik Mohamad Maidin BPM", "Mohamed Maidin BPM"),
+        ("Tuan Haji Ya'acob Mohamed", "Yaacob Bin Mohamed"),
+        ("Encik Saidi Haji Shariff", "Saidi Shariff"),
+        ("Mrs Yu Foo Yee Shoon ??", "Yu-Foo Yee Shoon"),
     ],
 )
 def test_a_roster_name_form_links_the_roster_name(
@@ -383,6 +395,33 @@ def test_letters_that_are_no_honour_stay_in_the_name() -> None:
 
 def test_honour_letters_with_no_mark_before_them_stay_in_the_name() -> None:
     assert get_leave_name_form("Mr Ho See Beng PBM") == "Mr Ho See Beng PBM"
+
+
+def test_a_clean_name_key_that_two_speakers_hold_links_nothing() -> None:
+    speakers = [
+        Speaker(
+            id=speaker_id,
+            name=name,
+            party="PAP",
+            is_legislative_assembly=False,
+            parliament_number=_FORMS_PARLIAMENT_NUMBER,
+        )
+        for speaker_id, name in enumerate(("Tan Ah-Kow", "Tan Ah Kow."), start=1)
+    ]
+
+    assert (
+        get_leave_entry_speaker_link(
+            "Mr Tan Ah Kow`",
+            _FORMS_PARLIAMENT_NUMBER,
+            build_leave_name_lookups(
+                speakers,
+                build_speaker_lookups(speakers),
+                build_inverted_name_to_canonical(speakers),
+            ),
+            {},
+        )
+        is None
+    )
 
 
 def _get_assembly_link(
