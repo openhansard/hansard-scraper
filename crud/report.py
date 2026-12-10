@@ -123,6 +123,7 @@ class ReportParticipantReportRow:
     sitting_date: datetime
     title: str
     mps_speaking_header: Optional[str]
+    report_version: str
 
 
 @dataclass(frozen=True)
@@ -644,20 +645,21 @@ class CRUDReport:
         self, report_ids: list[int], report_types: Sequence[str]
     ) -> list[ReportParticipantReportRow]:
         statement = (
-            select(
-                Report.id,
-                Report.parliament_number,
-                Report.sitting_date,
-                Report.title,
+            sqlalchemy.select(
+                col(Report.id),
+                col(Report.parliament_number),
+                col(Report.sitting_date),
+                col(Report.title),
                 func.substring(Report.markdown_content, _MPS_SPEAKING_HEADER_PATTERN),
+                col(Report.report_version),
             )
             .where(col(Report.id).in_(report_ids))
             .where(col(Report.report_type).in_(report_types))
-            .order_by(Report.id)
+            .order_by(col(Report.id))
         )
         return [
             ReportParticipantReportRow(*row)
-            for row in self.session.exec(statement).all()
+            for row in self.session.execute(statement).all()
         ]
 
     def get_put_to_report_rows_by_ids_and_report_types(

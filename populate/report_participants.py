@@ -24,6 +24,7 @@ from enums import (
     QuestionState,
     ReportAskerSource,
     ReportType,
+    ReportVersion,
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
@@ -310,6 +311,7 @@ def _build_planned_rows(
         asker_candidates,
         question_row_ordinals,
         speaker_id_to_office,
+        ReportVersion(report_row.report_version),
     )
     return _PlannedRows(
         build_report_participants(report_row.id, participant_candidates),

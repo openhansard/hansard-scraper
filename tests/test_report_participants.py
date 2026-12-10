@@ -13,6 +13,7 @@ from enums import (
     ParticipantRoleSource,
     QuestionState,
     ReportAskerSource,
+    ReportVersion,
     SpeechKind,
 )
 from services.report_asker import get_asker_candidates, get_question_row_ordinals
@@ -87,6 +88,7 @@ def _label_report(
     printed_name_to_speaker_id: Optional[dict[str, int]] = None,
     speaker_id_to_office: Optional[dict[int, Office]] = None,
     inline_label_to_speaker_id: Optional[dict[str, int]] = None,
+    report_version: ReportVersion = ReportVersion.SPRS2,
 ) -> _LabelledReport:
     speech_asker_rows = _parse_speech_asker_rows(rows_text)
     asker_candidates = _resolve_asker_candidates(
@@ -111,6 +113,7 @@ def _label_report(
         asker_candidates,
         question_row_ordinals,
         speaker_id_to_office or {},
+        report_version,
     )
     question_state_candidates = get_question_states(
         title, speech_asker_rows, participant_candidates
@@ -4672,4 +4675,49 @@ def test_a_minister_who_answers_before_the_chair_says_another_appears_absent_sta
         (ParticipantRole.ASKER, 1358),
         (ParticipantRole.ANSWERER, 1350),
         (ParticipantRole.CHAIR, 1352),
+    ]
+
+
+def test_a_newer_system_report_keeps_the_member_who_speaks_after_an_absent_minister_call() -> (
+    None
+):
+    labelled_report = _label_report(
+        _REPORT_39958_TITLE,
+        _REPORT_39958_ROWS,
+        report_version=ReportVersion.SPRS3,
+    )
+
+    assert [
+        (role, speaker_id)
+        for role, _, _, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+    ] == [
+        (ParticipantRole.ASKER, 1358),
+        (ParticipantRole.CHAIR, 1352),
+        (ParticipantRole.ANSWERER, 1350),
+    ]
+
+
+def test_a_minister_who_answers_after_the_chair_says_another_appears_absent_stays_the_answerer() -> (
+    None
+):
+    labelled_report = _label_report(
+        _REPORT_39958_TITLE,
+        """
+1 | SPEECH | 1358 | Inche Ahmad Bin Ibrahim | asked the Minister for Education how many students were asked to line the route taken by the Duke of Edinburgh.
+2 | SPEECH | 1352 | Mr Speaker | The Minister appears to be absent.
+3 | SPEECH | 1350 | The Chief Minister (Tun Lim Yew Hock) | The students were asked to line the route by their schools, and their parents were told beforehand by letter.
+""",
+    )
+
+    assert [
+        (role, speaker_id)
+        for role, _, _, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+    ] == [
+        (ParticipantRole.ASKER, 1358),
+        (ParticipantRole.CHAIR, 1352),
+        (ParticipantRole.ANSWERER, 1350),
     ]

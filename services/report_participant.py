@@ -13,6 +13,7 @@ from enums import (
     ParticipantRoleSource,
     QuestionState,
     ReportAskerSource,
+    ReportVersion,
     SpeechKind,
 )
 from utils.asker_candidate import AskerCandidate
@@ -151,6 +152,9 @@ _NOT_ASKED_ALOUD_PATTERN = re.compile(
 )
 _MINISTER_ABSENT_PATTERN = re.compile(
     r"\bminister\b[^.]{0,40}\bappears\s+to\s+be\s+absent\b", re.IGNORECASE
+)
+_LATE_ARRIVAL_APOLOGY_PATTERN = re.compile(
+    r"\bapologi[sz]e\s+for\s+the\s+late\s+arrival\b", re.IGNORECASE
 )
 _PROXY_PATTERN = re.compile(r"\bthrough\s+(?:his|her)\s+proxy\b", re.IGNORECASE)
 _STOOD_OVER_LIST_TITLE_PATTERN = re.compile(
@@ -904,6 +908,28 @@ def _has_answering_run(
     return False
 
 
+def _has_answering_candidate(
+    answerer_participants: list[ParticipantCandidate],
+    eligible_participant_rows: list[_ParticipantRow],
+    ordinal_to_label: dict[int, str],
+) -> bool:
+    answerer_person_keys = {
+        _get_person_key(participant.speaker_id, participant.printed_name)
+        for participant in answerer_participants
+    }
+    return _has_answering_run(
+        [
+            eligible_participant_row
+            for eligible_participant_row in eligible_participant_rows
+            if eligible_participant_row.person_key in answerer_person_keys
+            and not _LATE_ARRIVAL_APOLOGY_PATTERN.search(
+                eligible_participant_row.transcript
+            )
+        ],
+        ordinal_to_label,
+    )
+
+
 @dataclass(frozen=True)
 class _AnswererSplit:
     kept_participants: list[ParticipantCandidate]
@@ -1186,6 +1212,7 @@ def get_participants(
     asker_candidates: list[AskerCandidate],
     question_row_ordinals: frozenset[int],
     speaker_id_to_office: dict[int, Office],
+    report_version: ReportVersion,
 ) -> list[ParticipantCandidate]:
     if _STOOD_OVER_LIST_TITLE_PATTERN.search(title):
         return []
@@ -1240,18 +1267,23 @@ def get_participants(
         speaker_id_to_office,
         first_question_ordinal,
     )
-    # NOTE: a member who speaks after the chair says the minister appears to be absent is not answering the question (report 39958).
-    if _is_minister_absent_before_any_answer(
-        participant_rows, chair_ordinal_to_source, answerer_candidates
+    ordinal_to_label = {
+        participant_row.ordinal: participant_row.label
+        for participant_row in participant_rows
+    }
+    # NOTE: a member who speaks after the chair says the minister appears to be absent is not answering the question (report 39958). Only the older system prints such reports, and a later answering run keeps its answerer.
+    if (
+        report_version == ReportVersion.SPRS2
+        and _is_minister_absent_before_any_answer(
+            participant_rows, chair_ordinal_to_source, answerer_candidates
+        )
+        and not _has_answering_candidate(
+            answerer_candidates, eligible_participant_rows, ordinal_to_label
+        )
     ):
         answerer_candidates = []
     answerer_split = _split_non_answering_holders(
-        answerer_candidates,
-        eligible_participant_rows,
-        {
-            participant_row.ordinal: participant_row.label
-            for participant_row in participant_rows
-        },
+        answerer_candidates, eligible_participant_rows, ordinal_to_label
     )
     answerer_participants = answerer_split.kept_participants
     dropped_person_keys = answerer_split.dropped_person_keys
