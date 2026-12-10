@@ -10,8 +10,13 @@ from exceptions import HansardWriteCheckError
 from schemas.hand_kept_member import HandKeptMember
 from schemas.head_of_state import HeadOfState
 from services.attendance import build_speaker_lookups
+from services.report_asker import get_name_to_resolve
 from services.speaker import ParliamentChange, get_parliament_changes
-from services.speaker_link import resolve_attendance_rows, resolve_speech_rows
+from services.speaker_link import (
+    resolve_attendance_rows,
+    resolve_speech_rows,
+    resolve_speech_speaker_id,
+)
 from utils.data_files import (
     get_colonial_members,
     get_heads_of_state,
@@ -23,8 +28,9 @@ from utils.speaker_resolution_constants import COLONIAL_PARLIAMENT_NUMBER
 
 _ASSEMBLY_ONLY_ROW_COUNT = 72
 _DUAL_COLONIAL_NAMES = frozenset({"Devan Nair, Mrs", "Lim Huan Boon"})
-_REKEYED_NAME_COUNT = 12
+_REKEYED_NAME_COUNT = 13
 _LAST_ASSEMBLY_VOLUME = 23
+_MOHAMED_SIDIK_SPEAKER_ID = 1401
 
 
 def _build_speaker(speaker_id: int, name: str, parliament_number: int) -> Speaker:
@@ -203,6 +209,24 @@ def test_andrew_fong_of_the_1963_assembly_links_to_fong_sip_chee() -> None:
     )
 
     assert resolved_speaker_ids.id_to_speaker_id == {21122: 19}
+
+
+def test_the_asker_of_report_41741_printed_with_initials_links_to_mohamed_sidik() -> (
+    None
+):
+    speaker_name = "Mohamed Sidik Bin Haji Abdul Hamid"
+    speakers = [_build_speaker(_MOHAMED_SIDIK_SPEAKER_ID, speaker_name, 0)]
+
+    assert (
+        resolve_speech_speaker_id(
+            get_name_to_resolve("Inche Mohamed Sidik Bin H. A. Hamid"),
+            0,
+            datetime(1955, 6, 29),
+            build_speaker_lookups(speakers),
+            {(speaker_name, 0): _MOHAMED_SIDIK_SPEAKER_ID},
+        )
+        == _MOHAMED_SIDIK_SPEAKER_ID
+    )
 
 
 def test_the_chief_minister_of_7_june_1956_is_david_marshall() -> None:

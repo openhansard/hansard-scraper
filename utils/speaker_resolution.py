@@ -250,6 +250,8 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("chew chin han", 1): "Chew Chin Harn",
     # Wikipedia: Andrew Fong Sip Chee, Stamford from 1963
     ("andrew fong", 1): "Fong Sip Chee",
+    # NOTE: report 41741 prints the initials H. A. for Haji Abdul
+    ("mohamed sidik bin h a hamid", 0): "Mohamed Sidik Bin Haji Abdul Hamid",
     ("hart", 0): "Hart, T.M.",
     ("goode", 0): "Goode, W.A.C.",
     ("butterfield", 0): "Butterfield, C.H.",
