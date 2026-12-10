@@ -11,7 +11,7 @@ from crud.report_question_state import CRUDReportQuestionState
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechAskerRow
 from database.report_asker_repeat import ReportAskerRepeat
-from enums import QuestionState, RepeatKind, RepeatRule, ReportAskerSource
+from enums import QuestionState, RepeatKind, RepeatRule, ReportAskerSource, ReportType
 from exceptions import HansardWriteCheckError
 from logs import logger
 from schemas.hand_kept_question_repeat import HandKeptQuestionRepeat
@@ -96,7 +96,7 @@ def _build_repeat_inputs(
                 RepeatReport(
                     placement_row.id,
                     placement_row.report_id,
-                    placement_row.report_type,
+                    ReportType(placement_row.report_type),
                     sitting_date,
                     placement_row.title,
                     get_cited_date(speech_asker_rows, sitting_date),

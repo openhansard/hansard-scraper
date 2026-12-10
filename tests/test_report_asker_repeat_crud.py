@@ -20,16 +20,18 @@ _SEEDED_ROW_COUNT = 2
 
 def _add_report(session: Session, report_id: str) -> int:
     report = Report(
-        volume_number=83,
-        parliament_number=11,
-        sitting_date=_SITTING_DATE,
-        speech_number=1,
+        volumeNo=83,
+        parlNo=11,
+        sittingNo=None,
+        sittingDate=_SITTING_DATE,
+        sno=1,
         original_title=f"Original {report_id}",
         title=f"Title {report_id}",
-        report_id=report_id,
-        report_type=ReportType.ORAL_ANSWER,
+        reportId=report_id,
+        reportType=ReportType.ORAL_ANSWER,
         content="Text.",
-        report_version=ReportVersion.SPRS2,
+        htmlFileName=None,
+        reportVersion=ReportVersion.SPRS2,
     )
     session.add(report)
     session.commit()

@@ -59,6 +59,10 @@ class _SeededReports:
     second_report: Report
     first_credit: ReportAsker
     second_credit: ReportAsker
+    first_report_id: int
+    second_report_id: int
+    first_credit_id: int
+    second_credit_id: int
 
 
 class _LogRecorder:
@@ -147,8 +151,20 @@ def _seed_reports(session: Session) -> _SeededReports:
     session.add_all([first_credit, second_credit])
     session.commit()
     assert person.id is not None
+    assert first_report.id is not None
+    assert second_report.id is not None
+    assert first_credit.id is not None
+    assert second_credit.id is not None
     return _SeededReports(
-        person.id, first_report, second_report, first_credit, second_credit
+        person.id,
+        first_report,
+        second_report,
+        first_credit,
+        second_credit,
+        first_report.id,
+        second_report.id,
+        first_credit.id,
+        second_credit.id,
     )
 
 
@@ -163,8 +179,8 @@ def _get_stored_rows(session: Session) -> list[tuple]:
 def _build_expected_rows(seeded_reports: _SeededReports) -> list[tuple]:
     return [
         (
-            seeded_reports.first_credit.id,
-            seeded_reports.second_report.id,
+            seeded_reports.first_credit_id,
+            seeded_reports.second_report_id,
             RepeatRule.SAME_TEXT,
             RepeatKind.DEFERRED,
         )
@@ -296,7 +312,7 @@ def test_a_hand_kept_repeat_marks_a_credit_whose_question_is_worded_differently(
 ) -> None:
     seeded_reports = _seed_reports(scratch_session)
     for speech in scratch_session.exec(
-        select(Speech).where(col(Speech.report_id) == seeded_reports.first_report.id)
+        select(Speech).where(col(Speech.report_id) == seeded_reports.first_report_id)
     ).all():
         if speech.ordinal == 1:
             speech.transcript = _QUESTION.replace("polyclinic", "hospital")
@@ -323,8 +339,8 @@ def test_a_hand_kept_repeat_marks_a_credit_whose_question_is_worded_differently(
 
     assert _get_stored_rows(scratch_session) == [
         (
-            seeded_reports.first_credit.id,
-            seeded_reports.second_report.id,
+            seeded_reports.first_credit_id,
+            seeded_reports.second_report_id,
             RepeatRule.HAND_KEPT,
             RepeatKind.DEFERRED,
         )
@@ -350,7 +366,7 @@ def test_rewriting_the_askers_of_a_report_deletes_the_repeat_rows_that_name_it(
     seeded_reports = _seed_reports(scratch_session)
     apply_report_asker_repeats(is_commit=True)
 
-    apply_report_askers([seeded_reports.second_report.id], is_commit=True)
+    apply_report_askers([seeded_reports.second_report_id], is_commit=True)
 
     assert _get_stored_rows(scratch_session) == []
 
@@ -374,7 +390,7 @@ def test_populate_inserts_the_mark_of_a_new_report_and_issues_no_delete(
     event.listen(scratch_engine, "before_cursor_execute", record_statement)
     try:
         populate_report_asker_repeats(
-            scratch_session, [seeded_reports.second_report.id]
+            scratch_session, [seeded_reports.second_report_id]
         )
         scratch_session.commit()
     finally:
@@ -400,20 +416,20 @@ def test_populate_leaves_a_credit_that_already_has_a_mark_alone(
         ReportAskerRepeat(
             rule=RepeatRule.HAND_KEPT,
             kind=RepeatKind.CONTINUED,
-            report_asker_id=seeded_reports.first_credit.id,
-            kept_report_id=seeded_reports.second_report.id,
+            report_asker_id=seeded_reports.first_credit_id,
+            kept_report_id=seeded_reports.second_report_id,
         )
     ]
     CRUDReportAskerRepeat(scratch_session).add_many(stored_report_asker_repeats)
     scratch_session.commit()
 
-    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report.id])
+    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report_id])
     scratch_session.commit()
 
     assert _get_stored_rows(scratch_session) == [
         (
-            seeded_reports.first_credit.id,
-            seeded_reports.second_report.id,
+            seeded_reports.first_credit_id,
+            seeded_reports.second_report_id,
             RepeatRule.HAND_KEPT,
             RepeatKind.CONTINUED,
         )
@@ -425,7 +441,7 @@ def test_populate_marks_a_credit_that_a_later_report_cites_by_date(
 ) -> None:
     seeded_reports = _seed_reports(scratch_session)
     for speech in scratch_session.exec(
-        select(Speech).where(col(Speech.report_id) == seeded_reports.second_report.id)
+        select(Speech).where(col(Speech.report_id) == seeded_reports.second_report_id)
     ).all():
         if speech.ordinal == 1:
             speech.transcript = _QUESTION.replace("polyclinic", "hospital")
@@ -440,13 +456,13 @@ def test_populate_marks_a_credit_that_a_later_report_cites_by_date(
     )
     scratch_session.commit()
 
-    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report.id])
+    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report_id])
     scratch_session.commit()
 
     assert _get_stored_rows(scratch_session) == [
         (
-            seeded_reports.first_credit.id,
-            seeded_reports.second_report.id,
+            seeded_reports.first_credit_id,
+            seeded_reports.second_report_id,
             RepeatRule.CITATION,
             RepeatKind.DEFERRED,
         )
@@ -460,7 +476,7 @@ def test_populate_adds_nothing_for_a_report_without_a_credit(
     scratch_session.delete(seeded_reports.second_credit)
     scratch_session.commit()
 
-    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report.id])
+    populate_report_asker_repeats(scratch_session, [seeded_reports.second_report_id])
     scratch_session.commit()
 
     assert _get_stored_rows(scratch_session) == []
