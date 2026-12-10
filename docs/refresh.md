@@ -25,6 +25,7 @@ For each calendar month in order, the run takes steps 5 to 23:
 10. Runs stage 8, the speaker links, on the new speech and attendance rows only.
 11. Finds the askers of the new parliamentary question reports (`oral-answer`, `written-answer`, and `written-answer-na`) and inserts one `report_asker` row for each asker. It reads the speaker links that step 10 set, and it never deletes: the role has no DELETE and a new report has no rows.
 12. Labels the participants of those reports and inserts one `report_participant` row for each person and role, and one `report_question_state` row for each state the record prints. It reads the askers that step 11 stored and raises if its asker, absent filer, and reader rows differ from them, which rolls back the month. It never deletes, for the same reason.
+12b. Marks the new askers whose question another report holds, by the rule of `docs/adr/0024-count-a-repeated-question-once.md`, and inserts one `report_asker_repeat` row for each kept report. It reads the question states that step 12 stored. It looks at the new reports and at the same members' reports within 30 days of them, and at the report a new one cites by date. It never deletes or updates, so it leaves a credit that already has a mark alone, and a mark whose kept credit is itself marked. It logs how many marks it left for a supervised `scripts/apply_report_asker_repeats.py` run.
 13. Reads the printed office of each new attendance entry and inserts one `attendance_office` row for each. It never deletes.
 14. Reads the office each new parliamentary question report was put to and inserts one `report_put_to` row for each. It never deletes.
 15. Places each printed office title of the month's new sittings and reports under its ministries and inserts one `office_title_ministry` row for each placement. A title already placed is left alone. A title the rule and the hand-kept list cannot place, or one that names a ministry missing from the `ministry` table, gets no row and goes to the alert. It never writes `ministry` or `ministry_see_also`, and it never deletes.
@@ -420,7 +421,7 @@ GRANT USAGE ON SCHEMA public TO hansard_refresh;
 GRANT SELECT ON hansardwebsiteresponse, hansardsittingdateresponse, report, speech, sitting, attendance, speaker, refresh_run TO hansard_refresh;
 GRANT INSERT ON hansardwebsiteresponse, hansardsittingdateresponse, report, speech, sitting, attendance, refresh_run TO hansard_refresh;
 GRANT UPDATE (speaker_id) ON speech, attendance TO hansard_refresh;
-GRANT SELECT, INSERT ON report_asker, report_participant, report_question_state, report_link TO hansard_refresh;
+GRANT SELECT, INSERT ON report_asker, report_asker_repeat, report_participant, report_question_state, report_link TO hansard_refresh;
 GRANT SELECT, INSERT ON attendance_office, report_put_to, office_title_ministry TO hansard_refresh;
 GRANT SELECT, INSERT, UPDATE ON office_printed_range TO hansard_refresh;
 GRANT SELECT ON ministry, ministry_see_also TO hansard_refresh;
@@ -435,7 +436,7 @@ GRANT UPDATE ON refresh_run TO hansard_refresh;
 GRANT MAINTAIN ON speech, report, attendance TO hansard_refresh;
 GRANT MAINTAIN ON report_search, report_search_word TO hansard_refresh;
 GRANT USAGE ON SEQUENCE hansardwebsiteresponse_id_seq, hansardsittingdateresponse_id_seq, report_id_seq, speech_id_seq, sitting_id_seq, sittingattendance_id_seq, refresh_run_id_seq TO hansard_refresh;
-GRANT USAGE ON SEQUENCE report_asker_id_seq, report_participant_id_seq, report_question_state_id_seq, report_link_id_seq TO hansard_refresh;
+GRANT USAGE ON SEQUENCE report_asker_id_seq, report_asker_repeat_id_seq, report_participant_id_seq, report_question_state_id_seq, report_link_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE attendance_office_id_seq, office_printed_range_id_seq, report_put_to_id_seq, office_title_ministry_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE bill_id_seq, billreport_id_seq, billkey_id_seq, billreportspeaker_id_seq, billstageline_id_seq TO hansard_refresh;
 GRANT SELECT, INSERT ON attached_file, attached_file_pointer TO hansard_refresh;

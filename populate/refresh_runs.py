@@ -44,6 +44,7 @@ from populate.divisions import populate_divisions
 from populate.leave_periods import populate_leave_periods
 from populate.office_printed_ranges import populate_office_printed_ranges
 from populate.office_title_ministries import populate_office_title_ministries
+from populate.report_asker_repeats import populate_report_asker_repeats
 from populate.report_askers import populate_report_askers
 from populate.report_links import populate_report_links
 from populate.report_participants import populate_report_participants
@@ -688,6 +689,7 @@ def _write_window_rows(
     link_speakers_by_report_ids_and_sitting_ids(session, report_ids, sitting_ids)
     populate_report_askers(session, report_ids)
     populate_report_participants(session, report_ids)
+    populate_report_asker_repeats(session, report_ids)
     populate_attendance_offices(session, sitting_ids)
     populate_report_put_tos(session, report_ids)
     window_result.unplaced_office_titles = populate_office_title_ministries(

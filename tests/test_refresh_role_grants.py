@@ -8,13 +8,16 @@ from sqlmodel import Session, SQLModel, select
 
 import populate.refresh_runs as refresh_runs
 from database.ministry import Ministry
+from database.person import Person
 from database.report import Report
+from database.report_asker import ReportAsker
 from database.seat_holding import SeatHolding
 from database.sitting import Sitting
 from database.speaker import Speaker
 from database.speech import Speech
 from enums import (
     RefreshRunStatus,
+    ReportAskerSource,
     ReportType,
     SpeechKind,
 )
@@ -74,6 +77,15 @@ _CORRECTION_TITLE_START = "Addendum to "
 _CHANGED_OFFICE_ENTRY_LINE = (
     "Mr Chee Hong Tat (Bishan-Toa Payoh), Minister for Transport."
 )
+_REPEAT_ASKER_NAME = "Jamus Jerome Lim"
+_DAYS_BEFORE_NEW_SITTING = 7
+_REPEAT_QUESTION = (
+    "53 Assoc Prof Jamus Jerome Lim asked the Minister for Sustainability and the "
+    "Environment (a) whether the Ministry will amend the law to clarify if the "
+    "exhalation of cigarette smoke to the open air outside of a HDB flat is a "
+    "violation of the Smoking (Prohibition in Certain Places) Regulations when the "
+    "individual is smoking within the flat; and (b) if not, why not."
+)
 _CITED_TITLE = "Title A"
 _CITED_VOLUME_NUMBER = 94
 _CITATION = (
@@ -97,6 +109,7 @@ _REFRESH_STATEMENT_STARTS = (
     "UPDATE speech SET speaker_id",
     "UPDATE attendance SET speaker_id",
     "INSERT INTO report_asker ",
+    "INSERT INTO report_asker_repeat ",
     "INSERT INTO report_participant ",
     "INSERT INTO report_question_state ",
     "INSERT INTO attendance_office ",
@@ -259,6 +272,46 @@ def _seed_citation(session: Session) -> None:
     )
 
 
+def _seed_repeated_question(session: Session, fake_parliament: FakeParliament) -> None:
+    person = Person(canonical_name=_REPEAT_ASKER_NAME)
+    session.add(person)
+    session.flush()
+    speaker = session.exec(
+        select(Speaker).where(Speaker.name == _REPEAT_ASKER_NAME)
+    ).one()
+    speaker.person_id = person.id
+    report = add_division_report(
+        session,
+        "SPRS-REPEAT#1",
+        datetime.combine(
+            fake_parliament.new_sitting_date - timedelta(days=_DAYS_BEFORE_NEW_SITTING),
+            datetime.min.time(),
+        ),
+    )
+    report.report_type = ReportType.WRITTEN_ANSWER
+    assert report.id is not None
+    session.add(
+        Speech(
+            ordinal=1,
+            speaker=f"Assoc Prof {_REPEAT_ASKER_NAME}",
+            transcript=_REPEAT_QUESTION,
+            sitting_date=report.sitting_date,
+            report_type=report.report_type,
+            report_id=report.id,
+            speaker_id=speaker.id,
+        )
+    )
+    session.add(
+        ReportAsker(
+            ordinal=1,
+            printed_name=f"Assoc Prof {_REPEAT_ASKER_NAME}",
+            source=ReportAskerSource.ASKED_LINE,
+            report_id=report.id,
+            speaker_id=speaker.id,
+        )
+    )
+
+
 def _set_new_sitting_rows(fake_parliament: FakeParliament) -> None:
     first_search_result = fake_parliament.new_search_results[0]
     first_search_result["title"] = (
@@ -332,6 +385,7 @@ def recorded_refresh_statements(
     _seed_stored_offices(scratch_session)
     _seed_earlier_seat_holding(scratch_session)
     _seed_citation(scratch_session)
+    _seed_repeated_question(scratch_session, fake_parliament)
     scratch_session.commit()
     _set_new_sitting_rows(fake_parliament)
     run_date = fake_parliament.new_sitting_date + timedelta(
