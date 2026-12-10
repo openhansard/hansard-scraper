@@ -18,6 +18,10 @@ from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebate, HandKeptBudgetDebates
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
 from schemas.hand_kept_passed_bill import HandKeptPassedBill, HandKeptPassedBills
+from schemas.hand_kept_question_repeat import (
+    HandKeptQuestionRepeat,
+    HandKeptQuestionRepeats,
+)
 from schemas.hand_kept_select_committee_report import (
     HandKeptSelectCommitteeReport,
     HandKeptSelectCommitteeReports,
@@ -73,6 +77,7 @@ _HAND_KEPT_PASSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_passed_bills.json"
 _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
     _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
 )
+_HAND_KEPT_QUESTION_REPEATS_FILE = _DATA_DIRECTORY / "question_repeats.json"
 _HEADS_OF_STATE_FILE = _DATA_DIRECTORY / "heads_of_state.json"
 _UNLABELLED_SPEECH_FILE = _DATA_DIRECTORY / "unlabelled_speech.json"
 _PARTY_AFFILIATIONS_FILE = _DATA_DIRECTORY / "party_affiliations.json"
@@ -183,6 +188,12 @@ def get_hand_kept_select_committee_reports() -> list[HandKeptSelectCommitteeRepo
 
 def get_hand_kept_act_links() -> list[HandKeptActLink]:
     return _read_data_file(_HAND_KEPT_ACT_LINKS_FILE, HandKeptActLinks).root
+
+
+def get_hand_kept_question_repeats() -> list[HandKeptQuestionRepeat]:
+    return _read_data_file(
+        _HAND_KEPT_QUESTION_REPEATS_FILE, HandKeptQuestionRepeats
+    ).root
 
 
 def get_ministry_names() -> list[str]:

@@ -1,0 +1,83 @@
+[
+ {
+  "person_id": 26,
+  "first_report_id": "00069134-ZZ.00052156-ZZ_1#id036_19651217_S0005_T00351-written-answer#",
+  "first_question_position": 2,
+  "second_report_id": "00069134-ZZ.00052128-ZZ_1#id011_19651217_S0004_T00191-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The second print has 'be' where the first has 'he'.",
+  "source": "Official Report, 17 December 1965"
+ },
+ {
+  "person_id": 35,
+  "first_report_id": "00069207-ZZ.00053897-ZZ_1#id019_19690410_S0003_T00051-oral-answer#",
+  "first_question_position": 1,
+  "second_report_id": "00069206-ZZ.00053869-ZZ_1#id024_19690409_S0004_T00101-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The second print has 'governmeni' where the first has 'government'.",
+  "source": "Official Reports, 9 April 1969 and 10 April 1969"
+ },
+ {
+  "person_id": 42,
+  "first_report_id": "00069134-ZZ.00052159-ZZ_1#id039_19651217_S0005_T00391-written-answer#",
+  "first_question_position": 1,
+  "second_report_id": "00069134-ZZ.00052139-ZZ_1#id021_19651217_S0004_T00262-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The first print has 'instal' where the second has 'install'.",
+  "source": "Official Report, 17 December 1965"
+ },
+ {
+  "person_id": 116,
+  "first_report_id": "00069654-ZZ.00062497-ZZ_1#id027_19910507_S0006_T00131-written-answer-na#",
+  "first_question_position": 1,
+  "second_report_id": "00069654-ZZ.00062483-ZZ_1#id017_19910507_S0007_T00211-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The second print adds the word 'located'.",
+  "source": "Official Report, 7 May 1991"
+ },
+ {
+  "person_id": 116,
+  "first_report_id": "00069407-ZZ.00057858-ZZ_1#id003_19801128_S0005_T00162-oral-answer#",
+  "first_question_position": 1,
+  "second_report_id": "00069407-ZZ.00057877-ZZ_1#id021_19801128_S0007_T00221-written-answer#",
+  "second_question_position": 1,
+  "reason": "The two prints put the word 'not' in different places.",
+  "source": "Official Report, 28 November 1980"
+ },
+ {
+  "person_id": 267,
+  "first_report_id": "00004704-WA.00001235-WA_1##",
+  "first_question_position": 1,
+  "second_report_id": "00075176-ZZ.00070967-ZZ_1##",
+  "second_question_position": 1,
+  "reason": "The second print adds the word 'session'.",
+  "source": "Official Reports, 20 July 2005 and 21 July 2005"
+ },
+ {
+  "person_id": 408,
+  "first_report_id": "oral-answer-1207#",
+  "first_question_position": 1,
+  "second_report_id": "oral-answer-1196#",
+  "second_question_position": 1,
+  "reason": "The second print leaves out the word 'of'.",
+  "source": "Official Reports, 29 February 2016 and 1 March 2016"
+ },
+ {
+  "person_id": 499,
+  "first_report_id": "00069066-ZZ.00051066-ZZ_1#id008_19620319_S0005_T00081-written-answer#",
+  "first_question_position": 1,
+  "second_report_id": "00069061-ZZ.00050972-ZZ_1#id003_19620129_S0004_T00051-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The second print has 'be' where the first has 'he', and its title reads COMMITEE ON EQUAL PAY FOR WOME, so the date that the first cites, 29 January 1962, finds two reports of this member and no matching title.",
+  "source": "Official Reports, 29 January 1962 and 19 March 1962"
+ },
+ {
+  "person_id": 500,
+  "first_report_id": "00069091-ZZ.00051455-ZZ_1#id002_19630610_S0004_T00121-oral-answer#",
+  "first_question_position": 1,
+  "second_report_id": "00069090-ZZ.00051420-ZZ_1#id006_19630607_S0006_T00241-oral-answer#",
+  "second_question_position": 1,
+  "reason": "The second print has 'government' where the first has 'governments'.",
+  "source": "Official Reports, 7 June 1963 and 10 June 1963"
+ }
+]
