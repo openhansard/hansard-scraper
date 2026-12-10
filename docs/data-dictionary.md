@@ -18,13 +18,16 @@ Sitting (one day's session)
 
 Sitting date
   └── Minutes     (the Votes and Proceedings file of that date)
-        └── MinutesDivision (one division the file prints)
+        ├── MinutesDivision (one division the file prints)
+        └── MinutesRecordedDissent (one list of Members dissenting or abstaining)
 
 Report (one parliamentary item within a sitting)
   ├── Speech      (one utterance by one speaker)
-  └── Division    (one recorded vote)
-        ├── DivisionVote       (one printed name and the side it stood on)
-        └── DivisionPartyCount (members per party and side)
+  ├── Division    (one recorded vote)
+  │     ├── DivisionVote       (one printed name and the side it stood on)
+  │     └── DivisionPartyCount (members per party and side)
+  └── RecordedDissent (one list of Members who had a dissent or abstention recorded, no division)
+        └── RecordedDissentMember (one printed name)
 
 Person (one row per individual)
   └── Speaker    (one row per person per parliament)
@@ -834,6 +837,53 @@ One row per division, side, and party: how many Members of the party stood on th
 | `list_source` | DivisionVoteListSource | The list the rows came from. |
 | `vote_choice` | DivisionVoteChoice | `AYE`, `NO`, or `ABSTAIN`. A check constraint refuses any other. |
 | `division_id` | int | FK → `Division.id`. Unique with `vote_choice` and `party`. NULLs are not distinct in that uniqueness rule. |
+
+### RecordedDissent
+
+One row per printed list of Members who had their dissent or abstention recorded on a question decided on the voices, with no division. A recorded dissent is not a division and is never counted as one: it has no Ayes, no Noes and no count line, and it names only the Members who rose, so a Member it leaves out may have been away. It shows that a dissent was recorded on a date, never that anyone voted Aye. The rows come from a Hansard line that names the Members who rose ("Hon Members Mr Pritam Singh, ... rose for their dissent to be recorded.", printed from 18 August 2015), or, with `source` MINUTES, from a minutes list no Hansard line pairs with. A minutes-only row has no report, no speech row and no `report_dissent_number`, and its question stays NOT_READ; its minutes row holds the question the minutes print. Before 18 August 2015 the Hansard prints only single requests in free wording ("please record my 'nay'"), which no rule reads; see [coverage-gaps.md](coverage-gaps.md).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sitting_date` | date | The sitting. |
+| `parliament_number` | int | The Parliament of that sitting. |
+| `report_dissent_number` | int | The line's number within its report, in speech order. Unique with `sprs_report_id`. NULL for a minutes-only row. |
+| `speech_ordinal` | int | The `speech.ordinal` of the row that prints the names. NULL for a minutes-only row. |
+| `source` | RecordedDissentSource | `HANSARD` for a row read from a Hansard line, `MINUTES` for a list only the minutes show. Postgres type `recordeddissentsource`. |
+| `choice` | RecordedDissentChoice | `DISSENT` or `ABSTENTION`, as the line or list prints it ("for their dissent to be recorded", "to indicate their abstention"; "dissenting", "abstaining"). Postgres type `recordeddissentchoice`. |
+| `list_status` | DivisionListStatus | `STORED` when the Hansard line names Members, `NOT_PRINTED` when it names none ("Hon Members indicated dissent.") and for every minutes-only row. Postgres type `divisionliststatus`. |
+| `printed_list` | str | The Hansard line as printed. NULL for a minutes-only row. |
+| `question_text`, `question_speech_ordinal`, `question_source`, `question_referred_text`, `question_referred_speech_ordinal` | | As on `Division`, read by `get_recorded_dissent_question` in `services/division_question.py`, which differs in one way: a question decided on the voices ("Question put, and agreed to.") is the question a dissent was recorded on, so the reader takes it instead of stopping at it. It looks back from the names row to the previous dissent line or division count row of the report, over at most 15 speech rows, passes a printed result of that question ("Resolved, ...", "Bill accordingly read a Second time"), and stops at any other procedural row ("Clause 13 ordered to stand part of the Bill.", "Bill considered in Committee"), so a line recorded after a later step reads NOT_READ rather than an earlier question. |
+| `sprs_report_id` | str | FK → `Report.report_id`. NULL for a minutes-only row. |
+
+### MinutesRecordedDissent
+
+One row per list a minutes file prints under "with the following Members dissenting" or "abstaining" (from 14 July 2015), or under "with Mr ... (Nominated Member) dissenting" in the older wording (2007 to 2010). One sentence that prints both ("with the following 3 Members dissenting and 9 Members abstaining", 8 May 2019) gives two rows. Each row is paired with the Hansard rows of its date that have the same `choice`. `pairing` is one of `PAIRED` (the date has as many Hansard rows as minutes rows with that choice, and they pair in order), `NO_MATCHING_DISSENT` (the Hansard of that date prints none with that choice; the row owns a minutes-only `RecordedDissent`), `UNEQUAL_NUMBER` (the two sources hold a different number; the row owns a minutes-only `RecordedDissent`) and `TIED` (two reports of the date share a speech number, so the order cannot be trusted; the row owns a minutes-only `RecordedDissent`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ordinal` | int | Order within the file. Unique with `minutes_id`. |
+| `choice` | RecordedDissentChoice | `DISSENT` for "dissenting", `ABSTENTION` for "abstaining". |
+| `printed_decision` | str | The words that decide the question, from the start of their sentence to "with": "Question put, and agreed to", "Clause 13 agreed to", "Question, "That amendment number (2) be made.", put, and agreed to". Runs of spaces and line breaks read as one space. |
+| `question_text` | str | The quoted question the decision is on, read from the decision itself or, when it quotes none, from the last "Question ..., "That ..."" before it in the same numbered item with no decision between them. Without its quotation marks. NULL when the minutes quote none there ("Clause 13 agreed to"). |
+| `printed_count` | int | The number of Members the sentence prints for this list ("the following 3 Members"). NULL when it prints none. |
+| `printed_list` | str | The decision sentence and the names as printed, from the start of the decision to the last name, without page-header lines. |
+| `list_status` | DivisionListStatus | `STORED` when the names were read and match `printed_count` where one is printed, `COUNTS_DISAGREE` when they do not (no member rows), `LAYOUT_UNREADABLE` when an entry has no closing bracket or the two columns of a two-list sentence cannot be told apart (no member rows). |
+| `pairing` | MinutesRecordedDissentPairing | See above. Postgres type `minutesrecordeddissentpairing`. Set by `services/recorded_dissent_pairing.py`. |
+| `minutes_id` | int | FK → `Minutes.id`. |
+| `recorded_dissent_id` | int | FK → `RecordedDissent.id`: the paired Hansard row, or the minutes-only row this row owns. |
+
+### RecordedDissentMember
+
+One row per Member a recorded dissent list names, from the Hansard line (`list_source` HANSARD) or the minutes list (`MINUTES`). A name links to a `Speaker` by the rules `DivisionVote` uses (`name_rule` EXACT, INVERTED, BIN_FREE, SAME_WORDS, HAND_LIST or ATTENDANCE_WORDS), never by prefix or surname, and a name that matches no single Member stays with no link. The bracketed constituency or seat at the end of a minutes entry ("(Aljunied)", "(Nominated Member)", "(Member for Hougang)") is dropped before a name is linked, as `DivisionVote` drops a bracketed note; `printed_name` keeps it. The row holds no party: nothing counts a dissent list by party, and the party of a linked Member is on `Speaker` and `PartyAffiliation`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ordinal` | int | Position in the list. Unique with `recorded_dissent_id` and `list_source`. |
+| `printed_name` | str | The entry as printed, title and bracket included ("Ms Sylvia Lim (Aljunied)"). An entry the minutes break across two lines is one entry here, joined with one space. |
+| `list_source` | RecordedDissentSource | `HANSARD` or `MINUTES`. |
+| `name_rule` | DivisionVoteNameRule | The rule that linked the name. NULL when there is no link. |
+| `recorded_dissent_id` | int | FK → `RecordedDissent.id`. |
+| `speaker_id` | int | FK → `Speaker.id`. NULL when the name links to no one. |
 
 ### report_search
 

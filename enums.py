@@ -823,6 +823,23 @@ class MinutesDivisionPairing(StrEnum):
     ABSTENTIONS_DIFFER = "ABSTENTIONS_DIFFER"
 
 
+class RecordedDissentChoice(StrEnum):
+    DISSENT = "DISSENT"
+    ABSTENTION = "ABSTENTION"
+
+
+class RecordedDissentSource(StrEnum):
+    HANSARD = "HANSARD"
+    MINUTES = "MINUTES"
+
+
+class MinutesRecordedDissentPairing(StrEnum):
+    PAIRED = "PAIRED"
+    NO_MATCHING_DISSENT = "NO_MATCHING_DISSENT"
+    UNEQUAL_NUMBER = "UNEQUAL_NUMBER"
+    TIED = "TIED"
+
+
 class DivisionVoteListSource(StrEnum):
     MINUTES = "MINUTES"
     HANSARD = "HANSARD"

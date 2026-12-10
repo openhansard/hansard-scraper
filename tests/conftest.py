@@ -58,6 +58,7 @@ import database.ministry_see_also  # noqa: F401 registers the table for create_a
 import database.minutes  # noqa: F401 registers the table for create_all
 import database.minutes_attendance_office  # noqa: F401 registers the table for create_all
 import database.minutes_division  # noqa: F401 registers the table for create_all
+import database.minutes_recorded_dissent  # noqa: F401 registers the table for create_all
 import database.minutes_run  # noqa: F401 registers the table for create_all
 import database.office_printed_range  # noqa: F401 registers the table for create_all
 import database.office_title_ministry  # noqa: F401 registers the table for create_all
@@ -66,6 +67,8 @@ import database.person  # noqa: F401 registers the table for create_all
 import database.person_name_spelling  # noqa: F401 registers the table for create_all
 import database.person_redirect  # noqa: F401 registers the table for create_all
 import database.recheck_run  # noqa: F401 registers the table for create_all
+import database.recorded_dissent  # noqa: F401 registers the table for create_all
+import database.recorded_dissent_member  # noqa: F401 registers the table for create_all
 import database.refresh_run  # noqa: F401 registers the table for create_all
 import database.repealed_acts  # noqa: F401 registers the table for create_all
 import database.report  # noqa: F401 registers the table for create_all
