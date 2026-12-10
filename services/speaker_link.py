@@ -116,7 +116,7 @@ DATE_DEPENDENT_ROLES = (*ROLE_TO_DATED_TERMS, *_SPEAKER_LABELS, *_DEPUTY_SPEAKER
 
 _LEADING_LIST_NUMBER_RE = re.compile(r"^\d+\\?\.\s*")
 _LEADING_DOT_RE = re.compile(r"^\.\s+")
-_ASSOC_PROF_RE = re.compile(r"\bAssoc\.Prof\.")
+_ASSOC_PROF_RE = re.compile(r"\bAssoc(?:\.Prof\.| Prof\.)")
 _RANK_QUALIFIER_RE = re.compile(r"\s*[\[(](?:NS|Res)[\])]\s*")
 _TRAILING_MR_SPEAKER_RE = re.compile(r"\s+Mr Speaker,?$")
 _LEADING_QUOTE_RE = re.compile(r"^[\"“”'‘’]+")

@@ -100,6 +100,27 @@ _SPEAKERS = (
         is_legislative_assembly=False,
         parliament_number=12,
     ),
+    Speaker(
+        id=14,
+        name="Othman Bin Wok",
+        party=_PARTY,
+        is_legislative_assembly=True,
+        parliament_number=1,
+    ),
+    Speaker(
+        id=15,
+        name="Ho Peng Kee",
+        party=_PARTY,
+        is_legislative_assembly=False,
+        parliament_number=9,
+    ),
+    Speaker(
+        id=16,
+        name="J B Jeyaretnam",
+        party="Workers' Party",
+        is_legislative_assembly=False,
+        parliament_number=6,
+    ),
 )
 _LOOKUPS = build_speaker_lookups(list(_SPEAKERS))
 _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
@@ -127,6 +148,12 @@ _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
         ("Mr Kenneth Tiong Boon Kiat (Aljunied)", 15, 9),
         ("Mr Kenneth Tiong Boon Kiat", 15, 9),
         ("Inche Rahamat", 1, 11),
+        ("Inche Othman", 1, 14),
+        ("Inche Othman", 0, 14),
+        ("Mr Jeyaretenam", 6, 16),
+        ("Assoc Prof. Ho Peng Kee", 9, 15),
+        ("Assoc. Prof. Ho Peng Kee", 9, 15),
+        ("Assoc.Prof. Ho Peng Kee", 9, 15),
     ],
 )
 def test_label_that_names_a_member_links_to_that_member(

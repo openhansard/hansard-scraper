@@ -236,6 +236,7 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "lim boon hong": "Lim Boon Heng",
     "yeo ning yong": "Yeo Ning Hong",
     "chiam see chiam": "Chiam See Tong",
+    "jeyaretenam": "J B Jeyaretnam",  # report 31735
 }
 
 NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
@@ -246,6 +247,8 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("g e n oehlers", 0): "George Oehlers",
     ("rahamat bin kenap", 1): "Rahmat Bin Kenap",
     ("rahamat", 1): "Rahmat Bin Kenap",
+    # NOTE: report 38239 prints "Inche Othman" for Othman Bin Wok; no other Othman sat in the Legislative Assembly
+    ("othman", 1): "Othman Bin Wok",
     ("koo young", 1): "Koo Yong",
     ("chew chin han", 1): "Chew Chin Harn",
     # Wikipedia: Andrew Fong Sip Chee, Stamford from 1963
