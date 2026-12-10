@@ -1,0 +1,196 @@
+import json
+from pathlib import Path
+from typing import Optional
+
+import pytest
+
+from database.speaker import Speaker
+from enums import ReportType, ReportVersion, SpeechKind
+from services.attendance import build_speaker_lookups
+from services.speaker_link import resolve_speech_speaker_id
+from services.speech import ParsedSpeech, get_speeches, get_start_of_speech_line
+from utils.markdown_parser import get_cleaned_report_markdown
+
+_FIXTURE_DIRECTORY = Path(__file__).parent / "fixtures"
+_DAVID_SPEAKER_ID = 1405
+_COLONIAL_PARLIAMENT_NUMBER = 0
+_FIRST_PARLIAMENT_NUMBER = 1
+_SPEAKERS = (
+    Speaker(
+        id=_DAVID_SPEAKER_ID,
+        name="David, E.B.",
+        party="Colonial Government",
+        is_legislative_assembly=True,
+        parliament_number=_COLONIAL_PARLIAMENT_NUMBER,
+    ),
+    Speaker(
+        id=1369,
+        name="Jumabhoy, J.M.",
+        party="Labour Front",
+        is_legislative_assembly=True,
+        parliament_number=_COLONIAL_PARLIAMENT_NUMBER,
+    ),
+    Speaker(
+        id=1370,
+        name="Jumabhoy, R.",
+        party="Independent",
+        is_legislative_assembly=True,
+        parliament_number=_COLONIAL_PARLIAMENT_NUMBER,
+    ),
+    Speaker(
+        id=1354,
+        name="Chew Swee Kee",
+        party="Labour Front",
+        is_legislative_assembly=True,
+        parliament_number=_COLONIAL_PARLIAMENT_NUMBER,
+    ),
+    Speaker(
+        id=64,
+        name="Yong Nyuk Lin",
+        party="People's Action Party",
+        is_legislative_assembly=True,
+        parliament_number=_FIRST_PARLIAMENT_NUMBER,
+    ),
+)
+_LOOKUPS = build_speaker_lookups(list(_SPEAKERS))
+_NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
+    (speaker.name, speaker.parliament_number): speaker.id
+    for speaker in _SPEAKERS
+    if speaker.id is not None
+}
+
+
+def _read_fixture(fixture_name: str) -> dict[str, object]:
+    return json.loads(
+        (_FIXTURE_DIRECTORY / f"{fixture_name}.json").read_text(encoding="utf-8")
+    )
+
+
+def _parse_fixture(
+    fixture_name: str,
+    html_replacements: tuple[tuple[str, str], ...] = (),
+    report_type: Optional[str] = None,
+    report_version: Optional[str] = None,
+) -> list[ParsedSpeech]:
+    fixture = _read_fixture(fixture_name)
+    html = str(fixture["html"])
+    for old_text, new_text in html_replacements:
+        assert old_text in html
+        html = html.replace(old_text, new_text)
+    parsed_report_version = report_version or str(fixture["report_version"])
+    markdown = get_cleaned_report_markdown(html, parsed_report_version)
+    start_of_speech_line = get_start_of_speech_line(
+        markdown,
+        str(fixture["title"]),
+        None,
+        str(fixture["original_title"]),
+        str(fixture["report_type"]),
+        parsed_report_version,
+    )
+    assert start_of_speech_line is not None
+    return get_speeches(
+        markdown,
+        start_of_speech_line,
+        report_type or str(fixture["report_type"]),
+        parsed_report_version,
+    )
+
+
+def _resolve_label(label: str) -> Optional[int]:
+    return resolve_speech_speaker_id(
+        label,
+        _COLONIAL_PARLIAMENT_NUMBER,
+        None,
+        _LOOKUPS,
+        _NAME_AND_PARLIAMENT_TO_SPEAKER_ID,
+    )
+
+
+def test_report_40360_header_label_links_to_the_chief_secretary() -> None:
+    assert _resolve_label("Mr E. B. David (Chief Secretary)") == _DAVID_SPEAKER_ID
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "body_name", "answerer_speaker_id"),
+    [
+        (
+            "addendum_supplied_information_credits_the_header_minister",
+            "Mr Chew Swee Kee",
+            1354,
+        ),
+        (
+            "addendum_supplied_line_glued_to_the_question_keeps_the_row",
+            "Mr. J. M. Jumabhoy",
+            1369,
+        ),
+        (
+            "supplied_additional_answer_after_an_unlabelled_preface_credits_the_header_minister",
+            "Mr Yong Nyuk Lin",
+            64,
+        ),
+    ],
+)
+def test_addendum_header_entry_and_body_name_link_to_the_same_member(
+    fixture_name: str, body_name: str, answerer_speaker_id: int
+) -> None:
+    speeches = _parse_fixture(fixture_name)
+    answerer_label = speeches[-1].speaker
+
+    assert answerer_label is not None
+    assert _resolve_label(body_name) == answerer_speaker_id
+    assert _resolve_label(answerer_label) == answerer_speaker_id
+
+
+def test_supplied_answer_in_a_report_type_the_rule_does_not_read_keeps_the_asker() -> (
+    None
+):
+    speeches = _parse_fixture(
+        "supplied_answer_line_credits_the_header_minister",
+        report_type=ReportType.MOTION,
+    )
+
+    assert [speech.speaker for speech in speeches] == [
+        None,
+        "Mr Lee Kuan Yew",
+        "Mr Lee Kuan Yew",
+        "Mr Lee Kuan Yew",
+    ]
+
+
+def test_supplied_answer_in_a_newer_system_report_keeps_the_asker() -> None:
+    speeches = _parse_fixture(
+        "supplied_answer_line_credits_the_header_minister",
+        report_version=ReportVersion.SPRS3,
+    )
+
+    assert [speech.speaker for speech in speeches] == [
+        None,
+        None,
+        "Mr Lee Kuan Yew",
+        "Mr Lee Kuan Yew",
+        "Mr Lee Kuan Yew",
+    ]
+
+
+@pytest.mark.parametrize(
+    "header_replacement",
+    [
+        "",
+        "Mr Yong Nyuk Lin (Minister for Education); Mr Ong Pang Boon (Minister for Health);",
+    ],
+    ids=["no other header entry", "two other header entries"],
+)
+def test_supplied_line_with_no_office_and_no_one_other_header_entry_credits_no_one(
+    header_replacement: str,
+) -> None:
+    speeches = _parse_fixture(
+        "supplied_additional_answer_after_an_unlabelled_preface_credits_the_header_minister",
+        html_replacements=(
+            ("Mr Yong Nyuk Lin (Minister for Education);", header_replacement),
+        ),
+    )
+
+    assert [speech.kind for speech in speeches].count(SpeechKind.EDITORIAL_NOTE) == 0
+    assert {speech.speaker for speech in speeches[3:]} == {
+        "Inche Ahmad Jabri Bin Mohammad Akib (Southern Islands)"
+    }

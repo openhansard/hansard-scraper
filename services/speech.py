@@ -19,6 +19,7 @@ from utils.markdown_parser import (
     PROC_TEXT_OPEN_TAG,
 )
 from utils.names import (
+    CHAIR_FORM_PATTERN,
     CLOSING_PARENTHESIS,
     LABEL_COLON,
     MP_NAME_SEPARATOR,
@@ -489,6 +490,42 @@ _QUESTION_LEAD_IN_RE = re.compile(
 _PLAIN_QUESTION_LEAD_IN_RE = re.compile(
     r"^The following [Qq]uestions? stood in the name of\s+([A-Z][^*]*?)\s*:?[–—-]*$"
 )
+_SUPPLIED_ANSWER_ANCHOR = (
+    r"supplied the following (?:additional )?(?:answers?|information)\b"
+)
+_SUPPLIED_OFFICE_LEAD_IN_RE = re.compile(
+    r"^(?:Pursuant to Standing Order (?:No\.? ?)?\d+ ?\(\d+\) ?,\s*)?"
+    r"the (?P<office>[A-Z][^:]*?),? " + _SUPPLIED_ANSWER_ANCHOR,
+    re.IGNORECASE,
+)
+_ABSENT_MEMBER_LEAD_IN_RE = re.compile(
+    r"^The (?P<office>[A-Z][^,:]*?),? not being present to answer the questions?,"
+    r" the following answers? (?:was|were) supplied\b"
+    r"|^The Member for [^,]+? not being present to ask the questions?,"
+    r" the following answers? (?:was|were) supplied\b",
+    re.IGNORECASE,
+)
+_FURNISHED_LEAD_IN_RE = re.compile(
+    r"^\*?\s*The following (?:information|answer|reply|figures) was"
+    r" (?:furnished|supplied|given) by the (?P<office>[^:]+?)\s*:?[-\s]*$",
+    re.IGNORECASE,
+)
+_BARE_SUPPLIED_START_RE = re.compile(r"^" + _SUPPLIED_ANSWER_ANCHOR, re.IGNORECASE)
+_BARE_SUPPLIED_END_RE = re.compile(
+    r"\b" + _SUPPLIED_ANSWER_ANCHOR + r"[^.]{0,60}$", re.IGNORECASE
+)
+_ASKED_OFFICE_RE = re.compile(
+    r"\b(?:To ask|asked) the (?P<office>(?:Deputy Prime Minister|Prime Minister"
+    r"|Chief Secretary|Financial Secretary|Attorney-General|Minister"
+    r"|Parliamentary Secretary|Assistant Minister)"
+    r"(?: (?:for|of|to the) [A-Z][A-Za-z ,&'-]+?)?)"
+    r"(?=\s+(?:whether|if|what|when|how|why|to|in|the|he|which|who)\b|\s*[,;:(]|$)"
+)
+_HEADER_OFFICE_RE = re.compile(r"\(([^)]*)\)\s*$")
+_NON_LETTER_RE = re.compile(r"[^a-z]")
+_NON_LETTER_OR_SPACE_RE = re.compile(r"[^a-z ]")
+_LEADING_ACTING_RE = re.compile(r"^acting ")
+_OFFICE_MISPRINT_TO_SPELLING = {"developement": "development"}  # report 37981 header
 _TRAILING_DASH_RE = re.compile(r"\s*[–—-]+$")
 _ITALIC_HEADING_RE = re.compile(r"^_[^_].*_$")
 _MAX_ITALIC_TITLE_LENGTH = 150
@@ -1841,6 +1878,169 @@ def _credit_addenda_signers(speeches: list[ParsedSpeech]) -> list[ParsedSpeech]:
     return credited
 
 
+@dataclass(frozen=True)
+class _SuppliedLeadIn:
+    office: Optional[str]
+    is_whole_row: bool
+    is_furnished_note: bool
+
+
+def _parse_supplied_lead_in(transcript: str) -> Optional[_SuppliedLeadIn]:
+    lead_in_text = transcript.strip()
+    furnished_match = _FURNISHED_LEAD_IN_RE.match(lead_in_text)
+    if furnished_match is not None:
+        return _SuppliedLeadIn(
+            office=furnished_match.group("office"),
+            is_whole_row=True,
+            is_furnished_note=True,
+        )
+    office_match = _SUPPLIED_OFFICE_LEAD_IN_RE.match(
+        lead_in_text
+    ) or _ABSENT_MEMBER_LEAD_IN_RE.match(lead_in_text)
+    if office_match is not None:
+        return _SuppliedLeadIn(
+            office=office_match.groupdict().get("office"),
+            is_whole_row=True,
+            is_furnished_note=False,
+        )
+    if _BARE_SUPPLIED_START_RE.match(lead_in_text):
+        return _SuppliedLeadIn(office=None, is_whole_row=True, is_furnished_note=False)
+    if _BARE_SUPPLIED_END_RE.search(lead_in_text):
+        return _SuppliedLeadIn(office=None, is_whole_row=False, is_furnished_note=False)
+    return None
+
+
+def _get_header_entry_office(header_entry: str) -> Optional[str]:
+    match = _HEADER_OFFICE_RE.search(header_entry)
+    if match is None:
+        return None
+    return match.group(1)
+
+
+def _normalize_office(office: str) -> str:
+    folded_office = office.lower()
+    for misprint, spelling in _OFFICE_MISPRINT_TO_SPELLING.items():
+        folded_office = folded_office.replace(misprint, spelling)
+    spaced_office = _WHITESPACE_RE.sub(
+        _SPACE, _NON_LETTER_OR_SPACE_RE.sub(_SPACE, folded_office)
+    ).strip()
+    return _LEADING_ACTING_RE.sub("", spaced_office)
+
+
+def _get_name_key(label: str) -> str:
+    unquoted_label = _QUOTE_MARKS_RE.sub("", _PARENTHESISED_GROUP_RE.sub(" ", label))
+    name = _PERSONAL_TITLE_RE.sub("", unquoted_label.strip())
+    return _NON_LETTER_RE.sub("", name.lower())
+
+
+def _get_question_office(speeches: list[ParsedSpeech], index: int) -> Optional[str]:
+    asker = speeches[index].speaker
+    for earlier_speech in reversed(speeches[:index]):
+        if earlier_speech.speaker != asker:
+            continue
+        asked_office_match = _ASKED_OFFICE_RE.search(earlier_speech.transcript)
+        if asked_office_match is not None:
+            return asked_office_match.group("office").strip()
+    return None
+
+
+def _is_supplied_lead_in_speaker(
+    speaker: str, lead_in: _SuppliedLeadIn, header_entries: list[str]
+) -> bool:
+    if lead_in.is_furnished_note:
+        return CHAIR_FORM_PATTERN.search(speaker) is not None
+    speaker_key = _get_name_key(speaker)
+    asker_entries = [
+        header_entry
+        for header_entry in header_entries
+        if _get_name_key(header_entry) == speaker_key
+    ]
+    return len(asker_entries) > 0 and _get_header_entry_office(asker_entries[0]) is None
+
+
+def _is_header_entry_for_office(header_entry: str, printed_office: str) -> bool:
+    entry_office = _get_header_entry_office(header_entry)
+    return entry_office is not None and _normalize_office(
+        entry_office
+    ) == _normalize_office(printed_office)
+
+
+def _get_supplied_answerer_label(
+    speeches: list[ParsedSpeech],
+    index: int,
+    lead_in_office: Optional[str],
+    header_entries: list[str],
+) -> Optional[str]:
+    asker_key = _get_name_key(speeches[index].speaker or "")
+    other_entries = [
+        header_entry
+        for header_entry in header_entries
+        if _get_name_key(header_entry) != asker_key
+    ]
+    printed_office = lead_in_office
+    if printed_office is None:
+        printed_office = _get_question_office(speeches, index)
+    if printed_office is None:
+        if len(other_entries) == 1:
+            return other_entries[0]
+        return None
+    office_entries = [
+        header_entry
+        for header_entry in other_entries
+        if _is_header_entry_for_office(header_entry, printed_office)
+    ]
+    if len(office_entries) == 1:
+        return office_entries[0]
+    return f"{_DEFINITE_ARTICLE} {printed_office}"
+
+
+def _credit_supplied_answer(
+    speeches: list[ParsedSpeech], index: int, header_entries: list[str]
+) -> list[ParsedSpeech]:
+    lead_in_speech = speeches[index]
+    if lead_in_speech.speaker is None:
+        return speeches
+    lead_in = _parse_supplied_lead_in(lead_in_speech.transcript)
+    if lead_in is None:
+        return speeches
+    if not _is_supplied_lead_in_speaker(
+        lead_in_speech.speaker, lead_in, header_entries
+    ):
+        return speeches
+    answerer_label = _get_supplied_answerer_label(
+        speeches, index, lead_in.office, header_entries
+    )
+    if answerer_label is None:
+        return speeches
+    credited = list(speeches)
+    if lead_in.is_whole_row:
+        credited[index] = replace(
+            lead_in_speech, speaker=None, kind=SpeechKind.EDITORIAL_NOTE
+        )
+    for answer_index in range(index + 1, len(credited)):
+        if credited[answer_index].speaker != lead_in_speech.speaker:
+            break
+        credited[answer_index] = replace(credited[answer_index], speaker=answerer_label)
+    return credited
+
+
+def _credit_supplied_answers(
+    speeches: list[ParsedSpeech], markdown: str, report_type: str, report_version: str
+) -> list[ParsedSpeech]:
+    if report_version != ReportVersion.SPRS2:
+        return speeches
+    if (
+        report_type != ReportType.ORAL_ANSWER
+        and report_type != ReportType.WRITTEN_ANSWER
+    ):
+        return speeches
+    header_entries = extract_mps_speaking(markdown)
+    credited = speeches
+    for index in range(len(speeches)):
+        credited = _credit_supplied_answer(credited, index, header_entries)
+    return credited
+
+
 def _build_unsplit_speeches(
     markdown: str, start_of_speech_line: int, report_type: str, report_version: str
 ) -> list[ParsedSpeech]:
@@ -1876,8 +2076,13 @@ def get_speeches(
     markdown: str, start_of_speech_line: int, report_type: str, report_version: str
 ) -> list[ParsedSpeech]:
     speeches = _split_chamber_events(
-        _build_unsplit_speeches(
-            markdown, start_of_speech_line, report_type, report_version
+        _credit_supplied_answers(
+            _build_unsplit_speeches(
+                markdown, start_of_speech_line, report_type, report_version
+            ),
+            markdown,
+            report_type,
+            report_version,
         )
     )
     unmarked_speeches = [

@@ -1,0 +1,57 @@
+{
+  "why": "No office is printed anywhere, so the one header entry that is not the asker gave the additional answer.",
+  "source_report_id": 41992,
+  "report_version": "sprs2",
+  "report_type": "oral-answer",
+  "title": "GOVERNMENT SCHOOL BUILDINGS",
+  "subtitle": "(Construction statistics for 1959)",
+  "original_title": "GOVERNMENT SCHOOL BUILDINGS (Construction statistics for 1959)",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"2\">\r\n\r\n<meta name=\"Vol_No\" content=\"13\">\r\n\r\n<meta name=\"Sit_No\" content=\"9\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1960-09-21\">\r\n\r\n<meta name=\"Sect_Name\" content=\"ORAL ANSWERS TO QUESTIONS\">\r\n\r\n<meta name=\"Title\" content=\"GOVERNMENT SCHOOL BUILDINGS (Construction statistics for 1959)\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Mr Yong Nyuk Lin (Minister for Education); Inche Ahmad Jabri Bin Mohammad Akib;\">\r\n\r\n<meta name=\"Start_Col\" content=\"732\">\r\n\r\n<meta name=\"End_Col\" content=\"732\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">2</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">13</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">9</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">21-09-1960</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">ORAL ANSWERS TO QUESTIONS</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">GOVERNMENT SCHOOL BUILDINGS (Construction statistics for 1959)</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Mr Yong Nyuk Lin (Minister for Education); Inche Ahmad Jabri Bin Mohammad Akib;</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 732</b></font><br><br>\r\n\r\n<div align=\"center\"><b>ADDENDUM</b></div>\r\n\r\n         \r\n\r\n<div align=\"center\"><b>GOVERNMENT SCHOOL BUILDINGS</b></div>\r\n\r\n<div align=\"center\"><b>(Construction statistics for 1959)</b></div>\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Mr Yong Nyuk Lin, with reference to the reply given by his Parliamentary Secretary on his behalf to the\r\n\r\nfollowing  supplementary question on 3rd August.  1960\r\n\r\n(Official Report, 3rd August, 1960, Volume 13, No.  2, Column 42):\r\n\r\n\r\n\r\n<br><br><!-- Inche Ahmad Jabri Bin Mohammad Akib -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Inche Ahmad Jabri Bin Mohammad Akib (Southern Islands)</b>(<i>In Malay</i>): Mr Speaker. Sir, could the\r\n\r\nParliamentary Secretary enlighten us what schools were\r\n\r\nerected  in 1959, the date of their commencement,  and\r\n\r\nthe date on which they were completed?,\r\n\r\n\r\n\r\n<br><br>supplied  the  following  additional  answer  on  15th\r\n\r\nSeptember, 1960:\r\n\r\n\r\n\r\n<pre>\r\n\r\n        Norfolk School:\r\n\r\n         Work commenced on 12th May, 1959,\r\n\r\n              completed 24th March, 1960.\r\n\r\n\r\n\r\n        Ayer Rajah Malay School:\r\n\r\n         Work commenced on 14th September, 1959.\r\n\r\n              completed 28th March, 1960.\r\n\r\n</pre>\r\n\r\n</body>\r\n\r\n</html>\r\n\r\n",
+  "expected_rows": [
+    [
+      null,
+      "Mr Yong Nyuk Lin, with reference to the reply given by his Parliamentary Secretary on his behalf to the following supplementary question on 3rd August. 1960 (Official Report, 3rd August, 1960, Volume 13, No. 2, Column 42):",
+      "UNCLASSIFIED"
+    ],
+    [
+      "Inche Ahmad Jabri Bin Mohammad Akib (Southern Islands)",
+      "Mr Speaker. Sir, could the Parliamentary Secretary enlighten us what schools were erected in 1959, the date of their commencement, and the date on which they were completed?,",
+      "SPEECH"
+    ],
+    [
+      null,
+      "supplied the following additional answer on 15th September, 1960:",
+      "EDITORIAL_NOTE"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "Norfolk School:",
+      "SPEECH"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "Work commenced on 12th May, 1959,",
+      "SPEECH"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "completed 24th March, 1960.",
+      "SPEECH"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "Ayer Rajah Malay School:",
+      "SPEECH"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "Work commenced on 14th September, 1959.",
+      "SPEECH"
+    ],
+    [
+      "Mr Yong Nyuk Lin (Minister for Education)",
+      "completed 28th March, 1960.",
+      "SPEECH"
+    ]
+  ]
+}
