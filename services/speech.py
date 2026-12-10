@@ -521,6 +521,7 @@ _ASKED_OFFICE_RE = re.compile(
     r"(?: (?:for|of|to the) [A-Z][A-Za-z ,&'-]+?)?)"
     r"(?=\s+(?:whether|if|what|when|how|why|to|in|the|he|which|who)\b|\s*[,;:(]|$)"
 )
+_QUESTION_OPENING_RE = re.compile(r"^(?:To ask|asked) the\b")
 _HEADER_OFFICE_RE = re.compile(r"\(([^)]*)\)\s*$")
 _NON_LETTER_RE = re.compile(r"[^a-z]")
 _NON_LETTER_OR_SPACE_RE = re.compile(r"[^a-z ]")
@@ -2022,6 +2023,8 @@ def _credit_supplied_answer(
         )
     for answer_index in range(index + 1, len(credited)):
         if credited[answer_index].speaker != lead_in_speech.speaker:
+            break
+        if _QUESTION_OPENING_RE.match(credited[answer_index].transcript.strip()):
             break
         credited[answer_index] = replace(credited[answer_index], speaker=answerer_label)
     return credited

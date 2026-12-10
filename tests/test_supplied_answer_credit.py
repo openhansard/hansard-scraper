@@ -242,3 +242,32 @@ def test_supplied_line_by_a_header_member_with_no_office_credits_no_one_else() -
         "Mr T. M. Hart",
         "Mr T. M. Hart",
     ]
+
+
+def test_second_question_by_the_same_asker_stays_with_the_asker() -> None:
+    lead_in = (
+        "Pursuant to Standing Order No. 20 (2), the Minister for Law and National"
+        " Development supplied the following answer:-"
+    )
+    speeches = _parse_synthetic_report(
+        "Mr E. W. Barker (Minister for Law and National Development); Mr Ong Lian Teng;",
+        [
+            "**Mr Ong Lian Teng:** To ask the Minister for Law and National Development when street lights will be installed.",
+            lead_in,
+            '"Street lights will be installed next year."',
+            "To ask the Minister for Law and National Development what sum was spent on rural roads.",
+            lead_in,
+            '"$207,456."',
+        ],
+        ReportType.WRITTEN_ANSWER,
+    )
+    barker = "Mr E. W. Barker (Minister for Law and National Development)"
+
+    assert [speech.speaker for speech in speeches] == [
+        "Mr Ong Lian Teng",
+        None,
+        barker,
+        "Mr Ong Lian Teng",
+        None,
+        barker,
+    ]
