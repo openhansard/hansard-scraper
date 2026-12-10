@@ -501,6 +501,55 @@ def test_populate_marks_a_credit_that_a_later_report_cites_by_date(
     ]
 
 
+def test_populate_counts_a_mark_between_two_stored_reports_as_left_for_a_supervised_run(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    person = Person(canonical_name="Louis Chua")
+    scratch_session.add(person)
+    scratch_session.flush()
+    speaker = Speaker(
+        name="Louis Chua",
+        party="WP",
+        is_legislative_assembly=False,
+        parliament_number=_PARLIAMENT_NUMBER,
+        person_id=person.id,
+    )
+    scratch_session.add(speaker)
+    reports = [
+        _build_report(report_id, _FIRST_SITTING_DATE + timedelta(days=days))
+        for report_id, days in (("old", 0), ("new", 28), ("answered", 56))
+    ]
+    scratch_session.add_all(reports)
+    scratch_session.flush()
+    for report in reports:
+        scratch_session.add(
+            _build_speech(report, 1, "Mr Louis Chua", speaker.id, _QUESTION)
+        )
+        scratch_session.add(
+            _build_speech(
+                report,
+                2,
+                "The Minister for Health",
+                None,
+                _ANSWER if report.report_id == "answered" else _DEFERRAL,
+            )
+        )
+        scratch_session.add(_build_credit(report, speaker))
+    scratch_session.commit()
+    new_report = reports[1]
+    assert new_report.id is not None
+    recorder = _LogRecorder()
+    monkeypatch.setattr(report_asker_repeats_module, "logger", recorder)
+
+    populate_report_asker_repeats(scratch_session, [new_report.id])
+    scratch_session.commit()
+
+    assert [row[1] for row in _get_stored_rows(scratch_session)] == [reports[2].id]
+    assert recorder.messages == [
+        "Report asker repeats: added 1 rows, left 1 for a supervised run"
+    ]
+
+
 def test_populate_adds_nothing_for_a_report_without_a_credit(
     scratch_session: Session,
 ) -> None:

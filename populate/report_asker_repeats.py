@@ -233,7 +233,7 @@ def _get_refresh_credit_rows(
     return credit_rows
 
 
-# NOTE: inserts only, because the refresh role has no DELETE or UPDATE grant. A mark is never changed here, so a credit that already has a mark, or a mark whose kept credit is itself marked, is left for a supervised run of scripts/apply_report_asker_repeats.py
+# NOTE: inserts only, because the refresh role has no DELETE or UPDATE grant. A mark is never changed here, so a credit that already has a mark is left alone, and a mark between two stored reports, or one whose kept credit is itself marked, is left for a supervised run of scripts/apply_report_asker_repeats.py
 def populate_report_asker_repeats(session: Session, report_ids: list[int]) -> None:
     new_credit_rows = CRUDReportAsker(session).get_credit_rows_by_report_ids(report_ids)
     if not new_credit_rows:
@@ -267,19 +267,17 @@ def populate_report_asker_repeats(session: Session, report_ids: list[int]) -> No
             list(credit_rows_by_id)
         )
     }
-    candidate_marks = [
-        mark
-        for mark in marks
-        if mark.report_asker_id not in stored_marked_credit_ids
-        and (
-            credit_rows_by_id[mark.report_asker_id].report_id in new_report_ids
-            or mark.kept_report_id in new_report_ids
-        )
+    unmarked_marks = [
+        mark for mark in marks if mark.report_asker_id not in stored_marked_credit_ids
     ]
     inserted_marks = [
         mark
-        for mark in candidate_marks
-        if person_and_report_to_credit_id.get(
+        for mark in unmarked_marks
+        if (
+            credit_rows_by_id[mark.report_asker_id].report_id in new_report_ids
+            or mark.kept_report_id in new_report_ids
+        )
+        and person_and_report_to_credit_id.get(
             (
                 credit_rows_by_id[mark.report_asker_id].person_id,
                 mark.kept_report_id,
@@ -289,5 +287,5 @@ def populate_report_asker_repeats(session: Session, report_ids: list[int]) -> No
     ]
     CRUDReportAskerRepeat(session).add_many(_build_rows(inserted_marks))
     logger.info(
-        f"Report asker repeats: added {len(inserted_marks)} rows, left {len(candidate_marks) - len(inserted_marks)} for a supervised run"
+        f"Report asker repeats: added {len(inserted_marks)} rows, left {len(unmarked_marks) - len(inserted_marks)} for a supervised run"
     )
