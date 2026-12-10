@@ -4609,3 +4609,67 @@ def test_stand_in_reply_for_a_minister_not_being_present_gets_no_state() -> None
     )
 
     assert labelled_report.states == []
+
+
+_REPORT_39958_TITLE = "VISIT OF DUKE OF EDINBURGH"
+_REPORT_39958_ROWS = """
+1 | SPEECH | 1358 | Inche Ahmad Bin Ibrahim | asked the Minister for Education how many (i) primary, and (ii) secondary school students were asked to line the route taken by the Duke of Edinburgh from Clifford Pier to Government House on Sunday morning, 22nd February, 1959.
+2 | SPEECH | 1352 | Mr Speaker | The Minister appears to be absent.
+3 | SPEECH | 1350 | The Chief Minister (Tun Lim Yew Hock) | The Chief Minister (Tun Lim Yew Hock): Sir, I apologise for the late arrival of the Assistant Minister for Education. I thought he was somewhere behind.*
+4 | EDITORIAL_NOTE |  |  | *The Assistant Minister for Education has supplied a Written answer - see cols. 2181-2.
+"""
+
+
+def test_a_member_who_apologises_for_an_absent_minister_is_not_the_answerer() -> None:
+    labelled_report = _label_report(_REPORT_39958_TITLE, _REPORT_39958_ROWS)
+
+    assert _summarise_participants(labelled_report.participants) == [
+        (
+            ParticipantRole.ASKER,
+            ParticipantRoleSource.ASKER_RULES,
+            1,
+            "Inche Ahmad Bin Ibrahim",
+            1358,
+        ),
+        (
+            ParticipantRole.CHAIR,
+            ParticipantRoleSource.CHAIR_LABEL,
+            2,
+            "Mr Speaker",
+            1352,
+        ),
+        (
+            ParticipantRole.UNLABELLED,
+            ParticipantRoleSource.NO_RULE,
+            3,
+            "The Chief Minister (Tun Lim Yew Hock)",
+            1350,
+        ),
+    ]
+    assert [state for state, _, _ in _summarise_states(labelled_report.states)] == [
+        QuestionState.NOT_ASKED_ALOUD
+    ]
+
+
+def test_a_minister_who_answers_before_the_chair_says_another_appears_absent_stays_the_answerer() -> (
+    None
+):
+    labelled_report = _label_report(
+        _REPORT_39958_TITLE,
+        """
+1 | SPEECH | 1358 | Inche Ahmad Bin Ibrahim | asked the Minister for Education how many students were asked to line the route taken by the Duke of Edinburgh.
+2 | SPEECH | 1350 | The Chief Minister (Tun Lim Yew Hock) | The students were asked to line the route by their schools, and their parents were told beforehand by letter.
+3 | SPEECH | 1352 | Mr Speaker | The Minister appears to be absent.
+""",
+    )
+
+    assert [
+        (role, speaker_id)
+        for role, _, _, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+    ] == [
+        (ParticipantRole.ASKER, 1358),
+        (ParticipantRole.ANSWERER, 1350),
+        (ParticipantRole.CHAIR, 1352),
+    ]

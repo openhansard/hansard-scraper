@@ -149,6 +149,9 @@ _NOT_ASKED_ALOUD_PATTERN = re.compile(
     r"|appears\s+to\s+be\s+absent|does\s+not\s+appear\s+to\s+be\s+here)\b",
     re.IGNORECASE,
 )
+_MINISTER_ABSENT_PATTERN = re.compile(
+    r"\bminister\b[^.]{0,40}\bappears\s+to\s+be\s+absent\b", re.IGNORECASE
+)
 _PROXY_PATTERN = re.compile(r"\bthrough\s+(?:his|her)\s+proxy\b", re.IGNORECASE)
 _STOOD_OVER_LIST_TITLE_PATTERN = re.compile(
     r"^\s*questions for oral answer stood over\b", re.IGNORECASE
@@ -811,6 +814,23 @@ def _build_answerer_participants(
     ]
 
 
+def _is_minister_absent_before_any_answer(
+    participant_rows: list[_ParticipantRow],
+    chair_ordinal_to_source: dict[int, ParticipantRoleSource],
+    answerer_participants: list[ParticipantCandidate],
+) -> bool:
+    absent_call_ordinals = [
+        participant_row.ordinal
+        for participant_row in participant_rows
+        if participant_row.ordinal in chair_ordinal_to_source
+        and _MINISTER_ABSENT_PATTERN.search(participant_row.transcript)
+    ]
+    return bool(absent_call_ordinals) and all(
+        participant.first_ordinal > min(absent_call_ordinals)
+        for participant in answerer_participants
+    )
+
+
 def _is_answering_row(
     participant_row: _ParticipantRow, previous_label: Optional[str]
 ) -> bool:
@@ -1213,14 +1233,20 @@ def get_participants(
         and participant_row.person_key not in asker_person_keys
         and not _COLLECTIVE_LABEL_PATTERN.search(participant_row.label)
     ]
+    answerer_candidates = _build_answerer_participants(
+        eligible_participant_rows,
+        _get_person_key_to_labels(participant_rows),
+        reader_person_keys,
+        speaker_id_to_office,
+        first_question_ordinal,
+    )
+    # NOTE: a member who speaks after the chair says the minister appears to be absent is not answering the question (report 39958).
+    if _is_minister_absent_before_any_answer(
+        participant_rows, chair_ordinal_to_source, answerer_candidates
+    ):
+        answerer_candidates = []
     answerer_split = _split_non_answering_holders(
-        _build_answerer_participants(
-            eligible_participant_rows,
-            _get_person_key_to_labels(participant_rows),
-            reader_person_keys,
-            speaker_id_to_office,
-            first_question_ordinal,
-        ),
+        answerer_candidates,
         eligible_participant_rows,
         {
             participant_row.ordinal: participant_row.label
