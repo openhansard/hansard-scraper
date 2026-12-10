@@ -123,11 +123,12 @@ def test_report_search_word_counts_the_reports_that_hold_each_word(
 
     _refresh(scratch_session)
 
-    lexeme_to_report_count = dict(
-        scratch_session.execute(
-            text("SELECT lexeme, report_count FROM report_search_word")
-        ).all()
-    )
+    word_rows = scratch_session.execute(
+        text("SELECT lexeme, report_count FROM report_search_word")
+    ).all()
+    lexeme_to_report_count: dict[str, int] = {
+        word_row.lexeme: word_row.report_count for word_row in word_rows
+    }
     assert lexeme_to_report_count["hous"] == 1
     assert lexeme_to_report_count["hawker"] == 1
     assert lexeme_to_report_count["adjourn"] == 1
