@@ -168,6 +168,13 @@ def _get_citation_edges(
         cited_questions = person_and_report_to_questions[(person_id, cited_report_id)]
         if len(citing_questions) != 1 or len(cited_questions) != 1:
             continue
+        if _is_blocked_by_guard(
+            citing_questions[0],
+            citing_report,
+            cited_questions[0],
+            report_id_to_report[cited_report_id],
+        ):
+            continue
         edges.append(
             _Edge(citing_questions[0], cited_questions[0], RepeatRule.CITATION)
         )

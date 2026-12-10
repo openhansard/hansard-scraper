@@ -304,6 +304,25 @@ def test_a_citation_joins_two_credits_whose_texts_differ() -> None:
     ]
 
 
+def test_a_citation_between_two_answered_questions_under_different_titles_is_blocked() -> (
+    None
+):
+    reports = [
+        _build_report(1, title=_OTHER_TITLE),
+        _build_report(
+            2,
+            _SITTING_DATE + timedelta(days=90),
+            cited_date=_SITTING_DATE,
+        ),
+    ]
+    questions = [
+        _build_question(10, 1, cleaned_text=_OTHER_TEXT, is_answered=True),
+        _build_question(20, 2, is_answered=True),
+    ]
+
+    assert _get_marks(reports, questions) == []
+
+
 def test_a_citation_picks_the_cited_report_with_the_same_title() -> None:
     reports = [
         _build_report(1, title=_OTHER_TITLE),
