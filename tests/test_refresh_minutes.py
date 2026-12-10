@@ -129,6 +129,12 @@ _MINUTES_STEP_ALLOWED_STATEMENTS = frozenset(
         ("INSERT", "minutes_run"),
         ("UPDATE", "minutes_run"),
         ("SELECT", "minutes_run"),
+        ("SELECT", "recorded_dissent"),
+        ("SELECT", "recorded_dissent_member"),
+        ("SELECT", "minutes_recorded_dissent"),
+        ("INSERT", "recorded_dissent"),
+        ("INSERT", "recorded_dissent_member"),
+        ("INSERT", "minutes_recorded_dissent"),
     }
 )
 _MINUTES_STEP_UPDATE_COLUMNS = frozenset(

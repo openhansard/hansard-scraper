@@ -22,6 +22,7 @@ from logs import logger
 from populate.division_party_counts import populate_division_party_counts
 from populate.minutes_attendance_offices import populate_minutes_attendance_offices
 from populate.minutes_divisions import populate_minutes_divisions
+from populate.minutes_recorded_dissents import populate_minutes_recorded_dissents
 from populate.office_title_ministries import populate_office_title_ministries
 from schemas.minutes_response import MinutesResponse
 from services.minutes_index import (
@@ -202,6 +203,7 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
         unplaced_office_titles = populate_office_title_ministries(
             session, [], [], [minutes_id]
         )
+        populate_minutes_recorded_dissents(session, minutes_id)
         review_note = populate_minutes_divisions(session, minutes_id)
         if review_note is not None:
             session.commit()
