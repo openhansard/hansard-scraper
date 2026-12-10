@@ -1,0 +1,94 @@
+{
+ "why": "8 May 2019: a member's speech sits between the decided amendments and the dissent line, so no question is read. bill-367# rows 402 to 413 on the 10 Dec 2026 drill copy.",
+ "rows": [
+  [
+   402,
+   "PROCEDURAL",
+   null,
+   "(c) specify the public interest objects of the Direction; and"
+  ],
+  [
+   403,
+   "PROCEDURAL",
+   null,
+   "(d) provide the reasons why the Direction is commensurate with and shall satisfy the public interest objects so declared.\"."
+  ],
+  [
+   404,
+   "PROCEDURAL",
+   null,
+   "Question put, and amendments negatived."
+  ],
+  [
+   405,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Chairman, I would like to record, for the amendments proposed by the Nominated Members of Parliament, the WP's position is to abstain on them. I can abstain on each of them individually but Chairman can also take note that we will abstain on all the individual amendments. So, whichever way Chairman would prefer, I will proceed."
+  ],
+  [
+   406,
+   "SPEECH",
+   "The Chairman",
+   "I think we will take it that you are abstaining on all of them, to save time."
+  ],
+  [
+   407,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Thank you, Chairman."
+  ],
+  [
+   408,
+   "PROCEDURAL",
+   null,
+   "Clause 13 ordered to stand part of the Bill."
+  ],
+  [
+   409,
+   "SPEECH",
+   "Assoc Prof Walter Theseira",
+   "Mr Chairman, I wish for my dissent to be recorded."
+  ],
+  [
+   410,
+   "SPEECH",
+   "Ms Anthea Ong",
+   "I do, too."
+  ],
+  [
+   411,
+   "SPEECH",
+   "The Chairman",
+   "Okay. Members who wish for their dissent to be recorded, please stand up. Ms Anthea Ong, you are also dissenting? Okay. Clerk, please record the dissent."
+  ],
+  [
+   412,
+   "PROCEDURAL",
+   null,
+   "Hon Members Ms Anthea Ong, Ms Irene Quay Siew Ching and Assoc Prof Walter Theseira rose for their dissent to be recorded."
+  ],
+  [
+   413,
+   "PROCEDURAL",
+   null,
+   "Clauses 14 to 16 inclusive ordered to stand part of the Bill."
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 412,
+   "previous_anchor_ordinal": null,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Ms Anthea Ong",
+    "Ms Irene Quay Siew Ching",
+    "Assoc Prof Walter Theseira"
+   ],
+   "question_text": null,
+   "question_speech_ordinal": null,
+   "question_source": "NOT_READ",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

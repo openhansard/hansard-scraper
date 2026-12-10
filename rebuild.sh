@@ -184,6 +184,7 @@ with_input MINUTES_INDEX_CAPTURES planned apply_minutes_index apply_minutes_inde
 with_input MINUTES_FILES planned apply_minutes_files apply_minutes_files --files-directory "${MINUTES_FILES:-}"
 planned apply_divisions apply_divisions
 planned apply_division_questions apply_division_questions
+planned apply_recorded_dissents apply_recorded_dissents
 planned apply_minutes_divisions apply_minutes_divisions
 planned apply_minutes_attendance_offices apply_minutes_attendance_offices
 planned apply_division_party_counts apply_division_party_counts

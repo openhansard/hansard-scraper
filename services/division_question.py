@@ -7,6 +7,8 @@ from enums import DivisionQuestionSource, SpeechKind
 
 _MAX_SPEECH_ROWS_BEFORE_QUESTION = 15
 _MAX_SPEECH_ROWS_BEFORE_REFERRED_MOTION = 40
+# NOTE: the chair may read a motion of many limbs as rows of its own before the voices (14 Jan 2026)
+_MAX_SPEECH_ROWS_BEFORE_DISSENT_QUESTION = 25
 _ROW_SEPARATOR = "\n"
 _LEADING_MARKUP_CHARACTERS = "`_* \t"
 _MOTION_TRIM_CHARACTERS = ",:;-–— \t"
@@ -57,6 +59,14 @@ _VOICES_DECISION_PATTERN = re.compile(
 )
 _DECISION_LINE_PATTERN = re.compile(
     r"\baccordingly\b|^resolved\b|\b(?:agreed\s+to|negatived)\.?$", re.IGNORECASE
+)
+_DISSENT_PUT_PATTERN = re.compile(
+    r"^(?:the\s+)?(?:(?:main|original)\s+)?(?:question|motion)\b"
+    r"(?:.*\bput\b|\s*,\s*[\"“'‘])",
+    re.IGNORECASE | re.DOTALL,
+)
+_VOICES_LINE_PATTERN = re.compile(
+    r"^(?:some\s+)?hon\.?\s+members?\s+(?:say|said)\b", re.IGNORECASE
 )
 _STATED_MOTION_PATTERN = re.compile(r"\bthat\b", re.IGNORECASE)
 _AMENDED_MOTION_PATTERN = re.compile(
@@ -518,6 +528,44 @@ def _get_referred_motion(
     return None
 
 
+def _get_line_question(
+    speech_parse_rows: list[SpeechParseRow],
+    question_line: _QuestionLine,
+    anchor_position: int,
+    previous_anchor_ordinal: Optional[int],
+) -> DivisionQuestion:
+    if question_line.is_stating_motion:
+        return DivisionQuestion(
+            _get_printed_words(question_line.read_text.text),
+            question_line.read_text.speech_ordinal,
+            question_line.source,
+            None,
+            None,
+        )
+    referred_motion = _get_referred_motion(
+        speech_parse_rows,
+        question_line.position,
+        anchor_position,
+        previous_anchor_ordinal,
+        _AMENDED_MOTION_PATTERN.search(question_line.read_text.text) is not None,
+    )
+    if referred_motion is None:
+        return DivisionQuestion(
+            _get_printed_words(question_line.read_text.text),
+            question_line.read_text.speech_ordinal,
+            question_line.source,
+            None,
+            None,
+        )
+    return DivisionQuestion(
+        _get_printed_words(question_line.read_text.text),
+        question_line.read_text.speech_ordinal,
+        question_line.source,
+        _get_printed_words(referred_motion.text),
+        referred_motion.speech_ordinal,
+    )
+
+
 def get_division_question(
     speech_parse_rows: list[SpeechParseRow],
     count_ordinal: int,
@@ -553,33 +601,113 @@ def get_division_question(
             None,
             None,
         )
-    if question_line.is_stating_motion:
-        return DivisionQuestion(
-            _get_printed_words(question_line.read_text.text),
-            question_line.read_text.speech_ordinal,
-            question_line.source,
-            None,
-            None,
-        )
-    referred_motion = _get_referred_motion(
+    return _get_line_question(
+        speech_parse_rows, question_line, count_position, previous_count_ordinal
+    )
+
+
+def _build_dissent_question_line(
+    speech_parse_rows: list[SpeechParseRow], position: int, dissent_position: int
+) -> Optional[_QuestionLine]:
+    question_line = _build_question_line(speech_parse_rows, position, dissent_position)
+    if question_line is not None:
+        return question_line
+    speech_parse_row = speech_parse_rows[position]
+    if speech_parse_row.kind != SpeechKind.PROCEDURAL:
+        return None
+    # NOTE: "The question, "That Amendment No 1 be made", put." and "Original Motion, as amended, put and agreed to." put the question a dissent follows
+    if (
+        _DISSENT_PUT_PATTERN.match(_get_unmarked_text(speech_parse_row.transcript))
+        is None
+    ):
+        return None
+    text = _get_run_on_text(
         speech_parse_rows,
-        question_line.position,
-        count_position,
-        previous_count_ordinal,
-        _AMENDED_MOTION_PATTERN.search(question_line.read_text.text) is not None,
+        position,
+        dissent_position,
+        speech_parse_row.transcript.strip(),
     )
-    if referred_motion is None:
-        return DivisionQuestion(
-            _get_printed_words(question_line.read_text.text),
-            question_line.read_text.speech_ordinal,
-            question_line.source,
-            None,
-            None,
+    return _QuestionLine(
+        _ReadText(text, speech_parse_row.ordinal),
+        position,
+        DivisionQuestionSource.PUT_LINE,
+        _is_stating_motion(text),
+    )
+
+
+# NOTE: a later step ("Clause 13 ordered to stand part", "Bill considered in Committee") means a question before it is not the one dissented from
+def _is_dissent_window_stop(speech_parse_row: SpeechParseRow) -> bool:
+    if speech_parse_row.kind != SpeechKind.PROCEDURAL:
+        return False
+    if _is_decision_line(speech_parse_row):
+        return False
+    return (
+        _VOICES_LINE_PATTERN.match(_get_unmarked_text(speech_parse_row.transcript))
+        is None
+    )
+
+
+def _get_earlier_dissent_question_line(
+    speech_parse_rows: list[SpeechParseRow],
+    stop_position: int,
+    window_start: int,
+    dissent_position: int,
+) -> Optional[_QuestionLine]:
+    for position in range(stop_position - 1, window_start - 1, -1):
+        question_line = _build_dissent_question_line(
+            speech_parse_rows, position, dissent_position
         )
-    return DivisionQuestion(
-        _get_printed_words(question_line.read_text.text),
-        question_line.read_text.speech_ordinal,
-        question_line.source,
-        _get_printed_words(referred_motion.text),
-        referred_motion.speech_ordinal,
+        if question_line is not None:
+            return question_line
+    return None
+
+
+# NOTE: a dissent is recorded on a question decided on the voices, so the put line the division reader stops at is the question here
+def get_recorded_dissent_question(
+    speech_parse_rows: list[SpeechParseRow],
+    dissent_ordinal: int,
+    previous_anchor_ordinal: Optional[int],
+) -> DivisionQuestion:
+    dissent_position = next(
+        (
+            position
+            for position, speech_parse_row in enumerate(speech_parse_rows)
+            if speech_parse_row.ordinal == dissent_ordinal
+        ),
+        None,
     )
+    if dissent_position is None:
+        return _NOT_READ
+    window_start = _get_window_start(
+        speech_parse_rows,
+        dissent_position,
+        previous_anchor_ordinal,
+        _MAX_SPEECH_ROWS_BEFORE_DISSENT_QUESTION,
+    )
+    for position in range(dissent_position - 1, window_start - 1, -1):
+        speech_parse_row = speech_parse_rows[position]
+        question_line = _build_dissent_question_line(
+            speech_parse_rows, position, dissent_position
+        )
+        if question_line is not None:
+            return _get_line_question(
+                speech_parse_rows,
+                question_line,
+                dissent_position,
+                previous_anchor_ordinal,
+            )
+        if not _is_dissent_window_stop(speech_parse_row):
+            continue
+        # NOTE: a motion printed as its own rows under its put line ("2. Resolves, ...") is part of that line, not a later step
+        earlier_line = _get_earlier_dissent_question_line(
+            speech_parse_rows, position, window_start, dissent_position
+        )
+        if earlier_line is None:
+            return _NOT_READ
+        if speech_parse_row.transcript.strip() not in earlier_line.read_text.text:
+            return _NOT_READ
+        return _get_line_question(
+            speech_parse_rows, earlier_line, dissent_position, previous_anchor_ordinal
+        )
+    return _NOT_READ
+    return _NOT_READ

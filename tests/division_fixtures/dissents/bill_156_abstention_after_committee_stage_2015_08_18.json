@@ -1,0 +1,165 @@
+{
+ "why": "18 Aug 2015: abstentions recorded twice; the question before the second is not read. bill-156# rows 98 to 117 on the 10 Dec 2026 drill copy.",
+ "rows": [
+  [
+   98,
+   "SPEECH",
+   "Dr Lam Pin Min",
+   "I would like to thank the Member for the question. The penalties for HBR vary, depending on the severity of the offence, and this is consistent with other Singapore laws, for example, the Human Cloning and Other Prohibited Practices Act and the Human Organ Transplant Act."
+  ],
+  [
+   99,
+   "SPEECH",
+   "Dr Lam Pin Min",
+   "In fact, if you look at the penalty regime, there are basically four tiers to it, the highest being what we call the type 1A kind of offence which warrants a penalty of $100,000 and/or 10 years of imprisonment. With regard to what Mr Pritam Singh has queried – which is with reference to clause 63 – the penalty prescribed is a maximum of $20,000 and/or two years of imprisonment. This is actually quite consistent if you compare it to other equivalent provisions in other Acts. In fact, if you look at some of the other Acts, the penalty imposed in HBR is a little bit more stringent rather than more lax, as mentioned by Mr Pritam Singh."
+  ],
+  [
+   100,
+   "SPEECH",
+   "Mdm Speaker",
+   "\"The Question is, \"That the Bill be now read a Second time\". Yes, Mr Singh?"
+  ],
+  [
+   101,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Mdm Speaker, the Workers' Party wishes to record its decision to abstain from voting in favour of this Bill, because of the Bill's non-committal to a Select Committee."
+  ],
+  [
+   102,
+   "SPEECH",
+   "Mdm Speaker",
+   "You are expressing your abstention?"
+  ],
+  [
+   103,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "The Party's abstention to be recorded."
+  ],
+  [
+   104,
+   "SPEECH",
+   "Mdm Speaker",
+   "Individual Members of the Workers' Party will have to express their abstention."
+  ],
+  [
+   105,
+   "SPEECH",
+   "Mr Low Thia Khiang (Aljunied)",
+   "Now, Speaker?"
+  ],
+  [
+   106,
+   "SPEECH",
+   "Mdm Speaker",
+   "Yes. Those who wish to abstain, please stand up."
+  ],
+  [
+   107,
+   "PROCEDURAL",
+   null,
+   "Hon Members Mr Low Thia Khiang, Mr Pritam Singh, Mr Muhamad Faisal Bin Abdul Manap, Mr Png Eng Huat, Ms Lee Li Lian, Mr Yee Jenn Jong and Mr Gerald Giam rose at their seats to indicate their abstention."
+  ],
+  [
+   108,
+   "SPEECH",
+   "Mdm Speaker",
+   "You can sit down now."
+  ],
+  [
+   109,
+   "PROCEDURAL",
+   null,
+   "Question put, and agreed to."
+  ],
+  [
+   110,
+   "PROCEDURAL",
+   null,
+   "Bill accordingly read a Second time and committed to a Committee of the whole House."
+  ],
+  [
+   111,
+   "PROCEDURAL",
+   null,
+   "The House immediately resolved itself into a Committee on the Bill. – [Dr Lam Pin Min]."
+  ],
+  [
+   112,
+   "PROCEDURAL",
+   null,
+   "Bill considered in Committee; reported without amendment."
+  ],
+  [
+   113,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Mdm Speaker, the Workers' Party wishes to record its decision to abstain from voting in favour of this Bill."
+  ],
+  [
+   114,
+   "SPEECH",
+   "Mdm Speaker",
+   "Can Members who wish to abstain please stand?"
+  ],
+  [
+   115,
+   "PROCEDURAL",
+   null,
+   "Hon Members Mr Low Thia Khiang, Mr Pritam Singh, Mr Muhamad Faisal Bin Abdul Manap, Mr Png Eng Huat, Ms Lee Li Lian, Mr Yee Jenn Jong and Mr Gerald Giam rose at their seats to indicate their abstention."
+  ],
+  [
+   116,
+   "SPEECH",
+   "Mdm Speaker",
+   "We take note of your abstention."
+  ],
+  [
+   117,
+   "PROCEDURAL",
+   null,
+   "Bill read a Third time and passed."
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 107,
+   "previous_anchor_ordinal": null,
+   "choice": "ABSTENTION",
+   "printed_names": [
+    "Mr Low Thia Khiang",
+    "Mr Pritam Singh",
+    "Mr Muhamad Faisal Bin Abdul Manap",
+    "Mr Png Eng Huat",
+    "Ms Lee Li Lian",
+    "Mr Yee Jenn Jong",
+    "Mr Gerald Giam"
+   ],
+   "question_text": "The Question is, \"That the Bill be now read a Second time\".",
+   "question_speech_ordinal": 100,
+   "question_source": "CHAIR_STATEMENT",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  },
+  {
+   "dissent_ordinal": 115,
+   "previous_anchor_ordinal": 107,
+   "choice": "ABSTENTION",
+   "printed_names": [
+    "Mr Low Thia Khiang",
+    "Mr Pritam Singh",
+    "Mr Muhamad Faisal Bin Abdul Manap",
+    "Mr Png Eng Huat",
+    "Ms Lee Li Lian",
+    "Mr Yee Jenn Jong",
+    "Mr Gerald Giam"
+   ],
+   "question_text": null,
+   "question_speech_ordinal": null,
+   "question_source": "NOT_READ",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

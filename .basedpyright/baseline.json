@@ -1160,6 +1160,40 @@
                 }
             }
         ],
+        "./crud/minutes_recorded_dissent.py": [
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 13,
+                    "lineCount": 9
+                }
+            },
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 13,
+                    "lineCount": 9
+                }
+            },
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 43,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 33,
+                    "endColumn": 42,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./crud/office_printed_range.py": [
             {
                 "code": "reportCallIssue",
@@ -1234,6 +1268,50 @@
                 "range": {
                     "startColumn": 15,
                     "endColumn": 24,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./crud/recorded_dissent.py": [
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 43,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 33,
+                    "endColumn": 42,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./crud/recorded_dissent_member.py": [
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 13,
+                    "lineCount": 8
+                }
+            },
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 43,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 33,
+                    "endColumn": 42,
                     "lineCount": 1
                 }
             }
@@ -3994,6 +4072,16 @@
                 }
             }
         ],
+        "./scripts/apply_recorded_dissents.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 80,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./scripts/apply_repealed_acts.py": [
             {
                 "code": "reportArgumentType",
@@ -5410,6 +5498,32 @@
                 "range": {
                     "startColumn": 59,
                     "endColumn": 68,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./tests/test_apply_recorded_dissents.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 54,
+                    "endColumn": 72,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 16,
+                    "endColumn": 57,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 16,
+                    "endColumn": 45,
                     "lineCount": 1
                 }
             }

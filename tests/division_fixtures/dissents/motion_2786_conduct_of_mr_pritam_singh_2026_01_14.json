@@ -1,0 +1,156 @@
+{
+ "why": "Motion on the conduct of Mr Pritam Singh (14 Jan 2026): one dissent list of 11 names after the Chair states the six-limb motion. motion-2786# rows 58 to 78 on the 10 Dec 2026 drill copy.",
+ "rows": [
+  [
+   58,
+   "SPEECH",
+   "Ms Indranee Rajah",
+   "Mr Speaker, that pretty much speaks for itself."
+  ],
+  [
+   59,
+   "SPEECH",
+   "Mr Speaker",
+   "Any other clarifications for the Leader of the House?"
+  ],
+  [
+   60,
+   "SPEECH",
+   "Mr Speaker",
+   "The question is, \"That this Parliament —"
+  ],
+  [
+   61,
+   "SPEECH",
+   "Mr Speaker",
+   "1. Affirms that honesty and integrity are fundamental pillars of Singapore’s parliamentary and political system;"
+  ],
+  [
+   62,
+   "SPEECH",
+   "Mr Speaker",
+   "2. Notes the judgment in _Pritam Singh v Public Prosecutor_[2025] SGHC 242 where the High Court upheld Mr Pritam Singh’s conviction for lying to the Committee of Privileges, and the findings of the Committee of Privileges that he had guided Ms Raeesah Khan to continue with her lie to Parliament;"
+  ],
+  [
+   63,
+   "SPEECH",
+   "Mr Speaker",
+   "3. Expresses regret at the conduct of Mr Pritam Singh, which was dishonourable and unbecoming of a Member of Parliament;"
+  ],
+  [
+   64,
+   "SPEECH",
+   "Mr Speaker",
+   "4. Considers that Mr Pritam Singh’s conviction and conduct render him unsuitable to continue as the Leader of the Opposition, a Parliamentary leadership position carrying important responsibilities, duties and privileges, and that his continuation in this role would undermine the standing of Parliament and public confidence in the integrity of Singapore’s political system;"
+  ],
+  [
+   65,
+   "SPEECH",
+   "Mr Speaker",
+   "5. Notes that the High Court judgment and the Committee’s findings have implications for Ms Sylvia Lim and Mr Muhamad Faisal Bin Abdul Manap, which have to be considered separately; and"
+  ],
+  [
+   66,
+   "SPEECH",
+   "Mr Speaker",
+   "6. Calls upon all Members of Parliament to uphold their solemn duty to respect and abide by the law, act with integrity at all times, and honour the trust placed in them by Singaporeans.\""
+  ],
+  [
+   67,
+   "SPEECH",
+   "Mr Speaker",
+   "Those who agree, say \"Aye\"."
+  ],
+  [
+   68,
+   "SPEECH",
+   "Hon Members",
+   "Aye."
+  ],
+  [
+   69,
+   "SPEECH",
+   "Mr Speaker",
+   "Those — Mr Singh."
+  ],
+  [
+   70,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Can I request that whichever WP MP wishes, they may have their dissent recorded?"
+  ],
+  [
+   71,
+   "SPEECH",
+   "Mr Speaker",
+   "To record their dissent?"
+  ],
+  [
+   72,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Yes."
+  ],
+  [
+   73,
+   "SPEECH",
+   "Mr Speaker",
+   "Okay. Those who disagree say \"No\"."
+  ],
+  [
+   74,
+   "SPEECH",
+   "Some hon Members",
+   "No."
+  ],
+  [
+   75,
+   "SPEECH",
+   "Mr Speaker",
+   "Can I request that those who would like their dissent to be recorded, to kindly stand?"
+  ],
+  [
+   76,
+   "PROCEDURAL",
+   null,
+   "Hon Members Mr Abdul Muhaimin Abdul Malik, Mr Chua Kheng Wee Louis, Mr Fadli Fawzi, Mr Gerald Giam Yean Song, Ms He Ting Ru, Assoc Prof Jamus Jerome Lim, Ms Sylvia Lim, Mr Low Wu Yang Andre, Mr Pritam Singh, Mr Dennis Tan Lip Fong and Mr Kenneth Tiong Boon Kiat rose for their dissent to be recorded."
+  ],
+  [
+   77,
+   "SPEECH",
+   "Mr Speaker",
+   "We will have it recorded. Thank you. You may sit down. I think the \"Ayes\" have it, the \"Ayes\" have it."
+  ],
+  [
+   78,
+   "PROCEDURAL",
+   null,
+   "Resolved,"
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 76,
+   "previous_anchor_ordinal": null,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Mr Abdul Muhaimin Abdul Malik",
+    "Mr Chua Kheng Wee Louis",
+    "Mr Fadli Fawzi",
+    "Mr Gerald Giam Yean Song",
+    "Ms He Ting Ru",
+    "Assoc Prof Jamus Jerome Lim",
+    "Ms Sylvia Lim",
+    "Mr Low Wu Yang Andre",
+    "Mr Pritam Singh",
+    "Mr Dennis Tan Lip Fong",
+    "Mr Kenneth Tiong Boon Kiat"
+   ],
+   "question_text": "The question is, \"That this Parliament —\n1. Affirms that honesty and integrity are fundamental pillars of Singapore’s parliamentary and political system;\n2. Notes the judgment in Pritam Singh v Public Prosecutor[2025] SGHC 242 where the High Court upheld Mr Pritam Singh’s conviction for lying to the Committee of Privileges, and the findings of the Committee of Privileges that he had guided Ms Raeesah Khan to continue with her lie to Parliament;\n3. Expresses regret at the conduct of Mr Pritam Singh, which was dishonourable and unbecoming of a Member of Parliament;\n4. Considers that Mr Pritam Singh’s conviction and conduct render him unsuitable to continue as the Leader of the Opposition, a Parliamentary leadership position carrying important responsibilities, duties and privileges, and that his continuation in this role would undermine the standing of Parliament and public confidence in the integrity of Singapore’s political system;\n5. Notes that the High Court judgment and the Committee’s findings have implications for Ms Sylvia Lim and Mr Muhamad Faisal Bin Abdul Manap, which have to be considered separately; and\n6. Calls upon all Members of Parliament to uphold their solemn duty to respect and abide by the law, act with integrity at all times, and honour the trust placed in them by Singaporeans.\"",
+   "question_speech_ordinal": 60,
+   "question_source": "CHAIR_STATEMENT",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

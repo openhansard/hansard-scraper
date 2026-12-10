@@ -1,0 +1,96 @@
+{
+ "why": "7 Nov 2022: the voices line between the question and the dissent line does not end the window. bill-599# rows 28 to 38 on the 10 Dec 2026 drill copy.",
+ "rows": [
+  [
+   28,
+   "SPEECH",
+   "Mr Lawrence Wong",
+   "So, these are nearer-term projections which may be slightly lumpy, a little bit more unpredictable. But the broader trend of increase is very clear and we have start preparing now for that increase."
+  ],
+  [
+   29,
+   "SPEECH",
+   "Mr Speaker",
+   "The question is, \"That the Bill be now read a Second time\". As many as are of that opinion, say \"Aye\"."
+  ],
+  [
+   30,
+   "PROCEDURAL",
+   null,
+   "Hon Members say \"Aye\"."
+  ],
+  [
+   31,
+   "SPEECH",
+   "Mr Speaker",
+   "To the contrary say \"No\". Leader of the Opposition."
+  ],
+  [
+   32,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Thank you, Mr Speaker. The Workers' Party would like to record our dissent, please."
+  ],
+  [
+   33,
+   "SPEECH",
+   "Mr Speaker",
+   "Let me state my opinion on collection of voices. I think the \"Ayes\" have it."
+  ],
+  [
+   34,
+   "SPEECH",
+   "Mr Speaker",
+   "Would you like to call for a Division or would you like to record your dissent instead?"
+  ],
+  [
+   35,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Sir, recording dissent."
+  ],
+  [
+   36,
+   "SPEECH",
+   "Mr Speaker",
+   "Would Members who wish to dissent, please rise to your feet."
+  ],
+  [
+   37,
+   "PROCEDURAL",
+   null,
+   "Hon Members Mr Chua Kheng Wee Louis, Mr Gerald Giam Yean Song, Ms He Ting Ru, Assoc Prof Jamus Jerome Lim, Ms Sylvia Lim, Mr Muhamad Faisal Bin Abdul Manap, Mr Leon Perera, Mr Pritam Singh, Mr Dennis Tan Lip Fong, Ms Hazel Poa and Mr Leong Mun Wai rose in their place for their dissent to be recorded."
+  ],
+  [
+   38,
+   "SPEECH",
+   "Mr Speaker",
+   "Thank you. Would any Members like to abstain? None."
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 37,
+   "previous_anchor_ordinal": null,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Mr Chua Kheng Wee Louis",
+    "Mr Gerald Giam Yean Song",
+    "Ms He Ting Ru",
+    "Assoc Prof Jamus Jerome Lim",
+    "Ms Sylvia Lim",
+    "Mr Muhamad Faisal Bin Abdul Manap",
+    "Mr Leon Perera",
+    "Mr Pritam Singh",
+    "Mr Dennis Tan Lip Fong",
+    "Ms Hazel Poa",
+    "Mr Leong Mun Wai"
+   ],
+   "question_text": "The question is, \"That the Bill be now read a Second time\".",
+   "question_speech_ordinal": 29,
+   "question_source": "CHAIR_STATEMENT",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}
