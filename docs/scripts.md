@@ -69,7 +69,7 @@ This group holds one command, which sits at the repository root beside `refresh_
 
 This group contains one script.
 
-- `apply_report_links.py`: stores the links between reports that the record prints, through `populate/report_links.py`: reads every speech row that holds "please refer to" or "resumption of debate on", finds the printed citations and the dated resumption headings with `services/report_citation.py`, and places each with the rules of `services/report_link.py` and refuses an entry of `data/report_link_title_corrections.json` that the record does not print. A dry run logs the links by type and rule and the unplaced citations by reason, and `--unplaced-file` keeps them as JSON. `--commit` deletes and rewrites the table, checks the stored counts by type and rule against the plan, and runs `VACUUM (ANALYZE)` on it. Run as a module.
+- `apply_report_links.py`: stores the links between reports that the record prints, through `populate/report_links.py`: reads every speech row that holds "please refer to" or "resumption of debate on", finds the printed citations and the dated resumption headings with `services/report_citation.py`, reads every speech row that holds "col" or "column" before a number for citations by date and column, and places each with the rules of `services/report_link.py` and refuses an entry of `data/report_link_title_corrections.json` that the record does not print. A dry run logs the links by type and rule and the unplaced citations by reason, and `--unplaced-file` keeps them as JSON. `--commit` deletes and rewrites the table, checks the stored counts by type and rule against the plan, and runs `VACUUM (ANALYZE)` on it. Run as a module.
 
 ## Attached files
 

@@ -21,7 +21,11 @@ from services.report_link import (
     build_report_link_plan,
     get_part_number,
 )
-from utils.printed_citation import PrintedCitation, ResumptionHeading
+from utils.printed_citation import (
+    ColumnCitation,
+    PrintedCitation,
+    ResumptionHeading,
+)
 
 _SOURCE_ID = 1
 _SOURCE_REPORT_ID = "SRC#1"
@@ -62,6 +66,8 @@ def _build_report(
     original_title: Optional[str] = None,
     report_version: ReportVersion = ReportVersion.SPRS3,
     html_file_name: Optional[str] = None,
+    column_start: Optional[int] = None,
+    column_end: Optional[int] = None,
 ) -> ReportLinkReportRow:
     return ReportLinkReportRow(
         id=id,
@@ -72,6 +78,8 @@ def _build_report(
         original_title=title if original_title is None else original_title,
         title=title,
         html_file_name=html_file_name,
+        column_start=column_start,
+        column_end=column_end,
     )
 
 
@@ -136,10 +144,12 @@ def _build_plan(
     resumption_headings: Optional[list[ResumptionHeading]] = None,
     title_corrections: Optional[list[ReportLinkTitleCorrection]] = None,
     shipped_rules: tuple[ReportLinkRule, ...] = SHIPPED_REPORT_LINK_RULES,
+    column_citations: Optional[list[ColumnCitation]] = None,
 ) -> ReportLinkPlan:
     return build_report_link_plan(
         [] if printed_citations is None else printed_citations,
         [] if resumption_headings is None else resumption_headings,
+        [] if column_citations is None else column_citations,
         report_rows,
         [] if title_corrections is None else title_corrections,
         shipped_rules,
@@ -849,3 +859,191 @@ def test_get_part_number_reads_the_leading_number_of_an_older_system_file() -> N
     )
 
     assert get_part_number(older_part) == _OLDER_SYSTEM_PART_NUMBER
+
+
+_COLUMN_RULES = (
+    *_ROUND_113_RULES,
+    ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE,
+    ReportLinkRule.PRINTED_COLUMN_ON_PARAGRAPH_DATE,
+)
+_CITED_COLUMN = 15
+
+
+def _build_column_target(
+    column_start: Optional[int] = 10,
+    column_end: Optional[int] = 20,
+    id: int = _TARGET_ID,
+) -> ReportLinkReportRow:
+    return _build_report(
+        id,
+        f"TGT#{id}",
+        ReportType.BILL,
+        _TARGET_DAY,
+        f"Bill {id}",
+        column_start=column_start,
+        column_end=column_end,
+    )
+
+
+def _build_column_citation(
+    column_start: int = _CITED_COLUMN,
+    column_end: Optional[int] = None,
+    printed_date: Optional[date] = _TARGET_DAY,
+    is_date_in_citation: bool = True,
+    is_other_body_named: bool = False,
+) -> ColumnCitation:
+    return ColumnCitation(
+        report_id=_SOURCE_ID,
+        ordinal=1,
+        printed_citation=f"Hansard, col. {column_start}",
+        printed_date=printed_date,
+        is_date_in_citation=is_date_in_citation,
+        is_other_body_named=is_other_body_named,
+        column_start=column_start,
+        column_end=column_start if column_end is None else column_end,
+        paragraph="paragraph 1",
+    )
+
+
+def _build_column_plan(
+    targets: list[ReportLinkReportRow],
+    column_citation: ColumnCitation,
+    source: Optional[ReportLinkReportRow] = None,
+) -> ReportLinkPlan:
+    return _build_plan(
+        [_build_source(ReportType.BILL) if source is None else source, *targets],
+        column_citations=[column_citation],
+        shipped_rules=_COLUMN_RULES,
+    )
+
+
+@pytest.mark.parametrize(
+    ("is_date_in_citation", "rule"),
+    (
+        (True, ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE),
+        (False, ReportLinkRule.PRINTED_COLUMN_ON_PARAGRAPH_DATE),
+    ),
+)
+def test_a_column_one_report_of_the_date_holds_is_a_reply_link(
+    is_date_in_citation: bool, rule: ReportLinkRule
+) -> None:
+    planned_link = _get_only_link(
+        _build_column_plan(
+            [_build_column_target()],
+            _build_column_citation(is_date_in_citation=is_date_in_citation),
+        )
+    )
+
+    assert (planned_link.link_type, planned_link.rule) == (ReportLinkType.REPLY, rule)
+    assert planned_link.target_report_id == "TGT#2"
+
+
+@pytest.mark.parametrize(
+    ("targets", "column_citation", "reason"),
+    (
+        (
+            [_build_column_target()],
+            _build_column_citation(column_start=21),
+            ReportLinkUnplacedReason.NO_REPORT_AT_COLUMN,
+        ),
+        (
+            [_build_column_target()],
+            _build_column_citation(column_start=19, column_end=22),
+            ReportLinkUnplacedReason.NO_REPORT_AT_COLUMN,
+        ),
+        (
+            [_build_column_target(), _build_column_target(15, 30, id=3)],
+            _build_column_citation(),
+            ReportLinkUnplacedReason.SEVERAL_REPORTS_AT_COLUMN,
+        ),
+        (
+            [_build_column_target(), _build_column_target(None, None, id=3)],
+            _build_column_citation(column_start=20),
+            ReportLinkUnplacedReason.SHARED_COLUMN_BESIDE_UNNUMBERED_REPORT,
+        ),
+        (
+            [_build_column_target()],
+            _build_column_citation(printed_date=None),
+            ReportLinkUnplacedReason.NO_SINGLE_PRINTED_DATE,
+        ),
+        (
+            [_build_column_target()],
+            _build_column_citation(printed_date=date(2020, 3, 4)),
+            ReportLinkUnplacedReason.NO_SITTING_ON_PRINTED_DATE,
+        ),
+        (
+            [_build_column_target()],
+            _build_column_citation(printed_date=date(2020, 4, 1)),
+            ReportLinkUnplacedReason.PRINTED_DATE_AFTER_SOURCE,
+        ),
+        (
+            [_build_column_target()],
+            _build_column_citation(is_other_body_named=True),
+            ReportLinkUnplacedReason.OTHER_BODY_NAMED,
+        ),
+    ),
+)
+def test_a_column_citation_without_one_target_gets_no_link(
+    targets: list[ReportLinkReportRow],
+    column_citation: ColumnCitation,
+    reason: ReportLinkUnplacedReason,
+) -> None:
+    assert _get_only_reason(_build_column_plan(targets, column_citation)) == reason
+
+
+def test_a_column_inside_a_report_links_beside_an_unnumbered_report() -> None:
+    plan = _build_column_plan(
+        [_build_column_target(), _build_column_target(None, None, id=3)],
+        _build_column_citation(),
+    )
+
+    assert _get_only_link(plan).target_report_id == "TGT#2"
+
+
+def test_a_column_of_the_citing_report_itself_gets_no_link() -> None:
+    source = _build_report(
+        _SOURCE_ID,
+        _SOURCE_REPORT_ID,
+        ReportType.BILL,
+        _TARGET_DAY,
+        "Source title",
+        column_start=10,
+        column_end=20,
+    )
+
+    plan = _build_column_plan([], _build_column_citation(), source)
+
+    assert _get_only_reason(plan) == ReportLinkUnplacedReason.CITES_ITSELF
+
+
+def test_a_pair_another_rule_links_gets_no_column_link() -> None:
+    plan = _build_plan(
+        [_build_source(), replace(_build_target(), column_start=10, column_end=20)],
+        [_build_citation()],
+        column_citations=[_build_column_citation()],
+        shipped_rules=_COLUMN_RULES,
+    )
+
+    assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE
+
+
+def test_a_date_in_the_citation_wins_over_a_date_in_the_paragraph() -> None:
+    plan = _build_plan(
+        [_build_source(ReportType.BILL), _build_column_target()],
+        column_citations=[
+            _build_column_citation(is_date_in_citation=False),
+            _build_column_citation(),
+        ],
+        shipped_rules=_COLUMN_RULES,
+    )
+
+    assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE
+
+
+def test_the_shipped_rules_do_not_fire_the_column_rules() -> None:
+    plan = _build_plan(
+        [_build_source(ReportType.BILL), _build_column_target()],
+        column_citations=[_build_column_citation()],
+    )
+
+    assert plan == ReportLinkPlan([], [])

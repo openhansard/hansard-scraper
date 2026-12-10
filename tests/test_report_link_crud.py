@@ -85,7 +85,7 @@ def test_citation_rows_match_each_pattern_in_any_case_in_report_and_ordinal_orde
     ]
 
 
-def test_link_report_rows_hold_the_eight_columns(scratch_session: Session) -> None:
+def test_link_report_rows_hold_the_ten_columns(scratch_session: Session) -> None:
     report = _add_report(scratch_session, "linked-report", html_file_name="12-3.html")
     other_report = _add_report(scratch_session, "other-report")
 
@@ -102,6 +102,8 @@ def test_link_report_rows_hold_the_eight_columns(scratch_session: Session) -> No
     assert report_row.original_title == "Original linked-report"
     assert report_row.title == "Title linked-report"
     assert report_row.html_file_name == "12-3.html"
+    assert report_row.column_start is None
+    assert report_row.column_end is None
     assert report_rows[1].html_file_name is None
 
 

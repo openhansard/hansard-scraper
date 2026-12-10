@@ -160,12 +160,12 @@ One row per office a parliamentary question report says the question was put to.
 
 ### ReportLink
 
-One row per printed citation of another report, stored on the report that prints it. Unique on source, target, and link type, with a check that source and target differ. A pair printed from both sides is two rows, and the API returns it once. See [ADR 0019](adr/0019-a-report-link-row-is-one-printed-citation.md).
+One row per printed citation of another report, stored on the report that prints it. A citation is a note that names the other report, or its date and the column of the printed volume (`report.column_start` to `report.column_end`). Unique on source, target, and link type, with a check that source and target differ. A pair printed from both sides is two rows, and the API returns it once. See [ADR 0019](adr/0019-a-report-link-row-is-one-printed-citation.md).
 
 | Field | Type | Meaning |
 |---|---|---|
-| `link_type` | ReportLinkType | `ReportLinkType`, Postgres type `reportlinktype`: `CORRECTION`, `REPLY`, or `CONTINUATION`. |
-| `rule` | ReportLinkRule | `ReportLinkRule`, Postgres type `reportlinkrule`: the rule that found the one target, `PRINTED_TITLE_ON_PRINTED_DATE`, `SAME_TITLE_ON_PRINTED_DATE`, `LAST_PART_ON_PRINTED_DATE`, `TITLE_KEY_ON_PRINTED_DATE`, `HAND_KEPT_TITLE_ON_PRINTED_DATE`, `PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE` (a correction to or from a personal explanation, found by its exact printed title), or `ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE` (a Budget debate heading to the Annual Budget Statement of its printed date). The last two make no rows until they are in `SHIPPED_REPORT_LINK_RULES`. |
+| `link_type` | ReportLinkType | `ReportLinkType`, Postgres type `reportlinktype`: `CORRECTION`, `REPLY`, or `CONTINUATION`. `REPLY` means the source refers to the target: an answer's Please refer note, or a citation by date and column in a report of any type. |
+| `rule` | ReportLinkRule | `ReportLinkRule`, Postgres type `reportlinkrule`: the rule that found the one target, `PRINTED_TITLE_ON_PRINTED_DATE`, `SAME_TITLE_ON_PRINTED_DATE`, `LAST_PART_ON_PRINTED_DATE`, `TITLE_KEY_ON_PRINTED_DATE`, `HAND_KEPT_TITLE_ON_PRINTED_DATE`, `PERSONAL_EXPLANATION_TITLE_ON_PRINTED_DATE` (a correction to or from a personal explanation, found by its exact printed title), `ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE` (a Budget debate heading to the Annual Budget Statement of its printed date), `PRINTED_COLUMN_ON_PRINTED_DATE` (a cited column and the date printed in the same citation), or `PRINTED_COLUMN_ON_PARAGRAPH_DATE` (a cited column, and the one date printed earlier in the same paragraph). The two column rules match on the date and never on the printed volume number, because the numbers printed from 1955 to 1959 differ from `report.volume_number`. They make no rows until they are in `SHIPPED_REPORT_LINK_RULES`. |
 | `printed_citation` | str | Citation as the record prints it. |
 | `source_report_id` | str | FK → `Report.report_id`, the report printing the citation. |
 | `target_report_id` | str | FK → `Report.report_id`, the cited report. |

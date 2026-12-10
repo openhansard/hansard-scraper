@@ -262,3 +262,47 @@ def test_write_refuses_a_short_delete_count_and_keeps_the_rows(
             _STALE_CITATION,
         )
     ]
+
+
+def test_the_plan_reads_a_column_citation_from_stored_speech(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "populate.report_links.SHIPPED_REPORT_LINK_RULES",
+        (ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE,),
+    )
+    source = _add_report(
+        scratch_session,
+        _SOURCE_REPORT_ID,
+        ReportType.BILL,
+        datetime(1961, 3, 10),
+        "Source title",
+    )
+    target = _add_report(
+        scratch_session,
+        _TARGET_REPORT_ID,
+        ReportType.MOTION,
+        datetime(1960, 7, 20),
+        _TARGET_TITLE,
+    )
+    target.column_start = 10
+    target.column_end = 30
+    assert source.id is not None
+    scratch_session.add(
+        Speech(
+            ordinal=1,
+            speaker="Mr A",
+            transcript="He said so [Hansard, 20th July, 1960, Col. 22].",
+            sitting_date=source.sitting_date,
+            report_type=source.report_type,
+            report_id=source.id,
+        )
+    )
+    scratch_session.commit()
+
+    plan = get_report_link_plan(scratch_session)
+
+    assert [
+        (planned_link.target_report_id, planned_link.printed_citation)
+        for planned_link in plan.planned_links
+    ] == [(_TARGET_REPORT_ID, "Hansard, 20th July, 1960, Col. 22")]

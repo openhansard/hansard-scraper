@@ -1,8 +1,15 @@
+from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
+import pytest
+
 from crud.speech import SpeechCitationRow
-from services.report_citation import get_printed_citations, get_resumption_heading
+from services.report_citation import (
+    get_column_citations,
+    get_printed_citations,
+    get_resumption_heading,
+)
 from utils.printed_citation import PrintedCitation, ResumptionHeading
 
 _REPORT_ID = 7
@@ -314,3 +321,119 @@ def test_a_repeat_heading_call_gives_equal_output() -> None:
     assert get_resumption_heading(speech_citation_row) == get_resumption_heading(
         speech_citation_row
     )
+
+
+@dataclass(frozen=True)
+class _ReadColumn:
+    printed_citation: str
+    printed_date: Optional[date]
+    is_date_in_citation: bool
+    column_start: int
+    column_end: int
+
+
+def _get_read_columns(transcript: str) -> list[_ReadColumn]:
+    return [
+        _ReadColumn(
+            column_citation.printed_citation,
+            column_citation.printed_date,
+            column_citation.is_date_in_citation,
+            column_citation.column_start,
+            column_citation.column_end,
+        )
+        for column_citation in get_column_citations(
+            _build_speech_citation_row(transcript)
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("transcript", "expected"),
+    (
+        (
+            "the speech [Hansard, 20th July, 1960, col. 22]:",
+            _ReadColumn(
+                "Hansard, 20th July, 1960, col. 22", date(1960, 7, 20), True, 22, 22
+            ),
+        ),
+        (
+            "I quote from column 241, Hansard of 16th May, 1955. This",
+            _ReadColumn(
+                "column 241, Hansard of 16th May, 1955",
+                date(1955, 5, 16),
+                True,
+                241,
+                241,
+            ),
+        ),
+        (
+            "the corrigenda (Appendix II, Hansard, 14.3.79, cols. 657-8.) to",
+            _ReadColumn(
+                "Hansard, 14.3.79, cols. 657-8", date(1979, 3, 14), True, 657, 658
+            ),
+        ),
+        (
+            "contained in Hansard, Volume 30, No. I, col. 8, dated 7th May, 1970, and",
+            _ReadColumn(
+                "Hansard, Volume 30, No. I, col. 8, dated 7th May, 1970",
+                date(1970, 5, 7),
+                True,
+                8,
+                8,
+            ),
+        ),
+        (
+            "said on 4th March, 1974, [col. 76] that",
+            _ReadColumn("4th March, 1974, [col. 76", date(1974, 3, 4), True, 76, 76),
+        ),
+        (
+            "*Col. 1418, 27th August 2007.",
+            _ReadColumn(
+                "Col. 1418, 27th August 2007", date(2007, 8, 27), True, 1418, 1418
+            ),
+        ),
+        (
+            "Back on 22nd March 1976 the Minister said [Hansard, Vol. 35, cols. 765-6]:",
+            _ReadColumn(
+                "Hansard, Vol. 35, cols. 765-6", date(1976, 3, 22), False, 765, 766
+            ),
+        ),
+    ),
+)
+def test_a_column_citation_is_read_with_its_date(
+    transcript: str, expected: _ReadColumn
+) -> None:
+    assert _get_read_columns(transcript) == [expected]
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    (
+        "I refer to the Straits Times dated 28th May, 1959, page 7, column 8:",
+        "DETAILED LEVELS OF RESERVOIRS AS ON 3RD DECEMBER, 1961 (Cols 1739-1740)",
+        "the report has two columns 2 metres wide",
+    ),
+)
+def test_a_column_of_something_else_is_not_a_citation(transcript: str) -> None:
+    assert _get_read_columns(transcript) == []
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    (
+        "He spoke on 4th May 1960 and 5th May 1960. See Hansard, col. 12.",
+        "I am reading from Hansard, Vol. 1, column 1134.",
+    ),
+)
+def test_a_column_citation_without_one_date_has_none(transcript: str) -> None:
+    assert [read.printed_date for read in _get_read_columns(transcript)] == [None]
+
+
+def test_a_column_citation_of_another_body_is_marked() -> None:
+    column_citations = get_column_citations(
+        _build_speech_citation_row(
+            "In the House of Commons, Hansard of 18th May, 1956, col. 2381, he said"
+        )
+    )
+
+    assert [citation.is_other_body_named for citation in column_citations] == [True]

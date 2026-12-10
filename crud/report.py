@@ -87,6 +87,8 @@ class ReportLinkReportRow:
     original_title: str
     title: str
     html_file_name: Optional[str]
+    column_start: Optional[int]
+    column_end: Optional[int]
 
 
 @dataclass(frozen=True)
@@ -528,6 +530,10 @@ class CRUDReport:
             Report.title,
             Report.html_file_name,
         ).order_by(Report.id)
+        # NOTE: sqlmodel types select() up to eight columns, so two are added after
+        statement = statement.add_columns(
+            col(Report.column_start), col(Report.column_end)
+        )
         return [ReportLinkReportRow(*row) for row in self.session.exec(statement).all()]
 
     def get_asker_report_rows_by_report_types(

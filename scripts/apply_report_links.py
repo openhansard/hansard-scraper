@@ -65,7 +65,7 @@ def apply_report_links(is_commit: bool, unplaced_path: Optional[Path]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Store the links between reports that the record prints, and the links of a debate resumed on a later day"
+        description="Store the links between reports that the record prints, a citation by date and column included, and the links of a debate resumed on a later day"
     )
     parser.add_argument(
         "--commit",

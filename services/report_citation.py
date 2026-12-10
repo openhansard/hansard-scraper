@@ -4,7 +4,11 @@ from typing import Optional
 
 from crud.speech import SpeechCitationRow
 from utils.markdown_parser import EMPHASIS_MARK
-from utils.printed_citation import PrintedCitation, ResumptionHeading
+from utils.printed_citation import (
+    ColumnCitation,
+    PrintedCitation,
+    ResumptionHeading,
+)
 from utils.text import ZERO_WIDTH_SPACE
 
 _QUOTE_MARKS = '"“”'
@@ -49,6 +53,68 @@ _MONTH_NAME_TO_NUMBER = {
     "november": 11,
     "december": 12,
 }
+_MONTH_PATTERN = "|".join(_MONTH_NAME_TO_NUMBER)
+_WRITTEN_DATE_PATTERN = (
+    rf"(?<![\d.])(?P<day>\d{{1,2}})\s*(?:st|nd|rd|th)?\s+(?:of\s+)?"
+    rf"(?P<month>{_MONTH_PATTERN})\b[,.]?\s*(?P<year>\d{{4}})"
+)
+_NUMERIC_DATE_PATTERN = (
+    r"(?<![\d.])(?P<numeric_day>\d{1,2})\.(?P<numeric_month>\d{1,2})\."
+    r"(?P<numeric_year>(?:19)?\d{2})(?!\d)"
+)
+_DATE_PATTERN = rf"(?:{_WRITTEN_DATE_PATTERN}|{_NUMERIC_DATE_PATTERN})"
+_DATE_RE = re.compile(_DATE_PATTERN, re.IGNORECASE)
+_CENTURY_OF_TWO_DIGIT_YEAR = 1900
+_FIRST_FOUR_DIGIT_YEAR = 1000
+_LATER_COLUMN_PATTERN = (
+    r"\s*(?:-|–|—|to|and|&|,)\s*\d{1,4}"
+    rf"(?!\d|\s*(?:st|nd|rd|th|{_MONTH_PATTERN})\b|\.\d)"
+)
+_COLUMN_PATTERN = (
+    r"\b(?:cols?|columns?)(?![a-z])\.?\s*"
+    rf"(?P<columns>\d{{1,4}}(?:{_LATER_COLUMN_PATTERN})*)"
+)
+_COLUMN_RE = re.compile(_COLUMN_PATTERN, re.IGNORECASE)
+_NUMBER_RE = re.compile(r"\d+")
+_RECORD_NAME_PATTERN = (
+    r"\bHansard\b|\bOfficial\s+Report\b|\bDebates\b"
+    r"|\bVol(?:ume\b|\.)?\s*(?:\d{1,3}|[IVX]+)\b"
+)
+_NUMBERED_PART_PATTERN = r"\bNo(?:[.,]\s*|\s+)(?:\d{1,3}|[IVX]+)\b|\bpage\s+\d{1,4}\b"
+_JOINING_PATTERN = (
+    r"\b(?:Singapore|Parliamentary|Legislative\s+Assembly|dated|of|the|on|at|in"
+    r"|(?:Mon|Tues|Wednes|Thurs|Fri|Satur)day)\b"
+    r"|[\s,.;:\[\]()'\"‘’“”*\-–—]"
+)
+
+
+def _build_uncaptured_pattern(pattern: str) -> str:
+    return re.sub(r"\(\?P<\w+>", "(?:", pattern)
+
+
+_CITATION_PART_PATTERN = "|".join(
+    (
+        _build_uncaptured_pattern(_DATE_PATTERN),
+        _build_uncaptured_pattern(_COLUMN_PATTERN),
+        _RECORD_NAME_PATTERN,
+        _NUMBERED_PART_PATTERN,
+    )
+)
+_CITATION_PART_RE = re.compile(_CITATION_PART_PATTERN, re.IGNORECASE)
+_CITATION_RUN_RE = re.compile(
+    rf"(?:{_CITATION_PART_PATTERN}|{_JOINING_PATTERN})+", re.IGNORECASE
+)
+_RECORD_NAME_RE = re.compile(_RECORD_NAME_PATTERN, re.IGNORECASE)
+_BRACKETED_COLUMN_RE = re.compile(r"\[\s*col(?:umn)?s?\b", re.IGNORECASE)
+_LINE_EDGES = " *.()[]"
+_OTHER_BODY_RE = re.compile(
+    r"Select\s+Committee|House\s+of\s+(?:Commons|Lords|Representatives)|\bCommons\b"
+    r"|Dewan|Federal\s+(?:Parliament|Hansard)|Legislative\s+Council"
+    r"|\bU\.?\s?K\.?\s+Hansard|British\s+Hansard|Westminster",
+    re.IGNORECASE,
+)
+_OTHER_BODY_REACH_BEFORE = 120
+_OTHER_BODY_REACH_AFTER = 80
 
 
 def _remove_parser_marks(transcript: str) -> str:
@@ -160,3 +226,122 @@ def get_resumption_heading(
         ),
         paragraph=speech_citation_row.transcript,
     )
+
+
+def _get_date_of_match(date_match: re.Match) -> Optional[date]:
+    if date_match.group("day") is not None:
+        return _get_printed_date(
+            date_match.group("day"),
+            date_match.group("month"),
+            date_match.group("year"),
+        )
+    year = int(date_match.group("numeric_year"))
+    try:
+        return date(
+            year
+            if year >= _FIRST_FOUR_DIGIT_YEAR
+            else year + _CENTURY_OF_TWO_DIGIT_YEAR,
+            int(date_match.group("numeric_month")),
+            int(date_match.group("numeric_day")),
+        )
+    except ValueError:
+        return None
+
+
+def _get_single_date(text: str) -> Optional[date]:
+    printed_dates = {
+        _get_date_of_match(date_match) for date_match in _DATE_RE.finditer(text)
+    }
+    if len(printed_dates) != 1:
+        return None
+    return printed_dates.pop()
+
+
+def _parse_column_numbers(printed_columns: str) -> list[int]:
+    first_number, *later_numbers = _NUMBER_RE.findall(printed_columns)
+    column_numbers = [int(first_number)]
+    for later_number in later_numbers:
+        # NOTE: the record shortens the end of a range, so "657-8" ends at 658
+        column_numbers.append(
+            int(first_number[: -len(later_number)] + later_number)
+            if len(later_number) < len(first_number)
+            else int(later_number)
+        )
+    return column_numbers
+
+
+def _is_citation_of_the_record(
+    printed_citation: str, citation_run: str, cleaned_transcript: str
+) -> bool:
+    if _RECORD_NAME_RE.search(printed_citation):
+        return True
+    # NOTE: the opening bracket sits before the first part, so the whole run is searched
+    if _BRACKETED_COLUMN_RE.search(citation_run):
+        return True
+    return cleaned_transcript.strip(_LINE_EDGES) == printed_citation.strip(_LINE_EDGES)
+
+
+def _is_other_body_named(cleaned_transcript: str, start: int, end: int) -> bool:
+    nearby_text = cleaned_transcript[
+        max(start - _OTHER_BODY_REACH_BEFORE, 0) : end + _OTHER_BODY_REACH_AFTER
+    ]
+    return _OTHER_BODY_RE.search(nearby_text) is not None
+
+
+def _build_run_column_citations(
+    run_match: re.Match,
+    cleaned_transcript: str,
+    speech_citation_row: SpeechCitationRow,
+) -> list[ColumnCitation]:
+    part_matches = list(
+        _CITATION_PART_RE.finditer(
+            cleaned_transcript, run_match.start(), run_match.end()
+        )
+    )
+    if not part_matches:
+        return []
+    start = part_matches[0].start()
+    end = part_matches[-1].end()
+    printed_citation = cleaned_transcript[start:end]
+    column_matches = list(_COLUMN_RE.finditer(printed_citation))
+    if not column_matches:
+        return []
+    if not _is_citation_of_the_record(
+        printed_citation, run_match.group(0), cleaned_transcript
+    ):
+        return []
+    is_date_in_citation = _DATE_RE.search(printed_citation) is not None
+    printed_date = _get_single_date(
+        printed_citation if is_date_in_citation else cleaned_transcript[:start]
+    )
+    is_other_body_named = _is_other_body_named(cleaned_transcript, start, end)
+    column_citations = []
+    for column_match in column_matches:
+        column_numbers = _parse_column_numbers(column_match.group("columns"))
+        column_citations.append(
+            ColumnCitation(
+                report_id=speech_citation_row.report_id,
+                ordinal=speech_citation_row.ordinal,
+                printed_citation=printed_citation,
+                printed_date=printed_date,
+                is_date_in_citation=is_date_in_citation,
+                is_other_body_named=is_other_body_named,
+                column_start=min(column_numbers),
+                column_end=max(column_numbers),
+                paragraph=speech_citation_row.transcript,
+            )
+        )
+    return column_citations
+
+
+def get_column_citations(
+    speech_citation_row: SpeechCitationRow,
+) -> list[ColumnCitation]:
+    cleaned_transcript = _remove_parser_marks(speech_citation_row.transcript)
+    return [
+        column_citation
+        for run_match in _CITATION_RUN_RE.finditer(cleaned_transcript)
+        for column_citation in _build_run_column_citations(
+            run_match, cleaned_transcript, speech_citation_row
+        )
+    ]

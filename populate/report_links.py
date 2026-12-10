@@ -9,7 +9,11 @@ from database.report_link import ReportLink
 from enums import ReportLinkType
 from exceptions import HansardWriteCheckError
 from logs import logger
-from services.report_citation import get_printed_citations, get_resumption_heading
+from services.report_citation import (
+    get_column_citations,
+    get_printed_citations,
+    get_resumption_heading,
+)
 from services.report_link import (
     SHIPPED_REPORT_LINK_RULES,
     PlannedReportLink,
@@ -19,6 +23,8 @@ from services.report_link import (
 from utils.data_files import get_report_link_title_corrections
 
 _REPORT_LINK_TRANSCRIPT_PATTERNS = ("%please refer to%", "%resumption of debate on%")
+# NOTE: Postgres syntax, where \m marks the start of a word
+_COLUMN_TRANSCRIPT_PATTERN = r"\m(cols?|columns?)\.?\s*[0-9]"
 
 
 def get_report_link_plan(session: Session) -> ReportLinkPlan:
@@ -39,6 +45,13 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
             for printed_citation in get_printed_citations(citation_row)
         ],
         resumption_headings,
+        [
+            column_citation
+            for citation_row in CRUDSpeech(
+                session
+            ).get_citation_rows_by_transcript_regex(_COLUMN_TRANSCRIPT_PATTERN)
+            for column_citation in get_column_citations(citation_row)
+        ],
         CRUDReport(session).get_link_report_rows(),
         get_report_link_title_corrections(),
         SHIPPED_REPORT_LINK_RULES,
