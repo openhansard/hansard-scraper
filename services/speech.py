@@ -368,6 +368,38 @@ _PLAIN_CHAIR_LABEL_RE = re.compile(
     r"^((?:Mr|Mdm|Madam) (?:Deputy )?Speaker)\s*:\s*(.*)$"
 )
 
+_QUESTION_REPORT_TYPES = frozenset(
+    {
+        ReportType.ORAL_ANSWER,
+        ReportType.WRITTEN_ANSWER,
+        ReportType.WRITTEN_ANSWER_NOT_AVAILABLE,
+    }
+)
+_INLINE_HONORIFIC = r"(?:Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Prof|Assoc\.? Prof|Asst\.? Prof|Inche|Encik|Tuan|Haji|Che|Er|BG|RAdm|LG|MG|COL|Tun|Sir)\.?"
+_INLINE_NAME_WORD = (
+    r"(?:[A-Z][\w.'’-]*|bin|binte|b\.|s/o|d/o|bte|@|van|de|di|al|a/l|a/p)"
+)
+# NOTE: unlike _PLAIN_ROLE_LABEL_RE, this reads a bare name ("Mr Tan:"), so _get_inline_name_label_match limits it to the older system's question reports and to a turn already open; every hit of that corpus was read.
+_INLINE_NAME_LABEL_RE = re.compile(
+    r"^(?P<label>"
+    r"(?P<person>"
+    + _INLINE_HONORIFIC
+    + r"(?: "
+    + _INLINE_NAME_WORD
+    + r"){1,7})(?:\s*\([^()]{2,60}\))?"
+    r"|The [A-Z][A-Za-z ,&'’()-]{2,90}?\s*\((?P<office_person>"
+    + _INLINE_HONORIFIC
+    + r" [^()]{2,50})\)?(?:\s*\([^()]{1,100}\)?)*"
+    r")\s*:\s*(?P<text>.*)$"
+)
+_INLINE_LABEL_TITLE_WORD_RE = re.compile(
+    r"\b(?:Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Prof|Assoc|Asst|Inche|Encik|Tuan|Haji|Che|Er|BG|RAdm|LG|MG|COL|Tun|Sir|bin|binte|bte|s/o|d/o|a/l|a/p|van|de|di|al)\b\.?",
+    re.IGNORECASE,
+)
+_INLINE_LABEL_NAME_WORD_RE = re.compile(r"[A-Za-z][A-Za-z'’-]+")
+_MAX_INLINE_LABEL_WORDS = 12
+_INLINE_LABEL_QUESTION_TEXT_RE = re.compile(r"^\W*To ask\b", re.IGNORECASE)
+
 # NOTE: the list is explicit on purpose: other headings sit inside a member's speech.
 _SECTION_BOUNDARY_HEADINGS = frozenset(
     {
@@ -1282,6 +1314,45 @@ def _get_plain_label_match(line: str, report_version: str) -> Optional[re.Match]
     return _PLAIN_LANGUAGE_NOTE_LABEL_RE.match(line)
 
 
+def _get_label_name_words(label: str) -> frozenset[str]:
+    return frozenset(
+        word.lower()
+        for word in _INLINE_LABEL_NAME_WORD_RE.findall(
+            _INLINE_LABEL_TITLE_WORD_RE.sub(_SPACE, label)
+        )
+    )
+
+
+def _get_inline_name_label_match(
+    line: str, report_type: str, report_version: str, current_speaker: Optional[str]
+) -> Optional[re.Match]:
+    # NOTE: a turn must be open, because the lines after a footnote or a procedural line have no member holding the floor.
+    if (
+        report_version != ReportVersion.SPRS2
+        or report_type not in _QUESTION_REPORT_TYPES
+        or current_speaker is None
+    ):
+        return None
+    label_match = _INLINE_NAME_LABEL_RE.match(line)
+    if label_match is None:
+        return None
+    # NOTE: a question printed under a member's name ("Mr X: To ask the Minister ...") is question text, not that member speaking.
+    if _INLINE_LABEL_QUESTION_TEXT_RE.match(label_match.group("text")):
+        return None
+    outside_brackets = _PARENTHESISED_GROUP_RE.sub("", label_match.group("label"))
+    # NOTE: an office run past 12 words outside the brackets is a sentence that opens with "The", not a label.
+    if len(outside_brackets.split()) > _MAX_INLINE_LABEL_WORDS:
+        return None
+    label_name_words = _get_label_name_words(
+        label_match.group("person") or label_match.group("office_person")
+    )
+    if not label_name_words or label_name_words <= _get_label_name_words(
+        current_speaker
+    ):
+        return None
+    return label_match
+
+
 def _get_language_note(note_match: Optional[re.Match]) -> Optional[str]:
     if note_match is None:
         return None
@@ -1401,6 +1472,16 @@ def _parse_speeches(
                             ),
                         )
                     )
+                continue
+            inline_name_label_match = _get_inline_name_label_match(
+                parsed_line, report_type, report_version, current_speaker
+            )
+            if inline_name_label_match is not None:
+                # NOTE: the record prints the label in plain type as part of the line, so the row keeps it (ADR 0013, ADR 0027).
+                current_speaker = inline_name_label_match.group("label")
+                speeches.append(
+                    _build_current_speaker_speech(current_speaker, parsed_line)
+                )
                 continue
             if is_in_preamble:
                 if not _is_preamble_title_line(parsed_line):
