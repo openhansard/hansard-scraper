@@ -30,7 +30,7 @@ Alternatives.
 
 Not in this change.
 
-- Plain-text labels such as "Prof. S. Jayakumar:" under another speaker (13 reports, 42 rows, a floor). They have a different cause (the label regexes in `services/speech.py`) and reach every report.
+- Plain-text labels such as "Prof. S. Jayakumar:" under another speaker. They have a different cause (the label regexes in `services/speech.py`). They reach 14 reports and 41 rows, a closed corpus of older-system question reports, and [ADR 0027](0027-plain-label-credits-the-named-member.md) reads them.
 - A stage 8 rule that links an office-only label to the holder the sitting's attendance list prints. It would move about 19 other unlinked rows at the next full relink with no one watching, so it needs its own reach list and sample.
 - Reports 38206, 39437, 39517, 39956 and 38102 print the lead-in and the answer with no label. Nobody is wrongly credited, and the answer stays unattributed.
 
