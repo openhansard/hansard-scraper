@@ -8,7 +8,11 @@ import pytest
 from crud.speech import SpeechParseRow
 from enums import DivisionQuestionSource, RecordedDissentChoice, SpeechKind
 from services.division_question import get_recorded_dissent_question
-from services.recorded_dissent import LINE_FILTER_PATTERN, get_recorded_dissent_line
+from services.recorded_dissent import (
+    LINE_FILTER_PATTERN,
+    get_recorded_dissent_line,
+    get_requested_choice,
+)
 
 _FIXTURE_DIRECTORY = Path(__file__).parent / "division_fixtures" / "dissents"
 _REPORT_ID = 1
@@ -49,6 +53,9 @@ def test_golden_fixture(fixture_path: Path) -> None:
     speech_parse_rows = _read_fixture_rows(fixture)
     transcript_by_ordinal = {row.ordinal: row.transcript for row in speech_parse_rows}
 
+    for unread_ordinal in fixture.get("expected_unread_ordinals", []):
+        assert get_recorded_dissent_line(transcript_by_ordinal[unread_ordinal]) is None
+
     for expected in fixture["expected_dissents"]:
         transcript = transcript_by_ordinal[expected["dissent_ordinal"]]
         line = get_recorded_dissent_line(transcript)
@@ -60,7 +67,16 @@ def test_golden_fixture(fixture_path: Path) -> None:
 
         assert re.match(LINE_FILTER_PATTERN, transcript, re.IGNORECASE)
         assert line is not None
-        assert line.choice == RecordedDissentChoice(expected["choice"])
+        assert (
+            line.choice
+            or get_requested_choice(
+                [
+                    row.transcript
+                    for row in speech_parse_rows
+                    if row.ordinal < expected["dissent_ordinal"]
+                ]
+            )
+        ) == RecordedDissentChoice(expected["choice"])
         assert line.printed_names == expected["printed_names"]
         assert question.question_text == expected["question_text"]
         assert question.question_speech_ordinal == expected["question_speech_ordinal"]
@@ -108,11 +124,22 @@ def test_motion_2786_names_eleven_members_without_eileen_chong() -> None:
             RecordedDissentChoice.DISSENT,
             ["Mr Pritam Singh"],
         ),
-        ("Hon Members indicated dissent.", RecordedDissentChoice.DISSENT, []),
+        (
+            "[_Hon. Member Mr Low Thia Khiang stood up to indicate his dissent._]",
+            RecordedDissentChoice.DISSENT,
+            ["Mr Low Thia Khiang"],
+        ),
+        (
+            "[_Hon Members Mr Low Thia Khiang, Ms Sylvia Lim and Mr Dennis Tan raised their hands._]",
+            None,
+            ["Mr Low Thia Khiang", "Ms Sylvia Lim", "Mr Dennis Tan"],
+        ),
     ],
 )
 def test_line_reads_choice_and_names(
-    transcript: str, choice: RecordedDissentChoice, printed_names: list[str]
+    transcript: str,
+    choice: Optional[RecordedDissentChoice],
+    printed_names: list[str],
 ) -> None:
     line = get_recorded_dissent_line(transcript)
 
@@ -126,13 +153,58 @@ def test_line_reads_choice_and_names(
     "transcript",
     [
         "Hon Members: Aye.",
+        "Hon Members indicated dissent.",
         "Hon Members rose for their dissent and abstentions to be recorded.",
-        "Hon Members Mr Pritam Singh and Ms Sylvia Lim rose in their places.",
+        "Hon Members Mr Pritam Singh and Ms Sylvia Lim rose for their dissent and abstentions to be recorded.",
         "Mr Pritam Singh: I would like to record our dissent.",
     ],
 )
 def test_line_not_read(transcript: str) -> None:
     assert get_recorded_dissent_line(transcript) is None
+
+
+@pytest.mark.parametrize(
+    ("transcripts_before_line", "choice"),
+    [
+        (
+            [
+                "We would like our dissent recorded, Madam.",
+                "Can I have a show of hands on who wants to have their dissent recorded?",
+            ],
+            RecordedDissentChoice.DISSENT,
+        ),
+        (
+            [
+                "Since our objection on paragraph (c) has been recorded, we will abstain from voting, instead of objecting.",
+                "Can I have a show of hands as to who is abstaining, for us to record?",
+            ],
+            RecordedDissentChoice.ABSTENTION,
+        ),
+        (
+            [
+                "How many Members wish to have their objection to clause 5 recorded? Please put up your hands."
+            ],
+            RecordedDissentChoice.DISSENT,
+        ),
+        (
+            [
+                "Can I have a show of hands on who wants to have their dissent recorded?",
+                "Okay.",
+                "Mr Low, please proceed.",
+                "Thank you, Mr Speaker.",
+            ],
+            None,
+        ),
+        (
+            ["Members who wish to record their dissent or abstention, please rise."],
+            None,
+        ),
+    ],
+)
+def test_requested_choice_reads_the_nearest_request(
+    transcripts_before_line: list[str], choice: Optional[RecordedDissentChoice]
+) -> None:
+    assert get_requested_choice(transcripts_before_line) == choice
 
 
 def test_dissent_ordinal_missing_from_rows_is_not_read() -> None:

@@ -44,13 +44,17 @@ _DISSENT_LINE = (
     "Hon Members Mr Pritam Singh, Ms Sylvia Lim and Mr Nobody Known "
     "rose for their dissent to be recorded."
 )
+_ABSTENTION_REQUEST = "Can I have a show of hands as to who is abstaining?"
+_HANDS_LINE = "[_Hon Members Mr Pritam Singh and Ms Sylvia Lim raised their hands._]"
 _NAMELESS_LINE = "Hon Members indicated dissent."
 _UNREAD_LINE = "Hon Members rose for their dissent and abstentions to be recorded."
 _DISSENT_LINE_ORDINAL = 2
-_NAMELESS_DISSENT_NUMBER = 2
+_HANDS_DISSENT_NUMBER = 2
+_HANDS_LINE_ORDINAL = 4
 _FIRST_REPORT_DISSENT_COUNT = 2
 _DISSENT_LINE_MEMBER_COUNT = 3
-_STORED_MEMBER_COUNT = 2 * _DISSENT_LINE_MEMBER_COUNT
+_HANDS_LINE_MEMBER_COUNT = 2
+_STORED_MEMBER_COUNT = 2 * _DISSENT_LINE_MEMBER_COUNT + _HANDS_LINE_MEMBER_COUNT
 _RECORDED_DISSENT_TABLE_NAME = "recorded_dissent"
 _RECORDED_DISSENT_MEMBER_TABLE_NAME = "recorded_dissent_member"
 
@@ -105,7 +109,8 @@ def _seed_report(session: Session) -> Report:
         [
             (SpeechKind.PROCEDURAL, None, _PUT_LINE),
             (SpeechKind.PROCEDURAL, None, _DISSENT_LINE),
-            (SpeechKind.SPEECH, "Mr Speaker", "Third Reading."),
+            (SpeechKind.SPEECH, "Mr Speaker", _ABSTENTION_REQUEST),
+            (SpeechKind.CHAMBER_EVENT, None, _HANDS_LINE),
             (SpeechKind.PROCEDURAL, None, _NAMELESS_LINE),
             (SpeechKind.PROCEDURAL, None, _UNREAD_LINE),
         ],
@@ -166,12 +171,13 @@ def test_dry_run_logs_the_plan_and_writes_the_plan_file_only(
     apply_recorded_dissents([], plan_path, is_commit=False)
 
     assert log_recorder.messages == [
-        "Plan: 3 recorded dissents in 2 of 2 reports, 1 lines not read",
-        "Recorded dissents by year and choice: 2026 DISSENT 3",
-        "Recorded dissents by list status: NOT_PRINTED 1, STORED 2",
+        "Plan: 3 recorded dissents in 2 of 2 reports, 2 lines not read",
+        "Recorded dissents by year and choice: 2026 ABSTENTION 1, 2026 DISSENT 2",
+        "Recorded dissents by list status: STORED 3",
         "Recorded dissents by question source: NOT_READ 2, PUT_LINE 1",
-        "Hansard dissent members by choice and link: DISSENT unlinked 2, DISSENT linked 4",
-        f"Line not read: report {_REPORT_ID}, row 5: {_UNREAD_LINE!r}",
+        "Hansard dissent members by choice and link: ABSTENTION linked 2, DISSENT unlinked 2, DISSENT linked 4",
+        f"Line not read: report {_REPORT_ID}, row 5: {_NAMELESS_LINE!r}",
+        f"Line not read: report {_REPORT_ID}, row 6: {_UNREAD_LINE!r}",
         "Against stored: 0 kept or updated, 3 added, 0 deleted",
         "Dry run: nothing written",
     ]
@@ -192,7 +198,7 @@ def test_commit_stores_the_line_question_and_linked_names(
 
     _dry_run_and_commit([report.id], tmp_path / "plan.json")
 
-    first, nameless = _get_recorded_dissents(scratch_session)
+    first, hands = _get_recorded_dissents(scratch_session)
     assert first.source == RecordedDissentSource.HANSARD
     assert first.choice == RecordedDissentChoice.DISSENT
     assert first.list_status == DivisionListStatus.STORED
@@ -202,9 +208,12 @@ def test_commit_stores_the_line_question_and_linked_names(
     assert first.question_source == DivisionQuestionSource.PUT_LINE
     assert first.question_text == _PUT_LINE
     assert first.question_speech_ordinal == 1
-    assert nameless.list_status == DivisionListStatus.NOT_PRINTED
-    assert nameless.report_dissent_number == _NAMELESS_DISSENT_NUMBER
-    assert nameless.question_source == DivisionQuestionSource.NOT_READ
+    assert hands.choice == RecordedDissentChoice.ABSTENTION
+    assert hands.list_status == DivisionListStatus.STORED
+    assert hands.printed_list == _HANDS_LINE
+    assert hands.report_dissent_number == _HANDS_DISSENT_NUMBER
+    assert hands.speech_ordinal == _HANDS_LINE_ORDINAL
+    assert hands.question_source == DivisionQuestionSource.NOT_READ
     members = _get_members(scratch_session)
     assert [
         (member.printed_name, member.speaker_id is not None, member.name_rule)
@@ -213,6 +222,8 @@ def test_commit_stores_the_line_question_and_linked_names(
         ("Mr Pritam Singh", True, DivisionVoteNameRule.EXACT),
         ("Ms Sylvia Lim", True, DivisionVoteNameRule.EXACT),
         ("Mr Nobody Known", False, None),
+        ("Mr Pritam Singh", True, DivisionVoteNameRule.EXACT),
+        ("Ms Sylvia Lim", True, DivisionVoteNameRule.EXACT),
     ]
     assert {member.list_source for member in members} == {RecordedDissentSource.HANSARD}
 
@@ -280,7 +291,7 @@ def test_a_line_that_has_gone_deletes_its_row_and_members(
     plan_path = tmp_path / "plan.json"
     _dry_run_and_commit([report.id], plan_path)
     speech = scratch_session.exec(
-        select(Speech).where(Speech.transcript == _NAMELESS_LINE)
+        select(Speech).where(Speech.transcript == _HANDS_LINE)
     ).one()
     speech.transcript = "Question put, and agreed to."
     scratch_session.commit()
@@ -381,5 +392,5 @@ def test_populate_recorded_dissents_inserts_rows_and_emits_no_delete(
         scratch_session.exec(
             select(func.count()).select_from(RecordedDissentMember)
         ).one()
-        == _DISSENT_LINE_MEMBER_COUNT
+        == _DISSENT_LINE_MEMBER_COUNT + _HANDS_LINE_MEMBER_COUNT
     )

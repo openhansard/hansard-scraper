@@ -1,0 +1,88 @@
+{
+ "why": "1 Mar 2016: the Chairman asks who wishes \"their objection to clause 5 recorded\"; the bracketed list says only \"raised their hands\", so the choice comes from the request. No put line sits above it, so the question is not read. bill-201# rows 146 to 155 on the 11 Dec 2026 drill copy.",
+ "rows": [
+  [
+   146,
+   "PROCEDURAL",
+   null,
+   "Question put, and agreed to."
+  ],
+  [
+   147,
+   "PROCEDURAL",
+   null,
+   "Bill accordingly read a Second time and committed to a Committee of the whole House."
+  ],
+  [
+   148,
+   "PROCEDURAL",
+   null,
+   "The House immediately resolved itself into a Committee on the Bill. – [Mr Masagos Zulkifli B M M]."
+  ],
+  [
+   149,
+   "PROCEDURAL",
+   null,
+   "Bill considered in Committee."
+  ],
+  [
+   150,
+   "SPEECH",
+   "The Chairman",
+   "Yes, Mr Singh."
+  ],
+  [
+   151,
+   "SPEECH",
+   "Mr Pritam Singh",
+   "Thank you, Mdm Speaker. The Workers' Party wishes to record its objection to clause 5."
+  ],
+  [
+   152,
+   "SPEECH",
+   "The Chairman",
+   "How many Members wish to have their objection to clause 5 recorded? Please put up your hands."
+  ],
+  [
+   153,
+   "CHAMBER_EVENT",
+   null,
+   "[_Hon Members Mr Low Thia Khiang, Ms Sylvia Lim, Mr Png Eng Huat, Mr Pritam Singh, Mr Muhamad Faisal Bin Abdul Manap, Mr Chen Show Mao, Mr Leon Perera, Mr Dennis Tan Lip Fong and Assoc Prof Daniel Goh Pei Siong raised their hands._]"
+  ],
+  [
+   154,
+   "SPEECH",
+   "The Chairman",
+   "Okay, you can put down your hands. Your objection will be recorded in the minutes."
+  ],
+  [
+   155,
+   "PROCEDURAL",
+   null,
+   "Bill reported without amendment; read a Third time and passed."
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 153,
+   "previous_anchor_ordinal": null,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Mr Low Thia Khiang",
+    "Ms Sylvia Lim",
+    "Mr Png Eng Huat",
+    "Mr Pritam Singh",
+    "Mr Muhamad Faisal Bin Abdul Manap",
+    "Mr Chen Show Mao",
+    "Mr Leon Perera",
+    "Mr Dennis Tan Lip Fong",
+    "Assoc Prof Daniel Goh Pei Siong"
+   ],
+   "question_text": null,
+   "question_speech_ordinal": null,
+   "question_source": "NOT_READ",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}

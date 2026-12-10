@@ -31,7 +31,11 @@ from schemas.recorded_dissent_plan import (
 )
 from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
 from services.division_question import get_recorded_dissent_question
-from services.recorded_dissent import LINE_FILTER_PATTERN, get_recorded_dissent_line
+from services.recorded_dissent import (
+    LINE_FILTER_PATTERN,
+    get_recorded_dissent_line,
+    get_requested_choice,
+)
 from services.speaker_link import (
     ResolvedVoteName,
     VoteNameLookups,
@@ -47,7 +51,7 @@ from utils.names import strip_title
 from utils.recorded_dissent_update import RecordedDissentUpdate
 
 _REPORT_BATCH = 500
-_LINE_KINDS = (SpeechKind.PROCEDURAL,)
+_LINE_KINDS = (SpeechKind.PROCEDURAL, SpeechKind.CHAMBER_EVENT)
 # NOTE: the vote name resolver takes a side; it reads only the printed name, so the side never changes a link
 _CHOICE_TO_VOTE_CHOICE = {
     RecordedDissentChoice.DISSENT: DivisionVoteChoice.NO,
@@ -194,7 +198,19 @@ def _plan_report(
     previous_dissent_ordinal: Optional[int] = None
     for line_row in line_rows:
         recorded_dissent_line = get_recorded_dissent_line(line_row.transcript)
-        if recorded_dissent_line is None:
+        choice = (
+            None
+            if recorded_dissent_line is None
+            else recorded_dissent_line.choice
+            or get_requested_choice(
+                [
+                    speech_parse_row.transcript
+                    for speech_parse_row in speech_parse_rows
+                    if speech_parse_row.ordinal < line_row.ordinal
+                ]
+            )
+        )
+        if recorded_dissent_line is None or choice is None:
             unread_rows.append(
                 PlannedUnreadDissentRow(
                     report_id=report_row.id,
@@ -218,12 +234,8 @@ def _plan_report(
                 parliament_number=report_row.parliament_number,
                 report_dissent_number=len(recorded_dissents) + 1,
                 speech_ordinal=line_row.ordinal,
-                choice=recorded_dissent_line.choice,
-                list_status=(
-                    DivisionListStatus.STORED
-                    if recorded_dissent_line.printed_names
-                    else DivisionListStatus.NOT_PRINTED
-                ),
+                choice=choice,
+                list_status=DivisionListStatus.STORED,
                 printed_list=line_row.transcript,
                 question_text=division_question.question_text,
                 question_speech_ordinal=division_question.question_speech_ordinal,
@@ -232,7 +244,7 @@ def _plan_report(
                 question_referred_speech_ordinal=division_question.question_referred_speech_ordinal,
                 members=build_planned_members(
                     recorded_dissent_line.printed_names,
-                    recorded_dissent_line.choice,
+                    choice,
                     report_row.parliament_number,
                     attendee_speaker_ids,
                     name_lookups,

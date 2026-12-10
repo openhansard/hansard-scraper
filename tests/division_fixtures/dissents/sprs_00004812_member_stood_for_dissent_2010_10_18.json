@@ -1,0 +1,111 @@
+{
+ "why": "18 Oct 2010: two bracketed one-name lines (\"Hon. Member Mr Low Thia Khiang stood up to indicate his dissent\"), the first named Hansard lists. Ms Sylvia Lim asks just above each but is not named in the line, so she is not stored. 00004812-WA.00003992-WA_1## rows 94 to 106 on the 11 Dec 2026 drill copy.",
+ "rows": [
+  [
+   94,
+   "SPEECH",
+   "Assoc. Prof. Ho Peng Kee",
+   "The second point is: yes, there are instances where the High Court Judges have granted leave of appeal; there are also instances where they have turned down such applications. But the point to note is that in making the decision, it is made according to established principles and these principles are all there to be applied. So, we have to trust our High Court Judges to properly apply these principles."
+  ],
+  [
+   95,
+   "SPEECH",
+   "Assoc. Prof. Ho Peng Kee",
+   "Well, of course, we can argue till the cows come home which category an application should fall into but, like I have said, these proposals have been put together by a Committee headed by, for the first Report, a Judge of Appeal, Justice Chao Hick Tin, and the second Report – it was a smaller Committee that reported to the Singapore Academy of Law's Law Reform Committee headed by Justice Judith Prakash, and in each Committee there were senior practitioners. I would expect them to have very carefully looked at which interlocutories should go into which box and, in any case, like I have said, it is not cast in stone so that in the future, should Ms Lim be right, and some of these interlocutories should not be where they are, amendments can be made. I think we should let this scheme have an opportunity to run its course before we criticise it because it has been very carefully put together by people who are out there in practice."
+  ],
+  [
+   96,
+   "PROCEDURAL",
+   null,
+   "Question put, and agreed to."
+  ],
+  [
+   97,
+   "PROCEDURAL",
+   null,
+   "Bill accordingly read a Second time."
+  ],
+  [
+   98,
+   "SPEECH",
+   "Ms Sylvia Lim",
+   "Sir, I would like my dissenting vote recorded."
+  ],
+  [
+   99,
+   "CHAMBER_EVENT",
+   null,
+   "[_Hon. Member Mr Low Thia Khiang stood up to indicate his dissent._]"
+  ],
+  [
+   100,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "So be it."
+  ],
+  [
+   101,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "Bill committed to a Committee of the whole House."
+  ],
+  [
+   102,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "The House immediately resolved itself into a Committee on the Bill. – [Assoc. Prof. Ho Peng Kee]."
+  ],
+  [
+   103,
+   "PROCEDURAL",
+   null,
+   "Bill considered in Committee; reported without amendment; read a Third time and passed."
+  ],
+  [
+   104,
+   "SPEECH",
+   "Ms Sylvia Lim",
+   "Sir, I would like my dissenting vote recorded."
+  ],
+  [
+   105,
+   "CHAMBER_EVENT",
+   null,
+   "[_Hon. Member Mr Low Thia Khiang raised his hand to indicate dissent._]"
+  ],
+  [
+   106,
+   "SPEECH",
+   "Mr Deputy Speaker",
+   "So be it."
+  ]
+ ],
+ "expected_dissents": [
+  {
+   "dissent_ordinal": 99,
+   "previous_anchor_ordinal": null,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Mr Low Thia Khiang"
+   ],
+   "question_text": "Question put, and agreed to.",
+   "question_speech_ordinal": 96,
+   "question_source": "PUT_LINE",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  },
+  {
+   "dissent_ordinal": 105,
+   "previous_anchor_ordinal": 99,
+   "choice": "DISSENT",
+   "printed_names": [
+    "Mr Low Thia Khiang"
+   ],
+   "question_text": null,
+   "question_speech_ordinal": null,
+   "question_source": "NOT_READ",
+   "question_referred_text": null,
+   "question_referred_speech_ordinal": null
+  }
+ ]
+}
