@@ -11,7 +11,9 @@ from database.init import build_repeatable_read_engine
 from enums import LeaveEntryFormat, LeaveNameSource
 from exceptions import HansardLeaveReadingCheckError
 from logs import logger
+from schemas.leave_line_reading import LeaveLineReading
 from settings import settings
+from utils.data_files import get_leave_line_readings
 from utils.leave_entry import get_leave_name_form
 
 _SPACE = " "
@@ -141,6 +143,22 @@ def get_unlinked_name_form_rows(
     ]
 
 
+def get_unread_hand_read_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+    leave_line_readings: list[LeaveLineReading],
+) -> list[LeavePeriodPrintingCheckRow]:
+    hand_read_lines = {
+        (leave_line_reading.sitting_date, leave_line_reading.printed_line)
+        for leave_line_reading in leave_line_readings
+    }
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.entry_format == LeaveEntryFormat.UNREAD
+        and (check_row.sitting_date, check_row.printed_line) in hand_read_lines
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
@@ -156,6 +174,9 @@ def check_leave_readings() -> None:
         ),
         "an unlinked name with honour letters, a leave-only title or Md": (
             get_unlinked_name_form_rows(check_rows)
+        ),
+        "an unread line with a hand reading": get_unread_hand_read_rows(
+            check_rows, get_leave_line_readings()
         ),
     }
     fault_count = 0

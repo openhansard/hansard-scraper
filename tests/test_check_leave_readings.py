@@ -3,12 +3,14 @@ from datetime import date
 
 from crud.leave_period_printing import LeavePeriodPrintingCheckRow
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
+from schemas.leave_line_reading import LeaveLineReading
 from scripts.check_leave_readings import (
     get_cut_copy_rows,
     get_glued_entry_rows,
     get_nameless_unread_rows,
     get_unlinked_name_form_rows,
     get_unread_bare_days_rows,
+    get_unread_hand_read_rows,
     get_unread_month_phrase_rows,
     get_unread_open_ended_rows,
 )
@@ -180,3 +182,21 @@ def test_an_unlinked_name_with_a_misprinted_character_is_no_fault() -> None:
     misprinted_row = replace(_PROSE_ROW, printed_name="A/P Low Seow Chay`")
 
     assert get_unlinked_name_form_rows([misprinted_row]) == []
+
+
+def test_an_unread_line_with_a_hand_reading_is_a_fault() -> None:
+    printed_line = "Mr Lee Kuan Yew (Tanjong Pagar), Prime Minister."
+    leave_line_reading = LeaveLineReading(
+        sitting_date=_PROSE_ROW.sitting_date,
+        printed_line=printed_line,
+        readings=[],
+        reason="",
+    )
+    unread_row = replace(
+        _PROSE_ROW, printed_line=printed_line, entry_format=LeaveEntryFormat.UNREAD
+    )
+    read_row = replace(_PROSE_ROW, id=2, printed_line=printed_line)
+
+    assert get_unread_hand_read_rows([unread_row, read_row], [leave_line_reading]) == [
+        unread_row
+    ]

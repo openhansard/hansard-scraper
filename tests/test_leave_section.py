@@ -2435,3 +2435,21 @@ def test_an_entry_glued_after_a_day_is_read_on_its_own() -> None:
             LeaveDates(date(1972, 10, 12), date(1972, 11, 15)),
         ),
     ]
+
+
+@pytest.mark.parametrize(
+    "printed_line",
+    [
+        "Mr Lee Kuan Yew (Tanjong Pagar), Prime Minister.",
+        "Encik A. Rahim Ishak (Siglap), Minister of State for Foreign Affairs.",
+    ],
+)
+def test_a_line_of_20_march_1974_takes_the_day_its_preamble_prints(
+    printed_line: str,
+) -> None:
+    leave_entries = _build_entries(printed_line, sitting_date=date(1974, 3, 20))
+
+    assert [leave_entry.leave_dates for leave_entry in leave_entries] == [
+        LeaveDates(date(1974, 3, 20), date(1974, 3, 20))
+    ]
+    assert leave_entries[0].printed_line == printed_line

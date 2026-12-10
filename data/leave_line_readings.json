@@ -48,6 +48,22 @@
     "reason": "The source interleaves this entry with the one above."
   },
   {
+    "sitting_date": "1974-03-20",
+    "printed_line": "Mr Lee Kuan Yew (Tanjong Pagar), Prime Minister.",
+    "readings": [
+      "Mr Lee Kuan Yew (Tanjong Pagar), Prime Minister - on 20th March, 1974."
+    ],
+    "reason": "The section's opening sentence prints the day (sitting on 20th March, 1974) and the line prints none."
+  },
+  {
+    "sitting_date": "1974-03-20",
+    "printed_line": "Encik A. Rahim Ishak (Siglap), Minister of State for Foreign Affairs.",
+    "readings": [
+      "Encik A. Rahim Ishak (Siglap), Minister of State for Foreign Affairs - on 20th March, 1974."
+    ],
+    "reason": "The section's opening sentence prints the day (sitting on 20th March, 1974) and the line prints none."
+  },
+  {
     "sitting_date": "1976-07-23",
     "printed_line": "Mr Lee Kuan Yew (Tanjong Pagar. Prime Minister - on 23rd July, 1976.",
     "readings": [
