@@ -194,3 +194,51 @@ def test_supplied_line_with_no_office_and_no_one_other_header_entry_credits_no_o
     assert {speech.speaker for speech in speeches[3:]} == {
         "Inche Ahmad Jabri Bin Mohammad Akib (Southern Islands)"
     }
+
+
+_SYNTHETIC_TITLE = "STREET LIGHTS AT WOODLANDS ROAD"
+_SYNTHETIC_ORAL_SECTION = "ORAL ANSWERS TO QUESTIONS"
+
+
+def _parse_synthetic_report(
+    header: str, paragraphs: list[str], report_type: ReportType
+) -> list[ParsedSpeech]:
+    markdown = (
+        "---  \n| Parliament No:| 1  \n---|---  \nSession No:| 1  \nVolume No:| 24  \n"
+        "Sitting No:| 5  \nSitting Date:| 17-12-1965  \n"
+        f"Section Name:| {_SYNTHETIC_ORAL_SECTION}  \nTitle:| {_SYNTHETIC_TITLE}  \n"
+        f"MPs Speaking:| {header}  \n  \n  \n****  \n  \n  \n  \n"
+        f"**{_SYNTHETIC_TITLE}**\n  \n  \n" + "  \n  \n".join(paragraphs) + "\n"
+    )
+    start_of_speech_line = get_start_of_speech_line(
+        markdown,
+        _SYNTHETIC_TITLE,
+        None,
+        _SYNTHETIC_TITLE,
+        report_type,
+        ReportVersion.SPRS2,
+    )
+    assert start_of_speech_line is not None
+    return get_speeches(
+        markdown, start_of_speech_line, report_type, ReportVersion.SPRS2
+    )
+
+
+def test_supplied_line_by_a_header_member_with_no_office_credits_no_one_else() -> None:
+    speeches = _parse_synthetic_report(
+        "Mr T. M. Hart; Mr R. Jumabhoy;",
+        [
+            "**Mr R. Jumabhoy:** asked the Financial Secretary if he will state the hard currency earnings.",
+            "**Mr T. M. Hart:** pursuant to his reply supplied the following information:",
+            "Official records indicate exports of M$792.1 million.",
+            "There is no fixed allowance for such imports.",
+        ],
+        ReportType.WRITTEN_ANSWER,
+    )
+
+    assert [speech.speaker for speech in speeches] == [
+        "Mr R. Jumabhoy",
+        "Mr T. M. Hart",
+        "Mr T. M. Hart",
+        "Mr T. M. Hart",
+    ]

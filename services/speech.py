@@ -1981,7 +1981,10 @@ def _get_supplied_answerer_label(
     if printed_office is None:
         printed_office = _get_question_office(speeches, index)
     if printed_office is None:
-        if len(other_entries) == 1:
+        if (
+            len(other_entries) == 1
+            and _get_header_entry_office(other_entries[0]) is not None
+        ):
             return other_entries[0]
         return None
     office_entries = [
