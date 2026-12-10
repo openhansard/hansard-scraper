@@ -3080,6 +3080,16 @@
                 }
             }
         ],
+        "./database/minutes_recorded_dissent.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 46,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/minutes_run.py": [
             {
                 "code": "reportAssignmentType",
@@ -3126,6 +3136,26 @@
                 "range": {
                     "startColumn": 20,
                     "endColumn": 33,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./database/recorded_dissent.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 38,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./database/recorded_dissent_member.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 45,
                     "lineCount": 1
                 }
             }
