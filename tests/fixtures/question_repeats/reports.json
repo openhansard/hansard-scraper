@@ -1547,9 +1547,1470 @@
 "states": ""
 }
 ]
+},
+{
+"local_id": 38568,
+"sprs_report_id": "00069090-ZZ.00051420-ZZ_1#id006_19630607_S0006_T00241-oral-answer#",
+"sitting_date": "1963-06-07",
+"report_type": "oral-answer",
+"title": "STREET LAMPS FOR KOH SEK LIM ROAD",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Teo Hock Guan",
+"speaker_id": 1375,
+"kind": "SPEECH",
+"transcript": "asked the Prime Minister when will the application for street lamps for Koh Sek Lim Road be approved."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "The Prime Minister is not here. I have information that he is indisposed."
+},
+{
+"ordinal": 3,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "I take it then that Standing Order No. 20 (3) will apply. The relevant part reads:"
+},
+{
+"ordinal": 4,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "`If the Minister.be not present, he shall send copies of the answers to the Members who asked them and to the Clerk, who shall cause the answers to be circulated to Members and to be printed in the Official Report.'"
+},
+{
+"ordinal": 5,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "I might also point out Standing Order No. 20 (2) . Perhaps the attention of hon. Members should be drawn to the proviso which reads:"
+},
+{
+"ordinal": 6,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "`Provided that at any time before the Speaker has called upon the Member who asked the question standing in his name that Member may signify his desire to postpone the question to a later sitting or may withdraw it.'"
+},
+{
+"ordinal": 7,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "There are three other Questions* to be answered by the Prime Minister."
+},
+{
+"ordinal": 8,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "* The following Question stood in the name of Mr Ong Chang Sam -"
+},
+{
+"ordinal": 9,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "2. To ask the Prime Minister when will electricity supply be made available to and street lights installed in Kranji Road, Sungei Kadut Road, Keat Hong Village, Ama Keng Village and Tiong Hoe Village."
+},
+{
+"ordinal": 10,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "* The following Question stood in the name of Mr Chan Sun Wing -"
+},
+{
+"ordinal": 11,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "3. To ask the Prime Minister what is the size and the locality of each of the areas occupied by the Services of the United Kingdom."
+},
+{
+"ordinal": 12,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "* The following Question stood in the name of Tun Lim Yew Hock -"
+},
+{
+"ordinal": 13,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "4. To ask the Prime Minister whether he will make a statement on the talks, to date, between the Federation of Malaya and the Singapore Government on the financial arrangements relating to Head 17 (Finance) of Paper Cmd, 33 of 1961."
+},
+{
+"ordinal": 14,
+"speaker": "Tun Lim Yew Hock (Cairnhill)",
+"speaker_id": 1350,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, Sir, in accordance with the proviso in Standing Order 20, I desire to postpone asking my Question standing as No. 4 on the Order Paper today to 10th June, 1963."
+},
+{
+"ordinal": 15,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "So be it."
+},
+{
+"ordinal": 16,
+"speaker": "Mr Ong Chang Sam (Choa Chu Kang)",
+"speaker_id": 1383,
+"kind": "SPEECH",
+"transcript": "Question No. 2."
+},
+{
+"ordinal": 17,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "The Prime Minister is not here. Mr Chan Sun Wing."
+},
+{
+"ordinal": 18,
+"speaker": "Mr Chan Sun Wing (Upper Serangoon)",
+"speaker_id": 10,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, Sir, Question No. 3. I would like to have a written reply from the Prime Minister to this Question."
+},
+{
+"ordinal": 19,
+"speaker": "Mr Speaker",
+"speaker_id": 1352,
+"kind": "SPEECH",
+"transcript": "That will come as a matter of course. Question No. 5. Mr Ong Chang Sam."
+}
+],
+"credits": [
+{
+"credit_id": 23953,
+"ordinal": 1,
+"person_id": 523,
+"speaker_id": 1375,
+"source": "ASKED_LINE",
+"printed_name": "Mr Teo Hock Guan",
+"states": "NOT_ASKED_ALOUD"
+},
+{
+"credit_id": 23954,
+"ordinal": 2,
+"person_id": 531,
+"speaker_id": 1383,
+"source": "STOOD_IN_NAME_LINE",
+"printed_name": "Mr Ong Chang Sam",
+"states": "NOT_ASKED_ALOUD"
+},
+{
+"credit_id": 23955,
+"ordinal": 3,
+"person_id": 10,
+"speaker_id": 10,
+"source": "STOOD_IN_NAME_LINE",
+"printed_name": "Mr Chan Sun Wing",
+"states": "NOT_ASKED_ALOUD"
+},
+{
+"credit_id": 23956,
+"ordinal": 4,
+"person_id": 500,
+"speaker_id": 1350,
+"source": "STOOD_IN_NAME_LINE",
+"printed_name": "Tun Lim Yew Hock",
+"states": "NOT_ASKED_ALOUD"
+}
+]
+},
+{
+"local_id": 38569,
+"sprs_report_id": "00069090-ZZ.00051449-ZZ_1#id033_19630607_S0009_T00351-written-answer#",
+"sitting_date": "1963-06-07",
+"report_type": "written-answer",
+"title": "SIZE, LOCALITY AND AREAS OCCUPIED BY U.K. SERVICES",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Chan Sun Wing",
+"speaker_id": 10,
+"kind": "SPEECH",
+"transcript": "To ask the Prime Minister what is the size and the locality of each of the areas occupied by the Services of the United Kingdom."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Lee Kuan Yew",
+"speaker_id": 30,
+"kind": "SPEECH",
+"transcript": "The Services of the United Kingdom are in occupation of a total area of 13,567 acres of land in Singapore. The details* asked for by the Honourable Member have been handed to the Clerk of the Assembly and circulated for information."
+},
+{
+"ordinal": 3,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "* Appendix III, cols. 605-10."
+},
+{
+"ordinal": 4,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "LIST OF AREAS OCCUPIED BY THE SERVICES OF THE UNITED KINGDOM(Cols 0605-0610)"
+},
+{
+"ordinal": 5,
+"speaker": "Mr Lee Kuan Yew",
+"speaker_id": 30,
+"kind": "SPEECH",
+"transcript": "\"The policy of the Government is to reduce the holdings of valuable land held by the Armed Services which is held not for immediate use but for some future contingent use."
+},
+{
+"ordinal": 6,
+"speaker": "Mr Lee Kuan Yew",
+"speaker_id": 30,
+"kind": "SPEECH",
+"transcript": "\"The whole principle of the Services Lands Board set up by the last Government is being reviewed. Leases of 999 years have been issued by the last Government to this Board over lands which were made available by former governments."
+},
+{
+"ordinal": 7,
+"speaker": "Mr Lee Kuan Yew",
+"speaker_id": 30,
+"kind": "SPEECH",
+"transcript": "\"Amendments to these holdings will be negotiated, and the House may have to pass amending legislation before 31st August, 1963 in order to give effect to changes to protect Singapore's interest.\""
+}
+],
+"credits": [
+{
+"credit_id": 23957,
+"ordinal": 1,
+"person_id": 10,
+"speaker_id": 10,
+"source": "TO_ASK_LINE",
+"printed_name": "Mr Chan Sun Wing",
+"states": ""
+}
+]
+},
+{
+"local_id": 23237,
+"sprs_report_id": "00075589-WA.00071830-ZZ_1##",
+"sitting_date": "2007-02-28",
+"report_type": "written-answer-na",
+"title": "ACCIDENTS INVOLVING MOTORCYCLISTS, BICYCLISTS AND PEDESTRIANS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Ms Ellen Lee",
+"speaker_id": 845,
+"kind": "SPEECH",
+"transcript": "asked the Deputy Prime Minister and Minister for Home Affairs in view of the increase in the number of vehicles and fatal accident cases (a) what is the number of accidents involving bicyclists and motorcyclists for 2006; (b) how many of the motorcyclists in these accidents were newly qualified; (c) what measures have the Traffic Police taken against these motorcyclists apart from prosecution, composition fines and demerit points; (d) how many licences have been revoked and reinstated in 2006; (e) what is the number of accidents involving pedestrians and bicyclists in 2006; (f) what actions have been taken against the bicyclists and errant pedestrians; and (g) what measures have the Traffic Police taken to protect the safety of pedestrians and bicyclists."
+},
+{
+"ordinal": 2,
+"speaker": null,
+"speaker_id": null,
+"kind": "HEADING",
+"transcript": "_Motorcyclists_"
+},
+{
+"ordinal": 3,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "In 2006, there were 4,300 accidents(4) involving motorcyclists of which 740 accidents(5) or 17% involved motorcyclists who were newly qualified and still on the 12-month probation period after obtaining their licence. Motorcyclists remain the most vulnerable group of road users, accounting for 48%(6), or almost half, of all road fatalities in 2006. The main cause of these accidents is speeding."
+},
+{
+"ordinal": 4,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "44 motorcyclist licences were revoked on medical grounds and under the New Driver Rules. In addition, 10 licences were suspended under the Driver Improvement Point System (DIPs) for 12 months or more and 1,050 motorcyclist licences were disqualified by the Courts for 12 months or more."
+},
+{
+"ordinal": 5,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "A licence revoked on medical grounds will be reinstated if the licence holder produces a medical certificate to prove his fitness or ability to drive. Last year, no licence revoked on medical grounds was reinstated by Traffic Police. The period of revocation under the new driver rules is one year, after which the person has to pass the prescribed tests of competency, both theory and practical, to obtain a new licence."
+},
+{
+"ordinal": 6,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Besides enforcement, Traffic Police mounts public education programmes that target motorcyclists. Indeed, TP plans to do more to instil greater road safety awareness in newly-qualified motorcyclists. In April this year, TP will present a new Road Safety package for riders developed in collaboration with motorcycle clubs associated with the Singapore Bikers Forum at the Global Road Safety Week launch. Adopting the approach of \"road safety education for motorcyclists by motorcyclists\", TP will work closely with them to give road safety talks to students in ITEs and polytechnics."
+},
+{
+"ordinal": 7,
+"speaker": null,
+"speaker_id": null,
+"kind": "HEADING",
+"transcript": "_Cyclists_"
+},
+{
+"ordinal": 8,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "As for cyclists and pedestrians, two other vulnerable groups of road users, last year, there were 510 accidents(7) involving cyclists. 480 summonses were issued, of which 210 summonses or 43%(8) were for failing to ride in an orderly manner. For cases where cyclists have knocked into pedestrians, especially on pavements, investigation will be carried out under the Penal Code for offences of rash or negligent act or causing hurt by rash or negligent act."
+},
+{
+"ordinal": 9,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Traffic Police has introduced several safety education measures for cyclists. These include a Bicycle Training Course at South West CDC's Community Resilience Carnival in February last year which imparted safe cycling knowledge through practical training to some 1,000 participants."
+},
+{
+"ordinal": 10,
+"speaker": null,
+"speaker_id": null,
+"kind": "HEADING",
+"transcript": "_Pedestrians_"
+},
+{
+"ordinal": 11,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "As for pedestrians, there were 910 accidents(9) last year. Traffic Police issued 6,970 summonses to pedestrians last year, of which about 56% were for failure to conform to the traffic signal at pedestrian crossings."
+},
+{
+"ordinal": 12,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Pedestrians remain the second most vulnerable group of road users last year, after motorcyclists. The number of pedestrians killed accounted for 22% of total fatalities. Traffic Police has introduced several measures and initiatives to reach out to pedestrians, in particular vulnerable groups like the elderly and young children."
+},
+{
+"ordinal": 13,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "For senior citizens, Traffic Police has distributed 10,000 handy bags carrying the road safety message: “Be Seen, Be Safe, Walk Bright” to senior citizens through a series of CSSP activities and road safety talks. The good news is that the number of elderly pedestrians killed in road accidents last year dropped by 40%."
+},
+{
+"ordinal": 14,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "For young children below the age of 12, Traffic Police, in collaboration with DaimlerChrysler, reached out to 12 schools through the Mobilekids programme in 2006. Through this programme, children and youth learn about road safety in an engaging and fun-filled theme park, right in the compound of their schools. TP plans to take this programme to more schools this year."
+},
+{
+"ordinal": 15,
+"speaker": null,
+"speaker_id": null,
+"kind": "HEADING",
+"transcript": "_Conclusion_"
+},
+{
+"ordinal": 16,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Most road accidents can be prevented if road users exercise more care, caution and consideration at all times. I take this opportunity to remind all who use our roads, whether as motorists, motorcyclists, bicyclists or pedestrians, to embrace a safety-conscious and courteous mindset every time they share this critical common space."
+},
+{
+"ordinal": 17,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(4) Out of the 4,300 accidents , 110 were fatal, 50 serious injury and 4,140 slight injury accidents."
+},
+{
+"ordinal": 18,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(5) Out of 740 accidents, 10 were fatal, 10 serious and 720 slight injuries accidents."
+},
+{
+"ordinal": 19,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(6) Out of a total of 70 speed-related fatal accidents in 2006, 40 of these involved motorcyclists."
+},
+{
+"ordinal": 20,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(7) Out of the 510 accidents, 20 fatal, 10 serious injury and 480 slight injury accidents."
+},
+{
+"ordinal": 21,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(8) Other common offences committed by cyclists are riding on the expressways, riding against traffic flow and riding during hours of darkness without front lights."
+},
+{
+"ordinal": 22,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "(9) Out of 910 accidents, 40 were fatal, 20 serious injury and 850 slight injury accidents."
+}
+],
+"credits": [
+{
+"credit_id": 16991,
+"ordinal": 1,
+"person_id": 301,
+"speaker_id": 845,
+"source": "ASKED_LINE",
+"printed_name": "Ms Ellen Lee",
+"states": ""
+}
+]
+},
+{
+"local_id": 23247,
+"sprs_report_id": "00004731-WA.00002265-WA_1##",
+"sitting_date": "2007-02-27",
+"report_type": "written-answer-na",
+"title": "ACCIDENTS INVOLVING TAXIS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Ms Ellen Lee",
+"speaker_id": 845,
+"kind": "SPEECH",
+"transcript": "asked the Deputy Prime Minister and Minister for Home Affairs, in view of the increase in the number of vehicles and fatal accident cases, (a) what is the number of accidents involving taxis for 2006; (b) what other measures has the Traffic Police taken against taxi drivers involved in road accidents apart from prosecution, composition fines and demerit points; and (c) how many taxi licences have been revoked and reinstated in 2006."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Last year saw an overall increase of 11.8% in the total number of fatal and injury accidents. Fatal and injury accidents involving taxis rose from 1,270 cases in 2005 to 1,420 cases last year. As a proportion of fatal and injury accidents involving taxis, the rate remained stable at 19% over the last two years."
+},
+{
+"ordinal": 3,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "The Land Transport Authority (LTA) under the Ministry of Transport administers the vocational licence for taxi drivers. According to the LTA, 103 taxi driver vocational licences (TDVL) were revoked in 2006. LTA does not reinstate the TDVL once it has been revoked. The ex-TDVL holder will have to make a fresh application once the debarment period is over. In addition, the applicant will need to go through the taxi-driver course again and sit for a test. The duration of the debarment period would depend on the type of offence committed by the taxi driver."
+},
+{
+"ordinal": 4,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Traffic Police or TP recognises that, as public transport operators, taxi drivers have an added responsibility to safeguard the safety of their passengers. They should also exemplify safe driving behaviour and be role models for other road users, since they spend more time on the roads."
+},
+{
+"ordinal": 5,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "TP actively engages the taxi operator associations as well as taxi drivers to promote road safety awareness. Regular meetings are held with the taxi operator associations to discuss road safety issues and initiatives, while road safety talks are conducted to educate taxi drivers on safe driving behaviour. Road safety advertisements are also put up on taxis to remind all road users, including taxi drivers."
+},
+{
+"ordinal": 6,
+"speaker": "Mr Wong Kan Seng",
+"speaker_id": 895,
+"kind": "SPEECH",
+"transcript": "Since 2000, Traffic Police has been appointing taxi drivers to serve as road courtesy ambassadors. Through their courteous acts, such as signalling early and giving way to other road users, the appointed taxi drivers help to spread the message of courteous driving. They also act to spot other courteous motorists, who would be awarded with prizes during our \"Spot the Courteous Motorists Programme\". Collaterals* carrying road courtesy and safety messages were also disseminated to more than 20,000 taxi drivers in 2006."
+},
+{
+"ordinal": 7,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "*The collaterals include items like tissue boxes, tissue packs, note pads etc."
+}
+],
+"credits": [
+{
+"credit_id": 16997,
+"ordinal": 1,
+"person_id": 301,
+"speaker_id": 845,
+"source": "ASKED_LINE",
+"printed_name": "Ms Ellen Lee",
+"states": ""
+}
+]
+},
+{
+"local_id": 9450,
+"sprs_report_id": "written-answer-8067#",
+"sitting_date": "2021-07-05",
+"report_type": "written-answer",
+"title": "Breakdown of Persons Working as Nurses in Allied, Ancillary and Administrative Roles in Private Healthcare Sector from 2010 to 2020",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Patrick Tay Teck Guan",
+"speaker_id": 1203,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Health for each of the years from 2010 to 2020 (a) how many persons are working as nurses, and in allied, ancillary and administrative roles respectively in the private healthcare sector; and (b) what is the breakdown for such persons in terms of whether they are in full-time or part-time employment, educational qualifications, age, gender and number who are Singaporeans and non-Singaporeans."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Ong Ye Kung",
+"speaker_id": 1201,
+"kind": "SPEECH",
+"transcript": "MOH does not collect data on the number and breakdown of persons employed in the private healthcare sector. The number and breakdown of nurses and registrable Allied Health Professionals (AHP) collected by the Singapore Nursing Board and Allied Health Professions Council respectively are in Tables 1 and 2[1]."
+},
+{
+"ordinal": 3,
+"speaker": "Mr Ong Ye Kung",
+"speaker_id": 1201,
+"kind": "SPEECH",
+"transcript": "From 2014 to 2020, the overall number of nurses in the private healthcare sector increased by 27%, from around 9,000 to 11,420[2]. From 2018 to 2020, the overall number of AHPs in the private healthcare sector[3] increased by 13%, from around 1,200 to 1,350."
+}
+],
+"credits": [
+{
+"credit_id": 7428,
+"ordinal": 1,
+"person_id": 358,
+"speaker_id": 1203,
+"source": "ASKED_LINE",
+"printed_name": "Mr Patrick Tay Teck Guan",
+"states": ""
+}
+]
+},
+{
+"local_id": 45629,
+"sprs_report_id": "written-answer-8066#",
+"sitting_date": "2021-07-05",
+"report_type": "written-answer",
+"title": "Breakdown of Persons Working as Nurses in Allied, Ancillary and Administrative Roles in Public Healthcare Sector from 2010 to 2020",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Patrick Tay Teck Guan",
+"speaker_id": 1203,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Health for each of the years from 2010 to 2020 (a) how many persons are working as nurses, and in allied, ancillary and administrative roles respectively in the public healthcare sector; and (b) what is the breakdown for such persons in terms of whether they are in full-time or part-time employment, educational qualifications, age, gender and number who are Singaporeans and non-Singaporeans."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Ong Ye Kung",
+"speaker_id": 1201,
+"kind": "SPEECH",
+"transcript": "From 2013 to 2020, the overall number of nurses in the public healthcare[1] sector increased from 19,180 to 23,050. Over the same period, the number of Allied Health Professionals (AHPs) increased from 3,990 to 5,400 while the number of Administrative and Ancillary (AA) staff increased from 14,600 to 18,080."
+},
+{
+"ordinal": 3,
+"speaker": "Mr Ong Ye Kung",
+"speaker_id": 1201,
+"kind": "SPEECH",
+"transcript": "Due to changes in data definition, we are only able to provide the breakdown of staff groups by their age, gender, citizenship status, and highest educational qualifications from 2013 onwards. Data on whether they are working full-time or part-time is available for registered nurses and AHPs from 2014 and 2018 onwards respectively, can be found in the Tables below."
+}
+],
+"credits": [
+{
+"credit_id": 28127,
+"ordinal": 1,
+"person_id": 358,
+"speaker_id": 1203,
+"source": "ASKED_LINE",
+"printed_name": "Mr Patrick Tay Teck Guan",
+"states": ""
+}
+]
+},
+{
+"local_id": 2703,
+"sprs_report_id": "written-answer-15856#",
+"sitting_date": "2024-02-26",
+"report_type": "written-answer",
+"title": "Care and Protection Orders Applied for and Ordered by Youth Court",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Louis Ng Kok Kwang",
+"speaker_id": 1199,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Social and Family Development for each year in the past five years, how many Care and Protection Orders have been applied for and ordered by the Youth Court respectively."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Masagos Zulkifli B M M",
+"speaker_id": 1189,
+"kind": "SPEECH",
+"transcript": "Over the past five years, an annual average of about 175 Care and Protection Orders (CPOs) have been applied for and about 165 CPOs were ordered by the Youth Court."
+}
+],
+"credits": [
+{
+"credit_id": 2113,
+"ordinal": 1,
+"person_id": 399,
+"speaker_id": 1199,
+"source": "ASKED_LINE",
+"printed_name": "Mr Louis Ng Kok Kwang",
+"states": ""
+}
+]
+},
+{
+"local_id": 2377,
+"sprs_report_id": "written-answer-16153#",
+"sitting_date": "2024-04-02",
+"report_type": "written-answer",
+"title": "Statistics on Enhanced Care and Protection Orders Issued by Youth Court",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Louis Ng Kok Kwang",
+"speaker_id": 1199,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Social and Family Development for each year in the past five years, how many Enhanced Care and Protection Orders have been applied for and ordered by the Youth Court respectively."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Masagos Zulkifli B M M",
+"speaker_id": 1189,
+"kind": "SPEECH",
+"transcript": "Since the Enhanced Care and Protection Orders (ECPOs) came into effect in July 2020, an annual average of about 27 ECPOs have been applied for; and about 26 ECPOs were ordered by the Youth Court."
+}
+],
+"credits": [
+{
+"credit_id": 1905,
+"ordinal": 1,
+"person_id": 399,
+"speaker_id": 1199,
+"source": "ASKED_LINE",
+"printed_name": "Mr Louis Ng Kok Kwang",
+"states": ""
+}
+]
+},
+{
+"local_id": 38299,
+"sprs_report_id": "00069112-ZZ.00051758-ZZ_1#id007_19631214_S0004_T00131-oral-answer#",
+"sitting_date": "1963-12-14",
+"report_type": "oral-answer",
+"title": "PRIMARY ONE ADMISSIONS IN 1964 TO MALAY, CHINESE, TAMIL AND ENGLISH SCHOOLS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Koo Young",
+"speaker_id": 27,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Education to state the number of Primary One admissions in January 1964 to (1) Government Malay, Aided Malay and private Malay schools; (2) Government Chinese, Aided Chinese and private Chinese schools; (3) Government Tamil, Aided Tamil and private Tamil schools; and (4) Government English, Aided English and private English schools."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, Sir, the number of children registered at the end of the registration period 10th June to 6th July, 1963, for admission to Primary I classes in Government and Government aided schools in January 1964 is as follows: -"
+},
+{
+"ordinal": 3,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Malay Medium:"
+},
+{
+"ordinal": 4,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools         4,970"
+},
+{
+"ordinal": 5,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools                Nil"
+},
+{
+"ordinal": 6,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                      4,970"
+},
+{
+"ordinal": 7,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Chinese Medium:"
+},
+{
+"ordinal": 8,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools         1,967"
+},
+{
+"ordinal": 9,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools             15,342"
+},
+{
+"ordinal": 10,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                     17,309"
+},
+{
+"ordinal": 11,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Tamil Medium:"
+},
+{
+"ordinal": 12,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools            20"
+},
+{
+"ordinal": 13,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools                109"
+},
+{
+"ordinal": 14,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                        129"
+},
+{
+"ordinal": 15,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "English Medium:"
+},
+{
+"ordinal": 16,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools        31,394"
+},
+{
+"ordinal": 17,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools              5,282"
+},
+{
+"ordinal": 18,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                     36,676"
+},
+{
+"ordinal": 19,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "It is expected that these figures will show a slight increase when schools reopen in January 1964 when those who did not register in 1963 will be registered for admission into schools."
+},
+{
+"ordinal": 20,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Apart from partially-aided purely religious schools, there are no aided schools in the Malay medium."
+},
+{
+"ordinal": 21,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "The Ministry of Education does not register children for admission to private schools."
+},
+{
+"ordinal": 22,
+"speaker": "Mr Tan Cheng Tong",
+"speaker_id": 54,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, on the question of aided schools in the Chinese, Malay and Tamil media. Can the numbers of admissions for this year be less than those for next year?"
+},
+{
+"ordinal": 23,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, Sir, in the case of the Malay medium, I think there is an increase in the figure for next year over this year's figure. The total for January 1964 will be 4,970 and the total in 1963 is 4,640."
+},
+{
+"ordinal": 24,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "In the case of the Chinese medium, there is a very slight decrease. For January 1964 the total on the register is 17,309, whereas in 1963 the figure is 18,836."
+},
+{
+"ordinal": 25,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "In the case of the Tamil medium, there is also a slight decrease. In January 1964 the expected figure will be 129, whereas in 1963 it is 274. However, as I have said just now, these are registered figures, they are not actual figures of admissions, and it is likely that when schools reopen in January 1964 there will be a slight increase."
+},
+{
+"ordinal": 26,
+"speaker": "Mr Tan Cheng Tong",
+"speaker_id": 54,
+"kind": "SPEECH",
+"transcript": "About the decrease in the number of students into Chinese and Tamil medium schools. Is it due to the fact that the Government has not implemented the policy of equality of treatment to these streams of education?"
+},
+{
+"ordinal": 27,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "I am not in a position to comment on the Tamil medium because I have not got the facts with me. But in the case of the Chinese medium, the reason for the slight decrease is because of the Barisan Sosialis Members - like the Member for Jalan Kayu - it is because of their ceaseless agitation in the Chinese schools, and because of the unrest that they have caused in the Chinese schools, so much so that the parents of the pupils there are fed up and many of them have decided, although perhaps wrongly, to send their children to some other schools. If the Member for Jalan Kayu is so concerned for the future of Chinese education, I would advise him to cease agitation in the Chinese schools."
+},
+{
+"ordinal": 28,
+"speaker": "Mr Tan Cheng Tong",
+"speaker_id": 54,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, Sir, the Minister's explanation is very unsatisfactory to me."
+},
+{
+"ordinal": 29,
+"speaker": "Mr Speaker",
+"speaker_id": 5,
+"kind": "SPEECH",
+"transcript": "Is there a further question? There is no debate. If the Member has a further question, I will permit him to ask it, otherwise we will go on to the next question."
+},
+{
+"ordinal": 30,
+"speaker": "Mr Tan Cheng Tong",
+"speaker_id": 54,
+"kind": "SPEECH",
+"transcript": "We Opposition Members have raised questions in order to get information, in order to understand the administration of the Government, and yet the Minister is blaming the ---"
+},
+{
+"ordinal": 31,
+"speaker": "Mr Speaker",
+"speaker_id": 5,
+"kind": "SPEECH",
+"transcript": "As I have pointed out earlier to the Member for Jalan Kayu, there will be no debate. If there are any further questions, I will put it. Shall we proceed to the next question? We have only got four minutes. Mr Koo Young, please?"
+}
+],
+"credits": [
+{
+"credit_id": 23874,
+"ordinal": 1,
+"person_id": 26,
+"speaker_id": 27,
+"source": "ASKED_LINE",
+"printed_name": "Mr Koo Young",
+"states": ""
+}
+]
+},
+{
+"local_id": 38307,
+"sprs_report_id": "00069112-ZZ.00051759-ZZ_1#id008_19631214_S0004_T00151-oral-answer#",
+"sitting_date": "1963-12-14",
+"report_type": "oral-answer",
+"title": "SECONDARY ONE ADMISSIONS IN 1964 TO MALAY, CHINESE, TAMIL AND ENGLISH SCHOOLS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Koo Young",
+"speaker_id": 27,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Education to state the number of Secondary One admissions in January 1964 to (1) Government Malay, Aided Malay and private Malay Schools; (2) Government Chinese, Aided Chinese and private Chinese schools; (3) Government Tamil, Aided Tamil and private Tamil schools; and (4) Government English, Aided English and private English schools."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "The number of pupils who qualified for admission to Secondary One in 1964 is as follows: -"
+},
+{
+"ordinal": 3,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Malay Medium:"
+},
+{
+"ordinal": 4,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools         1,694"
+},
+{
+"ordinal": 5,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools                Nil"
+},
+{
+"ordinal": 6,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                      1,694"
+},
+{
+"ordinal": 7,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Chinese Medium:"
+},
+{
+"ordinal": 8,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools         4,834"
+},
+{
+"ordinal": 9,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools              5,486"
+},
+{
+"ordinal": 10,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                     10,320"
+},
+{
+"ordinal": 11,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Tamil Medium:"
+},
+{
+"ordinal": 12,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools           Nil"
+},
+{
+"ordinal": 13,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools                 84"
+},
+{
+"ordinal": 14,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                         84"
+},
+{
+"ordinal": 15,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "English Medium:"
+},
+{
+"ordinal": 16,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Government schools        11,621"
+},
+{
+"ordinal": 17,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Aided schools              3,880"
+},
+{
+"ordinal": 18,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Total                     15,501"
+},
+{
+"ordinal": 19,
+"speaker": "Mr Ong Pang Boon",
+"speaker_id": 44,
+"kind": "SPEECH",
+"transcript": "Admission and posting to Secondary One classes in private schools is not based on the results of the Primary School Leaving Examination and therefore is not done by the Education Ministry."
+}
+],
+"credits": [
+{
+"credit_id": 23878,
+"ordinal": 1,
+"person_id": 26,
+"speaker_id": 27,
+"source": "ASKED_LINE",
+"printed_name": "Mr Koo Young",
+"states": ""
+}
+]
+},
+{
+"local_id": 537,
+"sprs_report_id": "written-answer-na-18828#",
+"sitting_date": "2025-02-05",
+"report_type": "written-answer-na",
+"title": "Cases of HMPV Detected To Date and Measures to Reduce Infections",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Ms Joan Pereira",
+"speaker_id": 1173,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Health (a) how many cases of human metapneumovirus (HMPV) have been detected to date; (b) which are the age groups most severely affected by HMPV; (c) whether there are any fatalities due to HMPV; and (d) what measures have been implemented to reduce the number of infections in Singapore."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Ong Ye Kung",
+"speaker_id": 1201,
+"kind": "SPEECH",
+"transcript": "This question has been addressed in the oral reply to Question No 9 in today's Order Paper. [_Please refer to \"Preventing Cross-border Transmission of HMPV from Becoming Public Health Concern in Singapore\", Official Report, 5 February 2025, Vol 95, Issue 151, Oral Answers to Questions section._]"
+}
+],
+"credits": [
+{
+"credit_id": 395,
+"ordinal": 1,
+"person_id": 390,
+"speaker_id": 1173,
+"source": "ASKED_LINE",
+"printed_name": "Ms Joan Pereira",
+"states": ""
+}
+]
+},
+{
+"local_id": 47313,
+"sprs_report_id": "oral-answer-3778#",
+"sitting_date": "2025-02-05",
+"report_type": "oral-answer",
+"title": "Preventing Cross-border Transmission of HMPV from Becoming Public Health Concern in Singapore",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Ms Ng Ling Ling",
+"speaker_id": 1198,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Health with the rise of flu-like human metapneumovirus (HMPV) cases in China (a) how does the Government ensure that cross-border transmission of HMPV will not pose public health concerns in Singapore; (b) whether the subsidised flu vaccination under Healthier SG is sufficient for the prevention of the spread of HMPV to seniors; and (c) what is being done to protect children, especially those aged 14 and below who are amongst those most affected by HMPV."
+},
+{
+"ordinal": 2,
+"speaker": "Ms Joan Pereira",
+"speaker_id": 1173,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Health (a) how many cases of human metapneumovirus (HMPV) have been detected to date; (b) which are the age groups most severely affected by HMPV; (c) whether there are any fatalities due to HMPV; and (d) what measures have been implemented to reduce the number of infections in Singapore."
+},
+{
+"ordinal": 3,
+"speaker": "The Senior Minister of State for Health (Dr Janil Puthucheary) (for the Minister for Health)",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "Mr Speaker, my response will also cover the matters raised in Question No 40 by Ms Joan Pereira on human metapneumovirus (HMPV) in today's Order Paper."
+},
+{
+"ordinal": 4,
+"speaker": "The Senior Minister of State for Health (Dr Janil Puthucheary) (for the Minister for Health)",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "Sir, HMPV is a respiratory virus that has been prevalent globally, including in Asia, for many years. The symptoms are similar to a common cold. Patients typically recover quite uneventfully. HMPV surges are common during the colder months in temperate regions. There have been significant surges in some parts of Asia this winter."
+},
+{
+"ordinal": 5,
+"speaker": "The Senior Minister of State for Health (Dr Janil Puthucheary) (for the Minister for Health)",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "In Singapore, based on our ongoing surveillance for acute respiratory diseases, we also have observed an increase in HMPV activity during the year-end period, similar to previous years. This has started to subside. There are currently no vaccines for HMPV and the influenza vaccine does not provide protection against HMPV infection."
+},
+{
+"ordinal": 6,
+"speaker": "The Senior Minister of State for Health (Dr Janil Puthucheary) (for the Minister for Health)",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "Similar to other respiratory infections, the advice to the public and especially medically vulnerable persons, such as young children, the elderly and those with chronic medical conditions, is to take preventive measures, such as the practice of good personal hygiene, limiting social contacts when sick and seeing a doctor promptly if symptoms worsen."
+},
+{
+"ordinal": 7,
+"speaker": "Mr Speaker",
+"speaker_id": 1213,
+"kind": "SPEECH",
+"transcript": "Ms Ng Ling Ling."
+},
+{
+"ordinal": 8,
+"speaker": "Ms Ng Ling Ling (Ang Mo Kio)",
+"speaker_id": 1198,
+"kind": "SPEECH",
+"transcript": "Speaker, I thank the Senior Minister of State for the reply. When I raised this Parliamentary Question after reading about the HMPV cases rising in China in early January, I would never have expected that my own mom will be hospitalised due to HMPV for three days just before our Chinese New Year reunion dinner. I am grateful that her symptoms were picked up by an ear, nose and throat (ENT) specialist for a consultation that is actually unrelated to flu. The good news is that she made it out from the hospital to join us for the reunion dinner."
+},
+{
+"ordinal": 9,
+"speaker": "Ms Ng Ling Ling (Ang Mo Kio)",
+"speaker_id": 1198,
+"kind": "SPEECH",
+"transcript": "Sir, I have two supplementary questions on this. One is that I used to receive from the Ministry of Health (MOH), SMSes to citizens, like myself, a reminder to enrol on the Healthier SG, a reminder to get the vaccine booster for COVID-19 when cases rose. And the last SMS that I received would have been around May. I wonder if MOH can consider sending similar SMS when there is a new flu variant or a flu that is increasing in cases overseas, so that citizens can be more aware of what are the protections that need to be done?"
+},
+{
+"ordinal": 10,
+"speaker": "Ms Ng Ling Ling (Ang Mo Kio)",
+"speaker_id": 1198,
+"kind": "SPEECH",
+"transcript": "My second supplementary question is that, under Healthier SG, the general practitioner shared with me that MOH's fully subsidised annual flu vaccine are only given to the higher-risk groups under five and above 65, with respiratory-related chronic diseases. Those who are 40 to 65, for example, with high cholesterol, will not get a free flu vaccine."
+},
+{
+"ordinal": 11,
+"speaker": "Ms Ng Ling Ling (Ang Mo Kio)",
+"speaker_id": 1198,
+"kind": "SPEECH",
+"transcript": "So, just a couple of days ago, it was reported in the news that a high-profile, 48-year-old Taiwanese celebrity died unexpectedly from a flu complication when holidaying in Japan. So, I wonder if MOH can review the age criteria for the free annual flu vaccine and also include respiratory chronic diseases that is in remission, such as those who are on Healthier SG and did not report about a chronic disease that is in remission, like childhood asthma."
+},
+{
+"ordinal": 12,
+"speaker": "Dr Janil Puthucheary",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "Sir, I thank Ms Ng Ling Ling for the suggestions. For the second question, indeed, we do regularly review the criteria for national vaccination programmes and for programmes under Healthier SG that are subsidised. In general, the approach that we take is that we do want to focus on those interventions which have some evidence that they are going to have a significant effect on the health outcomes downstream. Something like a flu vaccine is something that you need to do on a regular basis. It is not something that you do once and then you are done for life. It has to be topped up every year."
+},
+{
+"ordinal": 13,
+"speaker": "Dr Janil Puthucheary",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "And so, the considerations are different compared to, for example, a vaccination like measles, mumps and rubella, where, maybe, you do it once in your lifetime and then it has a long effect across your life. The short answer to her question, we will always be reviewing the criteria that we use for these types of programmes."
+},
+{
+"ordinal": 14,
+"speaker": "Dr Janil Puthucheary",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "She also had a suggestion about alerts for flu variants. In general, when we are considering what are the things to put an SMS alert or some kind of alert out to the population, it is where there is a specific action that they need to take, such as going and getting a vaccination for the new season's variants of influenza, where there is a vaccine."
+},
+{
+"ordinal": 15,
+"speaker": "Dr Janil Puthucheary",
+"speaker_id": 1171,
+"kind": "SPEECH",
+"transcript": "For respiratory diseases where there is no vaccine, whether it is a variant or different variant or whatever the species of virus is, the advice is the same. It is the same throughout the year, which is: to practise good personal hygiene; do not go and mix with people when you are sick; and if symptoms worsen, seek medical care. So, we do have to be judicious about when we send out alerts, so that there is something specific in terms of the action that the citizens can take, rather than just providing information."
+}
+],
+"credits": [
+{
+"credit_id": 29887,
+"ordinal": 1,
+"person_id": 437,
+"speaker_id": 1198,
+"source": "ASKED_LINE",
+"printed_name": "Ms Ng Ling Ling",
+"states": ""
+},
+{
+"credit_id": 29888,
+"ordinal": 2,
+"person_id": 390,
+"speaker_id": 1173,
+"source": "ASKED_LINE",
+"printed_name": "Ms Joan Pereira",
+"states": ""
+}
+]
+},
+{
+"local_id": 41305,
+"sprs_report_id": "00068882-ZZ.00047683-ZZ_1#id018_19560606_S0008_T00151-written-answer#",
+"sitting_date": "1956-06-06",
+"report_type": "written-answer",
+"title": "ADDENDUM - GOVERNMENT PRIMARY SCHOOLS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Chew Swee Kee",
+"speaker_id": 1354,
+"kind": "SPEECH",
+"transcript": ", pursuant to his reply to the following question for oral answer asked on 4th April, 1956 (Official Report, 4th April, 1956, Volume 1, No. 28, columns 1749 to 1750)"
+},
+{
+"ordinal": 2,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Education (i) how many new students were admitted to Government primary schools at the beginning of the present school year; (ii) how many students of the age of 7 years who applied were admitted and how many were refused admission; and (iii) how many students of the age of 6 years were admitted.\","
+},
+{
+"ordinal": 3,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "supplied the following information:"
+},
+{
+"ordinal": 4,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "(i) 15,553."
+},
+{
+"ordinal": 5,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "(ii) (a) 10,116."
+},
+{
+"ordinal": 6,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "(b) No Singapore children were refused admission. As far as the Ministry of Education has been able to discover, no children of 7 years old were, eventually, refused admission. It is true that considerable numbers whose parents failed to register them for admission within the prescribed period were in the first case refused. But arrangements were subsequently made to provide places for all these children in additional classes formed after the schools had re-opened. Records were not kept by schools as to numbers of non-Singapore children who were refused admission. This particular piece of information is therefore not available."
+},
+{
+"ordinal": 7,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "(iii) 4,849."
+},
+{
+"ordinal": 8,
+"speaker": "\"Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "It will be observed that the figures in (ii) (a) and (iii) together come to nearly 600 less than that given in (i). This balance is made up partly of children born in 1947, for whom special efforts were made to create school places, and of children from outside Singapore."
+}
+],
+"credits": [
+{
+"credit_id": 24818,
+"ordinal": 1,
+"person_id": 544,
+"speaker_id": 1396,
+"source": "ASKED_LINE",
+"printed_name": "\"Mr John Ede",
+"states": "CORRECTION"
+}
+]
+},
+{
+"local_id": 41345,
+"sprs_report_id": "00068879-ZZ.00047613-ZZ_1#id013_19560404_S0006_T00211-oral-answer#",
+"sitting_date": "1956-04-04",
+"report_type": "oral-answer",
+"title": "GOVERNMENT PRIMARY SCHOOLS",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr John Ede",
+"speaker_id": 1396,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Education (i) how many new students were admitted to Government primary schools at the beginning of the present school year; (ii) how many students of the age of 7 years who applied were admitted and how many were refused admission; and (iii) how many students of the age of 6 years were admitted."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Chew Swee Kee",
+"speaker_id": 1354,
+"kind": "SPEECH",
+"transcript": "To the first part of the question, Sir, the number admitted at the beginning of the year was 15,553."
+},
+{
+"ordinal": 3,
+"speaker": "Mr Chew Swee Kee",
+"speaker_id": 1354,
+"kind": "SPEECH",
+"transcript": "To the second part of the question, all the seven-year old children of parents residing in Singapore, for whom application for admission to Government primary schools was made to the Ministry of Education, have been found places. Without further reference to schools, it is not possible to state how many seven-year old children from outside Singapore were admitted and how many refused. This information will be supplied as soon as it is available."
+},
+{
+"ordinal": 4,
+"speaker": "Mr Chew Swee Kee",
+"speaker_id": 1354,
+"kind": "SPEECH",
+"transcript": "To the third part of the question, Sir, it will be necessary to call for returns from schools as to the number of six-year old children who were admitted. This information will also be supplied as soon as it is available."
+}
+],
+"credits": [
+{
+"credit_id": 24841,
+"ordinal": 1,
+"person_id": 544,
+"speaker_id": 1396,
+"source": "ASKED_LINE",
+"printed_name": "Mr John Ede",
+"states": ""
+}
+]
+},
+{
+"local_id": 27108,
+"sprs_report_id": "00000336-XA.00066293-ZZ_1#id013_19980731_S0007_T00301-oral-answer#",
+"sitting_date": "1998-07-31",
+"report_type": "oral-answer",
+"title": "PROLONGED AND STRUCTURAL UNEMPLOYMENT",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Low Thia Khiang",
+"speaker_id": 658,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Manpower, in view of the current worsening economic situation, whether he foresees the possibility of prolonged unemployment of up to a year or more for older and unskilled workers."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Low Thia Khiang",
+"speaker_id": 658,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Manpower whether Singapore will face structural unemployment in the next two to three years and, if so, whether the current policy on training of workers is sufficient to cope with the situation."
+},
+{
+"ordinal": 3,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "Sir, Question Nos. 16 and 17 are also connected. May I have your permission to take them together?"
+},
+{
+"ordinal": 4,
+"speaker": "Mr Speaker",
+"speaker_id": 679,
+"kind": "SPEECH",
+"transcript": "I am afraid there is not much time."
+},
+{
+"ordinal": 5,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "Sir, older and unskilled workers are the most vulnerable group in an economic slowdown. Whether they will face prolonged unemployment for up to a year or more depends on several factors. Firstly, are there still jobs for these workers? The answer is yes, there are still many jobs, especially in the services sector, which can be done by older and unskilled workers."
+},
+{
+"ordinal": 6,
+"speaker": "Mr Speaker",
+"speaker_id": 679,
+"kind": "SPEECH",
+"transcript": "Order. End of Question time."
+},
+{
+"ordinal": 7,
+"speaker": null,
+"speaker_id": null,
+"kind": "EDITORIAL_NOTE",
+"transcript": "[Pursuant to Standing Order No. 21(3), Written answers (Cols. 717-722) to Question Nos. 16, 17, 22, 33, 35, 37, 40 and 41 on the Order Paper are reproduced in Appendix 1. Question Nos. 18-21, 23-32, 34, 36, 38-39 have been postponed to the sitting of Parliament on 3rd August 1998.]"
+}
+],
+"credits": [
+{
+"credit_id": 18963,
+"ordinal": 1,
+"person_id": 199,
+"speaker_id": 658,
+"source": "ASKED_LINE",
+"printed_name": "Mr Low Thia Khiang",
+"states": ""
+}
+]
+},
+{
+"local_id": 27118,
+"sprs_report_id": "00000336-XA.00066308-ZZ_1#id026_19980731_S0006_T00201-written-answer-na#",
+"sitting_date": "1998-07-31",
+"report_type": "written-answer-na",
+"title": "PROLONGED AND STRUCTURAL UNEMPLOYMENT",
+"rows": [
+{
+"ordinal": 1,
+"speaker": "Mr Low Thia Khiang",
+"speaker_id": 658,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Manpower, in view of the current worsening economic situation, whether he foresees the possibility of prolonged unemployment of up to a year or more for older and unskilled workers."
+},
+{
+"ordinal": 2,
+"speaker": "Mr Low Thia Khiang",
+"speaker_id": 658,
+"kind": "SPEECH",
+"transcript": "asked the Minister for Manpower whether Singapore will face structural unemployment in the next two to three years and, if so, whether the current policy on training of workers is sufficient to cope with the situation."
+},
+{
+"ordinal": 3,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "Older and unskilled workers are the most vulnerable group in an economic slowdown. Whether they will face prolonged unemployment for up to a year or more, depends on several factors. Firstly, are there still jobs for these workers? Yes, there are still many jobs, especially in the services sector, which can be done by older and unskilled workers. Secondly, can this group of workers make the necessary adjustments in terms of nature of work and wages in order to stay employed? They may have to accept lower wages, or work which is different from what they have been used to during this economic slowdown. Thirdly, how quickly can they acquire some useful skills which will help them to find alternative jobs? This is a critical factor. Apart from the economic slowdown, we are also undergoing restructuring towards higher technology and higher value-added industries. New jobs being created will need higher skills. Older workers, who are unskilled or lower-skilled, must upgrade themselves if they want to take on these new jobs."
+},
+{
+"ordinal": 4,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "The problem faced by older and unskilled workers will result in structural unemployment. This is essentially a mismatch between supply and demand of labour in terms of skills, occupation or industries."
+},
+{
+"ordinal": 5,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "Our strategy to deal with structural unemployment is focused on skills upgrading and re-training of older workers to meet the needs of the jobs being created by new investments. Hence, the Minister for Finance has allocated $50 million to the Skills Redevelopment Programme (SRP). This will complement the Skills Development Fund's allocation of $50 million for the SRP."
+},
+{
+"ordinal": 6,
+"speaker": "Dr Lee Boon Yang",
+"speaker_id": 642,
+"kind": "SPEECH",
+"transcript": "In addition, the Minister for Finance has allocated $20 million to establish a Skills Development Centre. The total budget for the SRP is hence $120 million and is expected to meet the skills upgrading needs for up to 40,000 lower-skilled workers over the next 2 years. We will monitor closely the level of usage of the SRP and ensure that funds are sufficient to provide the training places needed and the scope of training to enhance employability for older workers. This will help us to minimise the impact of structural unemployment."
+}
+],
+"credits": [
+{
+"credit_id": 18969,
+"ordinal": 1,
+"person_id": 199,
+"speaker_id": 658,
+"source": "ASKED_LINE",
+"printed_name": "Mr Low Thia Khiang",
+"states": ""
+}
+]
 }
 ],
 "speaker_to_person": {
+"5": 5,
+"10": 10,
+"27": 26,
+"30": 29,
+"44": 43,
+"54": 53,
 "130": 64,
 "134": 89,
 "143": 68,
@@ -1558,17 +3019,36 @@
 "178": 51,
 "192": 62,
 "193": 63,
+"642": 148,
+"658": 199,
+"679": 114,
 "827": 259,
 "838": 261,
+"845": 301,
 "892": 283,
+"895": 157,
 "1026": 379,
 "1052": 257,
 "1097": 357,
 "1134": 329,
 "1137": 330,
 "1144": 289,
+"1171": 345,
+"1173": 390,
+"1189": 308,
+"1198": 437,
+"1199": 399,
+"1201": 402,
+"1203": 358,
+"1213": 312,
+"1350": 500,
+"1352": 502,
+"1354": 504,
 "1369": 517,
 "1370": 518,
+"1375": 523,
+"1383": 531,
+"1396": 544,
 "1403": 551
 }
 }

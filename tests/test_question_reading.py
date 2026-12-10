@@ -326,3 +326,39 @@ def test_only_the_first_three_rows_are_read_for_a_citation() -> None:
     ]
 
     assert get_cited_date(rows, _SITTING_DATE) is None
+
+
+def test_a_surname_inside_another_word_does_not_claim_a_stood_question() -> None:
+    rows = [
+        _build_row(
+            1,
+            None,
+            None,
+            "The following Question stood in the name of Mr Ong Chang Sam:",
+        ),
+        _build_row(2, None, None, "To ask the Minister for Health " + _LONG_ANSWER),
+    ]
+
+    blocks = get_question_blocks(
+        rows, _ASKER_PERSON_ID, "Mr Chan Sun Wing", _SPEAKER_ID_TO_PERSON_ID
+    )
+
+    assert blocks == []
+
+
+def test_a_surname_inside_another_word_does_not_claim_an_unlabelled_row() -> None:
+    rows = [
+        _build_row(
+            1,
+            None,
+            None,
+            "Mr Ong Chang Sam asked the Minister for Health the following: "
+            + _LONG_ANSWER,
+        )
+    ]
+
+    blocks = get_question_blocks(
+        rows, _ASKER_PERSON_ID, "Mr Chan Sun Wing", _SPEAKER_ID_TO_PERSON_ID
+    )
+
+    assert blocks == []

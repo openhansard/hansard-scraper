@@ -127,6 +127,10 @@ def _build_question_block(
     )
 
 
+def _contains_word(text: str, word: str) -> bool:
+    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+
+
 def _is_row_of_person(
     speech_asker_row: SpeechAskerRow,
     person_id: int,
@@ -135,13 +139,13 @@ def _is_row_of_person(
 ) -> bool:
     if speech_asker_row.speaker_id is not None:
         return speaker_id_to_person_id.get(speech_asker_row.speaker_id) == person_id
-    return (
-        last_name
-        in (
+    return _contains_word(
+        (
             (speech_asker_row.speaker or "")
             + " "
             + speech_asker_row.transcript[:_LAST_NAME_CHARACTERS]
-        ).lower()
+        ).lower(),
+        last_name,
     )
 
 
@@ -174,7 +178,9 @@ def get_question_blocks(
             _TO_ASK_PATTERN.search(speech_asker_row.transcript)
             and row_index > 0
             and _STOOD_PATTERN.search(speech_asker_rows[row_index - 1].transcript)
-            and last_name in speech_asker_rows[row_index - 1].transcript.lower()
+            and _contains_word(
+                speech_asker_rows[row_index - 1].transcript.lower(), last_name
+            )
         ):
             stood_blocks.append(_build_question_block(speech_asker_rows, row_index))
     return own_blocks or stood_blocks

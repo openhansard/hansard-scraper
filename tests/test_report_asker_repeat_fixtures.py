@@ -36,8 +36,25 @@ _EXPECTED_MARKS = {
     (46417, 46357): (RepeatRule.SAME_TEXT, RepeatKind.WRITTEN_COPY),
     (40301, 40245): (RepeatRule.CITATION, RepeatKind.DEFERRED),
     (41815, 41781): (RepeatRule.CITATION, RepeatKind.DEFERRED),
+    (537, 47313): (RepeatRule.SAME_TEXT, RepeatKind.WRITTEN_COPY),
+    (27108, 27118): (RepeatRule.SAME_TEXT, RepeatKind.WRITTEN_COPY),
+    (41305, 41345): (RepeatRule.CITATION, RepeatKind.FURTHER_INFORMATION),
+    (38568, 38569): (RepeatRule.SAME_TEXT, RepeatKind.WRITTEN_COPY),
 }
-_MISPRINT_REPORTS = (15855, 15856, 21157, 21164)
+_NOT_REPEAT_REPORTS = (
+    15855,
+    15856,
+    21157,
+    21164,
+    23237,
+    23247,
+    9450,
+    45629,
+    2703,
+    2377,
+    38299,
+    38307,
+)
 _THREE_KEPT_REPORT = 35382
 _THREE_KEPT_REPORT_COUNT = 3
 
@@ -110,14 +127,17 @@ def _seed_fixture(session: Session) -> dict[int, int]:
                     speaker_id=credit["speaker_id"],
                 )
             )
-            if _NOT_ASKED_ALOUD_TEXT in credit["states"]:
-                session.add(
-                    ReportQuestionState(
-                        state=QuestionState.NOT_ASKED_ALOUD,
-                        printed_text="",
-                        report_id=report.id,
-                    )
+        if any(
+            _NOT_ASKED_ALOUD_TEXT in credit["states"]
+            for credit in report_fixture["credits"]
+        ):
+            session.add(
+                ReportQuestionState(
+                    state=QuestionState.NOT_ASKED_ALOUD,
+                    printed_text="",
+                    report_id=report.id,
                 )
+            )
     session.commit()
     return local_id_to_report_row_id
 
@@ -158,14 +178,14 @@ def test_real_reports_give_the_marks_the_rule_was_checked_against(
     assert _get_planned_marks(scratch_session) == _EXPECTED_MARKS
 
 
-def test_two_misprinted_questions_with_different_answers_are_not_joined(
+def test_questions_that_are_not_repeats_are_not_joined(
     scratch_session: Session,
 ) -> None:
     marked_reports = {
         report for pair in _get_planned_marks(scratch_session) for report in pair
     }
 
-    assert not marked_reports & set(_MISPRINT_REPORTS)
+    assert not marked_reports & set(_NOT_REPEAT_REPORTS)
 
 
 def test_the_credit_in_report_35382_gets_a_row_for_each_of_its_three_kept_reports(
