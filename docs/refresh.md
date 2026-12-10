@@ -524,13 +524,19 @@ UNION ALL
 SELECT 'minutes_run_id_seq', 'USAGE', has_sequence_privilege('hansard_refresh', 'minutes_run_id_seq', 'USAGE');
 ```
 
-The maintainers run this check after the two recorded dissent grants, the same way. Every row must be true.
+The maintainers run this check after the two recorded dissent grants, the same way. Every row must be true, including the last six, which confirm that default privileges gave the backup role, `hansard_backup`, read access to the new tables and sequences, so the weekly dump holds them.
 
 ```sql
 SELECT table_name AS object, privilege, has_table_privilege('hansard_refresh', table_name, privilege) AS is_granted
 FROM unnest(ARRAY['recorded_dissent', 'recorded_dissent_member', 'minutes_recorded_dissent']) AS table_name, unnest(ARRAY['SELECT', 'INSERT']) AS privilege
 UNION ALL
 SELECT sequence_name, 'USAGE', has_sequence_privilege('hansard_refresh', sequence_name, 'USAGE')
+FROM unnest(ARRAY['recorded_dissent_id_seq', 'recorded_dissent_member_id_seq', 'minutes_recorded_dissent_id_seq']) AS sequence_name
+UNION ALL
+SELECT table_name || ', hansard_backup', 'SELECT', has_table_privilege('hansard_backup', table_name, 'SELECT')
+FROM unnest(ARRAY['recorded_dissent', 'recorded_dissent_member', 'minutes_recorded_dissent']) AS table_name
+UNION ALL
+SELECT sequence_name || ', hansard_backup', 'SELECT', has_sequence_privilege('hansard_backup', sequence_name, 'SELECT')
 FROM unnest(ARRAY['recorded_dissent_id_seq', 'recorded_dissent_member_id_seq', 'minutes_recorded_dissent_id_seq']) AS sequence_name;
 ```
 
