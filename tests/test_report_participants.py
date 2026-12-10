@@ -4560,3 +4560,52 @@ def test_report_with_a_supplied_line_and_no_earlier_state_wording_takes_the_stat
             3,
         )
     ]
+
+
+_REPORT_38831_TITLE = "COMMITTEE ON FRUIT MACHINES"
+_REPORT_38831_ABSENT_LINE = (
+    "The Member for Anson (Mr David Marshall) not being present to ask the question,"
+    " the following answer was supplied pursuant to Standing Order No. 20 (3):-"
+)
+_REPORT_38831_ROWS = f"""
+1 | UNCLASSIFIED |  |  | The following Question for Oral Answer stood on the Order Paper of 19th March, 1962:-
+2 | SPEECH | 1349 | Mr David Marshall | To ask the Minister for Finance whether he will name the members of the Committee.
+3 | EDITORIAL_NOTE |  |  | {_REPORT_38831_ABSENT_LINE}
+4 | SPEECH |  | The Minister for Finance | "The Committee consisted of the Minister for Finance (Chairman) and four members."
+"""
+
+
+def test_report_38831_answer_supplied_in_the_askers_absence_is_not_asked_aloud() -> (
+    None
+):
+    labelled_report = _label_report(_REPORT_38831_TITLE, _REPORT_38831_ROWS)
+
+    assert [state for state, _, _ in _summarise_states(labelled_report.states)] == [
+        QuestionState.NOT_ASKED_ALOUD
+    ]
+
+
+def test_absence_line_with_the_answer_supplied_takes_the_state_when_no_row_before_it_does() -> (
+    None
+):
+    labelled_report = _label_report(
+        _REPORT_38831_TITLE,
+        "\n".join(_REPORT_38831_ROWS.strip().splitlines()[1:]),
+    )
+
+    assert _summarise_states(labelled_report.states) == [
+        (QuestionState.NOT_ASKED_ALOUD, _REPORT_38831_ABSENT_LINE, 3)
+    ]
+
+
+def test_stand_in_reply_for_a_minister_not_being_present_gets_no_state() -> None:
+    labelled_report = _label_report(
+        "RURAL CLINICS",
+        """
+1 | SPEECH | 1349 | Mr David Marshall | To ask the Minister for Health how many rural clinics were opened in 1961.
+2 | SPEECH |  | The Minister for Health | The Minister for Health not being present to answer the question, the Senior Minister of State will reply on his behalf.
+3 | SPEECH |  | The Senior Minister of State (Mr Goh Keng Swee) | Twelve clinics were opened in 1961.
+""",
+    )
+
+    assert labelled_report.states == []

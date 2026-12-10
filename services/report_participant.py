@@ -69,7 +69,8 @@ _ABSENT_WHEN_CALLED_PATTERN = re.compile(
 _STANDING_ORDER_PATTERN = re.compile(r"standing\s+orders?\b", re.IGNORECASE)
 _SUPPLIED_IN_ABSENCE_PATTERN = re.compile(
     r"standing\s+order\s+(?:no\.?\s*)?\d+\s*\(\d+\)[^.]{0,120}supplied\s+the\s+following"
-    r"|not\s+being\s+present[^.]{0,40}to\s+(?:answer|ask)\s+the\s+questions?",
+    r"|not\s+being\s+present[^.]{0,40}to\s+(?:answer|ask)\s+the\s+questions?,?"
+    r"\s+the\s+following\s+answers?\s+(?:was|were)\s+supplied",
     re.IGNORECASE,
 )
 _PROCEDURAL_PATTERN = re.compile(
