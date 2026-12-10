@@ -22,7 +22,10 @@ from services.leave_period import (
     get_leave_entry_speaker_link,
 )
 from settings import settings
-from utils.data_files import get_leave_line_readings
+from utils.data_files import (
+    get_leave_line_readings,
+    get_leave_name_misprints,
+)
 from utils.leave_entry import get_leave_name_form
 from utils.parliament_numbers import infer_parliament
 
@@ -204,6 +207,7 @@ def check_leave_readings() -> None:
             speakers,
             build_speaker_lookups(speakers),
             build_inverted_name_to_canonical(speakers),
+            get_leave_name_misprints(),
         )
     case_to_fault_rows = {
         "a cut copy of the next entry's opening": get_cut_copy_rows(check_rows),

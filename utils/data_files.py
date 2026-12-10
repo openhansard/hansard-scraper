@@ -30,6 +30,7 @@ from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprint, LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYear, LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReading, LeaveLineReadings
+from schemas.leave_name_misprint import LeaveNameMisprint, LeaveNameMisprints
 from schemas.ministry_list import (
     MinistryNames,
     MinistrySeeAlsoEntries,
@@ -95,6 +96,7 @@ _REPORT_LINK_TITLE_CORRECTIONS_FILE = (
 _LEAVE_HEADING_YEARS_FILE = _DATA_DIRECTORY / "leave_heading_years.json"
 _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
 _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
+_LEAVE_NAME_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_name_misprints.json"
 
 _SchemaT = TypeVar("_SchemaT", bound=BaseModel)
 
@@ -222,6 +224,10 @@ def get_report_link_title_corrections() -> list[ReportLinkTitleCorrection]:
 
 def get_leave_date_misprints() -> list[LeaveDateMisprint]:
     return _read_data_file(_LEAVE_DATE_MISPRINTS_FILE, LeaveDateMisprints).root
+
+
+def get_leave_name_misprints() -> list[LeaveNameMisprint]:
+    return _read_data_file(_LEAVE_NAME_MISPRINTS_FILE, LeaveNameMisprints).root
 
 
 def get_leave_heading_years() -> list[LeaveHeadingYear]:

@@ -35,6 +35,7 @@ from utils.data_files import (
     get_leave_date_misprints,
     get_leave_heading_years,
     get_leave_line_readings,
+    get_leave_name_misprints,
 )
 from utils.leave_entry import (
     LeaveEntry,
@@ -255,6 +256,7 @@ def get_planned_leave_printings(
         speakers,
         build_speaker_lookups(speakers),
         build_inverted_name_to_canonical(speakers),
+        get_leave_name_misprints(),
     )
     leave_date_misprints = get_leave_date_misprints()
     leave_heading_years = get_leave_heading_years()

@@ -14,6 +14,7 @@ from enums import (
     LeaveYearSource,
 )
 from schemas.hansard_report_response import HansardReportPermissionEntry
+from schemas.leave_name_misprint import LeaveNameMisprint
 from utils.leave_entry import (
     MONTH_NAME_TO_NUMBER,
     DayAndMonth,
@@ -138,6 +139,7 @@ class LeaveNameLookups:
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
     speaker_id_to_person_id: dict[int, Optional[int]]
     clean_name_key_to_speaker_ids: dict[tuple[str, int], list[int]]
+    printed_name_to_reading: dict[str, str]
 
 
 def _build_clean_name_key_to_speaker_ids(
@@ -165,6 +167,7 @@ def build_leave_name_lookups(
     speakers: list[Speaker],
     speaker_lookups: SpeakerLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
+    leave_name_misprints: list[LeaveNameMisprint],
 ) -> LeaveNameLookups:
     return LeaveNameLookups(
         speaker_lookups,
@@ -180,6 +183,10 @@ def build_leave_name_lookups(
             if speaker.id is not None
         },
         _build_clean_name_key_to_speaker_ids(speakers),
+        {
+            leave_name_misprint.printed: leave_name_misprint.reading
+            for leave_name_misprint in leave_name_misprints
+        },
     )
 
 
@@ -249,9 +256,10 @@ def get_leave_entry_speaker_link(
     leave_name_lookups: LeaveNameLookups,
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
 ) -> Optional[LeaveEntrySpeakerLink]:
+    name_to_link = leave_name_lookups.printed_name_to_reading.get(name, name)
     if parliament_number is not None:
         canonical_name = leave_name_lookups.speaker_lookups.direct.get(
-            (get_leave_name_key(name), parliament_number)
+            (get_leave_name_key(name_to_link), parliament_number)
         )
         if canonical_name is not None:
             return LeaveEntrySpeakerLink(
@@ -260,7 +268,9 @@ def get_leave_entry_speaker_link(
                 ],
                 LeaveSpeakerLinkSource.ROSTER_NAME,
             )
-    speaker_ids = entry_name_key_to_speaker_ids.get(get_leave_name_key(name), [])
+    speaker_ids = entry_name_key_to_speaker_ids.get(
+        get_leave_name_key(name_to_link), []
+    )
     if len(speaker_ids) == 1 and speaker_ids[0] is not None:
         return LeaveEntrySpeakerLink(
             speaker_ids[0], LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
@@ -268,8 +278,12 @@ def get_leave_entry_speaker_link(
     if parliament_number is None:
         return None
     speaker_id = _get_one_member_speaker_id(
-        _get_roster_name_form_speaker_ids(name, parliament_number, leave_name_lookups)
-        or _get_clean_name_speaker_ids(name, parliament_number, leave_name_lookups),
+        _get_roster_name_form_speaker_ids(
+            name_to_link, parliament_number, leave_name_lookups
+        )
+        or _get_clean_name_speaker_ids(
+            name_to_link, parliament_number, leave_name_lookups
+        ),
         leave_name_lookups.speaker_id_to_person_id,
     )
     if speaker_id is None:

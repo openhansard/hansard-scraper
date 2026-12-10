@@ -6,6 +6,7 @@ import pytest
 from crud.sitting import SittingAttendanceTextRow
 from database.speaker import Speaker
 from enums import LeaveSpeakerLinkSource
+from schemas.leave_name_misprint import LeaveNameMisprint
 from services.attendance import (
     EntryLine,
     EntryName,
@@ -64,6 +65,7 @@ def _get_link(
             _LOOKUPS,
             _INVERTED_NAME_TO_CANONICAL,
             _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID,
+            {},
             {},
             {},
         ),
@@ -274,6 +276,7 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
             _JULY_1997_SPEAKERS,
             lookups,
             build_inverted_name_to_canonical(_JULY_1997_SPEAKERS),
+            [],
         ),
         entry_name_key_to_speaker_ids,
     )
@@ -350,6 +353,7 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
             _FORMS_SPEAKERS,
             build_speaker_lookups(_FORMS_SPEAKERS),
             build_inverted_name_to_canonical(_FORMS_SPEAKERS),
+            [],
         ),
         {},
     )
@@ -417,6 +421,7 @@ def test_a_clean_name_key_that_two_speakers_hold_links_nothing() -> None:
                 speakers,
                 build_speaker_lookups(speakers),
                 build_inverted_name_to_canonical(speakers),
+                [],
             ),
             {},
         )
@@ -448,6 +453,7 @@ def _get_assembly_link(
             speakers,
             build_speaker_lookups(speakers),
             build_inverted_name_to_canonical(speakers),
+            [],
         ),
         {},
     )
@@ -467,3 +473,30 @@ def test_an_assembly_name_that_two_members_hold_links_nothing() -> None:
 
 def test_an_assembly_name_with_no_person_on_two_rosters_links_nothing() -> None:
     assert _get_assembly_link("Dr Goh Keng Swee", None, None) is None
+
+
+def test_a_listed_misprint_links_the_name_it_reads_as() -> None:
+    assert get_leave_entry_speaker_link(
+        "Mr Lee Yock Sunn",
+        _FORMS_PARLIAMENT_NUMBER,
+        build_leave_name_lookups(
+            _FORMS_SPEAKERS,
+            build_speaker_lookups(_FORMS_SPEAKERS),
+            build_inverted_name_to_canonical(_FORMS_SPEAKERS),
+            [
+                LeaveNameMisprint(
+                    printed="Mr Lee Yock Sunn",
+                    reading="Mr Lee Yock Suan",
+                    reason="",
+                )
+            ],
+        ),
+        {},
+    ) == LeaveEntrySpeakerLink(
+        _FORMS_NAME_TO_SPEAKER_ID["Lee Yock Suan"],
+        LeaveSpeakerLinkSource.ROSTER_NAME,
+    )
+
+
+def test_an_unlisted_misprint_links_nothing() -> None:
+    assert _get_forms_link("Mr Lee Yock Sunn") is None

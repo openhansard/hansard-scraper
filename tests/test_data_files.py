@@ -28,6 +28,7 @@ from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReadings
+from schemas.leave_name_misprint import LeaveNameMisprints
 from schemas.ministry_list import MinistrySeeAlsoEntries, OfficeTitleMinistryEntries
 from schemas.party_affiliation import PartyAffiliationMemberships
 from schemas.person_decision import PersonDecision, PersonDecisions
@@ -52,6 +53,7 @@ from utils.data_files import (
     get_leave_date_misprints,
     get_leave_heading_years,
     get_leave_line_readings,
+    get_leave_name_misprints,
     get_ministry_names,
     get_ministry_see_also,
     get_office_title_ministries,
@@ -81,6 +83,7 @@ _DATA_FILE_SCHEMAS = (
     ("leave_date_misprints.json", LeaveDateMisprints),
     ("leave_heading_years.json", LeaveHeadingYears),
     ("leave_line_readings.json", LeaveLineReadings),
+    ("leave_name_misprints.json", LeaveNameMisprints),
     ("ministry_see_also.json", MinistrySeeAlsoEntries),
     ("office_title_ministries.json", OfficeTitleMinistryEntries),
     ("party_affiliations.json", PartyAffiliationMemberships),
@@ -109,6 +112,7 @@ _DATA_FILE_GETTERS = (
     get_leave_date_misprints,
     get_leave_heading_years,
     get_leave_line_readings,
+    get_leave_name_misprints,
     get_ministry_names,
     get_office_title_ministries,
     get_party_affiliations,
