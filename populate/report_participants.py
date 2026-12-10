@@ -7,12 +7,10 @@ from typing import Optional, Union
 
 from sqlmodel import Session
 
-from crud.attendance import CRUDAttendance
 from crud.report import CRUDReport, ReportParticipantReportRow
 from crud.report_asker import CRUDReportAsker, ReportAskerRow
 from crud.report_participant import CRUDReportParticipant, ReportParticipantRow
 from crud.report_question_state import CRUDReportQuestionState, ReportQuestionStateRow
-from crud.sitting import CRUDSitting
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechAskerRow
 from database.report_participant import ReportParticipant
@@ -28,7 +26,11 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
-from services.attendance import build_speaker_lookups, get_sitting_entry_offices
+from populate.sitting_attendance import (
+    SittingAttendance,
+    get_sitting_date_to_attendance,
+)
+from services.attendance import build_speaker_lookups
 from services.attribution import get_group
 from services.report_asker import (
     get_asker_candidates,
@@ -47,7 +49,6 @@ from services.report_participant import (
 from services.speaker_link import resolve_speech_speaker_id
 from utils.asker_candidate import AskerCandidate
 from utils.office import Office, get_header_entries, get_label_office
-from utils.sitting_dates import get_sitting_date_key
 from utils.speaker_resolution import SpeakerLookups
 
 REPORT_PARTICIPANT_REPORT_TYPES = (
@@ -56,7 +57,6 @@ REPORT_PARTICIPANT_REPORT_TYPES = (
     ReportType.WRITTEN_ANSWER_NOT_AVAILABLE,
 )
 _REPORT_BATCH = 200
-_SITTING_BATCH = 20
 
 
 @dataclass
@@ -89,14 +89,8 @@ class _PlannedRows:
 
 
 @dataclass(frozen=True)
-class _SittingAttendance:
-    offices: dict[int, Office]
-    listed_speaker_ids: frozenset[int]
-
-
-@dataclass(frozen=True)
 class _OfficeSources:
-    sitting_date_to_attendance: dict[datetime, _SittingAttendance] = field(
+    sitting_date_to_attendance: dict[datetime, SittingAttendance] = field(
         default_factory=dict
     )
     sitting_date_to_label_offices: dict[datetime, dict[int, Office]] = field(
@@ -155,71 +149,6 @@ def _get_header_offices(
             Office(header_entry.office_printed, OfficeSource.HEADER_IN_REPORT),
         )
     return header_offices
-
-
-def _get_sitting_date_to_attendance(
-    session: Session, sitting_dates: list[datetime], lookups: SpeakerLookups
-) -> dict[datetime, _SittingAttendance]:
-    sitting_date_to_attendance = {
-        sitting_date: _SittingAttendance({}, frozenset())
-        for sitting_date in sitting_dates
-    }
-    sitting_date_key_to_sitting_date = {
-        get_sitting_date_key(sitting_date): sitting_date
-        for sitting_date in sitting_dates
-    }
-    sitting_date_keys = list(sitting_date_key_to_sitting_date)
-    for start in range(0, len(sitting_date_keys), _SITTING_BATCH):
-        sitting_attendance_text_rows = CRUDSitting(
-            session
-        ).get_attendance_text_rows_by_sitting_dates(
-            sitting_date_keys[start : start + _SITTING_BATCH]
-        )
-        sitting_id_and_speaker_name_to_speaker_id: dict[
-            tuple[int, Optional[str]], int
-        ] = {}
-        sitting_id_to_listed_speaker_ids: defaultdict[int, set[int]] = defaultdict(set)
-        for attendance_name_row in CRUDAttendance(
-            session
-        ).get_name_rows_by_sitting_ids_and_speaker_id_not_null(
-            [
-                sitting_attendance_text_row.id
-                for sitting_attendance_text_row in sitting_attendance_text_rows
-            ]
-        ):
-            sitting_id_and_speaker_name_to_speaker_id[
-                (attendance_name_row.sitting_id, attendance_name_row.speaker_name)
-            ] = attendance_name_row.speaker_id
-            sitting_id_to_listed_speaker_ids[attendance_name_row.sitting_id].add(
-                attendance_name_row.speaker_id
-            )
-        for sitting_attendance_text_row in sitting_attendance_text_rows:
-            attendance_offices: dict[int, Office] = {}
-            for entry_office in get_sitting_entry_offices(
-                sitting_attendance_text_row, lookups
-            ):
-                speaker_id = sitting_id_and_speaker_name_to_speaker_id.get(
-                    (sitting_attendance_text_row.id, entry_office.speaker_name)
-                )
-                if speaker_id is None:
-                    continue
-                attendance_offices.setdefault(
-                    speaker_id,
-                    Office(entry_office.office_printed, OfficeSource.ATTENDANCE_LIST),
-                )
-            sitting_date_to_attendance[
-                sitting_date_key_to_sitting_date[
-                    sitting_attendance_text_row.sitting_date
-                ]
-            ] = _SittingAttendance(
-                attendance_offices,
-                frozenset(
-                    sitting_id_to_listed_speaker_ids.get(
-                        sitting_attendance_text_row.id, set()
-                    )
-                ),
-            )
-    return sitting_date_to_attendance
 
 
 def _get_sitting_date_to_label_offices(
@@ -372,7 +301,7 @@ def _add_office_sources(
     sitting_dates = {report_row.sitting_date for report_row in report_rows}
     parliament_numbers = {report_row.parliament_number for report_row in report_rows}
     office_sources.sitting_date_to_attendance.update(
-        _get_sitting_date_to_attendance(
+        get_sitting_date_to_attendance(
             session,
             [
                 sitting_date

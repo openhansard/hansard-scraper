@@ -35,6 +35,7 @@ class AttendanceNameRow:
     sitting_id: int
     speaker_name: Optional[str]
     speaker_id: int
+    is_present: Optional[bool]
 
 
 @dataclass(frozen=True)
@@ -166,7 +167,10 @@ class CRUDAttendance:
     ) -> list[AttendanceNameRow]:
         statement = (
             select(
-                Attendance.sitting_id, Attendance.speaker_name, Attendance.speaker_id
+                Attendance.sitting_id,
+                Attendance.speaker_name,
+                Attendance.speaker_id,
+                Attendance.is_present,
             )
             .where(col(Attendance.sitting_id).in_(sitting_ids))
             .where(col(Attendance.speaker_id).is_not(None))
