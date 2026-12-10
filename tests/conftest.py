@@ -70,6 +70,7 @@ import database.refresh_run  # noqa: F401 registers the table for create_all
 import database.repealed_acts  # noqa: F401 registers the table for create_all
 import database.report  # noqa: F401 registers the table for create_all
 import database.report_asker  # noqa: F401 registers the table for create_all
+import database.report_asker_repeat  # noqa: F401 registers the table for create_all
 import database.report_link  # noqa: F401 registers the table for create_all
 import database.report_participant  # noqa: F401 registers the table for create_all
 import database.report_picture  # noqa: F401 registers the table for create_all

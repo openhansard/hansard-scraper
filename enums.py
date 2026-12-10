@@ -56,6 +56,20 @@ class ReportAskerSource(StrEnum):
     CHAIR_CALL = "CHAIR_CALL"
 
 
+class RepeatRule(StrEnum):
+    SAME_TEXT = "SAME_TEXT"
+    CITATION = "CITATION"
+    HAND_KEPT = "HAND_KEPT"
+
+
+class RepeatKind(StrEnum):
+    DEFERRED = "DEFERRED"
+    WRITTEN_COPY = "WRITTEN_COPY"
+    CONTINUED = "CONTINUED"
+    FURTHER_INFORMATION = "FURTHER_INFORMATION"
+    TAKEN_IN_STATEMENT = "TAKEN_IN_STATEMENT"
+
+
 class ParticipantRole(StrEnum):
     ASKER = "ASKER"
     ABSENT_FILER = "ABSENT_FILER"
