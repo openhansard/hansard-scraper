@@ -494,7 +494,7 @@ _SUPPLIED_ANSWER_ANCHOR = (
     r"supplied the following (?:additional )?(?:answers?|information)\b"
 )
 _SUPPLIED_OFFICE_LEAD_IN_RE = re.compile(
-    r"^(?:Pursuant to Standing Order (?:No\.? ?)?\d+ ?\(\d+\) ?,\s*)?"
+    r"^Pursuant to Standing Order (?:No\.? ?)?\d+ ?\(\d+\) ?,\s*"
     r"the (?P<office>[A-Z][^:]*?),? " + _SUPPLIED_ANSWER_ANCHOR,
     re.IGNORECASE,
 )
@@ -506,8 +506,8 @@ _ABSENT_MEMBER_LEAD_IN_RE = re.compile(
     re.IGNORECASE,
 )
 _FURNISHED_LEAD_IN_RE = re.compile(
-    r"^\*?\s*The following (?:information|answer|reply|figures) was"
-    r" (?:furnished|supplied|given) by the (?P<office>[^:]+?)\s*:?[-\s]*$",
+    r"^\*?\s*The following information was furnished by the (?P<office>[^:]+?)"
+    r"\s*:?[-\s]*$",
     re.IGNORECASE,
 )
 _BARE_SUPPLIED_START_RE = re.compile(r"^" + _SUPPLIED_ANSWER_ANCHOR, re.IGNORECASE)
@@ -522,6 +522,9 @@ _ASKED_OFFICE_RE = re.compile(
     r"(?=\s+(?:whether|if|what|when|how|why|to|in|the|he|which|who)\b|\s*[,;:(]|$)"
 )
 _QUESTION_OPENING_RE = re.compile(r"^(?:To ask|asked) the\b")
+_ADDENDUM_PREFACE_RE = re.compile(
+    r"pursuant to his reply|with reference to (?:the|his) repl(?:y|ies)", re.IGNORECASE
+)
 _HEADER_OFFICE_RE = re.compile(r"\(([^)]*)\)\s*$")
 _NON_LETTER_RE = re.compile(r"[^a-z]")
 _NON_LETTER_OR_SPACE_RE = re.compile(r"[^a-z ]")
@@ -1884,6 +1887,7 @@ class _SuppliedLeadIn:
     office: Optional[str]
     is_whole_row: bool
     is_furnished_note: bool
+    is_bare: bool
 
 
 def _parse_supplied_lead_in(transcript: str) -> Optional[_SuppliedLeadIn]:
@@ -1894,6 +1898,7 @@ def _parse_supplied_lead_in(transcript: str) -> Optional[_SuppliedLeadIn]:
             office=furnished_match.group("office"),
             is_whole_row=True,
             is_furnished_note=True,
+            is_bare=False,
         )
     office_match = _SUPPLIED_OFFICE_LEAD_IN_RE.match(
         lead_in_text
@@ -1903,11 +1908,16 @@ def _parse_supplied_lead_in(transcript: str) -> Optional[_SuppliedLeadIn]:
             office=office_match.groupdict().get("office"),
             is_whole_row=True,
             is_furnished_note=False,
+            is_bare=False,
         )
     if _BARE_SUPPLIED_START_RE.match(lead_in_text):
-        return _SuppliedLeadIn(office=None, is_whole_row=True, is_furnished_note=False)
+        return _SuppliedLeadIn(
+            office=None, is_whole_row=True, is_furnished_note=False, is_bare=True
+        )
     if _BARE_SUPPLIED_END_RE.search(lead_in_text):
-        return _SuppliedLeadIn(office=None, is_whole_row=False, is_furnished_note=False)
+        return _SuppliedLeadIn(
+            office=None, is_whole_row=False, is_furnished_note=False, is_bare=True
+        )
     return None
 
 
@@ -2006,6 +2016,11 @@ def _credit_supplied_answer(
         return speeches
     lead_in = _parse_supplied_lead_in(lead_in_speech.transcript)
     if lead_in is None:
+        return speeches
+    if lead_in.is_bare and not any(
+        _ADDENDUM_PREFACE_RE.search(earlier_speech.transcript)
+        for earlier_speech in speeches[:index]
+    ):
         return speeches
     if not _is_supplied_lead_in_speaker(
         lead_in_speech.speaker, lead_in, header_entries

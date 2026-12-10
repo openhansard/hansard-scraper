@@ -271,3 +271,47 @@ def test_second_question_by_the_same_asker_stays_with_the_asker() -> None:
         None,
         barker,
     ]
+
+
+def test_member_quoting_supplied_information_keeps_the_next_paragraph() -> None:
+    speeches = _parse_synthetic_report(
+        "Mr Ong Pang Boon (Minister for Education); Mr Koo Young;",
+        [
+            "**Mr Koo Young:** To ask the Minister for Education how many schools were built in 1965.",
+            "**Mr Ong Pang Boon:** Twelve, Sir.",
+            "**Mr Koo Young:** Sir, last year the Ministry of Education supplied the following information:",
+            "that only eight schools would be built. Why has the Minister changed his mind?",
+            "**Mr Ong Pang Boon:** Plans change, Sir.",
+        ],
+        ReportType.ORAL_ANSWER,
+    )
+
+    assert [speech.speaker for speech in speeches] == [
+        "Mr Koo Young",
+        "Mr Ong Pang Boon",
+        "Mr Koo Young",
+        "Mr Koo Young",
+        "Mr Ong Pang Boon",
+    ]
+
+
+def test_member_row_opening_with_the_ministry_supplied_keeps_the_speaker() -> None:
+    speeches = _parse_synthetic_report(
+        "Mr Ong Pang Boon (Minister for Education); Mr Koo Young;",
+        [
+            "**Mr Koo Young:** To ask the Minister for Education how many schools were built in 1965.",
+            "**Mr Ong Pang Boon:** Twelve, Sir.",
+            "**Mr Koo Young:** The Ministry has not yet supplied the following information which I asked for in March.",
+            "Will the Minister now give it to the House?",
+            "**Mr Ong Pang Boon:** I will, Sir.",
+        ],
+        ReportType.ORAL_ANSWER,
+    )
+
+    assert [(speech.speaker, speech.kind) for speech in speeches] == [
+        ("Mr Koo Young", SpeechKind.SPEECH),
+        ("Mr Ong Pang Boon", SpeechKind.SPEECH),
+        ("Mr Koo Young", SpeechKind.SPEECH),
+        ("Mr Koo Young", SpeechKind.SPEECH),
+        ("Mr Ong Pang Boon", SpeechKind.SPEECH),
+    ]
