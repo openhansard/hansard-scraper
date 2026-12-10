@@ -1,5 +1,5 @@
 {
-  "why": "The supplied line already sits under the answerer's own label, so nothing moves.",
+  "why": "The supplied line already sits under the answerer's own label. The empty \"MPs Speaking\" header lists no member to take the line as a lead-in, so nothing moves.",
   "source_report_id": 40924,
   "report_version": "sprs2",
   "report_type": "written-answer",
