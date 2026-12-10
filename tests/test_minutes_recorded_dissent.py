@@ -1,6 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -186,4 +187,130 @@ def test_pairing_leaves_a_row_unpaired(
     pairings = get_recorded_dissent_pairings(hansard_dissents, minutes_dissents)
 
     assert {row.pairing for row in pairings} == {pairing}
+    assert {row.recorded_dissent_id for row in pairings} == {None}
+
+
+def _hansard_with_question(
+    recorded_dissent_id: int, question_text: Optional[str]
+) -> PairableHansardDissent:
+    return PairableHansardDissent(
+        recorded_dissent_id=recorded_dissent_id,
+        sitting_date=_SITTING_DATE,
+        choice=RecordedDissentChoice.DISSENT,
+        sprs_report_id="bill-1#",
+        printed_place=None,
+        speech_number=1,
+        speech_ordinal=recorded_dissent_id,
+        question_text=question_text,
+    )
+
+
+def _minutes_with_question(
+    ordinal: int, printed_decision: str, question_text: Optional[str]
+) -> PairableMinutesDissent:
+    return PairableMinutesDissent(
+        _SITTING_DATE,
+        ordinal,
+        RecordedDissentChoice.DISSENT,
+        question_text,
+        printed_decision,
+    )
+
+
+def test_unequal_group_pairs_the_row_whose_question_one_hansard_row_prints() -> None:
+    pairings = get_recorded_dissent_pairings(
+        [
+            _hansard_with_question(
+                1, 'Question, "That the Bill be read a Second time", put.'
+            ),
+            _hansard_with_question(
+                2, 'Question, "That Clauses 1 to 16 stand part of the Bill", put.'
+            ),
+            _hansard_with_question(
+                3, 'Question, "That the Bill be now read a Third time", put.'
+            ),
+        ],
+        [
+            _minutes_with_question(
+                1,
+                "Question put, and agreed to",
+                "That the Bill be now read a third time.",
+            )
+        ],
+    )
+
+    assert [(row.pairing, row.recorded_dissent_id) for row in pairings] == [
+        (MinutesRecordedDissentPairing.PAIRED, 3)
+    ]
+
+
+def test_unequal_group_pairs_a_decision_the_hansard_prints_as_its_put_line() -> None:
+    pairings = get_recorded_dissent_pairings(
+        [_hansard_with_question(10, "Original Motion, as amended, put and agreed to.")],
+        [
+            _minutes_with_question(
+                1,
+                'Question, "That amendment number (1) be made." put, and agreed to',
+                "That amendment number (1) be made.",
+            ),
+            _minutes_with_question(
+                2, "Original motion, as amended, put and agreed to", None
+            ),
+        ],
+    )
+
+    assert [(row.pairing, row.recorded_dissent_id) for row in pairings] == [
+        (MinutesRecordedDissentPairing.UNEQUAL_NUMBER, None),
+        (MinutesRecordedDissentPairing.PAIRED, 10),
+    ]
+
+
+def test_unequal_group_leaves_a_bare_decision_or_a_shared_match_unpaired() -> None:
+    pairings = get_recorded_dissent_pairings(
+        [
+            _hansard_with_question(34, "Question put, and agreed to."),
+            _hansard_with_question(
+                35, "Question for Third Reading put, and agreed to."
+            ),
+            _hansard_with_question(36, None),
+        ],
+        [
+            _minutes_with_question(
+                1,
+                "Question put, and agreed to",
+                "That the Bill be now read a second time.",
+            ),
+            _minutes_with_question(
+                2,
+                "Question put, and agreed to",
+                "That the Bill be now read a third time.",
+            ),
+        ],
+    )
+
+    assert [(row.pairing, row.recorded_dissent_id) for row in pairings] == [
+        (MinutesRecordedDissentPairing.UNEQUAL_NUMBER, None),
+        (MinutesRecordedDissentPairing.UNEQUAL_NUMBER, None),
+    ]
+
+
+def test_unequal_group_leaves_two_rows_with_one_matching_hansard_row_unpaired() -> None:
+    pairings = get_recorded_dissent_pairings(
+        [
+            _hansard_with_question(
+                1, 'Question, "That the Bill be read a Second time", put.'
+            ),
+            _hansard_with_question(2, "Question put, and agreed to."),
+            _hansard_with_question(3, "Question put, and agreed to."),
+        ],
+        [
+            _minutes_with_question(
+                1, "Question put, and agreed to", "That the Bill be read a Second time"
+            ),
+            _minutes_with_question(
+                2, "Question put, and agreed to", "That the Bill be read a Second time"
+            ),
+        ],
+    )
+
     assert {row.recorded_dissent_id for row in pairings} == {None}

@@ -100,6 +100,8 @@ def _get_pairable_hansard_dissents(
                 recorded_dissent.sprs_report_id
             ].speech_number,
             speech_ordinal=recorded_dissent.speech_ordinal,
+            question_text=recorded_dissent.question_text,
+            question_referred_text=recorded_dissent.question_referred_text,
         )
         for recorded_dissent in recorded_dissents
         if recorded_dissent.id is not None
@@ -170,6 +172,8 @@ def _plan_minutes_batch(
                 parsed_minutes.sitting_date,
                 parsed_dissent.ordinal,
                 parsed_dissent.choice,
+                parsed_dissent.question_text,
+                parsed_dissent.printed_decision,
             )
             for parsed_minutes in parsed_by_minutes
             for parsed_dissent in parsed_minutes.recorded_dissents
