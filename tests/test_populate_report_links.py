@@ -265,12 +265,8 @@ def test_write_refuses_a_short_delete_count_and_keeps_the_rows(
 
 
 def test_the_plan_reads_a_column_citation_from_stored_speech(
-    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+    scratch_session: Session,
 ) -> None:
-    monkeypatch.setattr(
-        "populate.report_links.SHIPPED_REPORT_LINK_RULES",
-        (ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE,),
-    )
     source = _add_report(
         scratch_session,
         _SOURCE_REPORT_ID,

@@ -1040,10 +1040,11 @@ def test_a_date_in_the_citation_wins_over_a_date_in_the_paragraph() -> None:
     assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE
 
 
-def test_the_shipped_rules_do_not_fire_the_column_rules() -> None:
+def test_the_earlier_rules_do_not_fire_the_column_rules() -> None:
     plan = _build_plan(
         [_build_source(ReportType.BILL), _build_column_target()],
         column_citations=[_build_column_citation()],
+        shipped_rules=_ROUND_113_RULES,
     )
 
     assert plan == ReportLinkPlan([], [])
