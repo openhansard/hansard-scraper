@@ -4512,3 +4512,51 @@ def test_report_35665_question_without_notice_after_the_speakers_leave_is_urgent
             1,
         )
     ]
+
+
+_REPORT_40360_TITLE = "REVIEW OF ORDER OF DETENTION OF MR JEK YUEN THONG"
+_REPORT_40360_ROWS = """
+1 | UNCLASSIFIED |  |  | The following Question for Oral Answer stood on the Order Paper of 11th June, l958:-
+2 | SPEECH | 30 | Mr Lee Kuan Yew | To ask the Chief Secretary when a review of the order of detention under the Preservation of Public Security Ordinance, 1955, of Mr Jek Yuen Thong is to be made.
+3 | EDITORIAL_NOTE |  |  | Pursuant to Standing Order 16 (2), the Chief Secretary supplied the following answer.-
+4 | SPEECH | 1405 | Mr E. B. David (Chief Secretary) | "As the Hon. Member will be aware, the Detention Order of Mr Jek Yuen Thong has been suspended."
+"""
+_REPORT_40360_STOOD_LINE = "The following Question for Oral Answer stood on the Order Paper of 11th June, l958:-"
+
+
+def test_report_40360_answer_supplied_in_writing_has_an_answerer_and_is_not_asked_aloud() -> (
+    None
+):
+    labelled_report = _label_report(_REPORT_40360_TITLE, _REPORT_40360_ROWS)
+
+    assert [
+        (role, first_ordinal, speaker_id)
+        for role, _, first_ordinal, _, speaker_id in _summarise_participants(
+            labelled_report.participants
+        )
+        if role == ParticipantRole.ANSWERER
+    ] == [(ParticipantRole.ANSWERER, 4, 1405)]
+    assert _summarise_states(labelled_report.states) == [
+        (QuestionState.NOT_ASKED_ALOUD, _REPORT_40360_STOOD_LINE, 1)
+    ]
+
+
+def test_report_with_a_supplied_line_and_no_earlier_state_wording_takes_the_state_from_the_line() -> (
+    None
+):
+    labelled_report = _label_report(
+        _REPORT_40360_TITLE,
+        "\n".join(
+            line
+            for line in _REPORT_40360_ROWS.strip().splitlines()
+            if _REPORT_40360_STOOD_LINE not in line
+        ),
+    )
+
+    assert _summarise_states(labelled_report.states) == [
+        (
+            QuestionState.NOT_ASKED_ALOUD,
+            "Pursuant to Standing Order 16 (2), the Chief Secretary supplied the following answer.-",
+            3,
+        )
+    ]

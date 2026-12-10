@@ -67,6 +67,11 @@ _ABSENT_WHEN_CALLED_PATTERN = re.compile(
     r"\bwas\s+absent\s+when\s+the\s+question\s+was\s+called\b", re.IGNORECASE
 )
 _STANDING_ORDER_PATTERN = re.compile(r"standing\s+orders?\b", re.IGNORECASE)
+_SUPPLIED_IN_ABSENCE_PATTERN = re.compile(
+    r"standing\s+order\s+(?:no\.?\s*)?\d+\s*\(\d+\)[^.]{0,120}supplied\s+the\s+following"
+    r"|not\s+being\s+present[^.]{0,40}to\s+(?:answer|ask)\s+the\s+questions?",
+    re.IGNORECASE,
+)
 _PROCEDURAL_PATTERN = re.compile(
     r"point\s+of\s+(?:order|clarification|information|elucidation)"
     r"|out\s+of\s+order|standing\s+orders?|general\s+assent|may\s+i\s+reply"
@@ -1386,6 +1391,27 @@ def _has_asker_and_no_answerer(
     return ParticipantRole.ASKER in roles or ParticipantRole.ABSENT_FILER in roles
 
 
+def _build_supplied_in_absence_state(
+    speech_asker_rows: list[SpeechAskerRow],
+    supplied_speech_asker_row: SpeechAskerRow,
+) -> QuestionStateCandidate:
+    not_asked_aloud_speech_asker_row = _get_first_matching_row(
+        [
+            speech_asker_row
+            for speech_asker_row in speech_asker_rows
+            if speech_asker_row.ordinal < supplied_speech_asker_row.ordinal
+        ],
+        _NOT_ASKED_ALOUD_PATTERN,
+    )
+    if not_asked_aloud_speech_asker_row is None:
+        not_asked_aloud_speech_asker_row = supplied_speech_asker_row
+    return QuestionStateCandidate(
+        QuestionState.NOT_ASKED_ALOUD,
+        not_asked_aloud_speech_asker_row.transcript,
+        not_asked_aloud_speech_asker_row.ordinal,
+    )
+
+
 def get_question_states(
     title: str,
     speech_asker_rows: list[SpeechAskerRow],
@@ -1420,6 +1446,16 @@ def get_question_states(
                 QuestionState.NOT_ASKED_ALOUD,
                 absent_when_called_speech_asker_row.transcript,
                 absent_when_called_speech_asker_row.ordinal,
+            )
+        )
+        return question_states
+    supplied_in_absence_speech_asker_row = _get_first_matching_row(
+        speech_asker_rows, _SUPPLIED_IN_ABSENCE_PATTERN
+    )
+    if supplied_in_absence_speech_asker_row is not None:
+        question_states.append(
+            _build_supplied_in_absence_state(
+                speech_asker_rows, supplied_in_absence_speech_asker_row
             )
         )
         return question_states
