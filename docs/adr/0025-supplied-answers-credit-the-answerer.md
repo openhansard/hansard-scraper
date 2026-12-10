@@ -1,4 +1,4 @@
-# 0024. A supplied answer is credited to the one who gave it
+# 0025. A supplied answer is credited to the one who gave it
 
 Status: accepted, 10 December 2026. The maintainers took the plan's recommendations on 10 December 2026. This change builds the parser rule and its tests. The supervised write to production is a separate step.
 
