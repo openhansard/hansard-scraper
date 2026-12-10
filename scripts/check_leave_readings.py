@@ -187,6 +187,7 @@ def get_stale_unlinked_rows(
             sitting_id_to_parliament_number[check_row.sitting_id],
             leave_name_lookups,
             {},
+            [],
         )
         is not None
     ]

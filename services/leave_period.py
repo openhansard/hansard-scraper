@@ -15,6 +15,7 @@ from enums import (
 )
 from schemas.hansard_report_response import HansardReportPermissionEntry
 from schemas.leave_name_misprint import LeaveNameMisprint
+from utils.division_vote_name import get_name_words, get_vote_lookup_keys
 from utils.leave_entry import (
     MONTH_NAME_TO_NUMBER,
     DayAndMonth,
@@ -35,6 +36,7 @@ from utils.speaker_resolution_constants import (
 )
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
+_SHORT_NAME_MIN_WORD_COUNT = 2
 
 
 def _get_stored_text(printed_text: Optional[str]) -> Optional[str]:
@@ -133,6 +135,12 @@ class LeaveEntrySpeakerLink:
 
 
 @dataclass(frozen=True)
+class LeaveSittingEntry:
+    printed_name: str
+    speaker_id: Optional[int]
+
+
+@dataclass(frozen=True)
 class LeaveNameLookups:
     speaker_lookups: SpeakerLookups
     inverted_name_to_canonical: dict[tuple[str, int], str]
@@ -140,6 +148,7 @@ class LeaveNameLookups:
     speaker_id_to_person_id: dict[int, Optional[int]]
     clean_name_key_to_speaker_ids: dict[tuple[str, int], list[int]]
     printed_name_to_reading: dict[str, str]
+    speaker_id_to_name_words: dict[int, frozenset[str]]
 
 
 def _build_clean_name_key_to_speaker_ids(
@@ -186,6 +195,11 @@ def build_leave_name_lookups(
         {
             leave_name_misprint.printed: leave_name_misprint.reading
             for leave_name_misprint in leave_name_misprints
+        },
+        {
+            speaker.id: get_name_words(speaker.name)
+            for speaker in speakers
+            if speaker.id is not None
         },
     )
 
@@ -250,11 +264,47 @@ def _get_clean_name_speaker_ids(
     ]
 
 
+def _is_sitting_entry_holding_words(
+    sitting_entry: LeaveSittingEntry,
+    name_words: frozenset[str],
+    speaker_id_to_name_words: dict[int, frozenset[str]],
+) -> bool:
+    if name_words <= get_name_words(get_leave_name_key(sitting_entry.printed_name)):
+        return True
+    if sitting_entry.speaker_id is None:
+        return False
+    return name_words <= speaker_id_to_name_words.get(
+        sitting_entry.speaker_id, frozenset()
+    )
+
+
+# NOTE: an entry with no link that holds the words still counts as a second Member, so a Member the roster lacks blocks the link.
+def _get_short_name_speaker_id(
+    name: str,
+    sitting_entries: list[LeaveSittingEntry],
+    speaker_id_to_name_words: dict[int, frozenset[str]],
+) -> Optional[int]:
+    name_to_match = strip_title(normalize_name(get_leave_name_form(name)))
+    matching_speaker_ids = {
+        sitting_entry.speaker_id
+        for lookup_key in get_vote_lookup_keys(name_to_match)
+        if len(name_words := get_name_words(lookup_key)) >= _SHORT_NAME_MIN_WORD_COUNT
+        for sitting_entry in sitting_entries
+        if _is_sitting_entry_holding_words(
+            sitting_entry, name_words, speaker_id_to_name_words
+        )
+    }
+    if len(matching_speaker_ids) != 1:
+        return None
+    return next(iter(matching_speaker_ids))
+
+
 def get_leave_entry_speaker_link(
     name: str,
     parliament_number: Optional[int],
     leave_name_lookups: LeaveNameLookups,
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
+    sitting_entries: list[LeaveSittingEntry],
 ) -> Optional[LeaveEntrySpeakerLink]:
     name_to_link = leave_name_lookups.printed_name_to_reading.get(name, name)
     if parliament_number is not None:
@@ -286,6 +336,13 @@ def get_leave_entry_speaker_link(
         ),
         leave_name_lookups.speaker_id_to_person_id,
     )
-    if speaker_id is None:
+    if speaker_id is not None:
+        return LeaveEntrySpeakerLink(speaker_id, LeaveSpeakerLinkSource.ROSTER_NAME)
+    short_name_speaker_id = _get_short_name_speaker_id(
+        name_to_link, sitting_entries, leave_name_lookups.speaker_id_to_name_words
+    )
+    if short_name_speaker_id is None:
         return None
-    return LeaveEntrySpeakerLink(speaker_id, LeaveSpeakerLinkSource.ROSTER_NAME)
+    return LeaveEntrySpeakerLink(
+        short_name_speaker_id, LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+    )

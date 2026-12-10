@@ -18,6 +18,7 @@ from services.attendance import (
 from services.leave_period import (
     LeaveEntrySpeakerLink,
     LeaveNameLookups,
+    LeaveSittingEntry,
     build_leave_name_lookups,
     get_leave_entry_speaker_link,
 )
@@ -68,8 +69,10 @@ def _get_link(
             {},
             {},
             {},
+            {},
         ),
         entry_name_key_to_speaker_ids or {},
+        [],
     )
 
 
@@ -255,6 +258,7 @@ _JULY_1997_ATTENDANCE = (
 def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     lookups = build_speaker_lookups(_JULY_1997_SPEAKERS)
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]] = {}
+    sitting_entries = []
     for entry_name in get_sitting_entry_names(
         SittingAttendanceTextRow(
             id=6354,
@@ -269,6 +273,12 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
         entry_name_key_to_speaker_ids.setdefault(
             get_leave_name_key(entry_name.printed_name), []
         ).append(_JULY_1997_SPEAKER_NAME_TO_ID.get(entry_name.speaker_name))
+        sitting_entries.append(
+            LeaveSittingEntry(
+                entry_name.printed_name,
+                _JULY_1997_SPEAKER_NAME_TO_ID.get(entry_name.speaker_name),
+            )
+        )
     return get_leave_entry_speaker_link(
         name,
         _JULY_1997_PARLIAMENT_NUMBER,
@@ -279,6 +289,7 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
             [],
         ),
         entry_name_key_to_speaker_ids,
+        sitting_entries,
     )
 
 
@@ -296,10 +307,8 @@ def test_rule_b_reads_a_leave_name_and_an_attendance_name_alike_without_full_sto
     )
 
 
-def test_a_name_that_differs_from_the_attendance_entry_in_more_than_full_stops_links_nothing() -> (
-    None
-):
-    assert _get_july_1997_link("Mr David T Lim") is None
+def test_a_name_with_a_word_the_attendance_entry_does_not_hold_links_nothing() -> None:
+    assert _get_july_1997_link("Mr David T F Lim") is None
 
 
 def test_a_roster_name_printed_without_its_comma_links_the_roster_name() -> None:
@@ -356,6 +365,7 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
             [],
         ),
         {},
+        [],
     )
 
 
@@ -424,6 +434,7 @@ def test_a_clean_name_key_that_two_speakers_hold_links_nothing() -> None:
                 [],
             ),
             {},
+            [],
         )
         is None
     )
@@ -456,6 +467,7 @@ def _get_assembly_link(
             [],
         ),
         {},
+        [],
     )
 
 
@@ -492,6 +504,7 @@ def test_a_listed_misprint_links_the_name_it_reads_as() -> None:
             ],
         ),
         {},
+        [],
     ) == LeaveEntrySpeakerLink(
         _FORMS_NAME_TO_SPEAKER_ID["Lee Yock Suan"],
         LeaveSpeakerLinkSource.ROSTER_NAME,
@@ -500,3 +513,115 @@ def test_a_listed_misprint_links_the_name_it_reads_as() -> None:
 
 def test_an_unlisted_misprint_links_nothing() -> None:
     assert _get_forms_link("Mr Lee Yock Sunn") is None
+
+
+_SHORT_NAME_PARLIAMENT_NUMBER = 9
+_SHORT_NAME_SPEAKERS = [
+    Speaker(
+        id=speaker_id,
+        name=name,
+        party="PAP",
+        is_legislative_assembly=False,
+        parliament_number=_SHORT_NAME_PARLIAMENT_NUMBER,
+    )
+    for speaker_id, name in enumerate(
+        (
+            "Yeo Yong-Boon, George",
+            "Yeo Cheow Tong",
+            "Raymond Lim Siang Keat",
+            "Lim Chun Leng, Michael, Dr",
+            "Michael Lim Teck Huat",
+            "Mohamad Maliki Bin Osman",
+        ),
+        start=1,
+    )
+]
+
+
+def _get_short_name_link(
+    name: str, sitting_entries: list[LeaveSittingEntry]
+) -> Optional[LeaveEntrySpeakerLink]:
+    return get_leave_entry_speaker_link(
+        name,
+        _SHORT_NAME_PARLIAMENT_NUMBER,
+        build_leave_name_lookups(
+            _SHORT_NAME_SPEAKERS,
+            build_speaker_lookups(_SHORT_NAME_SPEAKERS),
+            build_inverted_name_to_canonical(_SHORT_NAME_SPEAKERS),
+            [],
+        ),
+        {},
+        sitting_entries,
+    )
+
+
+_GEORGE_YEO_ENTRY = LeaveSittingEntry("BG George Yong-Boon Yeo", 1)
+_YEO_CHEOW_TONG_ENTRY = LeaveSittingEntry("Mr Yeo Cheow Tong", 2)
+_RAYMOND_LIM_ENTRY = LeaveSittingEntry("Mr Raymond Lim Siang Keat", 3)
+_FIRST_MICHAEL_LIM_ENTRY = LeaveSittingEntry("Dr Michael Lim Chun Leng", 4)
+_SECOND_MICHAEL_LIM_ENTRY = LeaveSittingEntry("Mr Michael Lim Teck Huat", 5)
+_MALIKI_ENTRY = LeaveSittingEntry("Dr Mohamad Maliki Bin Osman", 6)
+_SITTING_ENTRIES = [
+    _GEORGE_YEO_ENTRY,
+    _YEO_CHEOW_TONG_ENTRY,
+    _RAYMOND_LIM_ENTRY,
+    _FIRST_MICHAEL_LIM_ENTRY,
+    _MALIKI_ENTRY,
+]
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "speaker_id"),
+    [
+        ("BG George Yeo", 1),
+        ("Mr Raymond Lim", 3),
+        ("Dr Michael Lim", 4),
+        ("Dr Mohd Maliki Osman", 6),
+    ],
+)
+def test_a_short_name_one_member_of_the_attendance_list_holds_links_them(
+    printed_name: str, speaker_id: int
+) -> None:
+    assert _get_short_name_link(printed_name, _SITTING_ENTRIES) == (
+        LeaveEntrySpeakerLink(
+            speaker_id, LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "printed_name",
+    [
+        "BG George Yeow",
+        "BG Geo Yeo",
+        "BG George Yeo Cheow",
+        "Mr Raymond",
+        "Mr Raymond Tan",
+    ],
+)
+def test_a_near_miss_of_a_short_name_links_nothing(printed_name: str) -> None:
+    assert _get_short_name_link(printed_name, _SITTING_ENTRIES) is None
+
+
+def test_a_short_name_two_members_of_the_attendance_list_hold_links_nothing() -> None:
+    assert (
+        _get_short_name_link(
+            "Dr Michael Lim",
+            [_FIRST_MICHAEL_LIM_ENTRY, _SECOND_MICHAEL_LIM_ENTRY],
+        )
+        is None
+    )
+
+
+def test_a_short_name_an_unlinked_attendance_entry_also_holds_links_nothing() -> None:
+    assert (
+        _get_short_name_link(
+            "Mr Raymond Lim",
+            [_RAYMOND_LIM_ENTRY, LeaveSittingEntry("Mr Raymond Lim Kok", None)],
+        )
+        is None
+    )
+
+
+def test_a_short_name_of_a_member_not_on_the_attendance_list_links_nothing() -> None:
+    assert _get_short_name_link("BG George Yeo", [_YEO_CHEOW_TONG_ENTRY]) is None

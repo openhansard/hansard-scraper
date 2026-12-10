@@ -26,6 +26,7 @@ from services.attendance import (
 from services.leave_period import (
     LeaveEntrySpeakerLink,
     LeaveNameLookups,
+    LeaveSittingEntry,
     build_leave_entries_from_list,
     build_leave_name_lookups,
     get_leave_entry_speaker_link,
@@ -129,18 +130,30 @@ def _build_leave_entries(
     )
 
 
-def _get_entry_name_key_to_speaker_ids(
+def _build_sitting_entries(
     sitting_leave_text_row: SittingLeaveTextRow,
     lookups: SpeakerLookups,
     speaker_name_to_speaker_id: dict[Optional[str], int],
+) -> list[LeaveSittingEntry]:
+    return [
+        LeaveSittingEntry(
+            entry_name.printed_name,
+            speaker_name_to_speaker_id.get(entry_name.speaker_name),
+        )
+        for entry_name in get_sitting_entry_names(
+            _build_attendance_text_row(sitting_leave_text_row), lookups
+        )
+    ]
+
+
+def _get_entry_name_key_to_speaker_ids(
+    sitting_entries: list[LeaveSittingEntry],
 ) -> dict[str, list[Optional[int]]]:
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]] = {}
-    for entry_name in get_sitting_entry_names(
-        _build_attendance_text_row(sitting_leave_text_row), lookups
-    ):
+    for sitting_entry in sitting_entries:
         entry_name_key_to_speaker_ids.setdefault(
-            get_leave_name_key(entry_name.printed_name), []
-        ).append(speaker_name_to_speaker_id.get(entry_name.speaker_name))
+            get_leave_name_key(sitting_entry.printed_name), []
+        ).append(sitting_entry.speaker_id)
     return entry_name_key_to_speaker_ids
 
 
@@ -190,11 +203,12 @@ def _build_sitting_printings(
     )
     if not leave_entries:
         return []
-    entry_name_key_to_speaker_ids = _get_entry_name_key_to_speaker_ids(
+    sitting_entries = _build_sitting_entries(
         sitting_leave_text_row,
         leave_name_lookups.speaker_lookups,
         speaker_name_to_speaker_id,
     )
+    entry_name_key_to_speaker_ids = _get_entry_name_key_to_speaker_ids(sitting_entries)
     speaker_id_to_office_printed = _get_speaker_id_to_office_printed(
         sitting_leave_text_row,
         leave_name_lookups.speaker_lookups,
@@ -214,6 +228,7 @@ def _build_sitting_printings(
                 parliament_number,
                 leave_name_lookups,
                 entry_name_key_to_speaker_ids,
+                sitting_entries,
             )
         )
         leave_dates = leave_entry.leave_dates
