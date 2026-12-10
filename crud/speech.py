@@ -101,6 +101,13 @@ class SpeechLabelRow:
 
 
 @dataclass(frozen=True)
+class SpeechLinkedLabelRow:
+    report_id: int
+    speaker: Optional[str]
+    speaker_id: Optional[int]
+
+
+@dataclass(frozen=True)
 class SpeechColumnRow:
     id: int
     report_id: int
@@ -601,6 +608,18 @@ class CRUDSpeech:
             .order_by(Speech.id)
         )
         return [SpeechLabelRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_linked_label_rows_by_speaker_id_not_null_and_speaker_regex(
+        self, pattern: str
+    ) -> list[SpeechLinkedLabelRow]:
+        statement = (
+            select(Speech.report_id, Speech.speaker, Speech.speaker_id)
+            .where(col(Speech.speaker_id).is_not(None))
+            .where(col(Speech.speaker).regexp_match(pattern, flags="i"))
+        )
+        return [
+            SpeechLinkedLabelRow(*row) for row in self.session.exec(statement).all()
+        ]
 
     def set_speakers_bulk_by_speaker(self, text_changes: list[TextChange]) -> int:
         if not text_changes:

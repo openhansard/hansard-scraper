@@ -151,6 +151,10 @@ class HansardLeaveReadingCheckError(HansardError):
     pass
 
 
+class HansardOfficeHolderCheckError(HansardError):
+    pass
+
+
 class HansardSettingError(HansardError):
     pass
 

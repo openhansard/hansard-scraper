@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable, Optional
+from typing import Callable, Optional, Union
 
 from sqlmodel import Session
 
@@ -11,8 +11,10 @@ from crud.sitting import CRUDSitting
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechRow
 from database.report import Report
+from enums import SpeechKind
 from exceptions import HansardUnlabelledSpeechError
 from logs import logger
+from populate.sitting_attendance import get_sitting_date_to_attendance
 from services.attendance import build_speaker_lookups
 from services.speaker_link import (
     BARE_DEPUTY_RE,
@@ -27,6 +29,8 @@ from services.speaker_link import (
     get_deputy_speaker_names_in_text,
     get_head_of_state_names,
     get_holders_on,
+    get_office_holder_speaker_id,
+    get_office_only_label_key,
     get_sitting_deputy_speaker_names,
     get_speaker_id_for_name,
     get_speaker_ids_for_names,
@@ -51,6 +55,7 @@ _ALTERNATION_SEPARATOR = "|"
 _LINE_START_ANCHOR = "^"
 _LINE_END_ANCHOR = "$"
 _SITTING_CACHE_TAG = "sitting"
+OFFICE_LABEL_PATTERN = "^(?:The |Prime Minister)"
 
 _ROLE_CONTEXT_PATTERN = _ALTERNATION_SEPARATOR.join(
     [CHAIRMAN_RE.pattern]
@@ -62,7 +67,9 @@ _ROLE_CONTEXT_PATTERN = _ALTERNATION_SEPARATOR.join(
 
 
 def _write_in_batches(
-    set_speaker_ids_bulk: Callable[[dict[int, int]], None],
+    set_speaker_ids_bulk: Union[
+        Callable[[dict[int, int]], None], Callable[[dict[int, Optional[int]]], None]
+    ],
     id_to_speaker_id: dict[int, int],
 ) -> None:
     items = list(id_to_speaker_id.items())
@@ -557,6 +564,97 @@ def _populate_credited_speech_links(
     session.commit()
 
 
+def _get_office_holder_speaker_ids_for_report_ids(
+    session: Session,
+    report_ids: list[int],
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    speech_id_to_speaker_id: dict[int, int] = {}
+    total = 0
+    for start in range(0, len(report_ids), REPORT_BATCH):
+        report_id_to_sitting_date: dict[int, datetime] = {}
+        report_id_to_speech_id_to_office_key: dict[int, dict[int, str]] = {}
+        for report_sitting_date_title_row in CRUDReport(
+            session
+        ).get_sitting_date_title_rows_by_ids(report_ids[start : start + REPORT_BATCH]):
+            speech_id_to_office_key = {
+                speech_kind_row.id: office_key
+                for speech_kind_row in CRUDSpeech(session).get_kind_rows_by_report_id(
+                    report_sitting_date_title_row.id
+                )
+                if speech_kind_row.speaker_id is None
+                and speech_kind_row.kind == SpeechKind.SPEECH
+                and speech_kind_row.speaker is not None
+                and (office_key := get_office_only_label_key(speech_kind_row.speaker))
+                is not None
+            }
+            if not speech_id_to_office_key:
+                continue
+            report_id_to_sitting_date[report_sitting_date_title_row.id] = (
+                report_sitting_date_title_row.sitting_date
+            )
+            report_id_to_speech_id_to_office_key[report_sitting_date_title_row.id] = (
+                speech_id_to_office_key
+            )
+        sitting_date_to_attendance = get_sitting_date_to_attendance(
+            session, sorted(set(report_id_to_sitting_date.values())), lookups
+        )
+        for (
+            report_id,
+            speech_id_to_office_key,
+        ) in report_id_to_speech_id_to_office_key.items():
+            attendance = sitting_date_to_attendance[
+                report_id_to_sitting_date[report_id]
+            ]
+            speaker_id_to_office_printed = {
+                speaker_id: office.printed
+                for speaker_id, office in attendance.offices.items()
+            }
+            office_key_to_speaker_id: dict[str, Optional[int]] = {}
+            for speech_id, office_key in speech_id_to_office_key.items():
+                total += 1
+                if office_key not in office_key_to_speaker_id:
+                    office_key_to_speaker_id[office_key] = get_office_holder_speaker_id(
+                        office_key,
+                        speaker_id_to_office_printed,
+                        attendance.present_speaker_ids,
+                        attendance.unlinked_offices_printed,
+                    )
+                speaker_id = office_key_to_speaker_id[office_key]
+                if speaker_id is not None:
+                    speech_id_to_speaker_id[speech_id] = speaker_id
+    logger.info(
+        f"Speech: set speaker_id on {len(speech_id_to_speaker_id)}/{total} office-holder records"
+    )
+    return speech_id_to_speaker_id
+
+
+def get_office_holder_speaker_ids(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    report_ids = CRUDSpeech(
+        session
+    ).get_report_ids_by_speaker_id_null_and_speaker_regex(OFFICE_LABEL_PATTERN)
+    return _get_office_holder_speaker_ids_for_report_ids(
+        session, report_ids, lookups, name_parliament_number_to_speaker_id
+    )
+
+
+def _populate_office_holder_links(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> None:
+    speech_id_to_speaker_id = get_office_holder_speaker_ids(
+        session, lookups, name_parliament_number_to_speaker_id
+    )
+    _write_in_batches(CRUDSpeech(session).set_speaker_ids_bulk, speech_id_to_speaker_id)
+    session.commit()
+
+
 def populate_speaker_links(session: Session) -> None:
     speakers = CRUDSpeaker(session).get_all()
     name_parliament_number_to_speaker_id = {
@@ -601,6 +699,9 @@ def populate_speaker_links(session: Session) -> None:
         session, lookups, name_parliament_number_to_speaker_id
     )
     _populate_credited_speech_links(
+        session, lookups, name_parliament_number_to_speaker_id
+    )
+    _populate_office_holder_links(
         session, lookups, name_parliament_number_to_speaker_id
     )
 
@@ -669,6 +770,20 @@ def link_speakers_by_report_ids_and_sitting_ids(
         CRUDSpeech(session).set_speaker_ids_bulk,
         _get_credited_speech_speaker_ids_for_report_ids(
             session, report_ids, lookups, name_parliament_number_to_speaker_id
+        ),
+    )
+    session.flush()
+    _write_in_batches(
+        CRUDSpeech(session).set_speaker_ids_bulk,
+        _get_office_holder_speaker_ids_for_report_ids(
+            session,
+            CRUDSpeech(
+                session
+            ).get_report_ids_by_report_ids_and_speaker_id_null_and_speaker_regex(
+                report_ids, OFFICE_LABEL_PATTERN
+            ),
+            lookups,
+            name_parliament_number_to_speaker_id,
         ),
     )
     session.flush()

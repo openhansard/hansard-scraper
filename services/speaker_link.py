@@ -28,6 +28,7 @@ from utils.markdown_parser import (
     get_cleaned_report_markdown,
 )
 from utils.names import (
+    CHAIR_FORM_PATTERN,
     CLOSING_PARENTHESIS,
     LABEL_COLON,
     MP_NAME_SEPARATOR,
@@ -35,6 +36,7 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
+from utils.office import fold_office, get_label_office
 from utils.parliament_numbers import infer_parliament
 from utils.speaker_resolution import (
     SpeakerLookups,
@@ -98,6 +100,9 @@ _MIN_ALIGN_KEY_LENGTH = 12
 _EVENT_SLACK = 3
 _TITLE_WORDS = frozenset({"mr", "mdm", "ms", "mrs", "dr", "sir"})
 _CARRIED_HOLDER_OPENER = " ("
+_ACTING_PREFIX = "acting "
+_ACTING_SUFFIX = " acting"
+_FOLDED_AND_SEPARATOR = " and "
 
 CARRIED_ROLES = ("The Chief Secretary",)
 
@@ -573,6 +578,59 @@ def get_carried_role_names(speech_rows: list[SpeechRow]) -> dict[int, str]:
                     .strip()
                 )
     return speech_id_to_name
+
+
+def get_office_only_label_key(speaker_label: str) -> Optional[str]:
+    if OPENING_PARENTHESIS in speaker_label:
+        return None
+    office = get_label_office(speaker_label)
+    if office is None:
+        return None
+    if CHAIR_FORM_PATTERN.search(office):
+        return None
+    return fold_office(office)
+
+
+def _is_stand_in_entry(office_key: str, folded_entry_office: str) -> bool:
+    for office in (office_key, *office_key.split(_FOLDED_AND_SEPARATOR)):
+        if re.search(rf"\b{_ACTING_PREFIX}{re.escape(office)}\b", folded_entry_office):
+            return True
+        if folded_entry_office == f"{office}{_ACTING_SUFFIX}":
+            return True
+    return False
+
+
+def get_office_holder_speaker_id(
+    office_key: str,
+    speaker_id_to_office_printed: dict[int, str],
+    present_speaker_ids: frozenset[int],
+    unlinked_offices_printed: Sequence[str],
+) -> Optional[int]:
+    speaker_id_to_folded_office = {
+        speaker_id: fold_office(office_printed)
+        for speaker_id, office_printed in speaker_id_to_office_printed.items()
+    }
+    unlinked_folded_offices = [
+        fold_office(office_printed) for office_printed in unlinked_offices_printed
+    ]
+    for folded_office in (
+        *speaker_id_to_folded_office.values(),
+        *unlinked_folded_offices,
+    ):
+        if _is_stand_in_entry(office_key, folded_office):
+            return None
+    holder_speaker_ids = [
+        speaker_id
+        for speaker_id, folded_office in speaker_id_to_folded_office.items()
+        if folded_office == office_key
+    ]
+    if len(holder_speaker_ids) != 1:
+        return None
+    if office_key in unlinked_folded_offices:
+        return None
+    if holder_speaker_ids[0] not in present_speaker_ids:
+        return None
+    return holder_speaker_ids[0]
 
 
 def _is_unlabelled_speech(speaker: Optional[str], kind: Optional[SpeechKind]) -> bool:

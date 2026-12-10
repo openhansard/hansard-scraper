@@ -12,6 +12,7 @@ from utils.names import (
 )
 
 _THE_PREFIX = "The "
+_FOLDED_THE_PREFIX = "the "
 _BARE_PRIME_MINISTER_LABEL = "Prime Minister"
 _HEADER_NAME_SEPARATOR = ", "
 _SPACE = " "
@@ -21,6 +22,7 @@ _APOSTROPHE = "'"
 
 _TITLE_DOT_PREFIX_PATTERN = re.compile(r"^(Mr|Mrs|Dr|Ms)\.\s+")
 _WHITESPACE_RUN_PATTERN = re.compile(r"\s+")
+_NON_LETTER_RUN_PATTERN = re.compile(r"[^a-z]+")
 _LOST_SPACE_PATTERN = re.compile(
     r"(?<=[a-z])(?=(?:Minister|Ministry|Senior|Parliamentary|Secretary|State)\b)"
 )
@@ -162,6 +164,11 @@ def _split_label(label: str) -> _LabelParts:
         answering_for or nested_answering_for_bracket.inner,
         nested_answering_for_name,
     )
+
+
+def fold_office(office_printed: str) -> str:
+    folded = _NON_LETTER_RUN_PATTERN.sub(_SPACE, office_printed.lower()).strip()
+    return folded.removeprefix(_FOLDED_THE_PREFIX)
 
 
 def get_label_office(speaker_label: str) -> Optional[str]:
