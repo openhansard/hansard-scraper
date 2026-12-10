@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
+from database.speaker import Speaker
 from enums import (
     DivisionVoteNameRule,
     LeaveEntryFormat,
@@ -25,6 +26,10 @@ from utils.leave_entry import (
 )
 from utils.names import normalize_name, strip_title
 from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
+from utils.speaker_resolution_constants import (
+    COLONIAL_PARLIAMENT_FALLBACKS,
+    COLONIAL_PARLIAMENT_NUMBER,
+)
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
 
@@ -124,46 +129,93 @@ class LeaveEntrySpeakerLink:
     speaker_link_source: LeaveSpeakerLinkSource
 
 
-def _get_roster_name_form_link(
-    name: str,
-    parliament_number: int,
-    lookups: SpeakerLookups,
+@dataclass(frozen=True)
+class LeaveNameLookups:
+    speaker_lookups: SpeakerLookups
+    inverted_name_to_canonical: dict[tuple[str, int], str]
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
+    speaker_id_to_person_id: dict[int, Optional[int]]
+
+
+def build_leave_name_lookups(
+    speakers: list[Speaker],
+    speaker_lookups: SpeakerLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
-) -> Optional[LeaveEntrySpeakerLink]:
-    strict_match = resolve_strict_canonical_name(
-        strip_title(normalize_name(get_leave_name_form(name))),
-        parliament_number,
-        lookups,
+) -> LeaveNameLookups:
+    return LeaveNameLookups(
+        speaker_lookups,
         inverted_name_to_canonical,
+        {
+            (speaker.name, speaker.parliament_number): speaker.id
+            for speaker in speakers
+            if speaker.id is not None
+        },
+        {
+            speaker.id: speaker.person_id
+            for speaker in speakers
+            if speaker.id is not None
+        },
     )
-    if strict_match is None:
+
+
+def _get_roster_parliament_numbers(parliament_number: int) -> tuple[int, ...]:
+    if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
+        return (parliament_number,)
+    return (COLONIAL_PARLIAMENT_NUMBER, *COLONIAL_PARLIAMENT_FALLBACKS)
+
+
+def _get_one_member_speaker_id(
+    speaker_ids: list[int], speaker_id_to_person_id: dict[int, Optional[int]]
+) -> Optional[int]:
+    if not speaker_ids:
         return None
-    if strict_match.name_rule == DivisionVoteNameRule.SAME_WORDS:
+    if len(speaker_ids) == 1:
+        return speaker_ids[0]
+    person_ids = {speaker_id_to_person_id.get(speaker_id) for speaker_id in speaker_ids}
+    if len(person_ids) != 1:
         return None
-    return LeaveEntrySpeakerLink(
-        name_parliament_number_to_speaker_id[
-            (strict_match.canonical_name, parliament_number)
-        ],
-        LeaveSpeakerLinkSource.ROSTER_NAME,
-    )
+    if None in person_ids:
+        return None
+    return speaker_ids[0]
+
+
+def _get_roster_name_form_speaker_ids(
+    name: str, parliament_number: int, leave_name_lookups: LeaveNameLookups
+) -> list[int]:
+    name_to_resolve = strip_title(normalize_name(get_leave_name_form(name)))
+    speaker_ids = []
+    for roster_parliament_number in _get_roster_parliament_numbers(parliament_number):
+        strict_match = resolve_strict_canonical_name(
+            name_to_resolve,
+            roster_parliament_number,
+            leave_name_lookups.speaker_lookups,
+            leave_name_lookups.inverted_name_to_canonical,
+        )
+        if strict_match is None:
+            continue
+        if strict_match.name_rule == DivisionVoteNameRule.SAME_WORDS:
+            continue
+        speaker_ids.append(
+            leave_name_lookups.name_parliament_number_to_speaker_id[
+                (strict_match.canonical_name, roster_parliament_number)
+            ]
+        )
+    return speaker_ids
 
 
 def get_leave_entry_speaker_link(
     name: str,
     parliament_number: Optional[int],
-    lookups: SpeakerLookups,
-    inverted_name_to_canonical: dict[tuple[str, int], str],
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+    leave_name_lookups: LeaveNameLookups,
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
 ) -> Optional[LeaveEntrySpeakerLink]:
     if parliament_number is not None:
-        canonical_name = lookups.direct.get(
+        canonical_name = leave_name_lookups.speaker_lookups.direct.get(
             (get_leave_name_key(name), parliament_number)
         )
         if canonical_name is not None:
             return LeaveEntrySpeakerLink(
-                name_parliament_number_to_speaker_id[
+                leave_name_lookups.name_parliament_number_to_speaker_id[
                     (canonical_name, parliament_number)
                 ],
                 LeaveSpeakerLinkSource.ROSTER_NAME,
@@ -175,10 +227,10 @@ def get_leave_entry_speaker_link(
         )
     if parliament_number is None:
         return None
-    return _get_roster_name_form_link(
-        name,
-        parliament_number,
-        lookups,
-        inverted_name_to_canonical,
-        name_parliament_number_to_speaker_id,
+    speaker_id = _get_one_member_speaker_id(
+        _get_roster_name_form_speaker_ids(name, parliament_number, leave_name_lookups),
+        leave_name_lookups.speaker_id_to_person_id,
     )
+    if speaker_id is None:
+        return None
+    return LeaveEntrySpeakerLink(speaker_id, LeaveSpeakerLinkSource.ROSTER_NAME)

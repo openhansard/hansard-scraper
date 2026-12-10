@@ -14,7 +14,12 @@ from services.attendance import (
     get_sitting_entry_lines,
     get_sitting_entry_names,
 )
-from services.leave_period import LeaveEntrySpeakerLink, get_leave_entry_speaker_link
+from services.leave_period import (
+    LeaveEntrySpeakerLink,
+    LeaveNameLookups,
+    build_leave_name_lookups,
+    get_leave_entry_speaker_link,
+)
 from utils.leave_entry import get_leave_name_form, get_leave_name_key
 
 _PARLIAMENT_NUMBER = 14
@@ -55,9 +60,12 @@ def _get_link(
     return get_leave_entry_speaker_link(
         name,
         parliament_number,
-        _LOOKUPS,
-        _INVERTED_NAME_TO_CANONICAL,
-        _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID,
+        LeaveNameLookups(
+            _LOOKUPS,
+            _INVERTED_NAME_TO_CANONICAL,
+            _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID,
+            {},
+        ),
         entry_name_key_to_speaker_ids or {},
     )
 
@@ -258,12 +266,15 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     return get_leave_entry_speaker_link(
         name,
         _JULY_1997_PARLIAMENT_NUMBER,
-        lookups,
-        build_inverted_name_to_canonical(_JULY_1997_SPEAKERS),
-        {
-            (speaker.name, _JULY_1997_PARLIAMENT_NUMBER): speaker_id
-            for speaker_id, speaker in enumerate(_JULY_1997_SPEAKERS, start=1)
-        },
+        LeaveNameLookups(
+            lookups,
+            build_inverted_name_to_canonical(_JULY_1997_SPEAKERS),
+            {
+                (speaker.name, _JULY_1997_PARLIAMENT_NUMBER): speaker_id
+                for speaker_id, speaker in enumerate(_JULY_1997_SPEAKERS, start=1)
+            },
+            {},
+        ),
         entry_name_key_to_speaker_ids,
     )
 
@@ -325,12 +336,15 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
     return get_leave_entry_speaker_link(
         name,
         _FORMS_PARLIAMENT_NUMBER,
-        build_speaker_lookups(_FORMS_SPEAKERS),
-        build_inverted_name_to_canonical(_FORMS_SPEAKERS),
-        {
-            (name, _FORMS_PARLIAMENT_NUMBER): speaker_id
-            for name, speaker_id in _FORMS_NAME_TO_SPEAKER_ID.items()
-        },
+        LeaveNameLookups(
+            build_speaker_lookups(_FORMS_SPEAKERS),
+            build_inverted_name_to_canonical(_FORMS_SPEAKERS),
+            {
+                (name, _FORMS_PARLIAMENT_NUMBER): speaker_id
+                for name, speaker_id in _FORMS_NAME_TO_SPEAKER_ID.items()
+            },
+            {},
+        ),
         {},
     )
 
@@ -369,3 +383,48 @@ def test_letters_that_are_no_honour_stay_in_the_name() -> None:
 
 def test_honour_letters_with_no_mark_before_them_stay_in_the_name() -> None:
     assert get_leave_name_form("Mr Ho See Beng PBM") == "Mr Ho See Beng PBM"
+
+
+def _get_assembly_link(
+    name: str, first_person_id: Optional[int], second_person_id: Optional[int]
+) -> Optional[LeaveEntrySpeakerLink]:
+    speakers = [
+        Speaker(
+            id=speaker_id,
+            name="Goh Keng Swee",
+            party="PAP",
+            is_legislative_assembly=False,
+            parliament_number=parliament_number,
+            person_id=person_id,
+        )
+        for speaker_id, parliament_number, person_id in (
+            (1, 1, first_person_id),
+            (2, 2, second_person_id),
+        )
+    ]
+    return get_leave_entry_speaker_link(
+        name,
+        0,
+        build_leave_name_lookups(
+            speakers,
+            build_speaker_lookups(speakers),
+            build_inverted_name_to_canonical(speakers),
+        ),
+        {},
+    )
+
+
+def test_an_assembly_name_links_the_one_member_of_the_first_parliament_rosters() -> (
+    None
+):
+    assert _get_assembly_link("Dr Goh Keng Swee", 5, 5) == LeaveEntrySpeakerLink(
+        1, LeaveSpeakerLinkSource.ROSTER_NAME
+    )
+
+
+def test_an_assembly_name_that_two_members_hold_links_nothing() -> None:
+    assert _get_assembly_link("Dr Goh Keng Swee", 5, 6) is None
+
+
+def test_an_assembly_name_with_no_person_on_two_rosters_links_nothing() -> None:
+    assert _get_assembly_link("Dr Goh Keng Swee", None, None) is None

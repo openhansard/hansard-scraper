@@ -2,18 +2,22 @@ from dataclasses import replace
 from datetime import date
 
 from crud.leave_period_printing import LeavePeriodPrintingCheckRow
+from database.speaker import Speaker
 from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
 from schemas.leave_line_reading import LeaveLineReading
 from scripts.check_leave_readings import (
     get_cut_copy_rows,
     get_glued_entry_rows,
     get_nameless_unread_rows,
+    get_stale_unlinked_rows,
     get_unlinked_name_form_rows,
     get_unread_bare_days_rows,
     get_unread_hand_read_rows,
     get_unread_month_phrase_rows,
     get_unread_open_ended_rows,
 )
+from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
+from services.leave_period import build_leave_name_lookups
 
 _FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
 _PROSE_ROW = LeavePeriodPrintingCheckRow(
@@ -200,3 +204,26 @@ def test_an_unread_line_with_a_hand_reading_is_a_fault() -> None:
     assert get_unread_hand_read_rows([unread_row, read_row], [leave_line_reading]) == [
         unread_row
     ]
+
+
+def test_an_unlinked_name_the_roster_rules_link_is_a_fault() -> None:
+    speakers = [
+        Speaker(
+            id=7,
+            name="Lee Yock Suan",
+            party="PAP",
+            is_legislative_assembly=False,
+            parliament_number=6,
+        )
+    ]
+    leave_name_lookups = build_leave_name_lookups(
+        speakers,
+        build_speaker_lookups(speakers),
+        build_inverted_name_to_canonical(speakers),
+    )
+    stale_row = replace(_PROSE_ROW, printed_name="Mr Lee Yock Suan")
+    unknown_row = replace(_PROSE_ROW, id=2)
+
+    assert get_stale_unlinked_rows(
+        [stale_row, unknown_row], {1: 6}, leave_name_lookups
+    ) == [stale_row]

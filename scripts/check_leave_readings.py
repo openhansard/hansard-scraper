@@ -1,5 +1,6 @@
 import re
 from collections import defaultdict
+from typing import Optional
 
 from sqlmodel import Session
 
@@ -7,14 +8,23 @@ from crud.leave_period_printing import (
     CRUDLeavePeriodPrinting,
     LeavePeriodPrintingCheckRow,
 )
+from crud.sitting import CRUDSitting
+from crud.speaker import CRUDSpeaker
 from database.init import build_repeatable_read_engine
 from enums import LeaveEntryFormat, LeaveNameSource
 from exceptions import HansardLeaveReadingCheckError
 from logs import logger
 from schemas.leave_line_reading import LeaveLineReading
+from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
+from services.leave_period import (
+    LeaveNameLookups,
+    build_leave_name_lookups,
+    get_leave_entry_speaker_link,
+)
 from settings import settings
 from utils.data_files import get_leave_line_readings
 from utils.leave_entry import get_leave_name_form
+from utils.parliament_numbers import infer_parliament
 
 _SPACE = " "
 _TABLE_CELL_SEPARATOR = "|"
@@ -159,10 +169,42 @@ def get_unread_hand_read_rows(
     ]
 
 
+def get_stale_unlinked_rows(
+    check_rows: list[LeavePeriodPrintingCheckRow],
+    sitting_id_to_parliament_number: dict[int, Optional[int]],
+    leave_name_lookups: LeaveNameLookups,
+) -> list[LeavePeriodPrintingCheckRow]:
+    return [
+        check_row
+        for check_row in check_rows
+        if check_row.speaker_id is None
+        and (name := check_row.printed_name or check_row.carried_name) is not None
+        and get_leave_entry_speaker_link(
+            name,
+            sitting_id_to_parliament_number[check_row.sitting_id],
+            leave_name_lookups,
+            {},
+        )
+        is not None
+    ]
+
+
 def check_leave_readings() -> None:
     read_only_engine = build_repeatable_read_engine(settings.database_url)
     with Session(read_only_engine) as session:
         check_rows = CRUDLeavePeriodPrinting(session).get_check_rows()
+        sitting_id_to_parliament_number = {
+            sitting_date_row.id: infer_parliament(
+                sitting_date_row.parlement_no, sitting_date_row.volume_no
+            )
+            for sitting_date_row in CRUDSitting(session).get_date_rows()
+        }
+        speakers = CRUDSpeaker(session).get_all()
+        leave_name_lookups = build_leave_name_lookups(
+            speakers,
+            build_speaker_lookups(speakers),
+            build_inverted_name_to_canonical(speakers),
+        )
     case_to_fault_rows = {
         "a cut copy of the next entry's opening": get_cut_copy_rows(check_rows),
         "a line with no name and no dates": get_nameless_unread_rows(check_rows),
@@ -177,6 +219,9 @@ def check_leave_readings() -> None:
         ),
         "an unread line with a hand reading": get_unread_hand_read_rows(
             check_rows, get_leave_line_readings()
+        ),
+        "an unlinked name the roster rules link": get_stale_unlinked_rows(
+            check_rows, sitting_id_to_parliament_number, leave_name_lookups
         ),
     }
     fault_count = 0

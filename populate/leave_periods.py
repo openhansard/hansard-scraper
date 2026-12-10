@@ -25,7 +25,9 @@ from services.attendance import (
 )
 from services.leave_period import (
     LeaveEntrySpeakerLink,
+    LeaveNameLookups,
     build_leave_entries_from_list,
+    build_leave_name_lookups,
     get_leave_entry_speaker_link,
 )
 from services.leave_section import build_leave_entries_from_markdown
@@ -171,9 +173,7 @@ def _build_leave_office(
 
 def _build_sitting_printings(
     sitting_leave_text_row: SittingLeaveTextRow,
-    lookups: SpeakerLookups,
-    inverted_name_to_canonical: dict[tuple[str, int], str],
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+    leave_name_lookups: LeaveNameLookups,
     speaker_name_to_speaker_id: dict[Optional[str], int],
     leave_date_misprints: list[LeaveDateMisprint],
     leave_heading_years: list[LeaveHeadingYear],
@@ -190,10 +190,14 @@ def _build_sitting_printings(
     if not leave_entries:
         return []
     entry_name_key_to_speaker_ids = _get_entry_name_key_to_speaker_ids(
-        sitting_leave_text_row, lookups, speaker_name_to_speaker_id
+        sitting_leave_text_row,
+        leave_name_lookups.speaker_lookups,
+        speaker_name_to_speaker_id,
     )
     speaker_id_to_office_printed = _get_speaker_id_to_office_printed(
-        sitting_leave_text_row, lookups, speaker_name_to_speaker_id
+        sitting_leave_text_row,
+        leave_name_lookups.speaker_lookups,
+        speaker_name_to_speaker_id,
     )
     parliament_number = infer_parliament(
         sitting_leave_text_row.parlement_no, sitting_leave_text_row.volume_no
@@ -207,9 +211,7 @@ def _build_sitting_printings(
             else get_leave_entry_speaker_link(
                 name,
                 parliament_number,
-                lookups,
-                inverted_name_to_canonical,
-                name_parliament_number_to_speaker_id,
+                leave_name_lookups,
                 entry_name_key_to_speaker_ids,
             )
         )
@@ -249,13 +251,11 @@ def get_planned_leave_printings(
     session: Session, sitting_ids: list[int]
 ) -> list[PlannedLeavePrinting]:
     speakers = CRUDSpeaker(session).get_all()
-    name_parliament_number_to_speaker_id = {
-        (speaker.name, speaker.parliament_number): speaker.id
-        for speaker in speakers
-        if speaker.id is not None
-    }
-    lookups = build_speaker_lookups(speakers)
-    inverted_name_to_canonical = build_inverted_name_to_canonical(speakers)
+    leave_name_lookups = build_leave_name_lookups(
+        speakers,
+        build_speaker_lookups(speakers),
+        build_inverted_name_to_canonical(speakers),
+    )
     leave_date_misprints = get_leave_date_misprints()
     leave_heading_years = get_leave_heading_years()
     leave_line_readings = get_leave_line_readings()
@@ -278,9 +278,7 @@ def get_planned_leave_printings(
             planned_printings.extend(
                 _build_sitting_printings(
                     sitting_leave_text_row,
-                    lookups,
-                    inverted_name_to_canonical,
-                    name_parliament_number_to_speaker_id,
+                    leave_name_lookups,
                     sitting_id_to_speaker_name_to_speaker_id[sitting_leave_text_row.id],
                     leave_date_misprints,
                     leave_heading_years,
