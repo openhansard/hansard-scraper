@@ -6,6 +6,7 @@ from sqlmodel import Session
 
 from crud.report import CRUDReport, ReportAskerReportRow
 from crud.report_asker import CRUDReportAsker, ReportAskerRow
+from crud.report_asker_repeat import CRUDReportAskerRepeat
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechAskerRow
 from database.report_asker import ReportAsker
@@ -208,6 +209,10 @@ def write_report_asker_plan(session: Session, plan: ReportAskerPlan) -> None:
         stored_count = len(
             CRUDReportAsker(session).get_rows_by_report_ids(batch_report_ids)
         )
+        CRUDReportAskerRepeat(session).delete_by_report_asker_ids(
+            CRUDReportAsker(session).get_ids_by_report_ids(batch_report_ids)
+        )
+        CRUDReportAskerRepeat(session).delete_by_kept_report_ids(batch_report_ids)
         deleted_count = CRUDReportAsker(session).delete_by_report_ids(batch_report_ids)
         if deleted_count != stored_count:
             raise HansardWriteCheckError(

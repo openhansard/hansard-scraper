@@ -58,7 +58,7 @@ _MONTH_NAMES = (
 # NOTE: the record prints the year 1958 as "l958" in 40360
 _PRINTED_DATE_REGEX = (
     r"(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>" + _MONTH_NAMES + r"),?"
-    r"\s+(?P<year>[1l]\d{3})\b"
+    r"\s+(?P<year>[12l]\d{3})\b"
 )
 _CITATION_PATTERN = re.compile(
     r"(?:pursuant\s+to\s+his\s+(?:written\s+)?(?:reply|answer)\b[^.]{0,250}?"

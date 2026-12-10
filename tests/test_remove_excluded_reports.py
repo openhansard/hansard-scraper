@@ -10,6 +10,7 @@ from sqlmodel import Session, col, func, select
 import scripts.remove_excluded_reports as remove_excluded_reports_script
 from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
+from crud.report_asker_repeat import CRUDReportAskerRepeat
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill_report_speaker import BillReportSpeaker
 from database.bill_stage_line import BillStageLine
@@ -20,6 +21,7 @@ from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
 from database.report import Report
 from database.report_asker import ReportAsker
+from database.report_asker_repeat import ReportAskerRepeat
 from database.report_link import ReportLink
 from database.report_participant import ReportParticipant
 from database.report_put_to import ReportPutTo
@@ -38,6 +40,8 @@ from enums import (
     ParticipantRole,
     ParticipantRoleSource,
     QuestionState,
+    RepeatKind,
+    RepeatRule,
     ReportAskerSource,
     ReportLinkRule,
     ReportLinkType,
@@ -513,6 +517,101 @@ def test_commit_deletes_the_removed_reports_askers_and_keeps_the_others(
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_asker_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+
+
+def _get_credit_id(session: Session, report_id: str) -> int:
+    credit_id = session.exec(
+        select(ReportAsker.id)
+        .join(Report, col(Report.id) == col(ReportAsker.report_id))
+        .where(col(Report.report_id) == report_id)
+    ).one()
+    assert credit_id is not None
+    return credit_id
+
+
+def _get_report_row_id(session: Session, report_id: str) -> int:
+    row_id = session.exec(
+        select(Report.id).where(col(Report.report_id) == report_id)
+    ).one()
+    assert row_id is not None
+    return row_id
+
+
+def _get_repeat_pairs(session: Session) -> list[tuple[str, str]]:
+    session.expire_all()
+    return sorted(
+        (
+            _get_report_report_id(session, report_asker.report_id),
+            _get_report_report_id(session, report_asker_repeat.kept_report_id),
+        )
+        for report_asker_repeat, report_asker in session.exec(
+            select(ReportAskerRepeat, ReportAsker).join(
+                ReportAsker,
+                col(ReportAsker.id) == col(ReportAskerRepeat.report_asker_id),
+            )
+        ).all()
+    )
+
+
+def _get_report_report_id(session: Session, row_id: int) -> str:
+    return session.exec(select(Report.report_id).where(col(Report.id) == row_id)).one()
+
+
+def test_commit_deletes_the_repeat_rows_of_a_removed_credit_and_of_a_removed_kept_report(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_report(scratch_session, _OTHER_REPORT_ID, _TEXT)
+    for report_id in (_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID, _OTHER_REPORT_ID):
+        _add_askers(scratch_session, report_id, 1)
+    scratch_session.add_all(
+        ReportAskerRepeat(
+            rule=RepeatRule.SAME_TEXT,
+            kind=RepeatKind.DEFERRED,
+            report_asker_id=_get_credit_id(scratch_session, credit_report_id),
+            kept_report_id=_get_report_row_id(scratch_session, kept_report_id),
+        )
+        for credit_report_id, kept_report_id in (
+            (_EXCLUDED_REPORT_ID, _OTHER_REPORT_ID),
+            (_OTHER_REPORT_ID, _EXCLUDED_REPORT_ID),
+            (_KEPT_REPORT_ID, _OTHER_REPORT_ID),
+        )
+    )
+    scratch_session.commit()
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_repeat_pairs(scratch_session) == [(_KEPT_REPORT_ID, _OTHER_REPORT_ID)]
+
+
+def test_commit_refuses_when_fewer_repeat_rows_are_deleted_than_planned(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_report(scratch_session, _OTHER_REPORT_ID, _TEXT)
+    _add_askers(scratch_session, _EXCLUDED_REPORT_ID, 1)
+    scratch_session.add(
+        ReportAskerRepeat(
+            rule=RepeatRule.SAME_TEXT,
+            kind=RepeatKind.DEFERRED,
+            report_asker_id=_get_credit_id(scratch_session, _EXCLUDED_REPORT_ID),
+            kept_report_id=_get_report_row_id(scratch_session, _OTHER_REPORT_ID),
+        )
+    )
+    scratch_session.commit()
+    real_delete = CRUDReportAskerRepeat.delete_by_report_asker_ids
+    monkeypatch.setattr(
+        CRUDReportAskerRepeat,
+        "delete_by_report_asker_ids",
+        lambda self, report_asker_ids: real_delete(self, report_asker_ids) - 1,
+    )
+
+    with pytest.raises(
+        HansardWriteCheckError, match="Deleted 0 asker repeat rows, planned 1"
+    ):
+        remove_excluded_reports_script.remove_excluded_reports(True, None)
 
 
 def test_dry_run_plan_holds_the_link_count(
