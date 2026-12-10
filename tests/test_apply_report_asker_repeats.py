@@ -360,7 +360,7 @@ def test_the_write_function_stores_the_planned_rows(
     assert _get_stored_rows(scratch_session) == _build_expected_rows(seeded_reports)
 
 
-def test_rewriting_the_askers_of_a_report_deletes_the_repeat_rows_that_name_it(
+def test_rewriting_the_askers_of_one_report_draws_its_repeat_rows_again(
     scratch_session: Session, log_recorder: _LogRecorder
 ) -> None:
     seeded_reports = _seed_reports(scratch_session)
@@ -368,7 +368,39 @@ def test_rewriting_the_askers_of_a_report_deletes_the_repeat_rows_that_name_it(
 
     apply_report_askers([seeded_reports.second_report_id], is_commit=True)
 
-    assert _get_stored_rows(scratch_session) == []
+    assert _get_stored_rows(scratch_session) == _build_expected_rows(seeded_reports)
+
+
+def test_rewriting_every_asker_draws_the_repeat_rows_again(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    seeded_reports = _seed_reports(scratch_session)
+    apply_report_asker_repeats(is_commit=True)
+
+    apply_report_askers([], is_commit=True)
+
+    scratch_session.expire_all()
+    stored_repeats = CRUDReportAskerRepeat(scratch_session).get_rows()
+    credit_id_to_report_id = {
+        credit.id: credit.report_id
+        for credit in scratch_session.exec(select(ReportAsker)).all()
+    }
+    assert [
+        (
+            credit_id_to_report_id[stored_repeat.report_asker_id],
+            stored_repeat.kept_report_id,
+            stored_repeat.rule,
+            stored_repeat.kind,
+        )
+        for stored_repeat in stored_repeats
+    ] == [
+        (
+            seeded_reports.first_report_id,
+            seeded_reports.second_report_id,
+            RepeatRule.SAME_TEXT,
+            RepeatKind.DEFERRED,
+        )
+    ]
 
 
 def test_populate_inserts_the_mark_of_a_new_report_and_issues_no_delete(

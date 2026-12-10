@@ -5,7 +5,9 @@ from sqlmodel import Session
 from crud.report import CRUDReport
 from database.init import engine
 from database.report_asker import ReportAsker
+from database.report_asker_repeat import ReportAskerRepeat
 from logs import logger
+from populate.report_asker_repeats import rebuild_report_asker_repeats
 from populate.report_askers import (
     REPORT_ASKER_REPORT_TYPES,
     ReportAskerCounts,
@@ -64,9 +66,15 @@ def apply_report_askers(report_ids: list[int], is_commit: bool) -> None:
             return
 
         write_report_asker_plan(session, plan)
+        repeat_plan = rebuild_report_asker_repeats(session)
+        logger.info(
+            f"Report asker repeats rebuilt: {len(repeat_plan.report_asker_repeats):,} rows for {repeat_plan.credit_count:,} credits"
+        )
         session.commit()
         logger.info("Committed")
-        vacuum_analyze_written_tables(session, [ReportAsker.__tablename__])
+        vacuum_analyze_written_tables(
+            session, [ReportAsker.__tablename__, ReportAskerRepeat.__tablename__]
+        )
 
 
 if __name__ == "__main__":

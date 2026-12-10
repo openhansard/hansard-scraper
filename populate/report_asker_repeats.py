@@ -194,6 +194,12 @@ def write_report_asker_repeat_plan(
         )
 
 
+def rebuild_report_asker_repeats(session: Session) -> ReportAskerRepeatPlan:
+    plan = get_report_asker_repeat_plan(session)
+    write_report_asker_repeat_plan(session, plan)
+    return plan
+
+
 def _get_refresh_credit_rows(
     session: Session,
     new_credit_rows: list[ReportAskerCreditRow],

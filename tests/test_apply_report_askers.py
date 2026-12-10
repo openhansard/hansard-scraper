@@ -8,6 +8,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Connection, Engine
 from sqlmodel import Session, select
 
+import populate.report_asker_repeats as report_asker_repeats_module
 import scripts.apply_report_askers as apply_report_askers_script
 from crud.report_asker import CRUDReportAsker
 from database.report import Report
@@ -225,6 +226,13 @@ def _get_stored_rows(session: Session) -> list[tuple]:
             report_asker.reader_speaker_id,
         )
         for report_asker in session.exec(select(ReportAsker)).all()
+    )
+
+
+@pytest.fixture(autouse=True)
+def _use_no_hand_kept_repeats(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        report_asker_repeats_module, "get_hand_kept_question_repeats", lambda: []
     )
 
 
