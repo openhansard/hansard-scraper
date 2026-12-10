@@ -48,5 +48,10 @@
     "report_id": "#018_10031016_S0004_T0002.html-#",
     "kept_report_id": "#017_20031016_S0004_T0001.html-#",
     "reason": "16 Oct 2003: a textless hit whose file name has the year typed as 1003, for the statement on the recent deaths of three SAF servicemen that the kept report holds."
+  },
+  {
+    "report_id": "00004813-WA.00004021-WA_1##",
+    "kept_report_id": "00075687-WA.00074528-ZZ_1##",
+    "reason": "22 Nov 2010: same html_file_name 006_20101122_S0006_T0001, identical text and the same 58 speech rows. The kept copy has the lower report id. Its subtitle is (Lessons learnt); this one reads (Findings and measures to prevent recurrence)."
   }
 ]
