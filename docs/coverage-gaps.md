@@ -36,3 +36,13 @@ The database keeps them. `bill-intro-1318#` and `ministerial-statement-1902#` ar
 ## The end date
 
 `settings.search_to_date` stopped at 8 April 2025, 7 days short of the cutoff. SPRS lists no hit from 9 to 15 April 2025, so no record is missing from that week.
+
+## Recorded dissents before 18 August 2015
+
+`recorded_dissent` holds a Hansard row only where the Hansard prints a bracketed list of the Members who rose ("Hon Members Mr Low Thia Khiang, Ms Sylvia Lim, ... rose for their dissent to be recorded."). The first such list is on 18 August 2015. Before it, a Member asked in their own words, and the Hansard printed the request as a speech, with no list: "Sir, can you record one abstention?" (Mr Chiam See Tong, 18 January 1989), "Mr Speaker, please record my "nay"." (Mr Christopher de Souza, 24 March 2009). No fixed rule reads these, so they are a known gap and not a hand list (ruling of 3 December 2026).
+
+The practice itself dates from the Standing Orders changes moved on 31 August 1987, which kept "a Member's right to have his dissent recorded in the Votes and Proceedings and the Official Reports" in place of a division. A search of the speech rows before 18 August 2015 shorter than 300 characters, for "dissent", "dissenting", "abstain", "abstention" or "nay" with "record", checked on 10 December 2026 against the drill copy (`hansard_restore_drill`), finds requests or the Chair's offer in 9 sittings: 10 April 1969, 18 March 1986, 18 January 1989, 1 November 1994, 26 November 1998, 23 October 2007, 24 March 2009, 18 October 2010 and 8 February 2013. A request worded otherwise, or inside a longer speech, would not show in that search.
+
+The minutes cover part of the gap. Their text is stored from 12 January 2005, and `apply_minutes_recorded_dissents` reads the older inline wording ("Question put, and agreed to with Mr Siew Kum Hong (Nominated Member) dissenting.") from 23 October 2007 to 18 October 2010: 12 lists in 5 files, each stored as a minutes-only recorded dissent. Minutes text before 2005 is not stored, so dissents recorded from 1987 to 2004 are in neither table.
+
+Some later dates have a minutes list and no Hansard list: 14 July 2015 (before the first Hansard list), 29 January 2016, 1 March 2016, 14 September 2021 and 9 January 2024. On 29 January 2016, 14 September 2021 and 9 January 2024 the Hansard prints the request and the Chair's reply as speeches. On 8 May 2019 the Hansard records the abstentions in the Chairman's words ("we will take it that you are abstaining on all of them"), and the minutes print 8 lists of 9 names. Those minutes lists are stored as minutes-only recorded dissents.
