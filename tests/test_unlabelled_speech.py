@@ -18,6 +18,10 @@ _MINISTER = "The Minister for Manpower (Dr Tan See Leng)"
 _CREDITED_NAME = "Tan See Leng"
 _OPENING_SPEECH_REPORT_ID = "00075533-WA.00070593-ZZ_1##"
 _OPENING_SPEECH_CREDITED_NAME = "Gan Kim Yong"
+_QUOTATION_REPORT_ID = "00069521-ZZ.00060158-ZZ_1#id006_19860801_S0004_T00051-motion#"
+_QUOTATION_CREDITED_NAME = "J B Jeyaretnam"
+_QUOTED_LABEL = "The Prime Minister"
+_QUOTING_MEMBER = "Mr Jeyaretnam"
 _NOTICE_OF_MOTION_REPORT_ID = (
     "00069100-ZZ.00051635-ZZ_1#id009_19630729_S0003_T00051-motion#"
 )
@@ -157,6 +161,49 @@ def test_the_data_file_credits_the_opening_speech_of_24248_and_leaves_42017_out(
         == _OPENING_SPEECH_CREDITED_NAME
     )
     assert _NOTICE_OF_MOTION_REPORT_ID not in report_id_to_credited_name
+
+
+def test_the_data_file_credits_the_quoted_label_rows_of_31718_to_the_quoting_member() -> (
+    None
+):
+    speech_range = next(
+        speech_range
+        for speech_range in get_unlabelled_speech_ranges()
+        if speech_range.report_id == _QUOTATION_REPORT_ID
+    )
+    speeches = [
+        ParsedSpeech(
+            speaker=_QUOTING_MEMBER,
+            transcript="Judges in the Subordinate Courts.",
+            kind=SpeechKind.SPEECH,
+        ),
+        ParsedSpeech(
+            speaker=_QUOTED_LABEL,
+            transcript=speech_range.first_transcript_start,
+            kind=SpeechKind.SPEECH,
+        ),
+        ParsedSpeech(
+            speaker=_QUOTED_LABEL,
+            transcript=speech_range.last_transcript_start,
+            kind=SpeechKind.SPEECH,
+        ),
+        ParsedSpeech(
+            speaker=_CHAIR,
+            transcript="Mr Jeyaretnam, you may continue.",
+            kind=SpeechKind.SPEECH,
+        ),
+    ]
+
+    parsed_speeches = apply_unlabelled_speech_range(speeches, speech_range)
+
+    assert speech_range.speaker == _QUOTED_LABEL
+    assert speech_range.credited_speaker_name == _QUOTATION_CREDITED_NAME
+    assert [parsed_speech.speaker for parsed_speech in parsed_speeches] == [
+        _QUOTING_MEMBER,
+        None,
+        None,
+        _CHAIR,
+    ]
 
 
 def test_a_report_whose_row_id_was_a_range_key_parses_without_a_range(

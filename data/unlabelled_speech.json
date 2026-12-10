@@ -78,5 +78,13 @@
     "first_transcript_start": "Mr Speaker, Sir, I beg to move,",
     "last_transcript_start": "Sir, I beg to move.",
     "reason": "The mover's opening speech has no speaker label, so it is read as text before the first speaker."
+  },
+  {
+    "report_id": "00069521-ZZ.00060158-ZZ_1#id006_19860801_S0004_T00051-motion#",
+    "speaker": "The Prime Minister",
+    "credited_speaker_name": "J B Jeyaretnam",
+    "first_transcript_start": "Not Magistrates?' Then I said, \"All right, we will include t",
+    "last_transcript_start": "There was, as I said three or four days ago, a letter writte",
+    "reason": "Mr Jeyaretnam reads out his 21 March exchange with the Prime Minister, and the quoted \"The Prime Minister:\" is read as a turn."
   }
 ]
