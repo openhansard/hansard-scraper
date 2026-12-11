@@ -38,6 +38,7 @@ from schemas.ministry_list import (
     OfficeTitleMinistryEntries,
     OfficeTitleMinistryEntry,
 )
+from schemas.minutes_file_address import MinutesFileAddress, MinutesFileAddresses
 from schemas.office_check_minister import OfficeCheckMinister, OfficeCheckMinisters
 from schemas.party_affiliation import (
     MembershipPartyAffiliations,
@@ -87,6 +88,7 @@ _PERSON_DECISIONS_FILE = _DATA_DIRECTORY / "person_decisions.json"
 _PERSON_NAME_SPELLINGS_FILE = _DATA_DIRECTORY / "person_name_spellings.json"
 _HAND_CHECK_OFFICE_HOLDERS_FILE = _DATA_DIRECTORY / "hand_check_office_holders.json"
 _MINISTRY_NAMES_FILE = _DATA_DIRECTORY / "ministry_names.json"
+_MINUTES_FILE_ADDRESSES_FILE = _DATA_DIRECTORY / "minutes_file_addresses.json"
 _OFFICE_TITLE_MINISTRIES_FILE = _DATA_DIRECTORY / "office_title_ministries.json"
 _MINISTRY_SEE_ALSO_FILE = _DATA_DIRECTORY / "ministry_see_also.json"
 _OFFICE_CHECK_MINISTERS_FILE = _DATA_DIRECTORY / "office_check_ministers.json"
@@ -236,3 +238,7 @@ def get_leave_heading_years() -> list[LeaveHeadingYear]:
 
 def get_leave_line_readings() -> list[LeaveLineReading]:
     return _read_data_file(_LEAVE_LINE_READINGS_FILE, LeaveLineReadings).root
+
+
+def get_minutes_file_addresses() -> list[MinutesFileAddress]:
+    return _read_data_file(_MINUTES_FILE_ADDRESSES_FILE, MinutesFileAddresses).root

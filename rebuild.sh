@@ -182,6 +182,7 @@ with_input ADDRESS_CHECK_SAMPLE planned apply_attached_file_address_checks-sampl
 # Divisions and minutes
 with_input MINUTES_INDEX_CAPTURES planned apply_minutes_index apply_minutes_index --captures-directory "${MINUTES_INDEX_CAPTURES:-}"
 with_input MINUTES_FILES planned apply_minutes_files apply_minutes_files --files-directory "${MINUTES_FILES:-}"
+planned apply_minutes_addresses apply_minutes_addresses
 planned apply_divisions apply_divisions
 planned apply_division_questions apply_division_questions
 planned apply_recorded_dissents apply_recorded_dissents

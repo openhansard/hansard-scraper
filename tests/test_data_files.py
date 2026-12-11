@@ -30,6 +30,7 @@ from schemas.leave_heading_year import LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReadings
 from schemas.leave_name_misprint import LeaveNameMisprints
 from schemas.ministry_list import MinistrySeeAlsoEntries, OfficeTitleMinistryEntries
+from schemas.minutes_file_address import MinutesFileAddresses
 from schemas.party_affiliation import PartyAffiliationMemberships
 from schemas.person_decision import PersonDecision, PersonDecisions
 from schemas.person_name_spelling import PersonNameSpellingEntries
@@ -37,6 +38,7 @@ from schemas.report_link_title_correction import ReportLinkTitleCorrections
 from schemas.skipped_scraped_speaker import SkippedScrapedSpeakers
 from schemas.speaker_override import SpeakerOverrides
 from schemas.unlabelled_speech import UnlabelledSpeechRanges
+from settings import settings
 from utils.data_files import (
     get_attendance_cleanup,
     get_bill_title_corrections,
@@ -56,6 +58,7 @@ from utils.data_files import (
     get_leave_name_misprints,
     get_ministry_names,
     get_ministry_see_also,
+    get_minutes_file_addresses,
     get_office_title_ministries,
     get_party_affiliations,
     get_person_decisions,
@@ -85,6 +88,7 @@ _DATA_FILE_SCHEMAS = (
     ("leave_line_readings.json", LeaveLineReadings),
     ("leave_name_misprints.json", LeaveNameMisprints),
     ("ministry_see_also.json", MinistrySeeAlsoEntries),
+    ("minutes_file_addresses.json", MinutesFileAddresses),
     ("office_title_ministries.json", OfficeTitleMinistryEntries),
     ("party_affiliations.json", PartyAffiliationMemberships),
     ("person_decisions.json", PersonDecisions),
@@ -113,6 +117,7 @@ _DATA_FILE_GETTERS = (
     get_leave_heading_years,
     get_leave_line_readings,
     get_leave_name_misprints,
+    get_minutes_file_addresses,
     get_ministry_names,
     get_office_title_ministries,
     get_party_affiliations,
@@ -404,3 +409,15 @@ def test_the_office_titles_are_distinct() -> None:
     ]
 
     assert len(set(office_printeds)) == len(office_printeds)
+
+
+def test_every_minutes_address_moves_one_old_address_to_one_media_address() -> None:
+    minutes_file_addresses = get_minutes_file_addresses()
+
+    sitting_dates = [address.sitting_date for address in minutes_file_addresses]
+    file_urls = {address.file_url for address in minutes_file_addresses}
+    assert sitting_dates == sorted(set(sitting_dates))
+    assert len(file_urls) == len(minutes_file_addresses)
+    for address in minutes_file_addresses:
+        assert "/docs/default-source/" in address.replaced_file_url
+        assert address.file_url.startswith(f"{settings.minutes_media_url}/")

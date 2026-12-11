@@ -129,6 +129,23 @@ class CRUDMinutes:
                 f"Minutes {minutes_id} is no longer {expected_status}"
             )
 
+    def set_file_url_by_id_and_file_url(
+        self, minutes_id: int, expected_file_url: str, file_url: str
+    ) -> None:
+        statement = (
+            update(Minutes)
+            .where(col(Minutes.id) == minutes_id)
+            .where(col(Minutes.file_url) == expected_file_url)
+            .values(file_url=file_url)
+            .returning(col(Minutes.id))
+        )
+        update_result = self.session.execute(statement)
+
+        if len(update_result.all()) != 1:
+            raise HansardWriteCheckError(
+                f"Minutes {minutes_id} no longer holds {expected_file_url}"
+            )
+
     def set_status_by_id_and_status(
         self,
         minutes_id: int,

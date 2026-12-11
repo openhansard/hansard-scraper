@@ -769,8 +769,8 @@ One row per sitting date: the Votes and Proceedings file that records what the H
 | `sitting_date` | date | The sitting. Unique. |
 | `printed_label` | str | The index's label for the file, as printed. |
 | `printed_parliament` | str | The Parliament the index prints for it, as printed. |
-| `file_url` | str | File address. |
-| `archive_timestamp` | str | The Internet Archive timestamp of the copy read, where there is one. |
+| `file_url` | str | The file's address at Parliament. Where Parliament has moved a file, `scripts/apply_minutes_addresses.py` stores the address that `data/minutes_file_addresses.json` gives. |
+| `archive_timestamp` | str | The Internet Archive timestamp of the copy read, where there is one. The Archive files that copy under the address the row held then, which for a row listed in `data/minutes_file_addresses.json` is its `replaced_file_url`. |
 | `file_format` | MinutesFileFormat | `PDF` or `WORD`. Postgres type `minutesfileformat`. |
 | `sha256` | str | The SHA-256 of the file's bytes. |
 | `size_bytes` | int | File size. |
