@@ -67,15 +67,32 @@ The step reads the live Votes and Proceedings index page (10 rows) and adds a `m
 
 A network failure or a non-200 answer on a file leaves the row `LISTED` for the next run and goes to one alert for the run. A file that is unreadable, a scan, not a PDF, or whose head prints another date becomes `NEEDS_REVIEW` with an alert. Parliament lists minutes weeks after a sitting and the page keeps 10 rows, so a run that cannot read the page loses nothing the next run's read cannot recover.
 
-It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_recorded_dissent`, `recorded_dissent`, `recorded_dissent_member`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the four minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "The `refresh_run` contract the API reads"). It records each run in `minutes_run` instead (see "`minutes_run` columns").
+It writes the `minutes`, `minutes_index_capture`, `minutes_division`, `division`, `division_vote`, `division_party_count`, `minutes_recorded_dissent`, `recorded_dissent`, `recorded_dissent_member`, `minutes_attendance_office`, and `office_title_ministry` rows and one `minutes_run` row per run, logs in as `hansard_refresh` with the grants in "Write role SQL", and sends the seven minutes alerts and the "Unplaced office titles" alert in "Alerts". It writes no `refresh_run` row, because the site's footer reads the latest `SUCCEEDED` row as the scheduled job's last check (see "The `refresh_run` contract the API reads"). It records each run in `minutes_run` instead (see "`minutes_run` columns").
 
 The run leaves out the file of every sitting from 14 days before its Singapore date to that date. The job fetches a held hit (a new report that came back with no text, which is never stored) again on every run while its sitting is in that window, and the step pairs a file's divisions with the Hansard divisions of the reports already stored. A held hit is never stored, so the run cannot name its date and leaves out the whole window instead. Parliament lists a file weeks after its sitting, so this rarely delays one.
+
+A commit run that ends `SUCCEEDED` then checks the stored minutes against Parliament, after the step's alerts. Neither check writes a row.
+
+Each such run opens one stored file. It takes the rows that have an address, a format and a size, in id order, one a day, and requests the address. It sends the "Stored minutes file" alert when the request fails, when the answer is not 200, or when the bytes are not a PDF or Word file of the stored format and size. It does not compare the SHA-256. With 626 such rows on 11 December 2026, each file comes round about every 21 months.
+
+The first `SUCCEEDED` run of a Singapore month also compares Parliament's whole minutes index with the stored addresses, before it opens its file. The index page shows 10 rows, so the run reads the id of the page's search action (`searchVoting`) from the page's scripts and posts that action once, which answers with every row. It sends one "Minutes index differs" alert that names each sitting date where the index:
+
+- no longer lists a date that has a stored address
+- lists a date that has no stored address
+- lists more than one file
+- lists a file id other than the one in the stored address
+- lists a file uploaded after `fetched_at`, the time the stored copy was read
+
+The database holds no upload date, so the last test reads `fetched_at`. For a file read from a Web Archive copy, `fetched_at` is when the run read the copy, so a file Parliament replaced under the same id between the capture and that read does not show.
+
+A monthly check that cannot read the index sends the "Minutes index not compared" alert, and the run opens no file and sends Parliament nothing more. The next monthly check is a month later. `python refresh_minutes.py --check-index` runs the comparison by hand through a read-only connection, logs each difference and sends no alert. A check that fails with any other error sends the "Minutes run failed" alert and exits 1, and the run's `minutes_run` row stays `SUCCEEDED`.
 
 Without `--commit`, the script reads the index page once, reads the database through a read-only connection, logs the rows it would add or move and the files it would fetch, and writes nothing. With `--commit`, it stores a `minutes_run` row as `RUNNING` before its first request, runs the step and sends the alerts. A run ends its row `SUCCEEDED`. A failure, such as an index page that answers 200 but cannot be read, ends the row `FAILED`, sends one more alert, `Hansard minutes run failed. {error}`, and exits 1. An index page that cannot be reached, or that answers other than 200, ends the row `HALTED`, sends the "Minutes index not read" alert and exits 0. A row the run cannot store, as when the table or a grant is missing, sends the failure alert and stops the run before any request.
 
 ```bash
 set -a; . ~/.config/hansard/.env; set +a
 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python refresh_minutes.py          # a dry run
+DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python refresh_minutes.py --check-index  # compare the whole index
 DATABASE_URL="$PRODUCTION_REFRESH_DATABASE_URL" python refresh_minutes.py --commit  # the run the timer starts
 ```
 
@@ -136,6 +153,10 @@ What it costs, measured on a copy of the record to the 4 November 2026 sitting (
 
 The job sends one topic request per report, 5 seconds apart. Its component sets `CRAWL_GAP_SECONDS=5`, and `recheck.py` refuses to start with a smaller gap, the dry run included, by raising `HansardSettingError` before any request or row. A run takes no new report once it has crawled for 22 minutes, or while the Singapore clock is inside the quiet window from 03:45 to 04:45, so it never crawls beside the daily job at 04:00. A run that stops for either reason ends `SUCCEEDED`, and because of the order, the next run takes the window reports and then carries on where this one stopped.
 
+Before its first report, a run compares report counts. It asks SPRS's search how many reports it lists from the first to the last stored sitting of the current Parliament, the highest stored Parliament number. It asks three times and keeps the highest total, because SPRS answers from copies that differ, and one total can miss late reports. When that total is above the stored count for the same dates, the run sends the "More reports on SPRS" alert and carries on. A total at or below the stored count sends nothing. The span ends at the last stored sitting, so a sitting the daily job has not stored yet raises no alert. A run that starts inside the quiet window asks nothing. The three requests count towards the 22 minutes and take the place of about three checks.
+
+The run stores neither count, so the alert repeats each night while SPRS lists more. No script finds or adds the missing reports, and the daily job searches only from 14 days ago or the day after the last stored sitting, so an older one needs a supervised write. A report listed in `data/excluded_report_ids.json` is never stored, so one from the current Parliament would keep the alert on. The 11 listed on 11 December 2026 are all dated before 2012.
+
 The budget is checked before each request, not during one. If SPRS stalls the last request through its retries, the run can pass DigitalOcean's 30-minute limit and be killed. The row then stays `RUNNING` and no alert goes out. The healthchecks.io check goes down about 2 hours later, the next run marks the row `FAILED` as stale, and DigitalOcean's job log shows the last report the run checked.
 
 Each check compares the SHA-256 hash of the fetched text with that of the stored text and has one of three outcomes:
@@ -150,8 +171,9 @@ The run commits each check as it stores it, one `report_recheck` row per check, 
 
 The run holds each `NO_TEXT` check in memory until a check with text comes after it or the crawl ends, and then stores the held checks with their alerts. A halt or a failure drops the held checks, and the next run asks for those reports again.
 
-Six checks halt a run. The job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
+Seven checks halt a run. The job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
 
+- SPRS answers the report count search with a status other than 200 that the gateway does not retry, or with no total.
 - SPRS answers a topic request with a status other than 200 that the gateway does not retry, such as `202` with `x-amzn-waf-action: challenge`. The reason gives the status and the `x-amzn-waf-action` and `x-cache` headers.
 - SPRS answers `403` (see "Crawl rate").
 - A request fails after its retries, on the network or with a `429` or `5xx`, or SPRS answers 200 with a body the gateway cannot read.
@@ -170,7 +192,7 @@ set -a; . ~/.config/hansard/.env; set +a
 CRAWL_GAP_SECONDS=5 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python recheck.py --dry-run
 ```
 
-The dry run reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error.
+The dry run does not compare report counts. It reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error.
 
 ## Crawl rate
 
@@ -188,7 +210,12 @@ A daily run sends three kinds of request:
 - one topic request per new hit
 - one sitting request per date in the range with no stored sitting that has a search hit or falls in the last 14 days, retried up to four times when SPRS has no sitting for it, but only for a date with a new search hit
 
-The recheck job sends one topic request per report it checks, 5 seconds apart. The home minutes run sends two more kinds through the same pacer: one request for the minutes index page, and one per listed minutes file whose sitting has stored reports.
+The recheck job sends three report count searches, then one topic request per report it checks, 5 seconds apart. The home minutes run sends these through the same pacer:
+
+- one request for the minutes index page
+- one per listed minutes file whose sitting has stored reports
+- one stored minutes file a day
+- once a month, the index page again, its scripts until one names the search action, and one post of that action (7 requests on 11 December 2026)
 
 ## Env vars and accounts
 
@@ -243,17 +270,18 @@ Two cases are known and accepted:
 
 A hit whose topic has no text yet is not stored, because a raw row cannot be filled in later. Each run fetches it again while its sitting is within the 14-day window. An atbp report is the exception. SPRS serves no text for one, so the run stores it without text, as stage 2 does.
 
-The recheck job's halts are listed in "The recheck job". A halt there stores no check for the report it stopped at, so the next run reaches that report first again in its group, and a report SPRS answers the same wrong way every time halts every run. Each such halt names the report. Ask SPRS for that report by hand from the home desktop to see its answer. A window report clears once its sitting is more than 14 days old. An older report keeps halting the job until a way to skip it is added, and the job has none yet. A halt on a 6th new version clears by itself, because the next run does not count a version it has already alerted.
+The recheck job's halts are listed in "The recheck job". A halt at the report count stores no check, and the next run asks again. A halt at a report stores no check for the report it stopped at, so the next run reaches that report first again in its group, and a report SPRS answers the same wrong way every time halts every run. Each such halt names the report. Ask SPRS for that report by hand from the home desktop to see its answer. A window report clears once its sitting is more than 14 days old. An older report keeps halting the job until a way to skip it is added, and the job has none yet. A halt on a 6th new version clears by itself, because the next run does not count a version it has already alerted.
 
 ## Alerts
 
-Every alert goes to the one Telegram chat, cut to 4,000 characters. The four minutes alerts come from the home minutes run, after its step, and the job sends none of them. The four recheck alerts (Changed report, Report without text, Recheck halted, and Recheck failed) come from the recheck job.
+Every alert goes to the one Telegram chat, cut to 4,000 characters. The seven minutes alerts come from the home minutes run, after its step, and the job sends none of them. The five recheck alerts (Changed report, Report without text, More reports on SPRS, Recheck halted, and Recheck failed) come from the recheck job.
 
 | Alert | Text | Sent |
 |---|---|---|
 | Summary | `2 sittings, 14 reports, 1,203 rows, 98.9% linked` | After a successful run, or a halted or failed run that committed rows, that stored at least one raw report row or raw sitting row. The linked share is over the new named rows, and the message leaves it off when the run added none. |
 | Changed report | `Report {report id} of {sitting date} changed on SPRS since it was stored. The stored text was kept.` | By the recheck job, right after it commits a `CHANGED` check whose text also differs from the text the report's latest earlier check fetched, so once per new version. |
 | Report without text | `Report {report id} of {sitting date} has no text on SPRS any more. The stored text was kept.` | By the recheck job, right after it commits a `NO_TEXT` check, unless the report's latest earlier check was also `NO_TEXT`. |
+| More reports on SPRS | `SPRS lists 5,128 reports from 05 September 2025 to 04 November 2026 and 5,127 are stored: 1 more on SPRS.` | By the recheck job, before its first report, when the highest of three totals is above the stored count. It repeats each night until the counts match. |
 | Unlinked labels | `Speaker labels with no registry match: {labels}. Add the members to the registry, then link them with scripts/apply_speaker_links.py.` | After a successful run, or a halted or failed run that committed rows, whose new rows hold labels with no registry link, at or under the 5% limit. Up to 20 labels, most rows first, then "and N more". |
 | Late sittings | `Sittings arrived after a later sitting: {dates}. Their office rows are stored and the ranges of their months were left alone. Run python -m scripts.apply_attendance_offices --commit.` | After a successful run, or a halted or failed run that committed rows, that stored a sitting dated earlier than the latest sitting with an office row. Up to 20 dates, in date order, then "and N more". |
 | Unplaced office titles | `Printed office titles with no ministry: {titles}. Add them to data/office_title_ministries.json, then run python -m scripts.apply_ministries --commit.` | After a successful run, or a halted or failed run that committed rows, whose new sittings or reports print a title with no ministry placement. Up to 20 titles in alphabetical order, then "and N more". A title that stays unplaced alerts on each run that prints it again, until it is on the hand-kept list. The home minutes run sends it too, once per run, for the titles of the files it stored. |
@@ -264,6 +292,9 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The four min
 | Minutes to review | `Minutes of 10 January 2018 need review: {note}` | After a home minutes run, for each minutes file the step set to `NEEDS_REVIEW`. |
 | Minutes index not read | `Minutes index page not read: The minutes index page answered 202 (x-amzn-waf-action: challenge, x-cache: Error from cloudfront). The run did not fail, and the next run reads the page again.` | After a home minutes run, when the index page failed on the network or answered other than 200. The run exits 0. The two headers show whether Parliament's bot filter or its server gave the answer: `None` means the answer did not carry that header. |
 | Minutes not fetched | `Minutes files listed but not fetched: 11 January 2018 (the file answered 404); 12 January 2018 (the request failed). Each stays LISTED and the next run tries it again.` | After a home minutes run, once for the run, when a listed minutes file with stored reports and outside the 14-day window failed on the network or answered other than 200. The row stays `LISTED`. A file that keeps failing alerts on each run until it is fetched. Up to 20 dates in date order, then "and N more". |
+| Stored minutes file | `The stored minutes file of 12 January 2005 did not open as stored: {reason}. {address}` | By the home minutes run, when the day's stored file fails on the network, answers other than 200, or is not the stored format and size. |
+| Minutes index differs | `Parliament's minutes index differs from the stored files on 1 sitting dates: 03 February 2026 (another file listed, id {file id}). Nothing was changed.` | By the home minutes run, after the monthly comparison, when any sitting date differs. Up to 20 dates in date order, then "and N more". |
+| Minutes index not compared | `Minutes index not compared: {reason}. Run python refresh_minutes.py --check-index to try again.` | By the home minutes run, when the monthly comparison cannot read the index. |
 | Halt | `Hansard refresh halted. {reason}` | On every halt. |
 | Failure | `Hansard refresh failed. {error}` | On every failure, including a run that cannot start. For an error the code raises on purpose, `{error}` is its type and message. For any other error it is the type alone, so a database host or user name never reaches the chat. |
 | Minutes run failed | `Hansard minutes run failed. {error}` | When the home minutes run fails, for an index page that answers 200 but cannot be read or for any other error. `{error}` follows the Failure row's rule. |
