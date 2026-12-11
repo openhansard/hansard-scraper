@@ -7,6 +7,7 @@ from sqlmodel import Session
 
 from crud.hansard_website_response import CRUDHansardWebsiteResponse, TopicRow
 from crud.recheck_run import CRUDRecheckRun
+from crud.report import CRUDReport
 from crud.report_recheck import CRUDReportRecheck
 from database.recheck_run import RecheckRun
 from database.report_recheck import ReportRecheck
@@ -17,6 +18,7 @@ from exceptions import (
     HansardRecheckHaltError,
     HansardRecheckRunError,
 )
+from gateway.hansard_search import get_hansard_search_status_response
 from gateway.hansard_topic import get_hansard_topic_status_response
 from gateway.healthchecks import send_healthchecks_failure_ping, send_healthchecks_ping
 from gateway.telegram import send_telegram_message
@@ -27,10 +29,13 @@ from services.refresh import (
     build_answer_status_reason,
     build_changed_report_message,
     build_many_changed_reports_reason,
+    build_more_reports_listed_message,
+    build_no_report_count_reason,
     build_no_text_report_message,
     build_no_text_streak_reason,
     build_recheck_failure_message,
     build_recheck_halt_message,
+    build_report_count_status_reason,
     build_report_field_mapping_reason,
     get_alert_error_text,
     get_content_hash,
@@ -41,9 +46,11 @@ from services.refresh import (
     get_telegram_text,
     is_changed_report_alert_due,
     is_changed_report_count_over_limit,
+    is_nightly_quiet_time,
     is_no_text_alert_due,
     is_no_text_streak_over_limit,
     is_recheck_crawl_over,
+    parse_listed_report_count,
 )
 from settings import settings
 from utils.sitting_dates import parse_sitting_date
@@ -53,6 +60,8 @@ _MAX_FAILURE_REASON_LENGTH = 1_000
 _STALE_RUN_FAILURE_REASON = "Run ended without finishing"
 _HTTP_OK = 200
 _DRY_RUN_REPORTS_PER_SYSTEM = 10
+# NOTE: SPRS answers from copies that differ, so one total can miss late reports
+_REPORT_COUNT_READS = 3
 
 
 @dataclass
@@ -68,6 +77,13 @@ class HeldCheck:
     report_recheck: ReportRecheck
     alert_text: Optional[str]
     is_window_report: bool
+
+
+@dataclass(frozen=True)
+class StoredReportSpan:
+    first_sitting_date: datetime
+    last_sitting_date: datetime
+    report_count: int
 
 
 @dataclass(frozen=True)
@@ -350,14 +366,82 @@ def _store_held_checks(
             _send_alert(held_check.alert_text)
 
 
+def _get_stored_report_span(session: Session) -> Optional[StoredReportSpan]:
+    parliament_number = CRUDReport(session).get_max_parliament_number()
+    if parliament_number is None:
+        return None
+    first_sitting_date = CRUDReport(session).get_min_sitting_date_by_parliament_number(
+        parliament_number
+    )
+    last_sitting_date = CRUDReport(session).get_max_sitting_date_by_parliament_number(
+        parliament_number
+    )
+    if first_sitting_date is None or last_sitting_date is None:
+        raise HansardRecheckRunError(
+            f"Parliament {parliament_number} has no stored sitting date"
+        )
+    report_count = CRUDReport(
+        session
+    ).get_count_by_sitting_date_from_and_sitting_date_to(
+        first_sitting_date, last_sitting_date
+    )
+    # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the requests
+    session.commit()
+    return StoredReportSpan(first_sitting_date, last_sitting_date, report_count)
+
+
+def _get_listed_report_count(first_date: date, last_date: date) -> int:
+    hansard_search_status_response = get_hansard_search_status_response(
+        first_date, last_date
+    )
+    hansard_search_results = hansard_search_status_response.hansard_search_results
+    if hansard_search_results is None:
+        raise HansardRecheckHaltError(
+            build_report_count_status_reason(
+                hansard_search_status_response.status_code,
+                hansard_search_status_response.waf_action,
+                hansard_search_status_response.cache_status,
+            )
+        )
+    listed_report_count = parse_listed_report_count(hansard_search_results)
+    if listed_report_count is None:
+        raise HansardRecheckHaltError(build_no_report_count_reason())
+    return listed_report_count
+
+
+def _check_report_count(session: Session) -> None:
+    stored_report_span = _get_stored_report_span(session)
+    if stored_report_span is None:
+        return
+    first_date = stored_report_span.first_sitting_date.date()
+    last_date = stored_report_span.last_sitting_date.date()
+    listed_report_counts = [
+        _get_listed_report_count(first_date, last_date)
+        for _ in range(_REPORT_COUNT_READS)
+    ]
+    logger.info(
+        f"Report count from {first_date} to {last_date}: SPRS listed {listed_report_counts}, {stored_report_span.report_count} stored"
+    )
+    highest_listed_report_count = max(listed_report_counts)
+    if highest_listed_report_count > stored_report_span.report_count:
+        _send_alert(
+            build_more_reports_listed_message(
+                highest_listed_report_count,
+                stored_report_span.report_count,
+                first_date,
+                last_date,
+            )
+        )
+
+
 def _recheck_reports(
     session: Session,
     recheck_run_id: int,
     topic_rows: list[TopicRow],
     today: date,
+    crawl_started_at: datetime,
     recheck_result: RecheckResult,
 ) -> None:
-    crawl_started_at = _get_utc_now()
     recheck_start_date = get_recheck_start_date(today)
     held_no_text_checks: list[HeldCheck] = []
     new_version_count = 0
@@ -421,7 +505,17 @@ def populate_report_rechecks(session: Session, now: datetime) -> RefreshRunStatu
     try:
         _validate_can_run(session, recheck_run_id, now)
         topic_rows = _get_ordered_topic_rows(session, today)
-        _recheck_reports(session, recheck_run_id, topic_rows, today, recheck_result)
+        crawl_started_at = _get_utc_now()
+        if not is_nightly_quiet_time(crawl_started_at):
+            _check_report_count(session)
+        _recheck_reports(
+            session,
+            recheck_run_id,
+            topic_rows,
+            today,
+            crawl_started_at,
+            recheck_result,
+        )
         _send_success_ping()
         _finish_recheck_run(
             session,

@@ -25,6 +25,11 @@ def fake_parliament(monkeypatch: pytest.MonkeyPatch) -> FakeParliament:
         "get_hansard_topic_status_response",
         fake_parliament.get_hansard_topic_status_response,
     )
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_search_status_response",
+        fake_parliament.get_hansard_search_status_response,
+    )
     monkeypatch.setattr(settings, "telegram_bot_token", _BOT_TOKEN)
     monkeypatch.setattr(settings, "telegram_chat_id", _CHAT_ID)
     monkeypatch.setattr(settings, "healthchecks_recheck_ping_url", None)

@@ -290,6 +290,33 @@ class CRUDReport:
         statement = select(func.max(Report.parliament_number))
         return self.session.exec(statement).one()
 
+    def get_min_sitting_date_by_parliament_number(
+        self, parliament_number: int
+    ) -> Optional[datetime]:
+        statement = select(func.min(Report.sitting_date)).where(
+            col(Report.parliament_number) == parliament_number
+        )
+        return self.session.exec(statement).one()
+
+    def get_max_sitting_date_by_parliament_number(
+        self, parliament_number: int
+    ) -> Optional[datetime]:
+        statement = select(func.max(Report.sitting_date)).where(
+            col(Report.parliament_number) == parliament_number
+        )
+        return self.session.exec(statement).one()
+
+    def get_count_by_sitting_date_from_and_sitting_date_to(
+        self, sitting_date_from: datetime, sitting_date_to: datetime
+    ) -> int:
+        statement = (
+            select(func.count())
+            .select_from(Report)
+            .where(col(Report.sitting_date) >= sitting_date_from)
+            .where(col(Report.sitting_date) <= sitting_date_to)
+        )
+        return self.session.exec(statement).one()
+
     def get_max_sitting_date_by_content_not_null_and_content_not_empty(
         self,
     ) -> Optional[datetime]:

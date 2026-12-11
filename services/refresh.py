@@ -9,6 +9,7 @@ from schemas.hansard_report_response import (
     HansardReportNewResponse,
     HansardReportOldResponse,
 )
+from schemas.hansard_search_result import HansardSearchResult
 from utils.sitting_dates import parse_sitting_date
 
 RECHECK_WINDOW_DAYS = 14
@@ -29,7 +30,7 @@ _SENTENCE_SEPARATOR = " "
 _SITTING_NOUN = "sitting"
 _REPORT_NOUN = "report"
 _ROW_NOUN = "row"
-_MINUTES_DATE_FORMAT = "%d %B %Y"
+_ALERT_DATE_FORMAT = "%d %B %Y"
 _RECHECK_CRAWL_BUDGET_SECONDS = 1_320
 _NIGHTLY_QUIET_START = time(3, 45)
 _NIGHTLY_QUIET_END = time(4, 45)
@@ -194,6 +195,10 @@ def is_no_text_alert_due(latest_outcome: Optional[ReportRecheckOutcome]) -> bool
 def is_recheck_crawl_over(crawl_started_at: datetime, now: datetime) -> bool:
     if now - crawl_started_at >= timedelta(seconds=_RECHECK_CRAWL_BUDGET_SECONDS):
         return True
+    return is_nightly_quiet_time(now)
+
+
+def is_nightly_quiet_time(now: datetime) -> bool:
     singapore_time = now.astimezone(SINGAPORE_TIMEZONE).time()
     return (
         _NIGHTLY_QUIET_START <= singapore_time and singapore_time < _NIGHTLY_QUIET_END
@@ -344,6 +349,44 @@ def build_many_held_reports_message(held_report_count: int) -> str:
     )
 
 
+def parse_listed_report_count(
+    hansard_search_results: list[HansardSearchResult],
+) -> Optional[int]:
+    try:
+        max_result = hansard_search_results[0].max_result
+    except IndexError:
+        return None
+    if max_result is None:
+        return None
+    try:
+        return int(max_result)
+    except ValueError:
+        return None
+
+
+def build_report_count_status_reason(
+    status_code: int, waf_action: Optional[str], cache_status: Optional[str]
+) -> str:
+    return f"SPRS answered {status_code} for the report count (x-amzn-waf-action: {waf_action}, x-cache: {cache_status}). The next run asks again."
+
+
+def build_no_report_count_reason() -> str:
+    return "SPRS answered the report count search with no total. SPRS may have changed its format."
+
+
+def build_more_reports_listed_message(
+    listed_report_count: int,
+    stored_report_count: int,
+    first_sitting_date: date,
+    last_sitting_date: date,
+) -> str:
+    return (
+        f"SPRS lists {listed_report_count:,} reports from {first_sitting_date:{_ALERT_DATE_FORMAT}} "
+        f"to {last_sitting_date:{_ALERT_DATE_FORMAT}} and {stored_report_count:,} are stored: "
+        f"{listed_report_count - stored_report_count:,} more on SPRS."
+    )
+
+
 def build_changed_report_message(report_id: str, sitting_date: str) -> str:
     return f"Report {report_id} of {sitting_date} changed on SPRS since it was stored. The stored text was kept."
 
@@ -423,7 +466,7 @@ def build_minutes_index_skipped_message(reason: str) -> str:
 
 def build_minutes_not_fetched_message(sitting_date_to_reason: dict[date, str]) -> str:
     not_fetched_texts = [
-        f"{sitting_date:{_MINUTES_DATE_FORMAT}} ({reason})"
+        f"{sitting_date:{_ALERT_DATE_FORMAT}} ({reason})"
         for sitting_date, reason in sitting_date_to_reason.items()
     ]
     return (
@@ -433,9 +476,7 @@ def build_minutes_not_fetched_message(sitting_date_to_reason: dict[date, str]) -
 
 
 def build_minutes_to_review_message(sitting_date: date, status_note: str) -> str:
-    return (
-        f"Minutes of {sitting_date:{_MINUTES_DATE_FORMAT}} need review: {status_note}"
-    )
+    return f"Minutes of {sitting_date:{_ALERT_DATE_FORMAT}} need review: {status_note}"
 
 
 def build_minutes_run_failure_message(reason: str) -> str:

@@ -11,6 +11,7 @@ from crud.recheck_run import CRUDRecheckRun
 from crud.report_recheck import CRUDReportRecheck
 from database.hansard_website_response import HansardWebsiteResponse
 from database.recheck_run import RecheckRun
+from database.report import Report
 from database.report_recheck import ReportRecheck
 from enums import RefreshRunStatus, ReportRecheckOutcome, ReportType, ReportVersion
 from exceptions import (
@@ -18,9 +19,11 @@ from exceptions import (
     HansardGatewayError,
     HansardRecheckRunError,
 )
+from schemas.hansard_search_status_response import HansardSearchStatusResponse
 from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from services.hansard_website import get_topic_id
 from services.refresh import SINGAPORE_TIMEZONE, get_content_hash
+from services.report import build_report
 from settings import settings
 from tests.refresh_fixtures import FakeParliament, seed_stored_sitting
 from utils.sitting_dates import parse_sitting_date
@@ -59,6 +62,8 @@ _HALT_ALERT_START = "Hansard recheck halted."
 _FAILURE_ALERT_START = "Hansard recheck failed."
 _RECENT_SITTING_DAYS_AGO = 40
 _REVISED_CHECK_DAYS_AGO = 31
+_REPORT_COUNT_READS = 3
+_LISTED_ALERT_TEXT = "SPRS lists"
 
 
 @dataclass(frozen=True)
@@ -117,6 +122,11 @@ def fake_parliament(monkeypatch: pytest.MonkeyPatch) -> FakeParliament:
         report_rechecks,
         "get_hansard_topic_status_response",
         fake_parliament.get_hansard_topic_status_response,
+    )
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_search_status_response",
+        fake_parliament.get_hansard_search_status_response,
     )
     return fake_parliament
 
@@ -850,6 +860,7 @@ def test_a_run_inside_the_quiet_window_checks_nothing(
 
     assert status == RefreshRunStatus.SUCCEEDED
     assert fake_parliament.topic_calls == []
+    assert fake_parliament.report_count_calls == []
     assert _get_report_rechecks(scratch_engine) == []
     assert _get_latest_recheck_run(scratch_engine).status == RefreshRunStatus.SUCCEEDED
 
@@ -1070,6 +1081,19 @@ def test_no_transaction_is_open_while_a_request_is_in_flight(
         "get_hansard_topic_status_response",
         get_transaction_checked_topic_status_response,
     )
+    transaction_states_at_count_calls: list[bool] = []
+
+    def get_transaction_checked_search_status_response(
+        from_date: date, to_date: date
+    ) -> HansardSearchStatusResponse:
+        transaction_states_at_count_calls.append(scratch_session.in_transaction())
+        return fake_parliament.get_hansard_search_status_response(from_date, to_date)
+
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_search_status_response",
+        get_transaction_checked_search_status_response,
+    )
 
     report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
 
@@ -1077,6 +1101,7 @@ def test_no_transaction_is_open_while_a_request_is_in_flight(
         _get_window_report_ids(fake_parliament)
     )
     assert not any(transaction_states_at_topic_calls)
+    assert transaction_states_at_count_calls == [False] * _REPORT_COUNT_READS
 
 
 def test_a_report_stored_twice_is_compared_with_its_first_row(
@@ -1119,3 +1144,147 @@ def test_a_report_stored_twice_is_compared_with_its_first_row(
         for report_recheck in _get_report_rechecks(scratch_engine)
         if report_recheck.report_id == report_id
     ] == [ReportRecheckOutcome.SAME]
+
+
+def _get_stored_report_count(scratch_engine: Engine) -> int:
+    with Session(scratch_engine) as session:
+        return len(session.exec(select(Report.id)).all())
+
+
+def _add_earlier_parliament_report(session: Session) -> None:
+    session.add(
+        build_report(
+            HansardWebsiteResponse(
+                volumeNo="1",
+                parlNo="11",
+                sittingNo="1",
+                sittingDate=_get_sitting_date_text(_OLDER_SITTING_DATE),
+                sno="1",
+                title="Earlier Parliament report",
+                reportId="earlier-parliament#",
+                htmlFileName=None,
+                reportType=ReportType.MOTION,
+                content=_OLDER_CONTENT,
+                reportVersion=ReportVersion.SPRS3,
+            )
+        )
+    )
+    session.commit()
+
+
+def test_one_report_more_on_sprs_than_stored_alerts_once(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    stored_report_count = _get_stored_report_count(scratch_engine)
+    _add_earlier_parliament_report(scratch_session)
+    fake_parliament.listed_report_counts = [
+        stored_report_count + 1
+    ] * _REPORT_COUNT_READS
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    sitting_date = fake_parliament.stored_sitting_date
+    assert (
+        fake_parliament.report_count_calls
+        == [(sitting_date, sitting_date)] * _REPORT_COUNT_READS
+    )
+    assert alerts.messages == [
+        f"SPRS lists {stored_report_count + 1} reports from {sitting_date:%d %B %Y} "
+        f"to {sitting_date:%d %B %Y} and {stored_report_count} are stored: 1 more on SPRS."
+    ]
+
+
+def test_the_highest_of_the_three_reads_is_compared(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    stored_report_count = _get_stored_report_count(scratch_engine)
+    fake_parliament.listed_report_counts = [
+        stored_report_count - 1,
+        stored_report_count + 3,
+        stored_report_count,
+    ]
+
+    report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
+
+    assert _get_alert_count(alerts, _LISTED_ALERT_TEXT) == 1
+    assert alerts.messages[0].endswith(": 3 more on SPRS.")
+
+
+@pytest.mark.parametrize("offset", [0, -1])
+def test_a_total_no_higher_than_stored_does_not_alert(
+    offset: int,
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    fake_parliament.listed_report_counts = [
+        _get_stored_report_count(scratch_engine) + offset
+    ] * _REPORT_COUNT_READS
+
+    report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
+
+    assert alerts.messages == []
+
+
+def test_a_refused_report_count_halts_before_any_report_is_checked(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    fake_parliament.report_count_status_code = _HTTP_ACCEPTED
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.HALTED
+    assert len(fake_parliament.report_count_calls) == 1
+    assert fake_parliament.topic_calls == []
+    assert alerts.messages == [
+        f"{_HALT_ALERT_START} SPRS answered {_HTTP_ACCEPTED} for the report count "
+        f"(x-amzn-waf-action: {_WAF_CHALLENGE}, x-cache: None). The next run asks again."
+    ]
+    assert alerts.failure_pings == [_PING_URL]
+
+
+def test_a_report_count_answer_with_no_total_halts(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_search_status_response",
+        lambda from_date, to_date: HansardSearchStatusResponse(
+            status_code=200,
+            waf_action=None,
+            cache_status=None,
+            hansard_search_results=[],
+        ),
+    )
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.HALTED
+    assert fake_parliament.topic_calls == []
+    assert alerts.messages[-1].startswith(_HALT_ALERT_START)
+    assert "no total" in alerts.messages[-1]

@@ -19,6 +19,7 @@ from schemas.hansard_report_response import (
     HansardReportOldResponse,
 )
 from schemas.hansard_search_result import HansardSearchResult
+from schemas.hansard_search_status_response import HansardSearchStatusResponse
 from schemas.hansard_topic_response import HansardTopicResponse
 from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from schemas.minutes_response import MinutesResponse
@@ -203,6 +204,9 @@ class FakeParliament:
         self.new_sitting_date = _get_date(self.new_search_results[0]["sittingDate"])
         self.new_sitting: dict = copy.deepcopy(new_sitting["sitting"])
         self.search_calls: list[tuple[date, date]] = []
+        self.report_count_calls: list[tuple[date, date]] = []
+        self.listed_report_counts: list[int] = []
+        self.report_count_status_code = _HTTP_OK
         self.sitting_calls: list[str] = []
         self.sitting_date_to_max_retries: dict[str, int] = {}
         self.topic_calls: list[str] = []
@@ -226,6 +230,34 @@ class FakeParliament:
             if from_date <= _get_date(search_result["sittingDate"])
             and _get_date(search_result["sittingDate"]) <= to_date
         ]
+
+    def get_hansard_search_status_response(
+        self, from_date: date, to_date: date
+    ) -> HansardSearchStatusResponse:
+        self.report_count_calls.append((from_date, to_date))
+        if self.report_count_status_code != _HTTP_OK:
+            return HansardSearchStatusResponse(
+                status_code=self.report_count_status_code,
+                waf_action="challenge",
+                cache_status=None,
+                hansard_search_results=None,
+            )
+        listed_report_count = (
+            self.listed_report_counts.pop(0) if self.listed_report_counts else 0
+        )
+        return HansardSearchStatusResponse(
+            status_code=_HTTP_OK,
+            waf_action=None,
+            cache_status=None,
+            hansard_search_results=[
+                HansardSearchResult.model_validate(
+                    {
+                        **self.stored_search_results[0],
+                        "maxResult": str(listed_report_count),
+                    }
+                )
+            ],
+        )
 
     def get_hansard_report_response(
         self, sitting_date: str, max_retries: int = MAX_RETRIES

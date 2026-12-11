@@ -9,6 +9,7 @@ from exceptions import HansardGatewayError, HansardSearchRangeError
 from gateway.http import NO_RESULTS_TEXT, get_crawl_headers, send_with_retry
 from logs import logger
 from schemas.hansard_search_result import HansardSearchResult
+from schemas.hansard_search_status_response import HansardSearchStatusResponse
 from settings import settings
 from utils.sitting_dates import get_month_windows
 
@@ -16,20 +17,18 @@ _MAX_RETRIES = 3
 _BASE_DELAY = 1.0
 _BACKOFF_BASE = 2
 _MAX_PASSES = 25
+_HTTP_OK = 200
 _HTTP_BAD_REQUEST = 400
 _HTTP_INTERNAL_SERVER_ERROR = 500
 _REQUEST_TIMEOUT_SECONDS = 60
+_WAF_ACTION_HEADER = "x-amzn-waf-action"
+_CACHE_STATUS_HEADER = "x-cache"
 
 
-def get_hansard_search_results(
-    start_index: int,
-    end_index: int,
-    from_date: Optional[date] = None,
-    to_date: Optional[date] = None,
-) -> list[HansardSearchResult]:
-    from_date = settings.search_from_date if from_date is None else from_date
-    to_date = settings.search_to_date if to_date is None else to_date
-    query_dict = {
+def _build_search_query(
+    start_index: int, end_index: int, from_date: date, to_date: date
+) -> dict:
+    return {
         "keyword": "undefined",
         "fromday": f"{from_date.day:02d}",
         "frommonth": f"{from_date.month:02d}",
@@ -51,6 +50,17 @@ def get_hansard_search_results(
         "footNoteChecked": "false",
         "ministrySelected": [],
     }
+
+
+def get_hansard_search_results(
+    start_index: int,
+    end_index: int,
+    from_date: Optional[date] = None,
+    to_date: Optional[date] = None,
+) -> list[HansardSearchResult]:
+    from_date = settings.search_from_date if from_date is None else from_date
+    to_date = settings.search_to_date if to_date is None else to_date
+    query_dict = _build_search_query(start_index, end_index, from_date, to_date)
     page = start_index // settings.search_page_size + 1
     try:
         response = send_with_retry(
@@ -78,6 +88,44 @@ def get_hansard_search_results(
         raise HansardGatewayError(f"Search request failed for page {page}") from error
     except TypeError as error:
         raise HansardGatewayError(f"Search request failed for page {page}") from error
+
+
+def _build_search_results(
+    response: requests.Response,
+) -> Optional[list[HansardSearchResult]]:
+    if response.status_code != _HTTP_OK:
+        return None
+    return [HansardSearchResult(**hit) for hit in response.json()]
+
+
+def get_hansard_search_status_response(
+    from_date: date, to_date: date
+) -> HansardSearchStatusResponse:
+    query_dict = _build_search_query(
+        0, settings.search_page_size - 1, from_date, to_date
+    )
+    try:
+        response = send_with_retry(
+            partial(
+                requests.post,
+                url=settings.hansard_search_url,
+                json=query_dict,
+                headers=get_crawl_headers(),
+                timeout=_REQUEST_TIMEOUT_SECONDS,
+            )
+        )
+        return HansardSearchStatusResponse(
+            status_code=response.status_code,
+            waf_action=response.headers.get(_WAF_ACTION_HEADER),
+            cache_status=response.headers.get(_CACHE_STATUS_HEADER),
+            hansard_search_results=_build_search_results(response),
+        )
+    except requests.exceptions.RequestException as error:
+        raise HansardGatewayError("Report count search failed") from error
+    except ValueError as error:
+        raise HansardGatewayError("Report count search failed") from error
+    except TypeError as error:
+        raise HansardGatewayError("Report count search failed") from error
 
 
 def _get_page_with_retries(

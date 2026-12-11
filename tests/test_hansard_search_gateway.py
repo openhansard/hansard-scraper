@@ -10,6 +10,7 @@ from gateway import hansard_search
 from gateway.hansard_search import (
     get_all_hansard_search_results,
     get_hansard_search_results,
+    get_hansard_search_status_response,
     get_window_hansard_search_results,
 )
 from gateway.http import CRAWL_PACER
@@ -17,6 +18,7 @@ from schemas.hansard_search_result import HansardSearchResult
 
 _FROM_DATE = date(2025, 4, 1)
 _TO_DATE = date(2025, 4, 30)
+_ACCEPTED_STATUS = 202
 
 
 class _FakeResponse:
@@ -25,6 +27,7 @@ class _FakeResponse:
     def __init__(self, body: object):
         self.body = body
         self.text = ""
+        self.headers: dict[str, str] = {}
 
     def raise_for_status(self) -> None:
         pass
@@ -125,3 +128,42 @@ def test_first_hit_with_a_total_that_is_not_a_number_raises_gateway_error(
 def test_range_that_starts_after_it_ends_raises_search_range_error() -> None:
     with pytest.raises(HansardSearchRangeError):
         get_all_hansard_search_results(_TO_DATE, _FROM_DATE)
+
+
+def test_the_status_response_carries_the_first_page_total(
+    monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
+) -> None:
+    response = _FakeResponse([_build_search_result("5128").model_dump(by_alias=True)])
+    response.headers = {"x-cache": "Miss from cloudfront"}
+    monkeypatch.setattr(requests, "post", lambda **keyword_arguments: response)
+
+    search_status_response = get_hansard_search_status_response(_FROM_DATE, _TO_DATE)
+
+    assert search_status_response.cache_status == "Miss from cloudfront"
+    assert search_status_response.hansard_search_results is not None
+    assert search_status_response.hansard_search_results[0].max_result == "5128"
+
+
+def test_the_status_response_of_a_challenge_holds_no_results(
+    monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
+) -> None:
+    response = _FakeResponse(None)
+    response.status_code = _ACCEPTED_STATUS
+    response.headers = {"x-amzn-waf-action": "challenge"}
+    monkeypatch.setattr(requests, "post", lambda **keyword_arguments: response)
+
+    search_status_response = get_hansard_search_status_response(_FROM_DATE, _TO_DATE)
+
+    assert search_status_response.status_code == _ACCEPTED_STATUS
+    assert search_status_response.waf_action == "challenge"
+    assert search_status_response.hansard_search_results is None
+
+
+def test_a_status_response_with_a_body_that_is_no_list_raises(
+    monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
+) -> None:
+    response = _FakeResponse({"errorCode": 0})
+    monkeypatch.setattr(requests, "post", lambda **keyword_arguments: response)
+
+    with pytest.raises(HansardGatewayError):
+        get_hansard_search_status_response(_FROM_DATE, _TO_DATE)
