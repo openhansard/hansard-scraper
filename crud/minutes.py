@@ -202,3 +202,39 @@ class CRUDMinutes:
             raise HansardWriteCheckError(
                 f"Minutes {minutes_id} is no longer {expected_status}"
             )
+
+    def update_file_by_id_and_sha256(
+        self,
+        minutes_id: int,
+        expected_sha256: str,
+        file_url: str,
+        file_format: MinutesFileFormat,
+        archive_timestamp: Optional[str],
+        sha256: str,
+        size_bytes: int,
+        file_bytes: bytes,
+        fetched_at: datetime,
+        extracted_text: str,
+    ) -> None:
+        statement = (
+            update(Minutes)
+            .where(col(Minutes.id) == minutes_id)
+            .where(col(Minutes.sha256) == expected_sha256)
+            .values(
+                file_url=file_url,
+                file_format=file_format,
+                archive_timestamp=archive_timestamp,
+                sha256=sha256,
+                size_bytes=size_bytes,
+                file_bytes=file_bytes,
+                fetched_at=fetched_at,
+                extracted_text=extracted_text,
+            )
+            .returning(col(Minutes.id))
+        )
+        update_result = self.session.execute(statement)
+
+        if len(update_result.all()) != 1:
+            raise HansardWriteCheckError(
+                f"Minutes {minutes_id} no longer holds the file {expected_sha256}"
+            )
