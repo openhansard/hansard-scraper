@@ -99,7 +99,7 @@ What is left:
 
 ## Measuring progress
 
-The project is not done. Tests 1 to 9 pass, test 7 with a listed residue and test 9 on being public only. Serving the whole corpus is unchecked, and takedowns are excluded by design. Test 10 is met: the 14th scheduled success in a row came on 5 November 2026, and its deliberate-failure alert test passes.
+The project is not done. Tests 1 to 9 pass, test 7 with a listed residue and test 9 on being public only. Serving the whole corpus is unchecked, and takedowns are excluded by design. Test 10 is met: the 14th scheduled success in a row came on 5 November 2026, and its deliberate-failure alert test passes. Tests 11 to 13, added on 11 December 2026, cover the site. Test 11 passes on simulated sessions only, test 12 passes on upkeep and is not met on cover, and test 13 has not run.
 
 Rerun the checks below before claiming any objective is met, and replace the current figures when they move. Move replaced figures and write history to [figures-history.md](report/figures-history.md). The corpus held 41,801 reports when this section was written on 17 October 2026, and 46,963 on 3 December 2026.
 
@@ -188,7 +188,7 @@ The load's decisions, run order, judgement calls, and evidence are in [post-2012
 
 ### Verdict against the done tests, whole corpus
 
-The done tests cover every record up to 15 April 2025, the end of Parliament 14, and include the hansard app, because a researcher must be able to reach the record. Parliament 15 falls after that cutoff; test 4 covers it through the link check counted on 19 October 2026, and test 2 through round 6 counted on 20 October 2026. Before launch, write #8 re-parsed every report with text with the current parser, except the 126 it held, and write #9 released 60 of those 126. The done tests come from the [third independent audit](report/north-star-audit-2026-10-17.md), after write #7 and the 750 sitting-level Deputy Speaker links, and the maintainers agreed them.
+The done tests cover every record up to 15 April 2025, the end of Parliament 14, and include the hansard app, because a researcher must be able to reach the record. Parliament 15 falls after that cutoff; test 4 covers it through the link check counted on 19 October 2026, and test 2 through round 6 counted on 20 October 2026. Before launch, write #8 re-parsed every report with text with the current parser, except the 126 it held, and write #9 released 60 of those 126. The done tests come from the [third independent audit](report/north-star-audit-2026-10-17.md), after write #7 and the 750 sitting-level Deputy Speaker links, and the maintainers agreed them. Tests 11 to 13 were added on 11 December 2026, after the site was scored against a definition of a finished website: it fulfils its purpose under routine upkeep, and what is left to build is expansion. They cover what tests 1 to 10 leave out.
 
 | Test | Verdict |
 |---|---|
@@ -202,6 +202,9 @@ The done tests cover every record up to 15 April 2025, the end of Parliament 14,
 | 8. Strategies section true of the code | Pass (`97ef7ff`, `2d7189f`). |
 | 9. App served publicly over the whole corpus | Pass on being public. The site and API run as one container, and on 23 October 2026 the home page and `/api/coverage` answered without a login. Serving every report is unchecked; takedowns answer 410 by design. [App audit](report/north-star-audit-2026-10-17.md#app). |
 | 10. Freshness: 14 unattended successful runs in a row, and one deliberate failure that alerts | Met. The reader's dates stay true only while the daily refresh keeps running, and this test measures that. The alert half passes: on 30 October 2026 a deliberate failure sent both the Telegram alert and the healthchecks.io failure ping. The run count, taken from `refresh_run` on production on 5 December 2026: 14 scheduled runs in a row succeeded from 23 October to 5 November. The runs of 13 November (a permission error) and 14 November (the minutes index answered with a challenge) failed, and every run since, 21 from 15 November to 5 December, succeeded. Each started within 61 seconds of 04:00 SGT (`0 20 * * *` UTC). [Refresh and alerts](refresh.md). |
+| 11. Tasks: a reader can complete the five tasks in hansard `docs/user-testing.md` on the live site | Pass on simulated sessions only. No session with a person has run. 34 scripted sessions ran the five tasks on the live site on 6 and 7 December 2026. The 2 failed tasks kept after review were one researcher who wanted an export, which waits on Parliament's permission. |
+| 12. Upkeep and cover: the maintainer's routine upkeep keeps the site's promises, and as far as possible someone else can keep them while the maintainer is away | Pass on upkeep, not met on cover. Upkeep is the daily refresh, the two home desktop timers, the monthly picture typing, the supervised Bill and Act link runs, the quarterly hand check, and the corrections log. The log is behind: its last row is 13 November 2026, and the Winslow links write of 5 December is not in it. On cover, a takedown works from a phone (hansard `docs/takedown.md`), but nobody other than the maintainer has the access to do one. |
+| 13. Every report serves: each stored report answers 200 on the live site, or 410 for a takedown | Not run. Test 9 checked that the site is public, not that every report serves. |
 
 ### Freshness check
 
