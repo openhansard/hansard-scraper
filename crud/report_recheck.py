@@ -47,3 +47,24 @@ class CRUDReportRecheck:
             .order_by(col(ReportRecheck.report_id))
         )
         return list(self.session.exec(statement).all())
+
+    def get_by_id(self, report_recheck_id: int) -> Optional[ReportRecheck]:
+        return self.session.get(ReportRecheck, report_recheck_id)
+
+    def get_fetched_content_hashes_by_report_id_and_outcome(
+        self, report_id: str, outcome: ReportRecheckOutcome
+    ) -> list[str]:
+        statement = (
+            select(ReportRecheck.fetched_content_hash)
+            .where(
+                ReportRecheck.report_id == report_id,
+                ReportRecheck.outcome == outcome,
+                col(ReportRecheck.fetched_content_hash).is_not(None),
+            )
+            .distinct()
+        )
+        return [
+            fetched_content_hash
+            for fetched_content_hash in self.session.exec(statement).all()
+            if fetched_content_hash is not None
+        ]

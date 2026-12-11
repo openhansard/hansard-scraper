@@ -25,6 +25,7 @@ _SITTING_DATE = datetime(1965, 12, 8)
 _SPRS_REPORT_ID = "fixture"
 _STORED_WORDS = "12 welfare institutions"
 _REVISED_WORDS = "13 welfare institutions"
+_SECOND_WORDS = "14 welfare institutions"
 _CHECKED_AT = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
 
@@ -235,7 +236,7 @@ def test_dry_run_holds_a_report_whose_rows_differ_from_its_parse(
     ]
 
 
-def test_dry_run_holds_a_report_whose_latest_check_matches_the_first_fetch(
+def test_dry_run_lists_an_unwritten_report_whose_latest_check_matches_the_first_fetch(
     scratch_engine: Engine,
     scratch_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -260,9 +261,89 @@ def test_dry_run_holds_a_report_whose_latest_check_matches_the_first_fetch(
 
     plan = json.loads(plan_path.read_text())
     assert plan["revisions"] == []
-    assert [held["reason"] for held in plan["held_revisions"]] == [
-        "LATEST_CHECK_NOT_CHANGED"
-    ]
+    assert plan["held_revisions"] == []
+    assert plan["applied_sprs_report_ids"] == [_SPRS_REPORT_ID]
+
+
+def _revise(tmp_path: Path, held_path: Path, run_name: str) -> dict:
+    plan_path = tmp_path / f"{run_name}.json"
+    apply_report_revisions_script.apply_report_revisions(
+        plan_path, held_path, is_commit=False
+    )
+    plan = json.loads(plan_path.read_text())
+    apply_report_revisions_script.apply_report_revisions(
+        plan_path, held_path, is_commit=True
+    )
+    return plan
+
+
+def test_commit_writes_a_second_revision_of_a_revised_report(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(apply_report_revisions_script, "engine", scratch_engine)
+    report, revised_content = _seed_report(scratch_session)
+    held_path = _write_held(tmp_path, [])
+    _add_check(
+        scratch_session, ReportRecheckOutcome.CHANGED, revised_content, _CHECKED_AT
+    )
+    _revise(tmp_path, held_path, "first")
+    second_content = revised_content.replace(_REVISED_WORDS, _SECOND_WORDS)
+    _add_check(
+        scratch_session,
+        ReportRecheckOutcome.CHANGED,
+        second_content,
+        _CHECKED_AT + timedelta(days=30),
+    )
+
+    second_plan = _revise(tmp_path, held_path, "second")
+
+    assert second_plan["held_revisions"] == []
+    assert [
+        revision["is_return_to_first_fetch"] for revision in second_plan["revisions"]
+    ] == [False]
+    scratch_session.expire_all()
+    written_report = scratch_session.get(Report, report.id)
+    assert written_report is not None
+    assert written_report.content == second_content
+    assert _SECOND_WORDS in (written_report.markdown_content or "")
+
+
+def test_commit_returns_a_revised_report_to_the_first_text(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(apply_report_revisions_script, "engine", scratch_engine)
+    report, revised_content = _seed_report(scratch_session)
+    stored_content = report.content or ""
+    stored_rows = _get_stored_rows(scratch_session, report)
+    held_path = _write_held(tmp_path, [])
+    _add_check(
+        scratch_session, ReportRecheckOutcome.CHANGED, revised_content, _CHECKED_AT
+    )
+    _revise(tmp_path, held_path, "first")
+    _add_check(
+        scratch_session,
+        ReportRecheckOutcome.SAME,
+        stored_content,
+        _CHECKED_AT + timedelta(days=30),
+    )
+
+    return_plan = _revise(tmp_path, held_path, "return")
+
+    assert return_plan["held_revisions"] == []
+    assert [
+        revision["is_return_to_first_fetch"] for revision in return_plan["revisions"]
+    ] == [True]
+    scratch_session.expire_all()
+    written_report = scratch_session.get(Report, report.id)
+    assert written_report is not None
+    assert written_report.content == stored_content
+    assert _get_stored_rows(scratch_session, report) == stored_rows
 
 
 def test_dry_run_leaves_a_listed_report(
@@ -307,7 +388,7 @@ def test_commit_refuses_after_a_newer_version_arrives(
     _add_check(
         scratch_session,
         ReportRecheckOutcome.CHANGED,
-        revised_content.replace(_REVISED_WORDS, "14 welfare institutions"),
+        revised_content.replace(_REVISED_WORDS, _SECOND_WORDS),
         _CHECKED_AT + timedelta(days=1),
     )
 

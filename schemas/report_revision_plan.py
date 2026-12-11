@@ -12,6 +12,7 @@ class ReportRevision(BaseModel):
     report_recheck_id: int
     stored_content_hash: str
     revised_content_hash: str
+    is_return_to_first_fetch: bool
     fresh_parse_plan: ReportFreshParsePlan
 
 

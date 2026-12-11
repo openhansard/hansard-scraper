@@ -76,34 +76,53 @@ def _is_pictures_changed(stored_content: str, revised_content: str) -> bool:
     ]
 
 
+def _get_target_content(
+    latest_report_recheck: ReportRecheck,
+    hansard_website_responses: list[HansardWebsiteResponse],
+) -> Optional[str]:
+    if latest_report_recheck.outcome == ReportRecheckOutcome.CHANGED:
+        return latest_report_recheck.fetched_content
+    if (
+        latest_report_recheck.outcome == ReportRecheckOutcome.SAME
+        and len(hansard_website_responses) == 1
+    ):
+        return hansard_website_responses[0].content
+    return None
+
+
 def _get_hold_reason(
     report: Report,
     latest_report_recheck: ReportRecheck,
     hansard_website_responses: list[HansardWebsiteResponse],
+    changed_content_hashes: frozenset[str],
     excluded_report_ids: frozenset[str],
     held_report_ids: frozenset[int],
 ) -> Optional[ReportRevisionHoldReason]:
     if report.id in held_report_ids:
         return ReportRevisionHoldReason.LISTED
-    if latest_report_recheck.outcome != ReportRecheckOutcome.CHANGED:
-        return ReportRevisionHoldReason.LATEST_CHECK_NOT_CHANGED
+    if latest_report_recheck.outcome == ReportRecheckOutcome.NO_TEXT:
+        return ReportRevisionHoldReason.LATEST_CHECK_NO_TEXT
     if report.report_id in excluded_report_ids:
         return ReportRevisionHoldReason.EXCLUDED
     if len(hansard_website_responses) != 1:
         return ReportRevisionHoldReason.NOT_ONE_RAW_ROW
-    if report.content != hansard_website_responses[0].content:
-        return ReportRevisionHoldReason.STORED_TEXT_NOT_FIRST_FETCH
+    # NOTE: a report this write revised holds the text of one of its CHANGED checks, so a later version or a return to the first text can follow it
+    if (
+        report.content != hansard_website_responses[0].content
+        and get_content_hash(report.content or "") not in changed_content_hashes
+    ):
+        return ReportRevisionHoldReason.STORED_TEXT_NOT_A_FETCHED_VERSION
     return None
 
 
 def _get_revision_or_hold_reason(
     report: Report,
     latest_report_recheck: ReportRecheck,
+    revised_content: str,
     speech_parse_rows: list[SpeechParseRow],
     unlabelled_range: Optional[UnlabelledSpeechRange],
 ) -> ReportRevision | ReportRevisionHoldReason:
     stored_content = report.content or ""
-    revised_content = latest_report_recheck.fetched_content or ""
     stored_markdown = get_cleaned_report_markdown(stored_content, report.report_version)
     if stored_markdown != report.markdown_content or not _is_stored_rows_parse(
         report, stored_markdown, speech_parse_rows, unlabelled_range
@@ -125,6 +144,8 @@ def _get_revision_or_hold_reason(
         report_recheck_id=latest_report_recheck.id,
         stored_content_hash=get_content_hash(stored_content),
         revised_content_hash=get_content_hash(revised_content),
+        is_return_to_first_fetch=latest_report_recheck.outcome
+        == ReportRecheckOutcome.SAME,
         fresh_parse_plan=build_report_fresh_parse_plan(
             report, revised_markdown, speech_parse_rows, parsed_speeches
         ),
@@ -169,29 +190,44 @@ def _get_plan(session: Session, held_report_ids: frozenset[int]) -> ReportRevisi
         )
         if latest_report_recheck is None:
             raise HansardWriteCheckError(f"Report {report.report_id} has no check")
-        if (
-            latest_report_recheck.outcome == ReportRecheckOutcome.CHANGED
-            and report.content == latest_report_recheck.fetched_content
-        ):
+        hansard_website_responses = sprs_report_id_to_hansard_website_responses[
+            report.report_id
+        ]
+        target_content = _get_target_content(
+            latest_report_recheck, hansard_website_responses
+        )
+        if target_content is not None and report.content == target_content:
             applied_sprs_report_ids.append(report.report_id)
             continue
         hold_reason = _get_hold_reason(
             report,
             latest_report_recheck,
-            sprs_report_id_to_hansard_website_responses[report.report_id],
+            hansard_website_responses,
+            frozenset(
+                CRUDReportRecheck(
+                    session
+                ).get_fetched_content_hashes_by_report_id_and_outcome(
+                    report.report_id, ReportRecheckOutcome.CHANGED
+                )
+            ),
             excluded_report_ids,
             held_report_ids,
         )
         revision_or_hold_reason = (
-            hold_reason
-            if hold_reason is not None
-            else _get_revision_or_hold_reason(
+            _get_revision_or_hold_reason(
                 report,
                 latest_report_recheck,
+                target_content,
                 report_id_to_speech_parse_rows[report.id],
                 report_id_to_unlabelled_range.get(report.report_id),
             )
+            if hold_reason is None and target_content is not None
+            else hold_reason
         )
+        if revision_or_hold_reason is None:
+            raise HansardWriteCheckError(
+                f"Report {report.report_id} has no text to write and no hold reason"
+            )
         if isinstance(revision_or_hold_reason, ReportRevision):
             revisions.append(revision_or_hold_reason)
             continue
@@ -213,7 +249,8 @@ def _log_plan(plan: ReportRevisionPlan) -> None:
     for revision in plan.revisions:
         fresh_parse_plan = revision.fresh_parse_plan
         logger.info(
-            f"Report {revision.report_id} ({revision.sprs_report_id}), check {revision.report_recheck_id}:"
+            f"Report {revision.report_id} ({revision.sprs_report_id}), check {revision.report_recheck_id}"
+            f"{', back to the first fetch' if revision.is_return_to_first_fetch else ''}:"
             f" {fresh_parse_plan.stored_row_count:,} rows become {fresh_parse_plan.parsed_row_count:,}."
             f" {sum(update.is_transcript_changed for update in fresh_parse_plan.updates):,} change text,"
             f" {sum(update.is_speaker_changed for update in fresh_parse_plan.updates):,} change speaker,"
@@ -226,8 +263,22 @@ def _log_plan(plan: ReportRevisionPlan) -> None:
         )
     logger.info(
         f"Plan: {len(plan.revisions):,} reports to revise, {len(plan.held_revisions):,} held,"
-        f" {len(plan.applied_sprs_report_ids):,} already hold their latest changed text"
+        f" {len(plan.applied_sprs_report_ids):,} already hold the text of their latest check"
     )
+
+
+def _get_revised_content(session: Session, revision: ReportRevision) -> Optional[str]:
+    if revision.is_return_to_first_fetch:
+        hansard_website_responses = CRUDHansardWebsiteResponse(
+            session
+        ).get_by_report_ids({revision.sprs_report_id})
+        return (
+            hansard_website_responses[0].content
+            if len(hansard_website_responses) == 1
+            else None
+        )
+    report_recheck = CRUDReportRecheck(session).get_by_id(revision.report_recheck_id)
+    return None if report_recheck is None else report_recheck.fetched_content
 
 
 def _write_revisions(session: Session, plan: ReportRevisionPlan) -> None:
@@ -239,21 +290,19 @@ def _write_revisions(session: Session, plan: ReportRevisionPlan) -> None:
     }
     content_changes = []
     for revision in plan.revisions:
-        report_recheck = session.get(ReportRecheck, revision.report_recheck_id)
+        revised_content = _get_revised_content(session, revision)
         if (
-            report_recheck is None
-            or report_recheck.fetched_content is None
-            or get_content_hash(report_recheck.fetched_content)
-            != revision.revised_content_hash
+            revised_content is None
+            or get_content_hash(revised_content) != revision.revised_content_hash
         ):
             raise HansardWriteCheckError(
-                f"Check {revision.report_recheck_id} no longer holds the planned text"
+                f"Check {revision.report_recheck_id} no longer leads to the planned text"
             )
         content_changes.append(
             TextChange(
                 revision.report_id,
                 report_id_to_report[revision.report_id].content or "",
-                report_recheck.fetched_content,
+                revised_content,
             )
         )
     content_count = CRUDReport(session).set_contents_bulk_by_content(content_changes)
@@ -284,7 +333,7 @@ def _validate_can_commit_revisions(
     } - set(written_plan.applied_sprs_report_ids)
     if unwritten_sprs_report_ids:
         raise HansardWriteCheckError(
-            f"{len(unwritten_sprs_report_ids):,} written reports do not hold their latest changed text after the write"
+            f"{len(unwritten_sprs_report_ids):,} written reports do not hold the text of their latest check after the write"
         )
     report_id_to_report = {
         report.id: report
@@ -346,7 +395,7 @@ def apply_report_revisions(plan_path: Path, held_path: Path, is_commit: bool) ->
         write_attached_file_plan(session, attached_file_plan, is_every_sitting=False)
         session.commit()
         logger.info(
-            f"Committed: {len(report_ids):,} reports take their latest changed text. Column pass over them:"
+            f"Committed: {len(report_ids):,} reports take the text of their latest check. Column pass over them:"
             f" {len(column_number_plan.report_column_ranges):,} report column ranges,"
             f" {len(column_number_plan.speech_id_to_column_start):,} speech start columns and"
             f" {len(column_number_plan.speech_column_notes):,} speech column notes rewritten."
@@ -365,7 +414,7 @@ def apply_report_revisions(plan_path: Path, held_path: Path, is_commit: bool) ->
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Give each report the text of its latest CHANGED recheck and rebuild its speech rows, checked against a reviewed plan"
+        description="Give each report with a CHANGED recheck the text of its latest check and rebuild its speech rows, checked against a reviewed plan"
     )
     parser.add_argument(
         "plan", type=Path, help="the plan file: written by a dry run, read by --commit"
