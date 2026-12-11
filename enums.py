@@ -180,6 +180,18 @@ class ReportRecheckOutcome(StrEnum):
     NO_TEXT = "NO_TEXT"
 
 
+class ReportRevisionHoldReason(StrEnum):
+    LISTED = "LISTED"
+    LATEST_CHECK_NOT_CHANGED = "LATEST_CHECK_NOT_CHANGED"
+    NOT_ONE_RAW_ROW = "NOT_ONE_RAW_ROW"
+    EXCLUDED = "EXCLUDED"
+    STORED_TEXT_NOT_FIRST_FETCH = "STORED_TEXT_NOT_FIRST_FETCH"
+    STORED_ROWS_DIFFER_FROM_PARSE = "STORED_ROWS_DIFFER_FROM_PARSE"
+    REVISION_DOES_NOT_PARSE = "REVISION_DOES_NOT_PARSE"
+    PICTURES_DIFFER = "PICTURES_DIFFER"
+    REVISION_TOO_SHORT = "REVISION_TOO_SHORT"
+
+
 class LegislativeAssemblyFlag(StrEnum):
     NO = "1"  # old site left these unflagged, all 1,253 rows
     YES = "2"  # old site flagged these, all 94 rows

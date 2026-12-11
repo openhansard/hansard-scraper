@@ -5,6 +5,7 @@ from typing import Optional
 from sqlmodel import Session, col, func, select
 
 from database.report_recheck import ReportRecheck
+from enums import ReportRecheckOutcome
 
 
 @dataclass(frozen=True)
@@ -37,3 +38,12 @@ class CRUDReportRecheck:
             ReportRecheck.report_id, func.max(ReportRecheck.checked_at)
         ).group_by(ReportRecheck.report_id)
         return [ReportCheckedAtRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_report_ids_by_outcome(self, outcome: ReportRecheckOutcome) -> list[str]:
+        statement = (
+            select(ReportRecheck.report_id)
+            .where(ReportRecheck.outcome == outcome)
+            .distinct()
+            .order_by(col(ReportRecheck.report_id))
+        )
+        return list(self.session.exec(statement).all())

@@ -486,6 +486,26 @@ class CRUDReport:
 
         return update_result.rowcount
 
+    def set_contents_bulk_by_content(self, text_changes: list[TextChange]) -> int:
+        if not text_changes:
+            return 0
+
+        # NOTE: a row whose content is no longer the before text is left alone and not counted.
+        update_result = self.session.execute(
+            text(
+                "UPDATE report SET content = v.after "
+                "FROM UNNEST(CAST(:ids AS integer[]), CAST(:befores AS text[]), CAST(:afters AS text[])) AS v(id, before, after) "
+                "WHERE report.id = v.id AND report.content = v.before"
+            ),
+            {
+                "ids": [text_change.id for text_change in text_changes],
+                "befores": [text_change.before for text_change in text_changes],
+                "afters": [text_change.after for text_change in text_changes],
+            },
+        )
+
+        return update_result.rowcount
+
     def set_sitting_numbers_bulk(
         self, report_id_to_sitting_number: dict[int, int]
     ) -> int:
