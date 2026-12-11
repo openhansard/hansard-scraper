@@ -116,8 +116,9 @@ The run found and fixed seven faults in hand-kept keys, saved-listing support, a
 
 ## What a rebuild does not reproduce
 
-Three parts of a stored database need separate handling:
+Four parts of a stored database need separate handling:
 
 - Run logs: the rebuild does not recreate the original `refresh_run`, `minutes_run`, `recheck_run`, or `report_recheck` rows. Its step logs describe the rebuild itself.
 - Minutes fetched only by the daily job: the stored copy keeps the later captures and file bytes. Export them into input folders as described above to rebuild their text, minutes attendance offices, and ministry placements. `rebuild.sh` does not yet perform that export.
+- Revised reports: `rebuild.sh` copies only the two raw tables, so a rebuild gives every report its first-fetched text and the rows parsed from it. A report that `scripts/apply_report_revisions.py` gave its revised text comes back with the first text and its old rows, and differs in `report.content`, `report.markdown_content`, its speech rows and the passes that read them. The revised text is in `report_recheck`, which a rebuild does not recreate; restore that table from a dump and run the write with an empty held file to bring the revisions back ([ADR 0026](adr/0026-supervised-writes-follow-parliaments-revisions.md)).
 - Held reports' older parse: the rebuild parses every report with the current code. A database dump is needed to preserve older stored rows and hand edits. [docs/report/speech-fidelity-loop.md](report/speech-fidelity-loop.md) describes those holds.
