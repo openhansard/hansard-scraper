@@ -14,6 +14,7 @@ import logging
 import sys
 from collections import Counter, defaultdict
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -77,6 +78,20 @@ def get_outcome(
     return _Outcome.OTHER_ROW_OTHER_OPENING, landed_row
 
 
+def _get_linked_ordinal_after_note(
+    get_linked_speech_ordinal: Callable[
+        [dict[int, str], dict[int, str], int, str], Optional[int]
+    ],
+    ordinal_to_anchor_after_note: dict[int, str],
+    ordinal_to_anchor: dict[int, str],
+    speech_ordinal: int,
+    speech_anchor: str,
+) -> Optional[int]:
+    return get_linked_speech_ordinal(
+        ordinal_to_anchor, ordinal_to_anchor_after_note, speech_ordinal, speech_anchor
+    )
+
+
 def count_shared_links(site_api: Path, link_rows_path: Path, output_path: Path) -> None:
     sys.path.insert(0, str(site_api.resolve()))
     speech_link = importlib.import_module(_SPEECH_LINK_MODULE)
@@ -91,13 +106,23 @@ def count_shared_links(site_api: Path, link_rows_path: Path, output_path: Path) 
             ordinal: speech_link.get_speech_anchor(planned_row["transcript"])
             for ordinal, planned_row in ordinal_to_planned_row.items()
         }
+        get_linked_speech_ordinal = partial(
+            _get_linked_ordinal_after_note,
+            speech_link.get_linked_speech_ordinal,
+            speech_link.get_ordinal_to_anchor_after_note(
+                {
+                    ordinal: planned_row["transcript"]
+                    for ordinal, planned_row in ordinal_to_planned_row.items()
+                }
+            ),
+        )
         for stored_row in report_link_rows["stored_rows"]:
             outcome, landed_row = get_outcome(
                 stored_row,
                 ordinal_to_planned_row,
                 ordinal_to_anchor,
                 speech_link.get_speech_anchor,
-                speech_link.get_linked_speech_ordinal,
+                get_linked_speech_ordinal,
             )
             report_id_to_counts[report_link_rows["report_id"]][outcome] += 1
             if outcome in _D1_OUTCOMES or outcome == _Outcome.SAME_ROW_REVISED_WORDS:
