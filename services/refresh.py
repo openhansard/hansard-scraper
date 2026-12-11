@@ -12,6 +12,9 @@ from schemas.hansard_report_response import (
 from utils.sitting_dates import parse_sitting_date
 
 RECHECK_WINDOW_DAYS = 14
+_RECHECK_RECENT_DAYS = 120
+_RECHECK_RECENT_INTERVAL_DAYS = 30
+_ROTATION_REPORTS_PER_RECENT_REPORT = 3
 _UNLINKED_HALT_SHARE = 0.05
 SINGAPORE_TIMEZONE = timezone(timedelta(hours=8))
 _MAX_ALERT_LABELS = 20
@@ -88,27 +91,64 @@ def get_content_hash(content: str) -> str:
     return hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
 
 
+def _is_recent_report_due(
+    checked_at: Optional[datetime], recent_due_date: date
+) -> bool:
+    if checked_at is None:
+        return True
+    return get_singapore_today(checked_at) <= recent_due_date
+
+
+def _get_interleaved_topic_rows(
+    recent_topic_rows: list[TopicRow], rotation_topic_rows: list[TopicRow]
+) -> list[TopicRow]:
+    interleaved_topic_rows = []
+    rotation_index = 0
+    for recent_topic_row in recent_topic_rows:
+        interleaved_topic_rows.append(recent_topic_row)
+        interleaved_topic_rows += rotation_topic_rows[
+            rotation_index : rotation_index + _ROTATION_REPORTS_PER_RECENT_REPORT
+        ]
+        rotation_index += _ROTATION_REPORTS_PER_RECENT_REPORT
+    return interleaved_topic_rows + rotation_topic_rows[rotation_index:]
+
+
 def get_recheck_order(
     topic_rows: list[TopicRow],
     report_id_to_checked_at: dict[str, datetime],
     today: date,
 ) -> list[TopicRow]:
     recheck_start_date = get_recheck_start_date(today)
+    recent_start_date = today - timedelta(days=_RECHECK_RECENT_DAYS)
+    recent_due_date = today - timedelta(days=_RECHECK_RECENT_INTERVAL_DAYS)
     window_topic_rows = []
+    recent_topic_rows = []
     never_checked_topic_rows = []
     checked_topic_rows = []
     report_id_to_sitting_date = {}
     for topic_row in topic_rows:
         sitting_date = parse_sitting_date(topic_row.sitting_date).date()
+        checked_at = report_id_to_checked_at.get(topic_row.report_id)
         if sitting_date >= recheck_start_date:
             window_topic_rows.append(topic_row)
             continue
-        if report_id_to_checked_at.get(topic_row.report_id) is None:
+        if sitting_date >= recent_start_date and _is_recent_report_due(
+            checked_at, recent_due_date
+        ):
+            recent_topic_rows.append(topic_row)
+            continue
+        if checked_at is None:
             report_id_to_sitting_date[topic_row.report_id] = sitting_date
             never_checked_topic_rows.append(topic_row)
             continue
         checked_topic_rows.append(topic_row)
     window_topic_rows.sort(
+        key=lambda topic_row: (
+            report_id_to_checked_at.get(topic_row.report_id, _NEVER_CHECKED_AT),
+            topic_row.report_id,
+        )
+    )
+    recent_topic_rows.sort(
         key=lambda topic_row: (
             report_id_to_checked_at.get(topic_row.report_id, _NEVER_CHECKED_AT),
             topic_row.report_id,
@@ -126,7 +166,9 @@ def get_recheck_order(
             topic_row.report_id,
         )
     )
-    return window_topic_rows + never_checked_topic_rows + checked_topic_rows
+    return window_topic_rows + _get_interleaved_topic_rows(
+        recent_topic_rows, never_checked_topic_rows + checked_topic_rows
+    )
 
 
 def get_recheck_outcome(

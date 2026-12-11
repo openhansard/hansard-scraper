@@ -61,7 +61,7 @@ def recheck(now: datetime, is_dry_run: bool) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Check stored reports against SPRS: the last 14 days first, then older reports in rotation"
+        description="Check stored reports against SPRS: the last 14 days first, then older reports in rotation, with reports of the last 120 days back once a month"
     )
     parser.add_argument(
         "--dry-run",

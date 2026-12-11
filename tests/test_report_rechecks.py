@@ -57,6 +57,8 @@ _CHANGED_ALERT_TEXT = "changed on SPRS"
 _NO_TEXT_ALERT_TEXT = "has no text on SPRS any more"
 _HALT_ALERT_START = "Hansard recheck halted."
 _FAILURE_ALERT_START = "Hansard recheck failed."
+_RECENT_SITTING_DAYS_AGO = 40
+_REVISED_CHECK_DAYS_AGO = 31
 
 
 @dataclass(frozen=True)
@@ -342,6 +344,73 @@ def test_a_clean_run_checks_window_reports_then_older_reports_newest_first(
     assert alerts.messages == []
     assert alerts.pings == [_PING_URL]
     assert alerts.failure_pings == []
+
+
+def test_a_revised_recent_report_comes_back_after_the_window_without_a_new_alert(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    now = _get_now(fake_parliament)
+    _seed_older_report(
+        scratch_session,
+        fake_parliament,
+        "older-newer-system-1#",
+        ReportVersion.SPRS3,
+        _OLDER_SITTING_DATE,
+    )
+    _seed_older_report(
+        scratch_session,
+        fake_parliament,
+        "recent-revised#",
+        ReportVersion.SPRS3,
+        now.date() - timedelta(days=_RECENT_SITTING_DAYS_AGO),
+    )
+    revised_content = f"{_OLDER_CONTENT}{_CORRECTION}"
+    _set_topic_content(fake_parliament, "recent-revised#", revised_content)
+    revised_checked_at = now - timedelta(days=_REVISED_CHECK_DAYS_AGO)
+    earlier_run = RecheckRun(
+        started_at=revised_checked_at,
+        finished_at=revised_checked_at,
+        status=RefreshRunStatus.SUCCEEDED,
+    )
+    CRUDRecheckRun(scratch_session).create(earlier_run)
+    assert earlier_run.id is not None
+    scratch_session.add(
+        ReportRecheck(
+            report_id="recent-revised#",
+            fetched_content_hash=get_content_hash(revised_content),
+            fetched_content=revised_content,
+            checked_at=revised_checked_at,
+            outcome=ReportRecheckOutcome.CHANGED,
+            recheck_run_id=earlier_run.id,
+        )
+    )
+    scratch_session.commit()
+    expected_report_ids = [
+        *_get_window_report_ids(fake_parliament),
+        "recent-revised#",
+        "older-newer-system-1#",
+    ]
+
+    status = report_rechecks.populate_report_rechecks(scratch_session, now)
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert fake_parliament.topic_calls == [
+        _get_topic_id(fake_parliament, report_id) for report_id in expected_report_ids
+    ]
+    revised_report_rechecks = [
+        report_recheck
+        for report_recheck in _get_report_rechecks(scratch_engine)
+        if report_recheck.report_id == "recent-revised#"
+    ]
+    assert [report_recheck.outcome for report_recheck in revised_report_rechecks] == [
+        ReportRecheckOutcome.CHANGED,
+        ReportRecheckOutcome.CHANGED,
+    ]
+    assert alerts.messages == []
 
 
 def test_a_changed_window_report_is_stored_in_its_check_and_alerts(

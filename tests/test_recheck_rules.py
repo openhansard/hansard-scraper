@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from crud.hansard_website_response import TopicRow
 from enums import ReportRecheckOutcome, ReportVersion
@@ -35,6 +35,9 @@ _DAYTIME_START = datetime(2026, 12, 4, 10, 0, tzinfo=SINGAPORE_TIMEZONE)
 _NO_TEXT_STREAK_LIMIT = 10
 _CHANGED_REPORT_LIMIT = 5
 _ACCEPTED_STATUS = 202
+_RECENT_DAYS = 120
+_RECENT_INTERVAL_DAYS = 30
+_SINGAPORE_RUN_TIME = time(2, 30)
 
 
 def _build_topic_row(report_id: str, sitting_date: date) -> TopicRow:
@@ -136,6 +139,145 @@ def test_row_dated_on_the_window_start_is_a_window_row() -> None:
 
     assert recheck_start_date == _TODAY - timedelta(days=14)
     assert _get_report_ids(recheck_order) == ["window-start", "before-window"]
+
+
+def _get_singapore_run_at(days_ago: int) -> datetime:
+    return datetime.combine(
+        _TODAY - timedelta(days=days_ago), _SINGAPORE_RUN_TIME, SINGAPORE_TIMEZONE
+    )
+
+
+def test_a_recent_report_checked_a_month_ago_follows_the_window() -> None:
+    topic_rows = [
+        _build_topic_row("older-never", date(2010, 5, 4)),
+        _build_topic_row("recent", _TODAY - timedelta(days=60)),
+        _build_topic_row("window", _TODAY - timedelta(days=2)),
+    ]
+    report_id_to_checked_at = {
+        "recent": _get_singapore_run_at(_RECENT_INTERVAL_DAYS),
+        "window": _LATE_CHECKED_AT,
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == ["window", "recent", "older-never"]
+
+
+def test_a_recent_report_checked_inside_the_month_waits_in_the_rotation() -> None:
+    topic_rows = [
+        _build_topic_row("recent-checked-lately", _TODAY - timedelta(days=60)),
+        _build_topic_row("older-checked-early", date(1970, 1, 6)),
+        _build_topic_row("older-never", date(2010, 5, 4)),
+    ]
+    report_id_to_checked_at = {
+        "recent-checked-lately": _get_singapore_run_at(_RECENT_INTERVAL_DAYS - 1),
+        "older-checked-early": _EARLY_CHECKED_AT,
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "older-never",
+        "older-checked-early",
+        "recent-checked-lately",
+    ]
+
+
+def test_a_check_counts_by_its_singapore_date() -> None:
+    checked_at = _get_singapore_run_at(_RECENT_INTERVAL_DAYS - 1).astimezone(
+        timezone.utc
+    )
+    topic_rows = [
+        _build_topic_row("older-never", date(2010, 5, 4)),
+        _build_topic_row("recent", _TODAY - timedelta(days=60)),
+    ]
+
+    recheck_order = get_recheck_order(topic_rows, {"recent": checked_at}, _TODAY)
+
+    assert checked_at.date() == _TODAY - timedelta(days=_RECENT_INTERVAL_DAYS)
+    assert _get_report_ids(recheck_order) == ["older-never", "recent"]
+
+
+def test_a_report_dated_on_the_recent_start_is_recent() -> None:
+    recent_start_date = _TODAY - timedelta(days=_RECENT_DAYS)
+    topic_rows = [
+        _build_topic_row("older-never", date(2010, 5, 4)),
+        _build_topic_row("before-recent", recent_start_date - timedelta(days=1)),
+        _build_topic_row("recent-start", recent_start_date),
+    ]
+    report_id_to_checked_at = {
+        "before-recent": _EARLY_CHECKED_AT,
+        "recent-start": _EARLY_CHECKED_AT,
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "recent-start",
+        "older-never",
+        "before-recent",
+    ]
+
+
+def test_recent_reports_go_never_checked_then_oldest_check_first() -> None:
+    recent_date = _TODAY - timedelta(days=50)
+    topic_rows = [
+        _build_topic_row("recent-late", recent_date),
+        _build_topic_row("recent-never", recent_date),
+        _build_topic_row("recent-early", recent_date),
+    ]
+    report_id_to_checked_at = {
+        "recent-late": _get_singapore_run_at(_RECENT_INTERVAL_DAYS),
+        "recent-early": _get_singapore_run_at(_RECENT_INTERVAL_DAYS + 10),
+    }
+
+    recheck_order = get_recheck_order(topic_rows, report_id_to_checked_at, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "recent-never",
+        "recent-early",
+        "recent-late",
+    ]
+
+
+def test_recent_reports_take_one_place_in_four_after_the_window() -> None:
+    recent_date = _TODAY - timedelta(days=50)
+    topic_rows = [
+        _build_topic_row("window", _TODAY - timedelta(days=1)),
+        *[_build_topic_row(f"recent-{i}", recent_date) for i in range(3)],
+        *[_build_topic_row(f"older-{i}", date(2010, 5, 4)) for i in range(5)],
+    ]
+
+    recheck_order = get_recheck_order(topic_rows, {}, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "window",
+        "recent-0",
+        "older-0",
+        "older-1",
+        "older-2",
+        "recent-1",
+        "older-3",
+        "older-4",
+        "recent-2",
+    ]
+
+
+def test_recent_reports_left_over_by_the_rotation_follow_in_a_run() -> None:
+    recent_date = _TODAY - timedelta(days=50)
+    topic_rows = [
+        *[_build_topic_row(f"recent-{i}", recent_date) for i in range(3)],
+        _build_topic_row("older", date(2010, 5, 4)),
+    ]
+
+    recheck_order = get_recheck_order(topic_rows, {}, _TODAY)
+
+    assert _get_report_ids(recheck_order) == [
+        "recent-0",
+        "older",
+        "recent-1",
+        "recent-2",
+    ]
 
 
 def test_recheck_outcome_is_no_text_for_a_missing_or_empty_answer() -> None:
