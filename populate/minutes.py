@@ -385,7 +385,9 @@ def populate_minutes(
     )
 
 
-def _get_opening_fault(minutes_file_row: MinutesFileRow) -> Optional[str]:
+def _get_opening_fault(
+    minutes_file_row: MinutesFileRow, sha256: Optional[str]
+) -> Optional[str]:
     try:
         minutes_response = get_minutes_file_response(minutes_file_row.file_url)
     except HansardGatewayError:
@@ -398,25 +400,27 @@ def _get_opening_fault(minutes_file_row: MinutesFileRow) -> Optional[str]:
         minutes_response.content,
         minutes_file_row.file_format,
         minutes_file_row.size_bytes,
+        sha256,
     )
 
 
 def get_stored_minutes_file_fault(
     session: Session, today: date
 ) -> Optional[MinutesFileFault]:
-    minutes_file_rows = CRUDMinutes(
-        session
-    ).get_file_rows_by_file_url_not_null_and_file_format_not_null_and_size_bytes_not_null()
-    # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the request
-    session.commit()
+    crud_minutes = CRUDMinutes(session)
+    minutes_file_rows = crud_minutes.get_file_rows_by_file_url_not_null_and_file_format_not_null_and_size_bytes_not_null()
     if not minutes_file_rows:
+        session.commit()
         return None
     # NOTE: counted from a recent day, since with date.toordinal() each new row would move the rotation to an unrelated file
     minutes_file_row = minutes_file_rows[
         (today - _FILE_CHECK_ROTATION_START).days % len(minutes_file_rows)
     ]
+    sha256 = crud_minutes.get_sha256_by_sitting_date(minutes_file_row.sitting_date)
+    # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the request
+    session.commit()
     logger.info(f"Opening the stored minutes file of {minutes_file_row.sitting_date}")
-    reason = _get_opening_fault(minutes_file_row)
+    reason = _get_opening_fault(minutes_file_row, sha256)
     if reason is None:
         return None
     return MinutesFileFault(

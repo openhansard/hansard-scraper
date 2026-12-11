@@ -1,3 +1,4 @@
+import hashlib
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -169,6 +170,7 @@ def _add_minutes(
             file_url=_build_file_url(sitting_date) if file_url is None else file_url,
             file_format=MinutesFileFormat.PDF,
             size_bytes=len(_PDF_CONTENT),
+            sha256=hashlib.sha256(_PDF_CONTENT).hexdigest(),
             fetched_at=_FETCHED_AT,
         )
     )
@@ -207,6 +209,11 @@ def test_a_stored_file_that_opens_as_stored_sends_nothing(
             "the file is WORD, stored as PDF",
         ),
         (200, _PDF_CONTENT + b"x", "the file is 17 bytes, stored as 16"),
+        (
+            200,
+            _PDF_CONTENT[:-1] + b"x",
+            "the file's SHA-256 differs from the stored one",
+        ),
     ],
 )
 def test_a_stored_file_that_does_not_open_as_stored_alerts(

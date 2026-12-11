@@ -107,6 +107,12 @@ class CRUDMinutes:
             and size_bytes is not None
         ]
 
+    def get_sha256_by_sitting_date(self, sitting_date: date) -> Optional[str]:
+        statement = select(col(Minutes.sha256)).where(
+            col(Minutes.sitting_date) == sitting_date
+        )
+        return self.session.exec(statement).first()
+
     def get_listing_rows_by_file_url_not_null(self) -> list[MinutesListingRow]:
         statement = (
             select(

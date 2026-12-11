@@ -1,3 +1,4 @@
+import hashlib
 import io
 import re
 import struct
@@ -105,7 +106,10 @@ def get_minutes_file_format(content: bytes) -> MinutesFileFormat:
 
 
 def get_minutes_file_fault(
-    content: bytes, file_format: MinutesFileFormat, size_bytes: int
+    content: bytes,
+    file_format: MinutesFileFormat,
+    size_bytes: int,
+    sha256: Optional[str],
 ) -> Optional[str]:
     try:
         fetched_format = get_minutes_file_format(content)
@@ -115,6 +119,8 @@ def get_minutes_file_fault(
         return f"the file is {fetched_format}, stored as {file_format}"
     if len(content) != size_bytes:
         return f"the file is {len(content):,} bytes, stored as {size_bytes:,}"
+    if sha256 is not None and hashlib.sha256(content).hexdigest() != sha256:
+        return "the file's SHA-256 differs from the stored one"
     return None
 
 
