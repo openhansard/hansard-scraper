@@ -38,7 +38,7 @@ Consequences.
 
 - A count of marked credits counts the questions a member asked twice, not the questions asked. Reports and credits stay as the record prints them.
 - The table does not change the answered list. A member's answered questions still list a repeat in each report that holds an answer, and `/api/ministries/{id}/questions` still lists a repeat twice. Each needs its own pass.
-- On the local copy of production the rule marks 103 credits of 76 members in 105 rows, with at most 5 credits for one member. Four of the 103 belong to the duplicate pair 21212 and 47403 and drop out when the removal runs. Person 69 loses reports 35338 and 35382, so the count goes from 82 to 80.
+- On production after the write of 10 December 2026 the rule marks 99 credits of 74 members in 101 rows. The local copy of production gave 103 credits of 76 members in 105 rows, with at most 5 credits for one member; four of the 103 belong to the duplicate pair 21212 and 47403 and dropped out when the removal ran. Person 69 loses reports 35338 and 35382, so the count goes from 82 to 80 on production. Figures after the write are in `docs/figures/2026-12-10-supplied-answers-and-repeats.txt`.
 
 Alternatives.
 
