@@ -19,9 +19,6 @@ from services.speaker_link import (
 )
 from settings import settings
 
-# NOTE: the dated-role table credits a quoted "The Prime Minister:" line of 1 August 1986 to a Prime Minister printed absent.
-_KNOWN_QUOTATION_REPORT_IDS = frozenset({31718})
-
 
 class OfficeHolderOutcome(StrEnum):
     AGREE_PRESENT = "AGREE_PRESENT"
@@ -102,11 +99,8 @@ def get_office_holder_faults(
     return [
         office_holder_row
         for office_holder_row in office_holder_rows
-        if office_holder_row.outcome == OfficeHolderOutcome.DISAGREE
-        or (
-            office_holder_row.outcome == OfficeHolderOutcome.AGREE_ABSENT
-            and office_holder_row.report_id not in _KNOWN_QUOTATION_REPORT_IDS
-        )
+        if office_holder_row.outcome
+        in (OfficeHolderOutcome.DISAGREE, OfficeHolderOutcome.AGREE_ABSENT)
     ]
 
 
