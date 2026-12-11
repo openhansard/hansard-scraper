@@ -135,6 +135,8 @@ Each check compares the SHA-256 hash of the fetched text with that of the stored
 - `CHANGED`: the fetched text differs. The check row keeps the fetched text, and the stored text stays as it was.
 - `NO_TEXT`: SPRS served the report with no text. The stored text stays as it was.
 
+A `CHANGED` check's text reaches the stored report only through the supervised monthly write `scripts/apply_report_revisions.py` ([ADR 0026](adr/0026-supervised-writes-follow-parliaments-revisions.md)), which sets `report.content` and leaves the raw row as first fetched. The job compares each fetch with the raw row, so a report that write revised keeps coming back `CHANGED`. It still alerts once per new version, and the write skips a report that already holds its latest changed text.
+
 The run commits each check as it stores it, one `report_recheck` row per check, and sends that check's alert right after the commit. A run killed partway keeps every check it stored. A `CHANGED` check alerts when its text also differs from the text the report's latest earlier check fetched, so one alert goes out per new version. A `NO_TEXT` check alerts unless the report's latest earlier check was also `NO_TEXT`, so a report alerts once while it stays without text. A `SAME` check sends nothing. The texts are in "Alerts".
 
 The run holds each `NO_TEXT` check in memory until a check with text comes after it or the crawl ends, and then stores the held checks with their alerts. A halt or a failure drops the held checks, and the next run asks for those reports again.
