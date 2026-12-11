@@ -104,6 +104,20 @@ def get_minutes_file_format(content: bytes) -> MinutesFileFormat:
     raise HansardMinutesFileError("The file is neither a PDF nor a Word file")
 
 
+def get_minutes_file_fault(
+    content: bytes, file_format: MinutesFileFormat, size_bytes: int
+) -> Optional[str]:
+    try:
+        fetched_format = get_minutes_file_format(content)
+    except HansardMinutesFileError:
+        return "the answer is neither a PDF nor a Word file"
+    if fetched_format != file_format:
+        return f"the file is {fetched_format}, stored as {file_format}"
+    if len(content) != size_bytes:
+        return f"the file is {len(content):,} bytes, stored as {size_bytes:,}"
+    return None
+
+
 def get_minutes_pdf_text(content: bytes) -> str:
     try:
         reader = PdfReader(io.BytesIO(content))

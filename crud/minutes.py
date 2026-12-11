@@ -23,6 +23,21 @@ class MinutesDateRow:
     sitting_date: date
 
 
+@dataclass(frozen=True)
+class MinutesFileRow:
+    sitting_date: date
+    file_url: str
+    file_format: MinutesFileFormat
+    size_bytes: int
+
+
+@dataclass(frozen=True)
+class MinutesListingRow:
+    sitting_date: date
+    file_url: str
+    fetched_at: Optional[datetime]
+
+
 class CRUDMinutes:
     def __init__(self, session: Session):
         self.session = session
@@ -66,6 +81,47 @@ class CRUDMinutes:
             .order_by(col(Minutes.sitting_date))
         )
         return [MinutesDateRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_file_rows_by_file_url_not_null_and_file_format_not_null_and_size_bytes_not_null(
+        self,
+    ) -> list[MinutesFileRow]:
+        statement = (
+            select(
+                col(Minutes.sitting_date),
+                col(Minutes.file_url),
+                col(Minutes.file_format),
+                col(Minutes.size_bytes),
+            )
+            .where(col(Minutes.file_url).is_not(None))
+            .where(col(Minutes.file_format).is_not(None))
+            .where(col(Minutes.size_bytes).is_not(None))
+            .order_by(col(Minutes.id))
+        )
+        return [
+            MinutesFileRow(sitting_date, file_url, file_format, size_bytes)
+            for sitting_date, file_url, file_format, size_bytes in self.session.exec(
+                statement
+            ).all()
+            if file_url is not None
+            and file_format is not None
+            and size_bytes is not None
+        ]
+
+    def get_listing_rows_by_file_url_not_null(self) -> list[MinutesListingRow]:
+        statement = (
+            select(
+                col(Minutes.sitting_date),
+                col(Minutes.file_url),
+                col(Minutes.fetched_at),
+            )
+            .where(col(Minutes.file_url).is_not(None))
+            .order_by(col(Minutes.sitting_date))
+        )
+        return [
+            MinutesListingRow(sitting_date, file_url, fetched_at)
+            for sitting_date, file_url, fetched_at in self.session.exec(statement).all()
+            if file_url is not None
+        ]
 
     def get_by_sitting_date_from_and_extracted_text_not_null(
         self, sitting_date_from: date

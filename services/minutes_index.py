@@ -11,14 +11,26 @@ from bs4 import BeautifulSoup
 from bs4.element import Tag
 from pydantic import ValidationError
 
+from crud.minutes import MinutesListingRow
 from enums import MinutesFileFormat
 from exceptions import HansardMinutesIndexError
+from schemas.minutes_full_index import (
+    FullMinutesIndex,
+    ListedMinutesFile,
+    ListedMinutesRow,
+)
 from schemas.minutes_index_page import LiveMinutesIndex, LiveMinutesRow
 
 MINUTES_INDEX_FIRST_DATE = date(2005, 1, 12)
 
 _FLIGHT_PUSH_PATTERN = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 _INITIAL_ROWS_KEY = '"initialMPs":'
+_CHUNK_SCRIPT_RE = re.compile(r'<script[^>]+src="(/_next/static/chunks/[^"]+\.js)"')
+_SEARCH_ACTION_RE = re.compile(
+    r'createServerReference\)\("([0-9a-f]+)",[^)]*"searchVoting"\)'
+)
+_ACTION_RESULT_PREFIX = "1:"
+_LINE_SEPARATOR = "\n"
 _MEDIA_TYPE_TO_FILE_FORMAT = {
     "application/pdf": MinutesFileFormat.PDF,
     "application/msword": MinutesFileFormat.WORD,
@@ -196,3 +208,85 @@ def parse_archive_index_page(page: str, index_url: str) -> list[MinutesIndexRow]
 def get_live_capture_url(original_url: str, content: str) -> str:
     content_hash = hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
     return f"{original_url}{_SHA256_FRAGMENT_PREFIX}{content_hash}"
+
+
+def parse_index_script_urls(index_page: str, index_url: str) -> list[str]:
+    return [urljoin(index_url, path) for path in _CHUNK_SCRIPT_RE.findall(index_page)]
+
+
+def parse_search_action_id(script: str) -> Optional[str]:
+    match = _SEARCH_ACTION_RE.search(script)
+    if match is None:
+        return None
+    return match.group(1)
+
+
+def parse_full_index(answer: str) -> list[ListedMinutesRow]:
+    for line in answer.split(_LINE_SEPARATOR):
+        if not line.startswith(_ACTION_RESULT_PREFIX):
+            continue
+        try:
+            full_minutes_index = FullMinutesIndex.model_validate_json(
+                line.removeprefix(_ACTION_RESULT_PREFIX)
+            )
+        except ValidationError as error:
+            raise HansardMinutesIndexError(
+                "The whole minutes index does not match the expected shape"
+            ) from error
+        if len(full_minutes_index.data) != full_minutes_index.meta.filter_count:
+            raise HansardMinutesIndexError(
+                f"The whole minutes index holds {len(full_minutes_index.data)} of {full_minutes_index.meta.filter_count} rows"
+            )
+        return full_minutes_index.data
+    raise HansardMinutesIndexError("The whole minutes index answer holds no rows")
+
+
+def _get_minutes_index_difference(
+    listed_files: list[ListedMinutesFile],
+    minutes_listing_row: Optional[MinutesListingRow],
+    media_url: str,
+) -> Optional[str]:
+    if not listed_files:
+        return "no longer listed"
+    if minutes_listing_row is None:
+        return "listed, with no file stored"
+    if len(listed_files) > 1:
+        return f"{len(listed_files)} files listed"
+    [listed_file] = listed_files
+    if not minutes_listing_row.file_url.startswith(
+        _PATH_SEPARATOR.join((media_url, listed_file.id, ""))
+    ):
+        return f"another file listed, id {listed_file.id}"
+    if minutes_listing_row.fetched_at is None:
+        return None
+    if listed_file.uploaded_on > minutes_listing_row.fetched_at:
+        return f"uploaded again on {listed_file.uploaded_on.date()}, after the stored copy was read"
+    return None
+
+
+def get_minutes_index_differences(
+    listed_minutes_rows: list[ListedMinutesRow],
+    minutes_listing_rows: list[MinutesListingRow],
+    media_url: str,
+) -> dict[date, str]:
+    sitting_date_to_listed_files: dict[date, list[ListedMinutesFile]] = {}
+    for listed_minutes_row in listed_minutes_rows:
+        sitting_date_to_listed_files.setdefault(
+            listed_minutes_row.date.date(), []
+        ).append(listed_minutes_row.report)
+    sitting_date_to_listing_row = {
+        minutes_listing_row.sitting_date: minutes_listing_row
+        for minutes_listing_row in minutes_listing_rows
+    }
+    sitting_date_to_difference = {}
+    for sitting_date in sorted(
+        set(sitting_date_to_listed_files) | set(sitting_date_to_listing_row)
+    ):
+        difference = _get_minutes_index_difference(
+            sitting_date_to_listed_files.get(sitting_date, []),
+            sitting_date_to_listing_row.get(sitting_date),
+            media_url,
+        )
+        if difference is not None:
+            sitting_date_to_difference[sitting_date] = difference
+    return sitting_date_to_difference

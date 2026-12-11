@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from functools import partial
 
 import requests
@@ -10,18 +11,15 @@ from settings import settings
 REQUEST_TIMEOUT_SECONDS = 120
 _WAF_ACTION_HEADER = "x-amzn-waf-action"
 _CACHE_STATUS_HEADER = "x-cache"
+# NOTE: above the number of sitting dates the index lists, so one answer holds every row
+_FULL_INDEX_ROW_LIMIT = "2000"
 
 
-def _get_minutes_response(url: str) -> MinutesResponse:
+def _get_minutes_response(
+    url: str, send_request: Callable[[], requests.Response]
+) -> MinutesResponse:
     try:
-        response = send_with_retry(
-            partial(
-                requests.get,
-                url=url,
-                headers=get_crawl_headers(),
-                timeout=REQUEST_TIMEOUT_SECONDS,
-            )
-        )
+        response = send_with_retry(send_request)
         return MinutesResponse(
             url=url,
             status_code=response.status_code,
@@ -33,9 +31,51 @@ def _get_minutes_response(url: str) -> MinutesResponse:
         raise HansardGatewayError(f"Minutes request failed for {url}") from error
 
 
+def _get_minutes_url_response(url: str) -> MinutesResponse:
+    return _get_minutes_response(
+        url,
+        partial(
+            requests.get,
+            url=url,
+            headers=get_crawl_headers(),
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        ),
+    )
+
+
 def get_minutes_index_response() -> MinutesResponse:
-    return _get_minutes_response(settings.minutes_index_url)
+    return _get_minutes_url_response(settings.minutes_index_url)
 
 
 def get_minutes_file_response(file_url: str) -> MinutesResponse:
-    return _get_minutes_response(file_url)
+    return _get_minutes_url_response(file_url)
+
+
+def get_minutes_script_response(script_url: str) -> MinutesResponse:
+    return _get_minutes_url_response(script_url)
+
+
+def get_minutes_full_index_response(action_id: str) -> MinutesResponse:
+    # NOTE: Next.js reads a server action's form from these names, leading underscores included
+    form_parts = {
+        "_1_parliOptions": (None, ""),
+        "_1_from": (None, ""),
+        "_1_to": (None, ""),
+        "_1_offset": (None, "0"),
+        "_1_limit": (None, _FULL_INDEX_ROW_LIMIT),
+        "0": (None, '[null,"$K1"]'),
+    }
+    return _get_minutes_response(
+        settings.minutes_index_url,
+        partial(
+            requests.post,
+            url=settings.minutes_index_url,
+            files=form_parts,
+            headers={
+                **get_crawl_headers(),
+                "Next-Action": action_id,
+                "Accept": "text/x-component",
+            },
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        ),
+    )

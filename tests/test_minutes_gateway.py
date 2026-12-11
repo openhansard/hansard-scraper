@@ -8,6 +8,7 @@ from gateway.http import CRAWL_PACER, get_crawl_headers
 from gateway.minutes import (
     REQUEST_TIMEOUT_SECONDS,
     get_minutes_file_response,
+    get_minutes_full_index_response,
     get_minutes_index_response,
 )
 from schemas.minutes_response import MinutesResponse
@@ -133,3 +134,31 @@ def test_every_request_waits_on_the_crawl_pacer(
     get_minutes_file_response(_FILE_URL)
 
     assert events == ["sleep", "get"]
+
+
+def test_the_full_index_request_posts_the_server_action_form(
+    monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
+) -> None:
+    def fake_post(**kwargs: object) -> _FakeResponse:
+        prepared_request = requests.Request(
+            "POST",
+            url=kwargs["url"],
+            files=kwargs["files"],
+            headers=kwargs["headers"],
+        ).prepare()
+        assert prepared_request.url == settings.minutes_index_url
+        assert prepared_request.headers["Next-Action"] == "abc123"
+        assert prepared_request.headers["Accept"] == "text/x-component"
+        assert (
+            prepared_request.headers["User-Agent"]
+            == (get_crawl_headers()["User-Agent"])
+        )
+        assert isinstance(prepared_request.body, bytes)
+        assert b'name="_1_limit"\r\n\r\n2000\r\n' in prepared_request.body
+        assert b'name="0"\r\n\r\n[null,"$K1"]\r\n' in prepared_request.body
+        assert b"filename=" not in prepared_request.body
+        return _FakeResponse(_OK_STATUS, _INDEX_BODY)
+
+    monkeypatch.setattr(requests, "post", fake_post)
+
+    assert get_minutes_full_index_response("abc123").content == _INDEX_BODY

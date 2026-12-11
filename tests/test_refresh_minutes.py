@@ -226,6 +226,16 @@ def alerts(monkeypatch: pytest.MonkeyPatch) -> _AlertRecorder:
 
 
 @pytest.fixture(autouse=True)
+def no_stored_file_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "refresh_minutes.get_stored_minutes_file_fault", lambda session, today: None
+    )
+    monkeypatch.setattr(
+        "refresh_minutes.get_stored_minutes_index_differences", lambda session: {}
+    )
+
+
+@pytest.fixture(autouse=True)
 def engines(scratch_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(refresh_minutes, "engine", scratch_engine)
     monkeypatch.setattr(

@@ -10,14 +10,26 @@ from database.init import build_read_only_engine, engine
 from database.minutes_run import MinutesRun
 from enums import RefreshRunStatus
 from exceptions import (
+    HansardForbiddenError,
     HansardGatewayError,
+    HansardMinutesIndexError,
     HansardMinutesIndexUnavailableError,
     HansardSettingError,
 )
 from gateway.telegram import send_telegram_message
 from logs import logger
-from populate.minutes import MinutesPlan, get_minutes_plan, populate_minutes
+from populate.minutes import (
+    MinutesPlan,
+    get_minutes_plan,
+    get_stored_minutes_file_fault,
+    get_stored_minutes_index_differences,
+    populate_minutes,
+)
 from services.refresh import (
+    SINGAPORE_TIMEZONE,
+    build_minutes_file_fault_message,
+    build_minutes_index_differences_message,
+    build_minutes_index_not_compared_message,
     build_minutes_index_skipped_message,
     build_minutes_not_fetched_message,
     build_minutes_run_failure_message,
@@ -127,6 +139,64 @@ def _record_minutes_run_finish(
         logger.error(f"Minutes run not recorded: {type(error).__name__}")
 
 
+def _check_minutes_index(session: Session) -> bool:
+    try:
+        sitting_date_to_difference = get_stored_minutes_index_differences(session)
+    except HansardGatewayError as error:
+        _send_alert(build_minutes_index_not_compared_message(str(error)))
+        return False
+    except HansardForbiddenError as error:
+        _send_alert(build_minutes_index_not_compared_message(str(error)))
+        return False
+    except HansardMinutesIndexError as error:
+        _send_alert(build_minutes_index_not_compared_message(str(error)))
+        return False
+    logger.info(
+        f"Minutes index: {len(sitting_date_to_difference)} sitting dates differ"
+    )
+    if sitting_date_to_difference:
+        _send_alert(build_minutes_index_differences_message(sitting_date_to_difference))
+    return True
+
+
+def _check_stored_minutes(session: Session, today: date) -> None:
+    month_started_at = datetime(
+        today.year, today.month, day=1, tzinfo=SINGAPORE_TIMEZONE
+    )
+    # NOTE: this run is already stored as SUCCEEDED, so a count of 1 means it is the month's first
+    succeeded_run_count = CRUDMinutesRun(
+        session
+    ).get_count_by_status_and_started_at_from(
+        RefreshRunStatus.SUCCEEDED, month_started_at
+    )
+    session.commit()
+    if succeeded_run_count == 1:
+        is_index_compared = _check_minutes_index(session)
+        # NOTE: a refused or unreadable answer ends the run's requests to Parliament
+        if not is_index_compared:
+            return
+    minutes_file_fault = get_stored_minutes_file_fault(session, today)
+    if minutes_file_fault is None:
+        return
+    _send_alert(
+        build_minutes_file_fault_message(
+            minutes_file_fault.sitting_date,
+            minutes_file_fault.file_url,
+            minutes_file_fault.reason,
+        )
+    )
+
+
+def log_minutes_index_differences() -> None:
+    with Session(build_read_only_engine(settings.database_url)) as session:
+        sitting_date_to_difference = get_stored_minutes_index_differences(session)
+    for sitting_date, difference in sitting_date_to_difference.items():
+        logger.info(f"{sitting_date.isoformat()}: {difference}")
+    logger.info(
+        f"Minutes index: {len(sitting_date_to_difference)} sitting dates differ"
+    )
+
+
 def refresh_minutes(now: datetime, is_commit: bool) -> None:
     today = get_singapore_today(now)
     recheck_window_dates = set(get_dates_between(get_recheck_start_date(today), today))
@@ -203,16 +273,36 @@ def refresh_minutes(now: datetime, is_commit: bool) -> None:
                 minutes_step_result.unplaced_office_titles
             )
         )
+    # NOTE: after the step's alerts, so a check that fails cannot lose one
+    with Session(engine) as session:
+        try:
+            _check_stored_minutes(session, today)
+        except Exception as unexpected_failure:  # noqa: BLE001 a failed check alerts before the error propagates
+            _send_alert(
+                build_minutes_run_failure_message(
+                    get_alert_error_text(unexpected_failure)
+                )
+            )
+            raise
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Run the minutes step of the daily refresh on its own: read the minutes index page and store the files of listed sittings"
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--commit",
         action="store_true",
         help="write the rows and files; without it the run only reads the index page and logs the plan",
     )
+    mode.add_argument(
+        "--check-index",
+        action="store_true",
+        help="only compare Parliament's whole minutes index with the stored files and log the differences",
+    )
     arguments = parser.parse_args()
-    refresh_minutes(datetime.now(timezone.utc), arguments.commit)
+    if arguments.check_index:
+        log_minutes_index_differences()
+    else:
+        refresh_minutes(datetime.now(timezone.utc), arguments.commit)

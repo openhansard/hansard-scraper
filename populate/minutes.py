@@ -6,18 +6,24 @@ from typing import Optional
 from sqlmodel import Session
 
 from crud.division import CRUDDivision
-from crud.minutes import CRUDMinutes
+from crud.minutes import CRUDMinutes, MinutesFileRow
 from crud.minutes_index_capture import CRUDMinutesIndexCapture
 from crud.report import CRUDReport
 from database.minutes import Minutes, MinutesIndexCapture
 from enums import MinutesFileFormat, MinutesIndexSource, MinutesStatus
 from exceptions import (
+    HansardForbiddenError,
     HansardGatewayError,
     HansardMinutesFileError,
     HansardMinutesIndexError,
     HansardMinutesIndexUnavailableError,
 )
-from gateway.minutes import get_minutes_file_response, get_minutes_index_response
+from gateway.minutes import (
+    get_minutes_file_response,
+    get_minutes_full_index_response,
+    get_minutes_index_response,
+    get_minutes_script_response,
+)
 from logs import logger
 from populate.division_party_counts import populate_division_party_counts
 from populate.minutes_attendance_offices import populate_minutes_attendance_offices
@@ -29,9 +35,14 @@ from services.minutes_index import (
     MINUTES_INDEX_FIRST_DATE,
     MinutesIndexRow,
     get_live_capture_url,
+    get_minutes_index_differences,
+    parse_full_index,
+    parse_index_script_urls,
     parse_live_index_page,
+    parse_search_action_id,
 )
 from services.minutes_text import (
+    get_minutes_file_fault,
     get_minutes_file_format,
     get_minutes_pdf_text,
     get_minutes_text_outcome,
@@ -41,6 +52,7 @@ from settings import settings
 _HTTP_OK = 200
 _REQUEST_FAILED_NOTE = "the request failed"
 _WORD_FILE_NOTE = "The daily step reads PDF files only; this file is Word"
+_FILE_CHECK_ROTATION_START = date(2026, 12, 12)
 
 
 @dataclass(frozen=True)
@@ -63,6 +75,13 @@ class MinutesStepResult:
     minutes_to_review: list[MinutesToReview]
     minutes_not_fetched: list[MinutesNotFetched]
     unplaced_office_titles: list[str]
+
+
+@dataclass(frozen=True)
+class MinutesFileFault:
+    sitting_date: date
+    file_url: str
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -96,18 +115,22 @@ class MinutesPlan:
     file_sitting_dates: list[date]
 
 
-def _read_index_page(index_response: MinutesResponse) -> str:
-    if index_response.status_code != _HTTP_OK:
+def _get_answer_text(minutes_response: MinutesResponse) -> str:
+    return (
+        f"answered {minutes_response.status_code}"
+        f" (x-amzn-waf-action: {minutes_response.waf_action}, x-cache: {minutes_response.cache_status})"
+    )
+
+
+def _read_minutes_text(minutes_response: MinutesResponse, source_name: str) -> str:
+    if minutes_response.status_code != _HTTP_OK:
         raise HansardMinutesIndexUnavailableError(
-            f"The minutes index page answered {index_response.status_code}"
-            f" (x-amzn-waf-action: {index_response.waf_action}, x-cache: {index_response.cache_status})"
+            f"{source_name} {_get_answer_text(minutes_response)}"
         )
     try:
-        return index_response.content.decode(encoding="utf-8")
+        return minutes_response.content.decode(encoding="utf-8")
     except UnicodeDecodeError as error:
-        raise HansardMinutesIndexError(
-            "The minutes index page is not UTF-8 text"
-        ) from error
+        raise HansardMinutesIndexError(f"{source_name} is not UTF-8 text") from error
 
 
 def _store_live_capture(session: Session, index_page: str) -> Optional[int]:
@@ -229,7 +252,9 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
 
 
 def get_minutes_plan(session: Session, held_sitting_dates: set[date]) -> MinutesPlan:
-    index_page = _read_index_page(get_minutes_index_response())
+    index_page = _read_minutes_text(
+        get_minutes_index_response(), "The minutes index page"
+    )
     report_dates = {
         sitting_date.date()
         for sitting_date in CRUDReport(
@@ -357,4 +382,76 @@ def populate_minutes(
         minutes_to_review,
         minutes_not_fetched,
         unplaced_office_titles,
+    )
+
+
+def _get_opening_fault(minutes_file_row: MinutesFileRow) -> Optional[str]:
+    try:
+        minutes_response = get_minutes_file_response(minutes_file_row.file_url)
+    except HansardGatewayError:
+        return _REQUEST_FAILED_NOTE
+    except HansardForbiddenError:
+        return "Parliament answered 403"
+    if minutes_response.status_code != _HTTP_OK:
+        return f"the file {_get_answer_text(minutes_response)}"
+    return get_minutes_file_fault(
+        minutes_response.content,
+        minutes_file_row.file_format,
+        minutes_file_row.size_bytes,
+    )
+
+
+def get_stored_minutes_file_fault(
+    session: Session, today: date
+) -> Optional[MinutesFileFault]:
+    minutes_file_rows = CRUDMinutes(
+        session
+    ).get_file_rows_by_file_url_not_null_and_file_format_not_null_and_size_bytes_not_null()
+    # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the request
+    session.commit()
+    if not minutes_file_rows:
+        return None
+    # NOTE: counted from a recent day, since with date.toordinal() each new row would move the rotation to an unrelated file
+    minutes_file_row = minutes_file_rows[
+        (today - _FILE_CHECK_ROTATION_START).days % len(minutes_file_rows)
+    ]
+    logger.info(f"Opening the stored minutes file of {minutes_file_row.sitting_date}")
+    reason = _get_opening_fault(minutes_file_row)
+    if reason is None:
+        return None
+    return MinutesFileFault(
+        minutes_file_row.sitting_date, minutes_file_row.file_url, reason
+    )
+
+
+def _get_search_action_id(index_page: str) -> str:
+    # NOTE: the page's own scripts come last, so reading from the end sends fewer requests
+    for script_url in reversed(
+        parse_index_script_urls(index_page, settings.minutes_index_url)
+    ):
+        action_id = parse_search_action_id(
+            _read_minutes_text(
+                get_minutes_script_response(script_url), "A minutes index script"
+            )
+        )
+        if action_id is not None:
+            return action_id
+    raise HansardMinutesIndexError(
+        "No script of the minutes index page names the searchVoting action"
+    )
+
+
+def get_stored_minutes_index_differences(session: Session) -> dict[date, str]:
+    action_id = _get_search_action_id(
+        _read_minutes_text(get_minutes_index_response(), "The minutes index page")
+    )
+    listed_minutes_rows = parse_full_index(
+        _read_minutes_text(
+            get_minutes_full_index_response(action_id), "The whole minutes index"
+        )
+    )
+    minutes_listing_rows = CRUDMinutes(session).get_listing_rows_by_file_url_not_null()
+    session.commit()
+    return get_minutes_index_differences(
+        listed_minutes_rows, minutes_listing_rows, settings.minutes_media_url
     )

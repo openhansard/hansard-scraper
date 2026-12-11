@@ -479,6 +479,29 @@ def build_minutes_to_review_message(sitting_date: date, status_note: str) -> str
     return f"Minutes of {sitting_date:{_ALERT_DATE_FORMAT}} need review: {status_note}"
 
 
+def build_minutes_file_fault_message(
+    sitting_date: date, file_url: str, reason: str
+) -> str:
+    return f"The stored minutes file of {sitting_date:{_ALERT_DATE_FORMAT}} did not open as stored: {reason}. {file_url}"
+
+
+def build_minutes_index_differences_message(
+    sitting_date_to_difference: dict[date, str],
+) -> str:
+    difference_texts = [
+        f"{sitting_date:{_ALERT_DATE_FORMAT}} ({difference})"
+        for sitting_date, difference in sitting_date_to_difference.items()
+    ]
+    return (
+        f"Parliament's minutes index differs from the stored files on {len(difference_texts):,} sitting dates: "
+        f"{_get_capped_list_text(difference_texts)}. Nothing was changed."
+    )
+
+
+def build_minutes_index_not_compared_message(reason: str) -> str:
+    return f"Minutes index not compared: {reason}. Run python refresh_minutes.py --check-index to try again."
+
+
 def build_minutes_run_failure_message(reason: str) -> str:
     return f"Hansard minutes run failed. {reason}"
 
