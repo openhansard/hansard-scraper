@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
-from sqlalchemy import or_, text
+from sqlalchemy import or_, text, update
 from sqlmodel import Session, col, func, select
 
 from database.sitting import Sitting
+from exceptions import HansardWriteCheckError
 from utils.text import TextChange
 
 
@@ -110,6 +111,10 @@ class CRUDSitting:
 
     def get_by_ids(self, sitting_ids: list[int]) -> list[Sitting]:
         statement = select(Sitting).where(col(Sitting.id).in_(sitting_ids))
+        return list(self.session.exec(statement).all())
+
+    def get_by_sitting_dates(self, sitting_dates: list[str]) -> list[Sitting]:
+        statement = select(Sitting).where(col(Sitting.sitting_date).in_(sitting_dates))
         return list(self.session.exec(statement).all())
 
     def get_by_html_full_content_null_and_sections_null(self) -> list[Sitting]:
@@ -329,3 +334,20 @@ class CRUDSitting:
             .order_by(Sitting.id)
         )
         return [SittingFileListRow(*row) for row in self.session.exec(statement).all()]
+
+    def set_vernaculars_by_id_and_vernaculars(
+        self, sitting_id: int, expected_vernaculars: str, vernaculars: str
+    ) -> None:
+        statement = (
+            update(Sitting)
+            .where(col(Sitting.id) == sitting_id)
+            .where(col(Sitting.vernaculars) == expected_vernaculars)
+            .values(vernaculars=vernaculars)
+            .returning(col(Sitting.id))
+        )
+        update_result = self.session.execute(statement)
+
+        if len(update_result.all()) != 1:
+            raise HansardWriteCheckError(
+                f"Sitting {sitting_id} no longer holds the vernacular list read"
+            )

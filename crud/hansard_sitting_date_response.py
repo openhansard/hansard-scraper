@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from sqlalchemy import text
+from sqlalchemy import text, update
 from sqlmodel import Session, col, select
 
 from database.hansard_sitting_date_response import HansardSittingDateResponse
+from exceptions import HansardWriteCheckError
 
 _LIST_SEPARATOR = ", "
 _OR_SEPARATOR = " OR "
@@ -97,3 +98,20 @@ class CRUDHansardSittingDateResponse:
         )
 
         return self.session.connection().execute(statement).rowcount
+
+    def set_vernaculars_by_sitting_date_and_vernaculars(
+        self, sitting_date: str, expected_vernaculars: str, vernaculars: str
+    ) -> None:
+        statement = (
+            update(HansardSittingDateResponse)
+            .where(col(HansardSittingDateResponse.sitting_date) == sitting_date)
+            .where(col(HansardSittingDateResponse.vernaculars) == expected_vernaculars)
+            .values(vernaculars=vernaculars)
+            .returning(col(HansardSittingDateResponse.id))
+        )
+        update_result = self.session.execute(statement)
+
+        if len(update_result.all()) != 1:
+            raise HansardWriteCheckError(
+                f"The raw sitting row of {sitting_date} no longer holds the vernacular list read"
+            )
