@@ -3494,6 +3494,24 @@
                 }
             }
         ],
+        "./populate/fresh_parse.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 18,
+                    "endColumn": 27,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 71,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./populate/persons.py": [
             {
                 "code": "reportCallIssue",
@@ -3894,24 +3912,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 18,
-                    "endColumn": 27,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
                     "startColumn": 16,
                     "endColumn": 30,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 12,
-                    "endColumn": 71,
                     "lineCount": 1
                 }
             },
