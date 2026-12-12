@@ -65,7 +65,7 @@ class HeaderEntry:
 
 
 @dataclass(frozen=True)
-class _Bracket:
+class Bracket:
     start: int
     end: int
     inner: str
@@ -79,7 +79,7 @@ class _LabelParts:
     nested_answering_for_name: Optional[str] = None
 
 
-def _parse_brackets(text: str) -> list[_Bracket]:
+def parse_brackets(text: str) -> list[Bracket]:
     brackets = []
     depth = 0
     start = 0
@@ -92,23 +92,23 @@ def _parse_brackets(text: str) -> list[_Bracket]:
             depth -= 1
             if depth == 0:
                 brackets.append(
-                    _Bracket(start, index + 1, text[start + 1 : index].strip())
+                    Bracket(start, index + 1, text[start + 1 : index].strip())
                 )
     return brackets
 
 
-def _remove_brackets(text: str, brackets: list[_Bracket]) -> str:
+def remove_brackets(text: str, brackets: list[Bracket]) -> str:
     for bracket in reversed(brackets):
         text = text[: bracket.start] + text[bracket.end :]
     return _WHITESPACE_RUN_PATTERN.sub(_SPACE, text).strip()
 
 
-def _is_name_bracket(bracket: _Bracket) -> bool:
+def is_name_bracket(bracket: Bracket) -> bool:
     inner = _TITLE_DOT_PREFIX_PATTERN.sub(r"\1 ", bracket.inner)
     return strip_title(inner) != inner
 
 
-def _is_answering_for_bracket(bracket: _Bracket) -> bool:
+def _is_answering_for_bracket(bracket: Bracket) -> bool:
     return _ANSWERING_FOR_PATTERN.search(bracket.inner) is not None
 
 
@@ -120,20 +120,20 @@ def _is_office_text(text: str) -> bool:
 
 def _split_label(label: str) -> _LabelParts:
     label = label.strip()
-    brackets = _parse_brackets(label)
+    brackets = parse_brackets(label)
     answering_for_brackets = [
         bracket for bracket in brackets if _is_answering_for_bracket(bracket)
     ]
     answering_for = answering_for_brackets[0].inner if answering_for_brackets else None
     name_bracket = next(
-        (bracket for bracket in reversed(brackets) if _is_name_bracket(bracket)), None
+        (bracket for bracket in reversed(brackets) if is_name_bracket(bracket)), None
     )
     if name_bracket is None:
-        remainder = _remove_brackets(label, answering_for_brackets)
+        remainder = remove_brackets(label, answering_for_brackets)
         if _is_office_text(remainder):
             return _LabelParts(None, remainder, answering_for)
         return _LabelParts(None, None, answering_for)
-    before_name_bracket = _remove_brackets(
+    before_name_bracket = remove_brackets(
         label[: name_bracket.start],
         [
             bracket
@@ -146,7 +146,7 @@ def _split_label(label: str) -> _LabelParts:
     nested_answering_for_bracket = next(
         (
             bracket
-            for bracket in _parse_brackets(name_bracket.inner)
+            for bracket in parse_brackets(name_bracket.inner)
             if _is_answering_for_bracket(bracket)
         ),
         None,
@@ -155,7 +155,7 @@ def _split_label(label: str) -> _LabelParts:
         return _LabelParts(
             name_bracket.inner, before_name_bracket or None, answering_for
         )
-    nested_answering_for_name = _remove_brackets(
+    nested_answering_for_name = remove_brackets(
         name_bracket.inner, [nested_answering_for_bracket]
     )
     return _LabelParts(
@@ -214,7 +214,7 @@ def _build_header_entry(entry: str) -> HeaderEntry:
             return HeaderEntry(label_parts.name, label_parts.office)
     title_length = len(entry) - len(strip_title(entry))
     brackets = [
-        bracket for bracket in _parse_brackets(entry) if bracket.start >= title_length
+        bracket for bracket in parse_brackets(entry) if bracket.start >= title_length
     ]
     if not brackets:
         return HeaderEntry(entry, None)
