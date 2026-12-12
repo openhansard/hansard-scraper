@@ -6568,32 +6568,6 @@
                 }
             }
         ],
-        "./tests/test_speaker_link_labels.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 43,
-                    "endColumn": 77,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 8,
-                    "endColumn": 42,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 8,
-                    "endColumn": 42,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./tests/test_speaker_parliaments.py": [
             {
                 "code": "reportArgumentType",
