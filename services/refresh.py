@@ -1,6 +1,7 @@
 import hashlib
+import re
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Optional, Union
+from typing import Callable, Optional, Union
 
 from crud.hansard_website_response import TopicRow
 from enums import ReportRecheckOutcome
@@ -24,6 +25,11 @@ _MAX_TELEGRAM_MESSAGE_LENGTH = 4_000
 _PERCENT = 100
 _FIRST_ALERT_WINDOW_DAYS = 1
 MAX_NEW_HITS_WITHOUT_TEXT = 5
+_CHAIR_FORM_RE = re.compile(
+    r"^(?:(?:the|mr|mdm|madam)\s+)*(?:deputy\s+)?(?:chairman|speaker)$",
+    re.IGNORECASE,
+)
+_LINE_SEPARATOR = "\n"
 _LIST_SEPARATOR = ", "
 _CAPPED_LIST_SEPARATOR = "; "
 _SENTENCE_SEPARATOR = " "
@@ -428,11 +434,48 @@ def build_many_changed_reports_reason() -> str:
     return f"More than {_MAX_CHANGED_REPORTS_PER_RUN} reports changed in one run. SPRS may serve some reports in a form that differs from the stored text. The stored text was kept."
 
 
-def build_unlinked_labels_message(label_to_row_count: dict[str, int]) -> str:
-    return (
-        f"Speaker labels with no registry match: {_get_label_list_text(label_to_row_count)}. "
-        "Add the members to the registry, then link them with scripts/apply_speaker_links.py."
+def _split_labels(
+    label_to_row_count: dict[str, int], is_in_first_group: Callable[[str], bool]
+) -> tuple[dict[str, int], dict[str, int]]:
+    first_group = {
+        label: row_count
+        for label, row_count in label_to_row_count.items()
+        if is_in_first_group(label)
+    }
+    rest = {
+        label: row_count
+        for label, row_count in label_to_row_count.items()
+        if label not in first_group
+    }
+    return first_group, rest
+
+
+def build_unlinked_labels_message(
+    label_to_row_count: dict[str, int],
+    whole_name_labels: frozenset[str] = frozenset(),
+) -> str:
+    whole_name_label_to_row_count, rest = _split_labels(
+        label_to_row_count, lambda label: label in whole_name_labels
     )
+    chair_label_to_row_count, other_label_to_row_count = _split_labels(
+        rest, lambda label: _CHAIR_FORM_RE.match(label) is not None
+    )
+    lines = []
+    if whole_name_label_to_row_count:
+        lines.append(
+            f"Speaker labels that hold the whole name of a member in the registry: {_get_label_list_text(whole_name_label_to_row_count)}. "
+            "The resolver missed a member who is already in the registry. Fix the rule in services/speaker_link.py and do not add the member again."
+        )
+    if other_label_to_row_count:
+        lines.append(
+            f"Speaker labels with no registry match: {_get_label_list_text(other_label_to_row_count)}. "
+            "Add the members to the registry, then link them with scripts/apply_speaker_links.py."
+        )
+    if chair_label_to_row_count:
+        lines.append(
+            f"Chair forms, left unlinked on purpose: {_get_label_list_text(chair_label_to_row_count)}."
+        )
+    return _LINE_SEPARATOR.join(lines)
 
 
 def build_late_sittings_message(late_sitting_dates: list[str]) -> str:

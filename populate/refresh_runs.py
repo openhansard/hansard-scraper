@@ -116,6 +116,7 @@ from services.refresh import (
 )
 from services.report import build_report
 from services.sitting import build_sitting
+from services.speaker_link import get_labels_holding_whole_name
 from services.speech import ReportSkipReason, build_report_speeches
 from settings import settings
 from utils.data_files import (
@@ -185,6 +186,7 @@ class NewRowCounts:
     linked_row_count: int
     named_unlinked_row_count: int
     label_to_row_count: dict[str, int]
+    whole_name_labels: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,7 @@ class RunResult:
     held_reports_to_alert: list[HeldReport] = field(default_factory=list)
     report_ids_with_unread_division_openings: list[int] = field(default_factory=list)
     label_to_row_count: dict[str, int] = field(default_factory=dict)
+    whole_name_labels: set[str] = field(default_factory=set)
     late_sitting_dates: list[str] = field(default_factory=list)
     unplaced_office_titles: list[str] = field(default_factory=list)
 
@@ -771,6 +774,11 @@ def _write_window_rows(
 def _get_new_row_counts(session: Session, report_ids: list[int]) -> NewRowCounts:
     category_to_row_count: Counter[AttributionCategory] = Counter()
     label_to_row_count: Counter[str] = Counter()
+    label_to_parliament_numbers: dict[str, set[int]] = {}
+    report_id_to_parliament_number = {
+        column_row.id: column_row.parliament_number
+        for column_row in CRUDReport(session).get_column_rows_by_ids(report_ids)
+    }
     for speech_row in CRUDSpeech(session).get_rows_by_report_ids(report_ids):
         category = get_speech_category(speech_row.speaker, speech_row.speaker_id)
         category_to_row_count[category] += 1
@@ -779,10 +787,18 @@ def _get_new_row_counts(session: Session, report_ids: list[int]) -> NewRowCounts
             and speech_row.speaker is not None
         ):
             label_to_row_count[speech_row.speaker] += 1
+            label_to_parliament_numbers.setdefault(speech_row.speaker, set()).add(
+                report_id_to_parliament_number[speech_row.report_id]
+            )
+    whole_name_labels = get_labels_holding_whole_name(
+        label_to_parliament_numbers,
+        build_speaker_lookups(CRUDSpeaker(session).get_all()),
+    )
     return NewRowCounts(
         category_to_row_count[AttributionCategory.LINKED],
         category_to_row_count[AttributionCategory.NAMED_UNLINKED],
         dict(label_to_row_count),
+        frozenset(whole_name_labels),
     )
 
 
@@ -886,11 +902,16 @@ def _add_window_result(run_result: RunResult, window_result: RunResult) -> None:
         run_result.label_to_row_count[label] = (
             run_result.label_to_row_count.get(label, 0) + row_count
         )
+    run_result.whole_name_labels.update(window_result.whole_name_labels)
 
 
 def _send_success_alerts(run_result: RunResult) -> None:
     if run_result.label_to_row_count:
-        _send_alert(build_unlinked_labels_message(run_result.label_to_row_count))
+        _send_alert(
+            build_unlinked_labels_message(
+                run_result.label_to_row_count, frozenset(run_result.whole_name_labels)
+            )
+        )
     if run_result.report_links_stale > 0:
         _send_alert(build_stale_report_links_message(run_result.report_links_stale))
     for held_report in run_result.held_reports_to_alert:
@@ -981,6 +1002,7 @@ def populate_refresh_runs(
                 new_row_counts.named_unlinked_row_count
             )
             window_result.label_to_row_count = new_row_counts.label_to_row_count
+            window_result.whole_name_labels = set(new_row_counts.whole_name_labels)
             unlinked_share = get_unlinked_share(
                 new_row_counts.linked_row_count, new_row_counts.named_unlinked_row_count
             )

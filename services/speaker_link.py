@@ -141,6 +141,7 @@ _WHITESPACE_RE = re.compile(r"\s+")
 _INVERTED_NAME_RE = re.compile(r"^([A-Z][a-z]+), ([A-Z][a-z]+)$")
 _DOUBLED_LABEL_RE = re.compile(r"^(.{6,}?)\s+\1$")
 _PARENTHESIS_RE = re.compile(r"\(([^)]+)\)")
+_LABEL_PUNCTUATION_RE = re.compile(r"[()\[\]:;,]")
 _TITLE_DOT_PREFIX_RE = re.compile(r"^(Mr|Mrs|Dr|Ms)\.\s+")
 _GLUED_TITLE_RE = re.compile(r"^(Mr|Mrs|Dr|Ms|Mdm)([A-Z])")
 _TITLED_RE = re.compile(r"^(?:Mr|Mrs|Ms|Mdm|Dr|Miss|Inche|Encik|Assoc|Prof|Er)\b")
@@ -1025,6 +1026,34 @@ def _get_untitled_bracket_speaker_id(
     return name_parliament_number_to_speaker_id.get(
         (canonical_names.pop(), parliament_number)
     )
+
+
+# NOTE: the same whole-name test as an untitled bracket, run over every run of words in the label, so a title or an office around the name does not hide it
+def label_holds_whole_name(
+    label: str, parliament_number: int, lookups: SpeakerLookups
+) -> bool:
+    words = _LABEL_PUNCTUATION_RE.sub(" ", label).split()
+    return any(
+        resolve_whole_canonical_name(
+            normalize_name(" ".join(words[start:end])), parliament_number, lookups
+        )
+        is not None
+        for start in range(len(words))
+        for end in range(start + 1, len(words) + 1)
+    )
+
+
+def get_labels_holding_whole_name(
+    label_to_parliament_numbers: dict[str, set[int]], lookups: SpeakerLookups
+) -> set[str]:
+    return {
+        label
+        for label, parliament_numbers in label_to_parliament_numbers.items()
+        if any(
+            label_holds_whole_name(label, parliament_number, lookups)
+            for parliament_number in parliament_numbers
+        )
+    }
 
 
 def resolve_speech_speaker_id(

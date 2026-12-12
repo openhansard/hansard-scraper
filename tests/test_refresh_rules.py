@@ -267,6 +267,53 @@ def test_labels_sort_by_row_count_then_label() -> None:
     assert "Mr C (2 rows); Mr A (1 rows); Mr B (1 rows)" in message
 
 
+def test_labels_message_without_a_whole_name_label_keeps_the_registry_advice() -> None:
+    assert build_unlinked_labels_message({"Mr Nobody": 2}) == (
+        "Speaker labels with no registry match: Mr Nobody (2 rows). "
+        "Add the members to the registry, then link them with scripts/apply_speaker_links.py."
+    )
+
+
+def test_labels_message_puts_a_whole_name_label_first_and_chair_forms_on_their_own_line() -> (
+    None
+):
+    jasmin_lau_label = "The Acting Minister for Manpower (Jasmin Lau)"
+
+    message = build_unlinked_labels_message(
+        {
+            "The Chairman": 235,
+            "Mr Deputy Speaker": 6,
+            jasmin_lau_label: 1,
+            "Mr Nobody": 2,
+        },
+        frozenset({jasmin_lau_label}),
+    )
+
+    whole_name_line, other_line, chair_line = message.split("\n")
+    assert whole_name_line.startswith(
+        f"Speaker labels that hold the whole name of a member in the registry: {jasmin_lau_label} (1 rows)."
+    )
+    assert "already in the registry" in whole_name_line
+    assert "Add the members" not in whole_name_line
+    assert other_line.startswith(
+        "Speaker labels with no registry match: Mr Nobody (2 rows)."
+    )
+    assert "Add the members to the registry" in other_line
+    assert "The Chairman (235 rows); Mr Deputy Speaker (6 rows)" in chair_line
+    assert "Add the members" not in chair_line
+    assert message.count(jasmin_lau_label) == 1
+    assert message.count("The Chairman") == 1
+
+
+def test_labels_message_with_chair_forms_only_has_one_line_and_no_advice() -> None:
+    message = build_unlinked_labels_message({"The Chairman": 3, "Mr Chairman": 1})
+
+    assert (
+        message
+        == "Chair forms, left unlinked on purpose: The Chairman (3 rows); Mr Chairman (1 rows)."
+    )
+
+
 def test_unread_division_openings_message_lists_the_ids_up_to_the_limit() -> None:
     short_message = build_unread_division_openings_message([101, 102])
     long_message = build_unread_division_openings_message(

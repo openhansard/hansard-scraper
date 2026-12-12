@@ -5,7 +5,11 @@ import pytest
 
 from database.speaker import Speaker
 from services.attendance import build_speaker_lookups
-from services.speaker_link import resolve_speech_speaker_id
+from services.speaker_link import (
+    get_labels_holding_whole_name,
+    label_holds_whole_name,
+    resolve_speech_speaker_id,
+)
 
 _PARTY = "People's Action Party"
 _SPEAKERS = (
@@ -290,3 +294,53 @@ def test_speaker_label_in_the_13th_parliament_links_to_the_speaker_of_the_day() 
     )
 
     assert speaker_id == _NAME_AND_PARLIAMENT_TO_SPEAKER_ID[("Tan Chuan-Jin", 13)]
+
+
+@pytest.mark.parametrize(
+    ("label", "parliament"),
+    [
+        ("The Acting Minister for Manpower (Jasmin Lau)", 15),
+        ("The Acting Minister for Manpower (Ms Jasmin Lau)", 15),
+        ("Lau Jasmin", 15),
+        ("The Minister for Manpower Jasmin Lau, acting", 15),
+        (
+            "The Minister of State for Home Affairs (Dr Lee Boon Yang (for the Minister for Home Affairs))",
+            6,
+        ),
+    ],
+)
+def test_a_label_holds_a_whole_name_on_the_roster_of_its_parliament(
+    label: str, parliament: int
+) -> None:
+    assert label_holds_whole_name(label, parliament, _LOOKUPS)
+
+
+@pytest.mark.parametrize(
+    ("label", "parliament"),
+    [
+        ("The Chairman", 15),
+        ("Mr Deputy Speaker", 15),
+        ("The Acting Minister for Manpower (Jasmin Tan)", 15),
+        ("The Acting Minister for Manpower (Jasmin)", 15),
+        ("The Acting Minister for Manpower (Jasmin Lau)", 9),
+        ("The Minister for Manpower", 15),
+    ],
+)
+def test_a_label_without_a_whole_roster_name_holds_none(
+    label: str, parliament: int
+) -> None:
+    assert not label_holds_whole_name(label, parliament, _LOOKUPS)
+
+
+def test_the_labels_that_hold_a_whole_name_are_found_in_any_of_their_parliaments() -> (
+    None
+):
+    label_to_parliament_numbers = {
+        "The Acting Minister for Manpower (Jasmin Lau)": {9, 15},
+        "The Acting Minister for Manpower (Jasmin Lau) ": {9},
+        "The Chairman": {15},
+    }
+
+    assert get_labels_holding_whole_name(label_to_parliament_numbers, _LOOKUPS) == {
+        "The Acting Minister for Manpower (Jasmin Lau)"
+    }
