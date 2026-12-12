@@ -470,7 +470,7 @@ def test_an_office_only_label_links_to_the_one_present_holder(
             id="a second member prints the office on an unlinked row",
         ),
         pytest.param(
-            "The Acting Minister for Manpower (Jasmin Lau)",
+            "The Acting Minister for Manpower (Ang Mo Kio)",
             [_Entry("Lau Jasmin", "Acting Minister for Manpower")],
             id="a label with a bracket",
         ),

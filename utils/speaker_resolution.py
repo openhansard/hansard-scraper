@@ -432,6 +432,19 @@ def resolve_canonical_name(
     return None
 
 
+# NOTE: only the tiers that need every word of the name; the hand list, the spelling, subset and prefix tiers and the surname fallback can match on part of a name.
+def resolve_whole_canonical_name(
+    name: str, parliament_number: int, lookups: SpeakerLookups
+) -> Optional[str]:
+    normalized = period_normalize(name)
+    words = normalized.split()
+    return (
+        lookups.direct.get((normalized, parliament_number))
+        or lookups.inverted.get((normalize_for_lookup(name), parliament_number))
+        or lookups.wordset.get((frozenset(words), len(words), parliament_number))
+    )
+
+
 @dataclass(frozen=True)
 class StrictNameMatch:
     canonical_name: str

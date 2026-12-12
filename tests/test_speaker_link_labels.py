@@ -121,6 +121,27 @@ _SPEAKERS = (
         is_legislative_assembly=False,
         parliament_number=6,
     ),
+    Speaker(
+        id=17,
+        name="Jasmin Lau",
+        party=_PARTY,
+        is_legislative_assembly=False,
+        parliament_number=15,
+    ),
+    Speaker(
+        id=18,
+        name="Lee Boon Yang",
+        party=_PARTY,
+        is_legislative_assembly=False,
+        parliament_number=6,
+    ),
+    Speaker(
+        id=19,
+        name="Mohamad Maidin B P M",
+        party=_PARTY,
+        is_legislative_assembly=False,
+        parliament_number=9,
+    ),
 )
 _LOOKUPS = build_speaker_lookups(list(_SPEAKERS))
 _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
@@ -154,6 +175,23 @@ _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
         ("Assoc Prof. Ho Peng Kee", 9, 15),
         ("Assoc. Prof. Ho Peng Kee", 9, 15),
         ("Assoc.Prof. Ho Peng Kee", 9, 15),
+        ("The Acting Minister for Manpower (Jasmin Lau)", 15, 17),
+        (
+            "The Acting Minister for Manpower (Jasmin Lau) (for the Prime Minister)",
+            15,
+            17,
+        ),
+        (
+            "The Minister of State for Home Affairs (Dr Lee Boon Yang (for the Minister for Home Affairs))",
+            6,
+            18,
+        ),
+        (
+            "The Parliamentary Secretary to the Minister for Education (Encik Mohamad Maidin B P M (Marine Parade))",
+            9,
+            19,
+        ),
+        ("The Chairman (Teo Chee Hean)", 9, 2),
     ],
 )
 def test_label_that_names_a_member_links_to_that_member(
@@ -164,6 +202,68 @@ def test_label_that_names_a_member_links_to_that_member(
     )
 
     assert speaker_id == expected_speaker_id
+
+
+@pytest.mark.parametrize(
+    ("label", "parliament"),
+    [
+        pytest.param(
+            "The Acting Minister for Manpower (Lau)",
+            15,
+            id="one word after an office is not read as a surname",
+        ),
+        pytest.param(
+            "The Parliamentary Secretary to the Minister for Education (Mohamad Maidin)",
+            9,
+            id="part of a name after an office is not read as the whole name",
+        ),
+        pytest.param(
+            "The Minister for Education (Teo Chee Hean) (Ho Peng Kee)",
+            9,
+            id="two brackets that name two members name neither",
+        ),
+        pytest.param(
+            "The Minister for Manpower Mr Tan Ah Kow (Jasmin Lau)",
+            15,
+            id="a bracket after an office that prints a name is not read as a name",
+        ),
+        pytest.param(
+            "The Acting Minister for Manpower (Jasmin Lau) (Mr Tan Ah Kow)",
+            15,
+            id="a titled bracket that links to no one is not passed over",
+        ),
+        pytest.param(
+            "Mr Tan Ah Kow (Jasmin Lau)",
+            15,
+            id="a bracket after a name that links to no one is not read as a name",
+        ),
+        pytest.param(
+            "Manpower (Jasmin Lau)",
+            15,
+            id="a bracket after text that is not an office is not read as a name",
+        ),
+    ],
+)
+def test_bracket_that_does_not_name_an_office_holder_alone_stays_unlinked(
+    label: str, parliament: int
+) -> None:
+    speaker_id = resolve_speech_speaker_id(
+        label, parliament, None, _LOOKUPS, _NAME_AND_PARLIAMENT_TO_SPEAKER_ID
+    )
+
+    assert speaker_id is None
+
+
+def test_untitled_bracket_after_a_member_stays_a_constituency() -> None:
+    speaker_id = resolve_speech_speaker_id(
+        "Mr Desmond Choo (Tan Chuan-Jin)",
+        13,
+        None,
+        _LOOKUPS,
+        _NAME_AND_PARLIAMENT_TO_SPEAKER_ID,
+    )
+
+    assert speaker_id == _NAME_AND_PARLIAMENT_TO_SPEAKER_ID[("Desmond Choo", 13)]
 
 
 def test_speaker_label_in_the_15th_parliament_links_to_the_speaker() -> None:

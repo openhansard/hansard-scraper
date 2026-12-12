@@ -36,12 +36,20 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
-from utils.office import fold_office, get_label_office
+from utils.office import (
+    Bracket,
+    fold_office,
+    get_label_office,
+    is_name_bracket,
+    parse_brackets,
+    remove_brackets,
+)
 from utils.parliament_numbers import infer_parliament
 from utils.speaker_resolution import (
     SpeakerLookups,
     resolve_canonical_name,
     resolve_strict_canonical_name,
+    resolve_whole_canonical_name,
 )
 from utils.speaker_resolution_constants import (
     COLONIAL_PARLIAMENT_FALLBACKS,
@@ -714,9 +722,8 @@ def _clean_speaker_label(speaker_label: str) -> str:
     return doubled.group(1) if doubled is not None else speaker_label
 
 
-def _is_title_in_parentheses(match: re.Match) -> bool:
-    inner = _TITLE_DOT_PREFIX_RE.sub(r"\1 ", match.group(1).strip())
-    return strip_title(inner) != inner
+def _get_bracket_name(bracket: Bracket) -> str:
+    return remove_brackets(bracket.inner, parse_brackets(bracket.inner))
 
 
 def get_holders_on(terms: Sequence[tuple[date, date, str]], day: date) -> list[str]:
@@ -975,6 +982,47 @@ def _get_role_key(
     return None
 
 
+def _get_label_name_speaker_id(
+    label_name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> Optional[int]:
+    label_name = _GLUED_TITLE_RE.sub(r"\1 \2", label_name)
+    label_name = _TITLE_DOT_PREFIX_RE.sub(r"\1 ", label_name)
+    name = normalize_name(strip_title(label_name))
+    if not name:
+        return None
+    return _get_speaker_id(
+        name, parliament_number, lookups, name_parliament_number_to_speaker_id
+    )
+
+
+def _is_title_after_first_word(text: str) -> bool:
+    words = text.split()
+    word_runs = [" ".join(words[index:]) for index in range(1, len(words))]
+    return any(strip_title(word_run) != word_run for word_run in word_runs)
+
+
+def _get_untitled_bracket_speaker_id(
+    brackets: list[Bracket],
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> Optional[int]:
+    canonical_names = {
+        resolve_whole_canonical_name(
+            normalize_name(_get_bracket_name(bracket)), parliament_number, lookups
+        )
+        for bracket in brackets
+    } - {None}
+    if len(canonical_names) != 1:
+        return None
+    return name_parliament_number_to_speaker_id.get(
+        (canonical_names.pop(), parliament_number)
+    )
+
+
 def resolve_speech_speaker_id(
     speaker: str,
     parliament_number: int,
@@ -1023,28 +1071,41 @@ def resolve_speech_speaker_id(
                 name_parliament_number_to_speaker_id,
             )
 
-    parenthesised_matches = list(_PARENTHESIS_RE.finditer(speaker_label))
-    if parenthesised_matches:
-        title_match = next(
-            (
-                match
-                for match in reversed(parenthesised_matches)
-                if _is_title_in_parentheses(match)
-            ),
-            None,
+    brackets = parse_brackets(speaker_label)
+    title_bracket = next(
+        (bracket for bracket in reversed(brackets) if is_name_bracket(bracket)),
+        None,
+    )
+    if title_bracket is not None:
+        return _get_label_name_speaker_id(
+            _get_bracket_name(title_bracket),
+            parliament_number,
+            lookups,
+            name_parliament_number_to_speaker_id,
         )
-        if title_match is not None:
-            speaker_label = title_match.group(1).strip()
-        else:
-            speaker_label = speaker_label[: parenthesised_matches[0].start()].strip()
-    speaker_label = _GLUED_TITLE_RE.sub(r"\1 \2", speaker_label)
-    speaker_label = _TITLE_DOT_PREFIX_RE.sub(r"\1 ", speaker_label)
-    name = normalize_name(strip_title(speaker_label))
-    if not name:
+    if not brackets:
+        return _get_label_name_speaker_id(
+            speaker_label,
+            parliament_number,
+            lookups,
+            name_parliament_number_to_speaker_id,
+        )
+    text_before_brackets = speaker_label[: brackets[0].start].strip()
+    speaker_id = _get_label_name_speaker_id(
+        text_before_brackets,
+        parliament_number,
+        lookups,
+        name_parliament_number_to_speaker_id,
+    )
+    if speaker_id is not None:
+        return speaker_id
+    # NOTE: a bracket with no title is a constituency after a member's name; only after an office that prints no name can it hold the holder's name
+    if get_label_office(text_before_brackets) is None or _is_title_after_first_word(
+        text_before_brackets
+    ):
         return None
-
-    return _get_speaker_id(
-        name, parliament_number, lookups, name_parliament_number_to_speaker_id
+    return _get_untitled_bracket_speaker_id(
+        brackets, parliament_number, lookups, name_parliament_number_to_speaker_id
     )
 
 
