@@ -145,7 +145,9 @@ _SPEAKERS = (
 )
 _LOOKUPS = build_speaker_lookups(list(_SPEAKERS))
 _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
-    (speaker.name, speaker.parliament_number): speaker.id for speaker in _SPEAKERS
+    (speaker.name, speaker.parliament_number): speaker.id
+    for speaker in _SPEAKERS
+    if speaker.id is not None
 }
 
 

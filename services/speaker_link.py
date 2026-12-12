@@ -1011,11 +1011,15 @@ def _get_untitled_bracket_speaker_id(
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> Optional[int]:
     canonical_names = {
-        resolve_whole_canonical_name(
-            normalize_name(_get_bracket_name(bracket)), parliament_number, lookups
-        )
+        canonical_name
         for bracket in brackets
-    } - {None}
+        if (
+            canonical_name := resolve_whole_canonical_name(
+                normalize_name(_get_bracket_name(bracket)), parliament_number, lookups
+            )
+        )
+        is not None
+    }
     if len(canonical_names) != 1:
         return None
     return name_parliament_number_to_speaker_id.get(
