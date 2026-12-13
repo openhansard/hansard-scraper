@@ -607,6 +607,38 @@ The home minutes run logs in with this role too. The grants on `minutes`, `minut
 
 The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. The API's reader never selects those two columns.
 
+## Supervised writes from a GitHub Actions workflow
+
+A fix to stored rows reaches production through a supervised write, which the daily jobs never do. `.github/workflows/apply.yml` runs one from the pushed commit, so no write login lives on a laptop and no worktree drifts from `master`. The workflow runs `scripts/run_write_chain.py`.
+
+The workflow runs by hand from the Actions tab, on `master`. Its inputs are:
+
+- `command`: the write, as `scripts.apply_x arguments`. The command must start with a `scripts.apply_` module. A plan file goes under `write-chain/`, for example `scripts.apply_speaker_links write-chain/plan.json`.
+- `follow_ons`: the passes the write needs, separated by `;`, in the same form. `CLAUDE.md` says which ones a write needs.
+
+The `plan` job logs in with the read-only role, runs the dry run, takes the figures before the write, and uploads `write-chain/`. The `apply` job waits on the `production` environment's required reviewer. It then downloads the plan, checks that no `refresh_run` is `RUNNING`, commits the write, runs each follow-on as a dry run and then a commit, and stops at the first failure. It uploads the figures after the write. The figures file is committed afterwards, as `CLAUDE.md` asks.
+
+A follow-on's plan reads the rows the write leaves, so a follow-on has no dry run in the `plan` job. The reviewer approves the write's plan, and the log of each follow-on's dry run is in the `apply` job.
+
+The `apply` job logs in as `hansard_apply`. It can write every table except the raw responses, the run logs and the captures of outside pages, and it holds no DDL. A migration, a new table's grants and the speaker loads stay with the owner role. The maintainers run this SQL, and the build never does. Run it again after a migration adds a table.
+
+```sql
+CREATE ROLE hansard_apply LOGIN PASSWORD '<set by the maintainers>';
+GRANT CONNECT ON DATABASE <database> TO hansard_apply;
+GRANT USAGE ON SCHEMA public TO hansard_apply;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO hansard_apply;
+GRANT INSERT, UPDATE, DELETE, MAINTAIN ON ALL TABLES IN SCHEMA public TO hansard_apply;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO hansard_apply;
+REVOKE INSERT, UPDATE, DELETE ON
+    hansardwebsiteresponse, hansardsittingdateresponse, report_recheck,
+    refresh_run, recheck_run, minutes_run, minutes_index_capture,
+    actssupplementcapture, billssupplementcapture, repealedactscapture,
+    alembic_version, report_search, report_search_word
+FROM hansard_apply;
+```
+
+The repository secrets are `HANSARD_READONLY_DATABASE_URL`, for the `plan` job, and `HANSARD_APPLY_DATABASE_URL`, held in the `production` environment so that only an approved run reads it.
+
 ## The `refresh_run` contract the API reads
 
 The API reads `refresh_run` with the read grant in "Write role SQL". The contract has three parts.
