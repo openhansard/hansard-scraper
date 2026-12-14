@@ -95,13 +95,13 @@ flowchart TD
 
 From [docs/benchmark.md](docs/benchmark.md), surveyed 18 October 2026.
 
-| | This project | SPRS | Pair Search | Par-leh-mate |
-|---|---|---|---|---|
-| Unit of text | One speech | One page per report | One report | One paragraph |
-| Speech linked to a member | Yes | No, a printed name only | Not stated | By cleaned name match |
-| Procedural lines | Kept apart, with no speaker | Printed in the text | Not stated | Not stated |
-| Published accuracy | Figures after every rebuild, and an audit | None | Click rank only | None |
-| API or download | Not yet | Undocumented JSON endpoints | None public | BigQuery, access required |
+| | This project | SPRS | Par-leh-mate |
+|---|---|---|---|
+| Unit of text | One speech | One page per report | One paragraph |
+| Speech linked to a member | Yes | No, a printed name only | By cleaned name match |
+| Procedural lines | Kept apart, with no speaker | Printed in the text | Not stated |
+| Published accuracy | Figures after every rebuild, and an audit | None | None |
+| API or download | Not yet | Undocumented JSON endpoints | BigQuery, access required |
 
 ## Known limits
 
