@@ -1,6 +1,7 @@
 import argparse
 import re
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -56,11 +57,21 @@ _LOST_OR_REPAIRED_PATTERN = "|".join(
 _SITTING_BATCH = 25
 
 
+@dataclass(frozen=True)
+class ReportChanges:
+    speech_transcripts: list[TextChange]
+    report_markdowns: list[TextChange]
+
+
 def _repair_as_before(text: str) -> str:
     text = re.sub(_FORMER_CLOSING_QUOTE_PATTERN, _CLOSING_DOUBLE_QUOTE, text)
     for lost_word, word in _FORMER_LOST_WORD_TO_REPAIRED_WORD.items():
         text = text.replace(lost_word, word)
     return re.sub(_FORMER_POUND_SIGN_PATTERN, _POUND_SIGN, text)
+
+
+def _has_formerly_repaired_character(parsed_text: str) -> bool:
+    return _repair_as_before(parsed_text) != parsed_text
 
 
 def _remove_whitespace(text: str) -> str:
@@ -71,7 +82,7 @@ def _remove_whitespace(text: str) -> str:
 def _build_text_change(
     row_id: int, stored_text: str, parsed_text: str
 ) -> Optional[TextChange]:
-    if _repair_as_before(parsed_text) == parsed_text:
+    if not _has_formerly_repaired_character(parsed_text):
         return None
     parsed_forms = iter(re.findall(_LOST_OR_REPAIRED_PATTERN, parsed_text))
     text = re.sub(
@@ -128,9 +139,7 @@ def _build_transcript_changes(
     return [text_change for text_change in text_changes if text_change is not None]
 
 
-def _get_report_changes(
-    session: Session,
-) -> tuple[list[TextChange], list[TextChange]]:
+def _get_report_changes(session: Session) -> ReportChanges:
     report_id_to_unlabelled_range = {
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
@@ -147,12 +156,13 @@ def _get_report_changes(
     markdown_changes = []
     for report in CRUDReport(session).get_by_ids(report_ids):
         markdown = get_cleaned_report_markdown(report.content, report.report_version)
+        if not _has_formerly_repaired_character(markdown):
+            continue
         markdown_change = _build_text_change(
             report.id, report.markdown_content, markdown
         )
-        if markdown_change is None:
-            continue
-        markdown_changes.append(markdown_change)
+        if markdown_change is not None:
+            markdown_changes.append(markdown_change)
         transcript_changes.extend(
             _build_transcript_changes(
                 report.id,
@@ -166,7 +176,7 @@ def _get_report_changes(
             )
         )
     session.expunge_all()
-    return transcript_changes, markdown_changes
+    return ReportChanges(transcript_changes, markdown_changes)
 
 
 def _get_sitting_changes(session: Session) -> list[TextChange]:
@@ -190,10 +200,10 @@ def _get_sitting_changes(session: Session) -> list[TextChange]:
 
 
 def _get_plan(session: Session) -> LostCharacterPlan:
-    speech_transcripts, report_markdowns = _get_report_changes(session)
+    report_changes = _get_report_changes(session)
     return LostCharacterPlan(
-        speech_transcripts=tuple(speech_transcripts),
-        report_markdowns=tuple(report_markdowns),
+        speech_transcripts=tuple(report_changes.speech_transcripts),
+        report_markdowns=tuple(report_changes.report_markdowns),
         sitting_markdowns=tuple(_get_sitting_changes(session)),
     )
 

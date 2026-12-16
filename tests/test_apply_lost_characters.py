@@ -188,3 +188,19 @@ def test_plan_refuses_a_row_with_another_change_in_its_words(
         apply_lost_characters(plan_path, is_commit=False)
 
     assert not plan_path.exists()
+
+
+def test_plan_finds_a_replaced_character_in_a_speech_when_the_markdown_is_already_right(
+    scratch_session: Session, plan_path: Path
+) -> None:
+    _seed_rows(scratch_session)
+    report = scratch_session.exec(select(Report)).one()
+    report.markdown_content = get_cleaned_report_markdown(
+        _REPORT_HTML, ReportVersion.SPRS2
+    )
+    scratch_session.commit()
+
+    apply_lost_characters(plan_path, is_commit=False)
+
+    plan = LostCharacterPlan.model_validate_json(plan_path.read_text())
+    assert (len(plan.speech_transcripts), len(plan.report_markdowns)) == (1, 0)
