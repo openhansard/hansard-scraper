@@ -71,9 +71,7 @@ The `Name` column is the name this rulebook, the report and the maintainers' pag
 |---|---|---|
 | `nbsp_space` | a non-breaking space, or an emphasis tag holding only one, is an ordinary space | 25 |
 | `character_reference` | an en dash, curly quote or accented letter kept as printed; in reports 20889, 43635, 22063, 22624, 23133, 23268, 23325 and 24685 the row keeps the ASCII fold ("-" for an en dash, "'" for a curly quote) | 26 |
-| `lost_closing_quote` | "�?" after a Latin letter, digit or punctuation mark is a closing curly quote | 27 |
 | `mojibake_repair` | a run of broken characters re-read as UTF-8 ("faÃ§ade" is "façade") | 28 |
-| `lost_character_restored` | a lost character restored where one answer fits ("entrep�t" is "entrepôt"; "�" before a digit is "£") | 29 |
 | `byte_order_mark` | a U+FEFF removed | 30 |
 | `newer_system_cleanup` | an empty emphasis tag becomes a space, a `(proc text)` marker is removed, an inline image is removed | 32, 33 |
 | `column_page_marker` | a Column or Page marker paragraph absent | 34 |
@@ -243,9 +241,7 @@ A difference that is one of these has the class `LISTED_CHANGE`. The names on th
 
 - `nbsp_space`: a non-breaking space, or an emphasis tag holding only one, is an ordinary space.
 - `character_reference`: an en dash, curly quote or accented letter is kept as printed. In some older reports the row keeps the plain form instead ("-" for an en dash, "'" for a curly quote); that is also listed.
-- `lost_closing_quote`: the broken pair "�?" after a letter, digit or punctuation mark is a closing curly quote.
 - `mojibake_repair`: a run of broken characters is re-read as UTF-8, so "faÃ§ade" is "façade".
-- `lost_character_restored`: a lost character is restored where one answer fits, so "entrep�t" is "entrepôt" and "�" before a digit is "£".
 - `byte_order_mark`: a byte-order mark is removed.
 - `newer_system_cleanup`: an empty emphasis tag becomes a space, a `(proc text)` marker is removed, an inline image is removed.
 - `column_page_marker`: a Column or Page marker paragraph is absent.

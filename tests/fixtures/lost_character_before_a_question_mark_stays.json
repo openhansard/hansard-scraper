@@ -1,5 +1,5 @@
 {
-  "why": "SPRS sends a closing double quote as U+FFFD followed by \"?\"; the row gets the closing quote back.",
+  "why": "SPRS sends a closing double quote as U+FFFD followed by \"?\"; the row keeps both as SPRS sends them.",
   "source_report_id": 23867,
   "report_version": "sprs2",
   "report_type": "written-answer",
@@ -20,7 +20,7 @@
     ],
     [
       "Mr Lim Hng Kiang",
-      "The Ministerial Committee's recommendations set the broad strategic directions for Singapore's R&D landscape for the future. MTI will take the cue from the recommendations in drawing up the Science and Technology (“S&T”) Plan for 2006-2010.",
+      "The Ministerial Committee's recommendations set the broad strategic directions for Singapore's R&D landscape for the future. MTI will take the cue from the recommendations in drawing up the Science and Technology (“S&T�?) Plan for 2006-2010.",
       "SPEECH"
     ],
     [
