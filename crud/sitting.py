@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 
 from sqlalchemy import or_, text, update
 from sqlmodel import Session, col, func, select
@@ -109,8 +109,29 @@ class CRUDSitting:
         statement = select(Sitting)
         return list(self.session.exec(statement).all())
 
+    def get_ids_by_html_full_content_substrings(
+        self, substrings: Sequence[str]
+    ) -> list[int]:
+        statement = (
+            select(col(Sitting.id))
+            .where(
+                or_(
+                    *[
+                        func.strpos(Sitting.html_full_content, substring) > 0
+                        for substring in substrings
+                    ]
+                )
+            )
+            .order_by(col(Sitting.id))
+        )
+        return list(self.session.exec(statement).all())
+
     def get_by_ids(self, sitting_ids: list[int]) -> list[Sitting]:
-        statement = select(Sitting).where(col(Sitting.id).in_(sitting_ids))
+        statement = (
+            select(Sitting)
+            .where(col(Sitting.id).in_(sitting_ids))
+            .order_by(col(Sitting.id))
+        )
         return list(self.session.exec(statement).all())
 
     def get_by_sitting_dates(self, sitting_dates: list[str]) -> list[Sitting]:

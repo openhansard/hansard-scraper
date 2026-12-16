@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, Sequence
 
 import sqlalchemy
-from sqlalchemy import SQLColumnExpression, not_, text
+from sqlalchemy import SQLColumnExpression, not_, or_, text
 from sqlmodel import Session, col, delete, exists, func, select
 
 from database.report import Report
@@ -239,6 +239,21 @@ class CRUDReport:
         statement = (
             select(col(Report.id))
             .where(col(Report.content).regexp_match(pattern))
+            .order_by(col(Report.id))
+        )
+        return list(self.session.exec(statement).all())
+
+    def get_ids_by_content_substrings(self, substrings: Sequence[str]) -> list[int]:
+        statement = (
+            select(col(Report.id))
+            .where(
+                or_(
+                    *[
+                        func.strpos(Report.content, substring) > 0
+                        for substring in substrings
+                    ]
+                )
+            )
             .order_by(col(Report.id))
         )
         return list(self.session.exec(statement).all())
