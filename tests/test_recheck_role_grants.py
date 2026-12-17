@@ -74,6 +74,7 @@ def recorded_recheck_statements(
     scratch_engine: Engine,
     scratch_session: Session,
     fake_parliament: FakeParliament,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[list[str]]:
     seed_stored_sitting(scratch_session)
     report_ids = sorted(
@@ -98,6 +99,7 @@ def recorded_recheck_statements(
         _SINGAPORE_RUN_MINUTE,
         tzinfo=SINGAPORE_TIMEZONE,
     ).astimezone(timezone.utc)
+    monkeypatch.setattr(report_rechecks, "_get_utc_now", lambda: now)
     CRUDRecheckRun(scratch_session).create(
         RecheckRun(started_at=now - timedelta(hours=_STALE_RUN_HOURS))
     )
