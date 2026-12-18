@@ -4,29 +4,46 @@ from types import ModuleType
 
 from sqlalchemy import Connection, text
 
-_MIGRATION_PATH = (
-    Path(__file__).parent.parent
-    / "alembic"
-    / "versions"
-    / "d4a91c7e5b28_add_report_search_views.py"
+_VERSIONS_DIRECTORY = Path(__file__).parent.parent / "alembic" / "versions"
+_INITIAL_MIGRATION_PATH = (
+    _VERSIONS_DIRECTORY / "d4a91c7e5b28_add_report_search_views.py"
+)
+_WIDEN_MIGRATION_PATH = (
+    _VERSIONS_DIRECTORY / "f8a4c2e19b37_widen_report_search_word_with_mention_counts.py"
 )
 REPORT_SEARCH_VIEW_NAMES = ("report_search", "report_search_word")
 
 
-def _load_migration() -> ModuleType:
-    spec = spec_from_file_location("report_search_views_migration", _MIGRATION_PATH)
+def _load_migration(path: Path, module_name: str) -> ModuleType:
+    spec = spec_from_file_location(module_name, path)
     assert spec is not None and spec.loader is not None
     migration = module_from_spec(spec)
     spec.loader.exec_module(migration)
     return migration
 
 
-# NOTE: these run the migration's own statements, so a test sees the views the migration builds and not a copy of them
+# NOTE: these run the migrations' own statements, so a test sees the views the migrations build and not a copy of them
 def create_report_search_views(connection: Connection, schema: str) -> None:
-    for statement in _load_migration().get_upgrade_statements(schema):
+    for statement in _load_migration(
+        _INITIAL_MIGRATION_PATH, "report_search_views_migration"
+    ).get_upgrade_statements(schema):
+        connection.execute(text(statement))
+    for statement in _load_migration(
+        _WIDEN_MIGRATION_PATH, "widen_report_search_word_migration"
+    ).get_upgrade_statements(schema):
         connection.execute(text(statement))
 
 
 def drop_report_search_views(connection: Connection, schema: str) -> None:
-    for statement in _load_migration().get_downgrade_statements(schema):
+    for statement in _load_migration(
+        _INITIAL_MIGRATION_PATH, "report_search_views_migration"
+    ).get_downgrade_statements(schema):
         connection.execute(text(statement))
+
+
+def swap_report_search_word(
+    connection: Connection, schema: str, is_upgrade: bool
+) -> None:
+    _load_migration(
+        _WIDEN_MIGRATION_PATH, "widen_report_search_word_migration"
+    ).swap_report_search_word(connection, schema, is_upgrade)

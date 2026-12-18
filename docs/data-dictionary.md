@@ -897,12 +897,14 @@ A materialized view with one row per report, whether or not the report has text.
 
 ### report_search_word
 
-A materialized view with one row per word that `report_search.search_tsv` holds, built with `ts_stat` over that column. It has no SQLModel class. The API reads it for the rarity of each typed word. The query inside `ts_stat` is a string that names the schema of `report_search`, and Postgres reads it at refresh time. Because pg_dump cannot see that dependency, a restore refreshes the two views in name order, so neither view may be renamed. Step 26 of the daily refresh refreshes it right after `report_search`.
+A materialized view with one row per word that `report_search.search_tsv` holds, built by unnesting that column. It has no SQLModel class. Migration `d4a91c7e5b28` added it, and migration `f8a4c2e19b37` widened it with `report_ids` and `mention_counts` and replaced `ts_stat` with a direct read of `report_search`, so `pg_dump` sees the dependency directly. The API reads it for candidate reports, mention counts, and the rarity of each typed word. Step 26 of the daily refresh refreshes it concurrently right after `report_search`.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `lexeme` | text | A stemmed word as the `english` search configuration stores it. Unique. |
 | `report_count` | int | How many reports' `search_tsv` hold the word, counted once per report. |
+| `report_ids` | int[] | Ascending `Report.id` values whose `search_tsv` holds the word. |
+| `mention_counts` | smallint[] | For each report in `report_ids` at the same index, the number of stored positions in `search_tsv` for the word (1 to 256). |
 
 ---
 

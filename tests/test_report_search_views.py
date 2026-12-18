@@ -11,14 +11,17 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
 from enums import ReportType
 from tests.bill_seed import seed_bill_report
-from tests.report_search_views import drop_report_search_views
+from tests.report_search_views import drop_report_search_views, swap_report_search_word
 
 _ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 _DOWN_REVISION = "711e4cf78235"
 _REVISION = "d4a91c7e5b28"
+_WIDEN_DOWN_REVISION = "9ab48fdf592a"
+_WIDEN_REVISION = "f8a4c2e19b37"
 _VIEW_COUNT = len(REPORT_SEARCH_VIEW_NAMES)
 _SITTING_DATE = datetime(2025, 3, 5)
 _FIRST_TEXT = "Housing grants help families."
@@ -135,6 +138,56 @@ def test_report_search_word_counts_the_reports_that_hold_each_word(
     assert "the" not in lexeme_to_report_count
 
 
+def test_report_search_word_keeps_ascending_report_ids_and_mention_counts(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+    third_report_id = seed_bill_report(
+        scratch_session,
+        "bill-4#",
+        ReportType.BILL,
+        _SITTING_DATE,
+        "Housing Policy",
+        ["Housing relief helps families."],
+    )
+    _refresh(scratch_session)
+
+    word_rows = scratch_session.execute(
+        text(
+            "SELECT lexeme, report_count, report_ids, mention_counts "
+            "FROM report_search_word ORDER BY lexeme"
+        )
+    ).all()
+    lexeme_to_word = {
+        word_row.lexeme: (
+            word_row.report_count,
+            word_row.report_ids,
+            word_row.mention_counts,
+        )
+        for word_row in word_rows
+    }
+    assert lexeme_to_word["hous"] == (
+        2,
+        [report_ids["first"], third_report_id],
+        [3, 2],
+    )
+    assert lexeme_to_word["famili"] == (
+        2,
+        [report_ids["first"], third_report_id],
+        [1, 1],
+    )
+    expected_rows = scratch_session.execute(
+        text(
+            "SELECT word.lexeme, count(*)::integer AS report_count, "
+            "array_agg(report_search.report_id ORDER BY report_search.report_id) AS report_ids, "
+            "array_agg(cardinality(word.positions)::smallint ORDER BY report_search.report_id) AS mention_counts "
+            "FROM report_search, unnest(report_search.search_tsv) AS word "
+            "GROUP BY word.lexeme ORDER BY word.lexeme"
+        )
+    ).all()
+    assert word_rows == expected_rows
+
+
 def test_a_text_write_reaches_the_views_at_the_next_refresh(
     scratch_session: Session,
 ) -> None:
@@ -153,17 +206,16 @@ def test_a_text_write_reaches_the_views_at_the_next_refresh(
     assert "'hawker'" in _get_search_tsv(scratch_session, report_ids["first"])
 
 
-def test_the_word_view_names_its_own_schema_in_the_ts_stat_string(
+def test_the_word_view_reads_the_report_view_directly_without_ts_stat(
     scratch_session: Session,
 ) -> None:
-    schema = scratch_session.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
-
     definition = scratch_session.execute(
         text("SELECT pg_get_viewdef('report_search_word'::regclass)")
     ).scalar_one()
 
-    assert f'"{schema}".report_search' in definition
-    assert "public.report_search" not in definition
+    assert "unnest(" in definition
+    assert "report_search" in definition
+    assert "ts_stat" not in definition
 
 
 def test_a_refresh_under_the_search_path_postgres_17_sets_still_reads_the_report_view(
@@ -276,3 +328,75 @@ def test_the_downgrade_drops_what_the_upgrade_creates() -> None:
     word_drop = downgrade_sql.index('"public".report_search_word')
     report_drop = downgrade_sql.index('"public".report_search;')
     assert word_drop < report_drop
+
+
+def test_swap_report_search_word_preserves_grants_and_swaps_columns(
+    scratch_engine: Engine,
+) -> None:
+    with scratch_engine.connect() as connection:
+        transaction = connection.begin()
+        schema = connection.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+        try:
+            connection.execute(text("GRANT SELECT ON report_search_word TO PUBLIC"))
+
+            swap_report_search_word(connection, schema, is_upgrade=False)
+
+            downgraded_columns = list(
+                connection.execute(
+                    text(
+                        "SELECT attname FROM pg_attribute "
+                        "WHERE attrelid = 'report_search_word'::regclass AND attnum > 0 AND NOT attisdropped "
+                        "ORDER BY attnum"
+                    )
+                ).scalars()
+            )
+            assert downgraded_columns == ["lexeme", "report_count"]
+            has_public_select = connection.execute(
+                text(
+                    "SELECT EXISTS ("
+                    "SELECT 1 FROM pg_class, aclexplode(relacl) AS acl "
+                    "WHERE oid = 'report_search_word'::regclass AND acl.grantee = 0 AND acl.privilege_type = 'SELECT'"
+                    ")"
+                )
+            ).scalar_one()
+            assert has_public_select
+
+            swap_report_search_word(connection, schema, is_upgrade=True)
+
+            upgraded_columns = list(
+                connection.execute(
+                    text(
+                        "SELECT attname FROM pg_attribute "
+                        "WHERE attrelid = 'report_search_word'::regclass AND attnum > 0 AND NOT attisdropped "
+                        "ORDER BY attnum"
+                    )
+                ).scalars()
+            )
+            assert upgraded_columns == [
+                "lexeme",
+                "report_count",
+                "report_ids",
+                "mention_counts",
+            ]
+            has_public_select = connection.execute(
+                text(
+                    "SELECT EXISTS ("
+                    "SELECT 1 FROM pg_class, aclexplode(relacl) AS acl "
+                    "WHERE oid = 'report_search_word'::regclass AND acl.grantee = 0 AND acl.privilege_type = 'SELECT'"
+                    ")"
+                )
+            ).scalar_one()
+            assert has_public_select
+            assert "ix_report_search_word_lexeme" in set(
+                connection.execute(_INDEX_NAMES_STATEMENT).scalars()
+            )
+        finally:
+            transaction.rollback()
+
+
+def test_widening_migration_refuses_offline_sql_and_keeps_one_head() -> None:
+    assert len(ScriptDirectory.from_config(Config(str(_ALEMBIC_INI))).get_heads()) == 1
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_WIDEN_DOWN_REVISION, _WIDEN_REVISION, True)
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_WIDEN_REVISION, _WIDEN_DOWN_REVISION, False)
