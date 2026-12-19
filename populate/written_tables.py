@@ -1,6 +1,10 @@
 from sqlmodel import Session
 
-from crud.report_search import CRUDReportSearch
+from crud.report_search import (
+    REPORT_SEARCH_MAIN_VIEW_NAMES,
+    REPORT_SEARCH_WILDCARD_VIEW_NAMES,
+    CRUDReportSearch,
+)
 from crud.vacuum import CRUDVacuum
 from exceptions import HansardWriteCheckError
 from logs import logger
@@ -25,6 +29,8 @@ def vacuum_analyze_written_tables(session: Session, table_names: list[str]) -> N
 def refresh_report_search_views(session: Session) -> None:
     # NOTE: the report search views are rebuilt only by the nightly run, so a write that deletes or retitles a report, or changes paragraph text, would leave the count one too high and a page short until then; the views refresh in REPORT_SEARCH_VIEW_NAMES order
     session.commit()
-    CRUDReportSearch(session).refresh_views()
+    CRUDReportSearch(session).refresh_views(REPORT_SEARCH_MAIN_VIEW_NAMES)
+    session.commit()
+    CRUDReportSearch(session).refresh_views(REPORT_SEARCH_WILDCARD_VIEW_NAMES)
     session.commit()
     logger.info("Refreshed the report search views")

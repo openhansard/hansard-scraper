@@ -28,7 +28,7 @@ The script has 78 numbered steps. `bash rebuild.sh N` resumes at step N; `bash r
 
 Scripts that write a plan run their dry run first, then `--commit` against that plan. The wrapper does not pause for review between them. A step whose external input is unset is skipped and logged, so a completed run may still lack tables.
 
-The last step, `refresh_report_search_views`, fills the `report_search`, `report_search_fact` and `report_search_word` materialized views. Setup's `create_tables` step builds them empty, because the migration runs before any speech row exists. The step runs last so that the views hold the final speech text and report titles. It refreshes `report_search` first, because the other two read it, and the fact view before the word view.
+The last step, `refresh_report_search_views`, fills the `report_search`, `report_search_fact`, `report_search_word` and `report_search_wildcard_word` materialized views. Setup's `create_tables` step builds them empty, because the migration runs before any speech row exists. The step runs last so that the views hold the final speech text and report titles. It refreshes `report_search` first, because the others read it, and the fact view before the word views.
 
 ## Variables
 

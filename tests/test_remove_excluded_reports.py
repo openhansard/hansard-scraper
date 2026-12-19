@@ -12,7 +12,7 @@ import scripts.remove_excluded_reports as remove_excluded_reports_script
 from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
 from crud.report_asker_repeat import CRUDReportAskerRepeat
-from crud.report_search import CRUDReportSearch
+from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill_report_speaker import BillReportSpeaker
 from database.bill_stage_line import BillStageLine
@@ -492,10 +492,18 @@ def test_commit_refreshes_the_report_search_views_so_a_removed_report_leaves_the
         ).one()
         for report_id in (_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID)
     )
-    CRUDReportSearch(scratch_session).refresh_views()
+    CRUDReportSearch(scratch_session).refresh_views(REPORT_SEARCH_VIEW_NAMES)
     scratch_session.commit()
     fact_statement = text("SELECT report_id FROM report_search_fact ORDER BY report_id")
+    wildcard_statement = text(
+        "SELECT coalesce(clean_ids, '{}') || coalesce(other_ids, '{}') "
+        "FROM report_search_wildcard_word WHERE word = 'hello'"
+    )
     assert set(scratch_session.execute(fact_statement).scalars()) == {
+        excluded_id,
+        kept_id,
+    }
+    assert set(scratch_session.execute(wildcard_statement).scalar_one()) == {
         excluded_id,
         kept_id,
     }
@@ -504,6 +512,7 @@ def test_commit_refreshes_the_report_search_views_so_a_removed_report_leaves_the
 
     scratch_session.expire_all()
     assert list(scratch_session.execute(fact_statement).scalars()) == [kept_id]
+    assert scratch_session.execute(wildcard_statement).scalar_one() == [kept_id]
 
 
 def test_commit_refuses_when_fewer_division_rows_are_deleted_than_planned(

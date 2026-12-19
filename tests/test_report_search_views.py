@@ -18,6 +18,7 @@ from tests.bill_seed import seed_bill_report
 from tests.report_search_views import (
     copy_report_search_fact_grants,
     drop_report_search_views,
+    get_report_search_wildcard_word_statements,
     swap_report_search_fact,
     swap_report_search_word,
 )
@@ -31,6 +32,8 @@ _FACT_DOWN_REVISION = _WIDEN_REVISION
 _FACT_REVISION = "a7c3e5f1b92d"
 _FACT_WIDEN_DOWN_REVISION = _FACT_REVISION
 _FACT_WIDEN_REVISION = "b6e1d9a4c0f2"
+_WILDCARD_DOWN_REVISION = _FACT_WIDEN_REVISION
+_WILDCARD_REVISION = "b3d7e1f90a26"
 _INITIAL_VIEW_COUNT = 2
 _SITTING_DATE = datetime(2025, 3, 5)
 _FIRST_TEXT = "Housing grants help families."
@@ -45,7 +48,7 @@ _AGGREGATE_EXISTS_STATEMENT = text(
 )
 _INDEX_NAMES_STATEMENT = text(
     "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() "
-    "AND tablename IN ('report_search', 'report_search_word')"
+    "AND tablename IN ('report_search', 'report_search_word', 'report_search_wildcard_word')"
 )
 
 
@@ -74,7 +77,7 @@ def _seed_reports(session: Session) -> dict[str, int]:
 
 
 def _refresh(session: Session) -> None:
-    CRUDReportSearch(session).refresh_views()
+    CRUDReportSearch(session).refresh_views(REPORT_SEARCH_VIEW_NAMES)
     session.commit()
 
 
@@ -253,11 +256,12 @@ def test_the_views_have_the_unique_and_gin_indexes_a_concurrent_refresh_needs(
     assert index_names == {
         "ix_report_search_report_id",
         "ix_report_search_search_tsv",
+        "ix_report_search_wildcard_word_word",
         "ix_report_search_word_lexeme",
     }
 
 
-def test_the_downgrade_drops_both_views_and_the_aggregate(
+def test_the_downgrade_drops_every_view_and_the_aggregate(
     scratch_engine: Engine,
 ) -> None:
     with scratch_engine.connect() as connection:
@@ -416,6 +420,7 @@ def test_the_views_refresh_in_the_order_the_fact_and_word_rows_need() -> None:
         "report_search",
         "report_search_fact",
         "report_search_word",
+        "report_search_wildcard_word",
     )
 
 
@@ -631,3 +636,132 @@ def test_the_fact_widening_migration_refuses_offline_sql_and_keeps_one_head() ->
         _get_sql(_FACT_WIDEN_DOWN_REVISION, _FACT_WIDEN_REVISION, True)
     with pytest.raises(RuntimeError, match="online only"):
         _get_sql(_FACT_WIDEN_REVISION, _FACT_WIDEN_DOWN_REVISION, False)
+
+
+def _get_wildcard_word_rows(
+    session: Session,
+) -> dict[str, tuple[list[int] | None, list[int] | None]]:
+    return {
+        row.word: (row.clean_ids, row.other_ids)
+        for row in session.execute(
+            text("SELECT word, clean_ids, other_ids FROM report_search_wildcard_word")
+        )
+    }
+
+
+def test_the_wildcard_word_list_splits_each_words_reports_into_clean_and_other(
+    scratch_session: Session,
+) -> None:
+    plain_report_id = seed_bill_report(
+        scratch_session,
+        "bill-5#",
+        ReportType.BILL,
+        _SITTING_DATE,
+        "Employment Bill",
+        ["Employment rules change. Fund re-employment of workers."],
+    )
+    marked_report_id = seed_bill_report(
+        scratch_session,
+        "bill-6#",
+        ReportType.BILL,
+        _SITTING_DATE,
+        "Pay Bill",
+        ["Staff re-employment and the workers' fund, and a/b split, e.g. $5.00."],
+    )
+    _refresh(scratch_session)
+
+    rows = _get_wildcard_word_rows(scratch_session)
+
+    assert rows["employment"] == ([plain_report_id], [marked_report_id])
+    assert rows["workers"] == ([plain_report_id], [marked_report_id])
+    assert rows["re"] == (None, [plain_report_id, marked_report_id])
+    assert rows["fund"] == ([plain_report_id], [marked_report_id])
+    assert "the" not in rows
+    assert all(
+        (clean_ids or []) == sorted(clean_ids or [])
+        and (other_ids or []) == sorted(other_ids or [])
+        for clean_ids, other_ids in rows.values()
+    )
+
+
+def test_a_word_holding_a_letter_that_lowercases_to_ascii_is_never_clean(
+    scratch_session: Session,
+) -> None:
+    report_id = seed_bill_report(
+        scratch_session,
+        "bill-7#",
+        ReportType.BILL,
+        _SITTING_DATE,
+        "Trade Bill",
+        ["Trade with İstanbul grew by 5K units."],
+    )
+    _refresh(scratch_session)
+
+    rows = _get_wildcard_word_rows(scratch_session)
+
+    assert rows["istanbul"] == (None, [report_id])
+    assert rows["5k"] == (None, [report_id])
+    assert rows["trade"] == ([report_id], None)
+
+
+def test_a_word_the_exact_pattern_cannot_hold_lists_every_report_as_other(
+    scratch_session: Session,
+) -> None:
+    report_id = seed_bill_report(
+        scratch_session,
+        "bill-7#",
+        ReportType.BILL,
+        _SITTING_DATE,
+        "Cafe Bill",
+        ["The café bill and a thirty-letter word abcdefghijklmnopqrstuvwxyzabcd."],
+    )
+    _refresh(scratch_session)
+
+    rows = _get_wildcard_word_rows(scratch_session)
+
+    assert rows["café"] == (None, [report_id])
+    assert rows["abcdefghijklmnopqrstuvwxyzabcd"] == (None, [report_id])
+
+
+def test_the_wildcard_word_list_reads_the_report_view_and_refreshes_under_the_postgres_17_search_path(
+    scratch_session: Session,
+) -> None:
+    _seed_reports(scratch_session)
+    _refresh(scratch_session)
+    schema = scratch_session.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+    definition = scratch_session.execute(
+        text("SELECT pg_get_viewdef('report_search_wildcard_word'::regclass)")
+    ).scalar_one()
+    scratch_session.execute(text("SET LOCAL search_path = pg_catalog, pg_temp"))
+
+    scratch_session.execute(
+        text(
+            f'REFRESH MATERIALIZED VIEW CONCURRENTLY "{schema}".report_search_wildcard_word'
+        )
+    )
+    scratch_session.commit()
+
+    assert "report_search" in definition
+    assert scratch_session.execute(
+        text(f'SELECT count(*) FROM "{schema}".report_search_wildcard_word')
+    ).scalar_one()
+
+
+def test_the_wildcard_migration_builds_one_view_and_keeps_one_head() -> None:
+    upgrade_sql = "\n".join(get_report_search_wildcard_word_statements("public", True))
+    downgrade_sql = "\n".join(
+        get_report_search_wildcard_word_statements("public", False)
+    )
+
+    assert upgrade_sql.count("CREATE MATERIALIZED VIEW") == 1
+    assert upgrade_sql.count("WITH DATA") == 1
+    assert upgrade_sql.count("CREATE UNIQUE INDEX") == 1
+    assert downgrade_sql.count("DROP MATERIALIZED VIEW") == 1
+    assert len(ScriptDirectory.from_config(Config(str(_ALEMBIC_INI))).get_heads()) == 1
+
+
+def test_the_wildcard_migration_refuses_offline_sql() -> None:
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_WILDCARD_DOWN_REVISION, _WILDCARD_REVISION, True)
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_WILDCARD_REVISION, _WILDCARD_DOWN_REVISION, False)

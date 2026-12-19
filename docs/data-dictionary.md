@@ -43,7 +43,7 @@ The sitting API returns five nested lists: permissions to be absent (PTBA), deba
 
 ## Tables
 
-The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, and recorded votes, then the three report search views. Every table also has an integer primary key `id`, which the field tables leave out. The three views have no `id` column.
+The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, and recorded votes, then the four report search views. Every table also has an integer primary key `id`, which the field tables leave out. The four views have no `id` column.
 
 ### Report
 
@@ -897,7 +897,7 @@ A materialized view with one row per report, whether or not the report has text.
 
 ### report_search_fact
 
-A materialized view with one row per report that `report_search` holds and `report` still has. It has no SQLModel class. Migration `a7c3e5f1b92d` builds it from `report_search` and `report`, and migration `b6e1d9a4c0f2` adds `parliament_number` and `report_type`. The API's report search joins the word rows to it, so it reads one narrow row per report instead of probing `report_search` and `report` once for each report that holds a word, and it takes the report count and the mean length from it. A search under a Parliament, date, report type, Ministry, Act, asked-by or takedown filter cuts the report ids on this view before it ranks them. Step 26 of the daily refresh refreshes it concurrently after `report_search` and before `report_search_word`, and a supervised write refreshes all three views after its last commit. A report's title, date or length changes here only at a refresh, and a report deleted since the last refresh stays until the next one.
+A materialized view with one row per report that `report_search` holds and `report` still has. It has no SQLModel class. Migration `a7c3e5f1b92d` builds it from `report_search` and `report`, and migration `b6e1d9a4c0f2` adds `parliament_number` and `report_type`. The API's report search joins the word rows to it, so it reads one narrow row per report instead of probing `report_search` and `report` once for each report that holds a word, and it takes the report count and the mean length from it. A search under a Parliament, date, report type, Ministry, Act, asked-by or takedown filter cuts the report ids on this view before it ranks them. Step 26 of the daily refresh refreshes it concurrently after `report_search` and before `report_search_word`, and a supervised write refreshes all four views after its last commit. A report's title, date or length changes here only at a refresh, and a report deleted since the last refresh stays until the next one.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -919,6 +919,17 @@ A materialized view with one row per word that `report_search.search_tsv` holds,
 | `report_count` | int | How many reports' `search_tsv` hold the word, counted once per report. |
 | `report_ids` | int[] | Ascending `Report.id` values whose `search_tsv` holds the word. |
 | `mention_counts` | smallint[] | For each report in `report_ids` at the same index, the number of stored positions in `search_tsv` for the word (1 to 256). |
+
+### report_search_wildcard_word
+
+A materialized view with one row per word that appears in a report's paragraphs or title, split at every character that is not a letter or digit and lowercased, and left out when the `english` search configuration would read it as a stop word. It has no SQLModel class. Migration `b3d7e1f90a26` builds it from `speech.transcript` and `report.title` of every report in `report_search`, so a wildcard search finds a word by its letters as the paragraph check does, which the stemmed `report_search_word` cannot. Step 26 of the daily refresh refreshes it concurrently after `report_search_word`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `word` | text, collation `C` | The word, lowercased. Unique. |
+| `clean_ids` | int[] | Ascending `Report.id` values where the word has a position with a space, comma, semicolon, bracket, quote, `$`, `%` or sentence end on both sides. Null for a word that is not 1 to 20 characters of `a` to `z` and `0` to `9`, and when no report holds it clean. |
+| `other_ids` | int[] | Ascending `Report.id` values where the word stands only beside a hyphen, an apostrophe, a slash or another mark. A word that is not 1 to 20 characters of `a` to `z` and `0` to `9` lists every report here. Null when it has none. |
+
 
 ---
 

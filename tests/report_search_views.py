@@ -18,10 +18,14 @@ _FACT_WIDEN_MIGRATION_PATH = (
     _VERSIONS_DIRECTORY
     / "b6e1d9a4c0f2_widen_report_search_fact_with_parliament_and_type.py"
 )
+_WILDCARD_MIGRATION_PATH = (
+    _VERSIONS_DIRECTORY / "b3d7e1f90a26_add_report_search_wildcard_word.py"
+)
 REPORT_SEARCH_VIEW_NAMES = (
     "report_search",
     "report_search_fact",
     "report_search_word",
+    "report_search_wildcard_word",
 )
 
 
@@ -51,9 +55,17 @@ def create_report_search_views(connection: Connection, schema: str) -> None:
         _FACT_WIDEN_MIGRATION_PATH, "widen_report_search_fact_migration"
     ).get_upgrade_statements(schema):
         connection.execute(text(statement))
+    for statement in _load_migration(
+        _WILDCARD_MIGRATION_PATH, "report_search_wildcard_word_migration"
+    ).get_upgrade_statements(schema):
+        connection.execute(text(statement))
 
 
 def drop_report_search_views(connection: Connection, schema: str) -> None:
+    for statement in _load_migration(
+        _WILDCARD_MIGRATION_PATH, "report_search_wildcard_word_migration"
+    ).get_downgrade_statements(schema):
+        connection.execute(text(statement))
     for statement in _load_migration(
         _FACT_MIGRATION_PATH, "report_search_fact_migration"
     ).get_downgrade_statements(schema):
@@ -84,3 +96,14 @@ def swap_report_search_fact(
     _load_migration(
         _FACT_WIDEN_MIGRATION_PATH, "widen_report_search_fact_migration"
     ).swap_report_search_fact(connection, schema, is_upgrade)
+
+
+def get_report_search_wildcard_word_statements(
+    schema: str, is_upgrade: bool
+) -> list[str]:
+    migration = _load_migration(
+        _WILDCARD_MIGRATION_PATH, "report_search_wildcard_word_migration"
+    )
+    if is_upgrade:
+        return migration.get_upgrade_statements(schema)
+    return migration.get_downgrade_statements(schema)

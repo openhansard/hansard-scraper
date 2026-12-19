@@ -13,7 +13,11 @@ from crud.hansard_sitting_date_response import CRUDHansardSittingDateResponse
 from crud.hansard_website_response import CRUDHansardWebsiteResponse
 from crud.refresh_run import CRUDRefreshRun
 from crud.report import CRUDReport
-from crud.report_search import CRUDReportSearch
+from crud.report_search import (
+    REPORT_SEARCH_MAIN_VIEW_NAMES,
+    REPORT_SEARCH_WILDCARD_VIEW_NAMES,
+    CRUDReportSearch,
+)
 from crud.sitting import CRUDSitting, SittingCopyRow
 from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech
@@ -1041,9 +1045,11 @@ def populate_refresh_runs(
             None if latest_sitting_date is None else latest_sitting_date.date()
         )
         _vacuum_analyze_tables(session)
-        CRUDReportSearch(session).refresh_views()
+        CRUDReportSearch(session).refresh_views(REPORT_SEARCH_MAIN_VIEW_NAMES)
         session.commit()
         run_result.report_links_stale = populate_report_links(session)
+        session.commit()
+        CRUDReportSearch(session).refresh_views(REPORT_SEARCH_WILDCARD_VIEW_NAMES)
         session.commit()
         _send_success_alerts(run_result)
         is_success_alerts_sent = True

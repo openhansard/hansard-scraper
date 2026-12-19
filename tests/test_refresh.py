@@ -16,7 +16,12 @@ import populate.refresh_runs as refresh_runs
 import services.hansard_sitting_date_response as hansard_sitting_date_response_service
 from crud.attendance import CRUDAttendance
 from crud.refresh_run import CRUDRefreshRun
-from crud.report_search import CRUDReportSearch
+from crud.report_search import (
+    REPORT_SEARCH_MAIN_VIEW_NAMES,
+    REPORT_SEARCH_VIEW_NAMES,
+    REPORT_SEARCH_WILDCARD_VIEW_NAMES,
+    CRUDReportSearch,
+)
 from crud.speech import CRUDSpeech
 from crud.vacuum import CRUDVacuum
 from database.attached_file import AttachedFile
@@ -1039,7 +1044,7 @@ def test_clean_run_refreshes_report_search_after_the_vacuum_and_before_report_li
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # NOTE: the views outlive the tables a test truncates, so empty them before the run refills them
-    CRUDReportSearch(scratch_session).refresh_views()
+    CRUDReportSearch(scratch_session).refresh_views(REPORT_SEARCH_VIEW_NAMES)
     scratch_session.commit()
     assert _get_report_search_counts(scratch_engine) == (0, 0)
     seed_stored_sitting(scratch_session)
@@ -1051,9 +1056,11 @@ def test_clean_run_refreshes_report_search_after_the_vacuum_and_before_report_li
         vacuum_analyze(crud_vacuum, table_name)
         events.append(f"vacuum {table_name}")
 
-    def record_and_refresh_views(crud_report_search: CRUDReportSearch) -> None:
-        events.append("refresh views")
-        refresh_views(crud_report_search)
+    def record_and_refresh_views(
+        crud_report_search: CRUDReportSearch, view_names: tuple[str, ...]
+    ) -> None:
+        events.append(f"refresh {', '.join(view_names)}")
+        refresh_views(crud_report_search, view_names)
 
     def record_and_populate_report_links(session: Session) -> int:
         events.append("report links")
@@ -1070,7 +1077,12 @@ def test_clean_run_refreshes_report_search_after_the_vacuum_and_before_report_li
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    assert events[-3:] == ["vacuum attendance", "refresh views", "report links"]
+    assert events[-4:] == [
+        "vacuum attendance",
+        f"refresh {', '.join(REPORT_SEARCH_MAIN_VIEW_NAMES)}",
+        "report links",
+        f"refresh {', '.join(REPORT_SEARCH_WILDCARD_VIEW_NAMES)}",
+    ]
     report_count, view_count = _get_report_search_counts(scratch_engine)
     assert report_count > 0
     assert view_count == report_count
@@ -1085,21 +1097,25 @@ def test_run_that_adds_nothing_still_refreshes_report_search(
     seed_stored_sitting(scratch_session)
     refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
     refresh_views = CRUDReportSearch.refresh_views
-    refresh_count = 0
+    refreshed_view_names: list[tuple[str, ...]] = []
 
-    def count_and_refresh_views(crud_report_search: CRUDReportSearch) -> None:
-        nonlocal refresh_count
-        refresh_count += 1
-        refresh_views(crud_report_search)
+    def record_and_refresh_views(
+        crud_report_search: CRUDReportSearch, view_names: tuple[str, ...]
+    ) -> None:
+        refreshed_view_names.append(view_names)
+        refresh_views(crud_report_search, view_names)
 
-    monkeypatch.setattr(CRUDReportSearch, "refresh_views", count_and_refresh_views)
+    monkeypatch.setattr(CRUDReportSearch, "refresh_views", record_and_refresh_views)
 
     status = refresh_runs.populate_refresh_runs(
         scratch_session, _get_now(fake_parliament), None
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    assert refresh_count == 1
+    assert refreshed_view_names == [
+        REPORT_SEARCH_MAIN_VIEW_NAMES,
+        REPORT_SEARCH_WILDCARD_VIEW_NAMES,
+    ]
 
 
 def test_report_search_refresh_failure_fails_the_run_and_keeps_its_rows(
@@ -1113,7 +1129,9 @@ def test_report_search_refresh_failure_fails_the_run_and_keeps_its_rows(
     table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     report_links_populated = False
 
-    def refresh_views_that_fails(crud_report_search: CRUDReportSearch) -> None:
+    def refresh_views_that_fails(
+        crud_report_search: CRUDReportSearch, view_names: tuple[str, ...]
+    ) -> None:
         raise SQLAlchemyError("report search refresh failure")
 
     def populate_report_links_that_records(session: Session) -> int:
@@ -1161,7 +1179,7 @@ def test_report_search_refresh_database_error_fails_the_run_and_keeps_its_rows(
     seed_stored_sitting(scratch_session)
     table_name_to_row_count_before = _get_table_name_to_row_count(scratch_engine)
     monkeypatch.setattr(
-        "crud.report_search.REPORT_SEARCH_VIEW_NAMES", ("no_such_view",)
+        refresh_runs, "REPORT_SEARCH_MAIN_VIEW_NAMES", ("no_such_view",)
     )
 
     with pytest.raises(SQLAlchemyError):
@@ -1177,6 +1195,60 @@ def test_report_search_refresh_database_error_fails_the_run_and_keeps_its_rows(
     )
     assert "no_such_view" in refresh_run.failure_reason
     _assert_rows_added(scratch_engine, table_name_to_row_count_before, refresh_run)
+    _assert_failure_pinged(alerts)
+
+
+def test_wildcard_refresh_failure_fails_the_run_and_keeps_the_other_views_refreshed(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # NOTE: the views outlive the tables a test truncates, so empty them before the run refills them
+    CRUDReportSearch(scratch_session).refresh_views(REPORT_SEARCH_VIEW_NAMES)
+    scratch_session.commit()
+    seed_stored_sitting(scratch_session)
+    report_links_populated = False
+    refresh_views = CRUDReportSearch.refresh_views
+
+    def refresh_views_that_fails_on_the_wildcard_list(
+        crud_report_search: CRUDReportSearch, view_names: tuple[str, ...]
+    ) -> None:
+        if view_names == REPORT_SEARCH_WILDCARD_VIEW_NAMES:
+            raise SQLAlchemyError("wildcard refresh failure")
+        refresh_views(crud_report_search, view_names)
+
+    def populate_report_links_that_records(session: Session) -> int:
+        nonlocal report_links_populated
+        report_links_populated = True
+        return 0
+
+    monkeypatch.setattr(
+        CRUDReportSearch, "refresh_views", refresh_views_that_fails_on_the_wildcard_list
+    )
+    monkeypatch.setattr(
+        refresh_runs, "populate_report_links", populate_report_links_that_records
+    )
+
+    with pytest.raises(SQLAlchemyError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _get_only_refresh_run(scratch_engine)
+    assert refresh_run.status == RefreshRunStatus.FAILED
+    assert refresh_run.failure_reason is not None
+    assert "wildcard refresh failure" in refresh_run.failure_reason
+    assert report_links_populated
+    report_count, view_count = _get_report_search_counts(scratch_engine)
+    assert report_count > 0
+    assert view_count == report_count
+    with Session(scratch_engine) as session:
+        fact_count = session.execute(
+            text("SELECT count(*) FROM report_search_fact")
+        ).scalar_one()
+    assert fact_count == report_count
     _assert_failure_pinged(alerts)
 
 

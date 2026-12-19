@@ -1,11 +1,19 @@
 import pytest
 from sqlmodel import Session
 
+from crud.report_search import (
+    REPORT_SEARCH_MAIN_VIEW_NAMES,
+    REPORT_SEARCH_WILDCARD_VIEW_NAMES,
+    CRUDReportSearch,
+)
 from crud.vacuum import CRUDVacuum
 from database.report import Report
 from database.speech import Speech
 from exceptions import HansardWriteCheckError
-from populate.written_tables import vacuum_analyze_written_tables
+from populate.written_tables import (
+    refresh_report_search_views,
+    vacuum_analyze_written_tables,
+)
 
 
 def _skip_vacuum_analyze(*args: object) -> None:
@@ -37,3 +45,32 @@ def test_skipped_vacuum_fails_loudly(
         HansardWriteCheckError, match=r"VACUUM \(ANALYZE\) did not run on speech"
     ):
         vacuum_analyze_written_tables(scratch_session, [Speech.__tablename__])
+
+
+def test_report_search_views_refresh_and_commit_before_the_wildcard_list(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    events: list[str] = []
+    commit = scratch_session.commit
+
+    def record_refresh(
+        crud_report_search: CRUDReportSearch, view_names: tuple[str, ...]
+    ) -> None:
+        events.append(f"refresh {', '.join(view_names)}")
+
+    def record_commit() -> None:
+        events.append("commit")
+        commit()
+
+    monkeypatch.setattr(CRUDReportSearch, "refresh_views", record_refresh)
+    monkeypatch.setattr(scratch_session, "commit", record_commit)
+
+    refresh_report_search_views(scratch_session)
+
+    assert events == [
+        "commit",
+        f"refresh {', '.join(REPORT_SEARCH_MAIN_VIEW_NAMES)}",
+        "commit",
+        f"refresh {', '.join(REPORT_SEARCH_WILDCARD_VIEW_NAMES)}",
+        "commit",
+    ]

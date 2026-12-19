@@ -131,6 +131,7 @@ _REFRESH_STATEMENT_STARTS = (
     "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search",
     "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_fact",
     "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_word",
+    "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_wildcard_word",
     "INSERT INTO report_link ",
     "UPDATE refresh_run SET",
 )
