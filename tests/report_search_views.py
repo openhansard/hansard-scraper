@@ -11,7 +11,14 @@ _INITIAL_MIGRATION_PATH = (
 _WIDEN_MIGRATION_PATH = (
     _VERSIONS_DIRECTORY / "f8a4c2e19b37_widen_report_search_word_with_mention_counts.py"
 )
-REPORT_SEARCH_VIEW_NAMES = ("report_search", "report_search_word")
+_FACT_MIGRATION_PATH = (
+    _VERSIONS_DIRECTORY / "a7c3e5f1b92d_add_report_search_fact_view.py"
+)
+REPORT_SEARCH_VIEW_NAMES = (
+    "report_search",
+    "report_search_fact",
+    "report_search_word",
+)
 
 
 def _load_migration(path: Path, module_name: str) -> ModuleType:
@@ -32,9 +39,17 @@ def create_report_search_views(connection: Connection, schema: str) -> None:
         _WIDEN_MIGRATION_PATH, "widen_report_search_word_migration"
     ).get_upgrade_statements(schema):
         connection.execute(text(statement))
+    for statement in _load_migration(
+        _FACT_MIGRATION_PATH, "report_search_fact_migration"
+    ).get_upgrade_statements(schema):
+        connection.execute(text(statement))
 
 
 def drop_report_search_views(connection: Connection, schema: str) -> None:
+    for statement in _load_migration(
+        _FACT_MIGRATION_PATH, "report_search_fact_migration"
+    ).get_downgrade_statements(schema):
+        connection.execute(text(statement))
     for statement in _load_migration(
         _INITIAL_MIGRATION_PATH, "report_search_views_migration"
     ).get_downgrade_statements(schema):
@@ -47,3 +62,9 @@ def swap_report_search_word(
     _load_migration(
         _WIDEN_MIGRATION_PATH, "widen_report_search_word_migration"
     ).swap_report_search_word(connection, schema, is_upgrade)
+
+
+def copy_report_search_fact_grants(connection: Connection, schema: str) -> None:
+    _load_migration(_FACT_MIGRATION_PATH, "report_search_fact_migration")._copy_grants(
+        connection, schema
+    )

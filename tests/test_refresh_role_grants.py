@@ -129,6 +129,7 @@ _REFRESH_STATEMENT_STARTS = (
     "VACUUM (ANALYZE) report",
     "VACUUM (ANALYZE) attendance",
     "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search",
+    "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_fact",
     "REFRESH MATERIALIZED VIEW CONCURRENTLY report_search_word",
     "INSERT INTO report_link ",
     "UPDATE refresh_run SET",

@@ -122,9 +122,9 @@ print(', '.join(sorted({f\"'{int(d)}-{int(m)}-{y}'\" for y, m, d in ids})))
   done
 }
 # The report search views are built empty by the migration. Refresh them after the last write to speech text and report titles.
-# NOTE: report_search_word reads report_search, so they refresh in this order, in one transaction
+# NOTE: report_search_fact and report_search_word read report_search, so they refresh in this order, in one transaction
 refresh_report_search_views() {
-  target_sql "REFRESH MATERIALIZED VIEW report_search; REFRESH MATERIALIZED VIEW report_search_word"
+  target_sql "REFRESH MATERIALIZED VIEW report_search; REFRESH MATERIALIZED VIEW report_search_fact; REFRESH MATERIALIZED VIEW report_search_word"
 }
 # Setup step 3 fetches any sitting the raw tables lack. Refuse it unless they leave nothing to fetch.
 refuse_fetching_sittings() {

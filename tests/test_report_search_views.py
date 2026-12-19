@@ -15,14 +15,20 @@ from alembic.script import ScriptDirectory
 from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
 from enums import ReportType
 from tests.bill_seed import seed_bill_report
-from tests.report_search_views import drop_report_search_views, swap_report_search_word
+from tests.report_search_views import (
+    copy_report_search_fact_grants,
+    drop_report_search_views,
+    swap_report_search_word,
+)
 
 _ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 _DOWN_REVISION = "711e4cf78235"
 _REVISION = "d4a91c7e5b28"
 _WIDEN_DOWN_REVISION = "9ab48fdf592a"
 _WIDEN_REVISION = "f8a4c2e19b37"
-_VIEW_COUNT = len(REPORT_SEARCH_VIEW_NAMES)
+_FACT_DOWN_REVISION = _WIDEN_REVISION
+_FACT_REVISION = "a7c3e5f1b92d"
+_INITIAL_VIEW_COUNT = 2
 _SITTING_DATE = datetime(2025, 3, 5)
 _FIRST_TEXT = "Housing grants help families."
 _SECOND_TEXT = "Housing rules change slowly."
@@ -311,10 +317,10 @@ def _get_sql(from_revision: str, to_revision: str, is_upgrade: bool) -> str:
 def test_the_upgrade_builds_two_views_and_the_aggregate_in_public() -> None:
     upgrade_sql = _get_sql(_DOWN_REVISION, _REVISION, True)
 
-    assert upgrade_sql.count("CREATE MATERIALIZED VIEW") == _VIEW_COUNT
-    assert upgrade_sql.count("WITH DATA") == _VIEW_COUNT
+    assert upgrade_sql.count("CREATE MATERIALIZED VIEW") == _INITIAL_VIEW_COUNT
+    assert upgrade_sql.count("WITH DATA") == _INITIAL_VIEW_COUNT
     assert upgrade_sql.count("CREATE AGGREGATE") == 1
-    assert upgrade_sql.count("CREATE UNIQUE INDEX") == _VIEW_COUNT
+    assert upgrade_sql.count("CREATE UNIQUE INDEX") == _INITIAL_VIEW_COUNT
     assert upgrade_sql.count("USING gin (search_tsv)") == 1
     assert "ts_stat('SELECT search_tsv FROM \"public\".report_search')" in upgrade_sql
     assert "CREATE TABLE" not in upgrade_sql
@@ -323,7 +329,7 @@ def test_the_upgrade_builds_two_views_and_the_aggregate_in_public() -> None:
 def test_the_downgrade_drops_what_the_upgrade_creates() -> None:
     downgrade_sql = _get_sql(_REVISION, _DOWN_REVISION, False)
 
-    assert downgrade_sql.count("DROP MATERIALIZED VIEW") == _VIEW_COUNT
+    assert downgrade_sql.count("DROP MATERIALIZED VIEW") == _INITIAL_VIEW_COUNT
     assert downgrade_sql.count("DROP AGGREGATE") == 1
     word_drop = downgrade_sql.index('"public".report_search_word')
     report_drop = downgrade_sql.index('"public".report_search;')
@@ -400,3 +406,139 @@ def test_widening_migration_refuses_offline_sql_and_keeps_one_head() -> None:
         _get_sql(_WIDEN_DOWN_REVISION, _WIDEN_REVISION, True)
     with pytest.raises(RuntimeError, match="online only"):
         _get_sql(_WIDEN_REVISION, _WIDEN_DOWN_REVISION, False)
+
+
+def test_the_views_refresh_in_the_order_the_fact_and_word_rows_need() -> None:
+    assert REPORT_SEARCH_VIEW_NAMES == (
+        "report_search",
+        "report_search_fact",
+        "report_search_word",
+    )
+
+
+def test_report_search_fact_has_one_row_for_each_report_with_the_columns_the_ranking_reads(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+    _refresh(scratch_session)
+
+    fact_rows = scratch_session.execute(
+        text(
+            "SELECT report_id, character_count, sitting_date, title, title_tsv "
+            "FROM report_search_fact ORDER BY report_id"
+        )
+    ).all()
+
+    expected_rows = scratch_session.execute(
+        text(
+            "SELECT report_search.report_id, report_search.character_count, report.sitting_date, "
+            "report.title, report.title_tsv "
+            "FROM report_search JOIN report ON report.id = report_search.report_id "
+            "ORDER BY report_search.report_id"
+        )
+    ).all()
+    assert fact_rows == expected_rows
+    assert [fact_row.report_id for fact_row in fact_rows] == sorted(report_ids.values())
+    assert [fact_row.character_count for fact_row in fact_rows] == [
+        len(_FIRST_TEXT) + len(_SECOND_TEXT),
+        len(_THIRD_TEXT),
+        0,
+    ]
+
+
+def test_report_search_fact_keeps_a_deleted_report_and_an_old_title_until_the_next_refresh(
+    scratch_session: Session,
+) -> None:
+    report_ids = _seed_reports(scratch_session)
+    _refresh(scratch_session)
+    scratch_session.execute(
+        text("UPDATE report SET title = 'Rent Relief' WHERE id = :report_id"),
+        {"report_id": report_ids["second"]},
+    )
+    scratch_session.execute(
+        text("DELETE FROM speech WHERE report_id = :report_id"),
+        {"report_id": report_ids["textless"]},
+    )
+    scratch_session.execute(
+        text("DELETE FROM report WHERE id = :report_id"),
+        {"report_id": report_ids["textless"]},
+    )
+    scratch_session.commit()
+
+    stale_rows = {
+        row.report_id: row.title
+        for row in scratch_session.execute(
+            text("SELECT report_id, title FROM report_search_fact")
+        )
+    }
+
+    assert stale_rows[report_ids["second"]] == "Hawker Rent"
+    assert report_ids["textless"] in stale_rows
+
+    _refresh(scratch_session)
+
+    fresh_rows = {
+        row.report_id: row.title
+        for row in scratch_session.execute(
+            text("SELECT report_id, title FROM report_search_fact")
+        )
+    }
+    assert fresh_rows[report_ids["second"]] == "Rent Relief"
+    assert report_ids["textless"] not in fresh_rows
+
+
+def test_the_fact_view_has_the_unique_index_a_concurrent_refresh_needs(
+    scratch_session: Session,
+) -> None:
+    index_names = set(
+        scratch_session.execute(
+            text(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() "
+                "AND tablename = 'report_search_fact'"
+            )
+        ).scalars()
+    )
+
+    assert index_names == {"ix_report_search_fact_report_id"}
+
+
+def test_the_fact_view_reads_the_report_view_directly(
+    scratch_session: Session,
+) -> None:
+    definition = scratch_session.execute(
+        text("SELECT pg_get_viewdef('report_search_fact'::regclass)")
+    ).scalar_one()
+
+    assert "report_search" in definition
+
+
+def test_the_fact_view_gets_the_grants_report_search_has(
+    scratch_engine: Engine,
+) -> None:
+    with scratch_engine.connect() as connection:
+        transaction = connection.begin()
+        schema = connection.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+        try:
+            connection.execute(text("GRANT SELECT ON report_search TO PUBLIC"))
+
+            copy_report_search_fact_grants(connection, schema)
+
+            has_public_select = connection.execute(
+                text(
+                    "SELECT EXISTS ("
+                    "SELECT 1 FROM pg_class, aclexplode(relacl) AS acl "
+                    "WHERE oid = 'report_search_fact'::regclass AND acl.grantee = 0 AND acl.privilege_type = 'SELECT'"
+                    ")"
+                )
+            ).scalar_one()
+            assert has_public_select
+        finally:
+            transaction.rollback()
+
+
+def test_the_fact_migration_refuses_offline_sql_and_keeps_one_head() -> None:
+    assert len(ScriptDirectory.from_config(Config(str(_ALEMBIC_INI))).get_heads()) == 1
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_FACT_DOWN_REVISION, _FACT_REVISION, True)
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_FACT_REVISION, _FACT_DOWN_REVISION, False)
