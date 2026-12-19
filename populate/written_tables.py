@@ -1,7 +1,9 @@
 from sqlmodel import Session
 
+from crud.report_search import CRUDReportSearch
 from crud.vacuum import CRUDVacuum
 from exceptions import HansardWriteCheckError
+from logs import logger
 
 
 def vacuum_analyze_written_tables(session: Session, table_names: list[str]) -> None:
@@ -18,3 +20,11 @@ def vacuum_analyze_written_tables(session: Session, table_names: list[str]) -> N
             raise HansardWriteCheckError(
                 f"VACUUM (ANALYZE) did not run on {table_name}; Postgres skips a table the role cannot MAINTAIN"
             )
+
+
+def refresh_report_search_views(session: Session) -> None:
+    # NOTE: the report search views are rebuilt only by the nightly run, so a write that deletes or retitles a report, or changes paragraph text, would leave the count one too high and a page short until then; the views refresh in REPORT_SEARCH_VIEW_NAMES order
+    session.commit()
+    CRUDReportSearch(session).refresh_views()
+    session.commit()
+    logger.info("Refreshed the report search views")

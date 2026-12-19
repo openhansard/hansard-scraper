@@ -13,6 +13,7 @@ from database.init import engine
 from database.refresh_run import RefreshRunStatus
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.written_tables import refresh_report_search_views
 from settings import settings
 from utils.write_target import validate_can_write
 
@@ -79,6 +80,12 @@ def run_write_chain(command: str, follow_ons: str, is_commit: bool) -> None:
         _run_write_command(tokens, is_commit=False)
         _run_write_command(tokens, is_commit=True)
     logger.info(f"Committed: {len(follow_on_tokens) + 1} writes")
+    logger.info(
+        "Writes committed; refreshing the report search views. If this fails, the writes stand and the views stay as they were until the 04:00 refresh"
+    )
+    # NOTE: every committed chain refreshes, because a write that touches report text or titles is not told from one that does not; the refresh runs after the last write so one pass covers them all
+    with Session(engine) as session:
+        refresh_report_search_views(session)
 
 
 if __name__ == "__main__":

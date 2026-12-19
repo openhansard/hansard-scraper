@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, func, select
 
@@ -11,6 +12,7 @@ import scripts.remove_excluded_reports as remove_excluded_reports_script
 from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
 from crud.report_asker_repeat import CRUDReportAskerRepeat
+from crud.report_search import CRUDReportSearch
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill_report_speaker import BillReportSpeaker
 from database.bill_stage_line import BillStageLine
@@ -477,6 +479,31 @@ def test_commit_deletes_exactly_the_planned_report_and_speeches(
     remove_excluded_reports_script.remove_excluded_reports(True, None)
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_speech_count(scratch_session) == 1
+
+
+def test_commit_refreshes_the_report_search_views_so_a_removed_report_leaves_the_count(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    excluded_id, kept_id = (
+        scratch_session.exec(
+            select(Report.id).where(Report.report_id == report_id)
+        ).one()
+        for report_id in (_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID)
+    )
+    CRUDReportSearch(scratch_session).refresh_views()
+    scratch_session.commit()
+    fact_statement = text("SELECT report_id FROM report_search_fact ORDER BY report_id")
+    assert set(scratch_session.execute(fact_statement).scalars()) == {
+        excluded_id,
+        kept_id,
+    }
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    scratch_session.expire_all()
+    assert list(scratch_session.execute(fact_statement).scalars()) == [kept_id]
 
 
 def test_commit_refuses_when_fewer_division_rows_are_deleted_than_planned(

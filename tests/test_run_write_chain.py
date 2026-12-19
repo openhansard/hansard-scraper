@@ -16,6 +16,11 @@ def run_log(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
     run_log: list[tuple[str, bool]] = []
     monkeypatch.setattr(
         run_write_chain,
+        "refresh_report_search_views",
+        lambda session: run_log.append(("refresh report search views", True)),
+    )
+    monkeypatch.setattr(
+        run_write_chain,
         "_run_write_command",
         lambda tokens, is_commit: run_log.append((" ".join(tokens), is_commit)),
     )
@@ -32,7 +37,7 @@ def test_a_dry_run_runs_only_the_write_without_commit(
     assert run_log == [(_WRITE, False)]
 
 
-def test_a_commit_runs_the_write_then_each_follow_on_dry_before_commit(
+def test_a_commit_runs_the_write_then_each_follow_on_dry_before_commit_then_refreshes_the_search_views(
     run_log: list[tuple[str, bool]],
 ) -> None:
     run_chain(_WRITE, _FOLLOW_ONS, is_commit=True)
@@ -43,6 +48,7 @@ def test_a_commit_runs_the_write_then_each_follow_on_dry_before_commit(
         ("scripts.apply_report_askers --report-id 1 2", True),
         ("scripts.apply_report_participants --report-id 1 2", False),
         ("scripts.apply_report_participants --report-id 1 2", True),
+        ("refresh report search views", True),
     ]
 
 
