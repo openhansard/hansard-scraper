@@ -14,6 +14,10 @@ _WIDEN_MIGRATION_PATH = (
 _FACT_MIGRATION_PATH = (
     _VERSIONS_DIRECTORY / "a7c3e5f1b92d_add_report_search_fact_view.py"
 )
+_FACT_WIDEN_MIGRATION_PATH = (
+    _VERSIONS_DIRECTORY
+    / "b6e1d9a4c0f2_widen_report_search_fact_with_parliament_and_type.py"
+)
 REPORT_SEARCH_VIEW_NAMES = (
     "report_search",
     "report_search_fact",
@@ -43,6 +47,10 @@ def create_report_search_views(connection: Connection, schema: str) -> None:
         _FACT_MIGRATION_PATH, "report_search_fact_migration"
     ).get_upgrade_statements(schema):
         connection.execute(text(statement))
+    for statement in _load_migration(
+        _FACT_WIDEN_MIGRATION_PATH, "widen_report_search_fact_migration"
+    ).get_upgrade_statements(schema):
+        connection.execute(text(statement))
 
 
 def drop_report_search_views(connection: Connection, schema: str) -> None:
@@ -68,3 +76,11 @@ def copy_report_search_fact_grants(connection: Connection, schema: str) -> None:
     _load_migration(_FACT_MIGRATION_PATH, "report_search_fact_migration")._copy_grants(
         connection, schema
     )
+
+
+def swap_report_search_fact(
+    connection: Connection, schema: str, is_upgrade: bool
+) -> None:
+    _load_migration(
+        _FACT_WIDEN_MIGRATION_PATH, "widen_report_search_fact_migration"
+    ).swap_report_search_fact(connection, schema, is_upgrade)

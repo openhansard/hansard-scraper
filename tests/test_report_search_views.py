@@ -18,6 +18,7 @@ from tests.bill_seed import seed_bill_report
 from tests.report_search_views import (
     copy_report_search_fact_grants,
     drop_report_search_views,
+    swap_report_search_fact,
     swap_report_search_word,
 )
 
@@ -28,6 +29,8 @@ _WIDEN_DOWN_REVISION = "9ab48fdf592a"
 _WIDEN_REVISION = "f8a4c2e19b37"
 _FACT_DOWN_REVISION = _WIDEN_REVISION
 _FACT_REVISION = "a7c3e5f1b92d"
+_FACT_WIDEN_DOWN_REVISION = _FACT_REVISION
+_FACT_WIDEN_REVISION = "b6e1d9a4c0f2"
 _INITIAL_VIEW_COUNT = 2
 _SITTING_DATE = datetime(2025, 3, 5)
 _FIRST_TEXT = "Housing grants help families."
@@ -542,3 +545,89 @@ def test_the_fact_migration_refuses_offline_sql_and_keeps_one_head() -> None:
         _get_sql(_FACT_DOWN_REVISION, _FACT_REVISION, True)
     with pytest.raises(RuntimeError, match="online only"):
         _get_sql(_FACT_REVISION, _FACT_DOWN_REVISION, False)
+
+
+def test_report_search_fact_carries_the_parliament_and_report_type_the_filters_read(
+    scratch_session: Session,
+) -> None:
+    _seed_reports(scratch_session)
+    _refresh(scratch_session)
+
+    fact_rows = scratch_session.execute(
+        text(
+            "SELECT report_search_fact.report_id, report_search_fact.parliament_number, report_search_fact.report_type "
+            "FROM report_search_fact ORDER BY report_search_fact.report_id"
+        )
+    ).all()
+
+    expected_rows = scratch_session.execute(
+        text(
+            "SELECT report.id, report.parliament_number, report.report_type "
+            "FROM report JOIN report_search ON report.id = report_search.report_id ORDER BY report.id"
+        )
+    ).all()
+    assert fact_rows == expected_rows
+    assert {fact_row.report_type for fact_row in fact_rows} == {ReportType.BILL}
+
+
+def test_swap_report_search_fact_preserves_grants_index_and_swaps_columns(
+    scratch_engine: Engine,
+) -> None:
+    columns_statement = text(
+        "SELECT attname FROM pg_attribute "
+        "WHERE attrelid = 'report_search_fact'::regclass AND attnum > 0 AND NOT attisdropped "
+        "ORDER BY attnum"
+    )
+    has_public_select_statement = text(
+        "SELECT EXISTS ("
+        "SELECT 1 FROM pg_class, aclexplode(relacl) AS acl "
+        "WHERE oid = 'report_search_fact'::regclass AND acl.grantee = 0 AND acl.privilege_type = 'SELECT'"
+        ")"
+    )
+    with scratch_engine.connect() as connection:
+        transaction = connection.begin()
+        schema = connection.execute(_CURRENT_SCHEMA_STATEMENT).scalar_one()
+        try:
+            connection.execute(text("GRANT SELECT ON report_search_fact TO PUBLIC"))
+
+            swap_report_search_fact(connection, schema, is_upgrade=False)
+
+            assert list(connection.execute(columns_statement).scalars()) == [
+                "report_id",
+                "character_count",
+                "sitting_date",
+                "title",
+                "title_tsv",
+            ]
+            assert connection.execute(has_public_select_statement).scalar_one()
+
+            swap_report_search_fact(connection, schema, is_upgrade=True)
+
+            assert list(connection.execute(columns_statement).scalars()) == [
+                "report_id",
+                "character_count",
+                "sitting_date",
+                "title",
+                "title_tsv",
+                "parliament_number",
+                "report_type",
+            ]
+            assert connection.execute(has_public_select_statement).scalar_one()
+            assert "ix_report_search_fact_report_id" in set(
+                connection.execute(
+                    text(
+                        "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() "
+                        "AND tablename = 'report_search_fact'"
+                    )
+                ).scalars()
+            )
+        finally:
+            transaction.rollback()
+
+
+def test_the_fact_widening_migration_refuses_offline_sql_and_keeps_one_head() -> None:
+    assert len(ScriptDirectory.from_config(Config(str(_ALEMBIC_INI))).get_heads()) == 1
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_FACT_WIDEN_DOWN_REVISION, _FACT_WIDEN_REVISION, True)
+    with pytest.raises(RuntimeError, match="online only"):
+        _get_sql(_FACT_WIDEN_REVISION, _FACT_WIDEN_DOWN_REVISION, False)

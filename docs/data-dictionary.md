@@ -897,7 +897,7 @@ A materialized view with one row per report, whether or not the report has text.
 
 ### report_search_fact
 
-A materialized view with one row per report that `report_search` holds and `report` still has. It has no SQLModel class. Migration `a7c3e5f1b92d` builds it from `report_search` and `report`. The API's unfiltered report search joins the word rows to it, so it reads one narrow row per report instead of probing `report_search` and `report` once for each report that holds a word, and it takes the report count and the mean length from it. Step 26 of the daily refresh refreshes it concurrently after `report_search` and before `report_search_word`, and a supervised write refreshes all three views after its last commit. A report's title, date or length changes here only at a refresh, and a report deleted since the last refresh stays until the next one.
+A materialized view with one row per report that `report_search` holds and `report` still has. It has no SQLModel class. Migration `a7c3e5f1b92d` builds it from `report_search` and `report`, and migration `b6e1d9a4c0f2` adds `parliament_number` and `report_type`. The API's report search joins the word rows to it, so it reads one narrow row per report instead of probing `report_search` and `report` once for each report that holds a word, and it takes the report count and the mean length from it. A search under a Parliament, date, report type, Ministry, Act, asked-by or takedown filter cuts the report ids on this view before it ranks them. Step 26 of the daily refresh refreshes it concurrently after `report_search` and before `report_search_word`, and a supervised write refreshes all three views after its last commit. A report's title, date or length changes here only at a refresh, and a report deleted since the last refresh stays until the next one.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -906,6 +906,8 @@ A materialized view with one row per report that `report_search` holds and `repo
 | `sitting_date` | timestamp | `Report.sitting_date`. |
 | `title` | varchar | `Report.title`, which the ranking checks for a quoted phrase. |
 | `title_tsv` | tsvector | `Report.title_tsv`, which the ranking checks for a title match. |
+| `parliament_number` | int | `Report.parliament_number`, which the Parliament filter reads. |
+| `report_type` | varchar | `Report.report_type`, which the report type filter reads. |
 
 ### report_search_word
 
