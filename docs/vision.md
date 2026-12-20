@@ -214,7 +214,7 @@ Count the 14 latest `refresh_run` rows by `started_at`: all must be `SUCCEEDED` 
 
 Search uses a rum index, which cleared most of the search failure, and a second rum index on the sitting date of each speech row, which cleared the rest ([ADR 0010](adr/0010-speech-sitting-date-set-by-each-writer.md)). On production, relevance takes 0.12 to 6.28 s in every shape tested. With the API at hansard `b5608fb`, every date-order shape measured on production takes under 1 s: oldest first "government" 0.43 s and "housing" 0.22 s, newest first "government" 0.47 s, and a Parliament or one-year filter 0.05 to 0.10 s.
 
-A member's party changes inside a Membership (one `Speaker` row per person per Parliament) are stored in `partyaffiliation` and shown as numbered notes beside the party: 39 Memberships and 92 dated spans, each with a source (hansard `0cfea3f`, `83c8946`, `bb46fb8`). The app change is in hansard (`bb46fb8`, adjusted by `fd26361`), and the methods page describes the notes as shipped. Their display on production is unchecked.
+A member's party changes inside a Membership (one `Speaker` row per person per Parliament) are stored in `partyaffiliation` and shown as numbered notes beside the party: 41 Memberships and 113 dated spans, each with a source (hansard `0cfea3f`, `83c8946`, `bb46fb8`). The app change is in hansard (`bb46fb8`, adjusted by `fd26361`), and the methods page describes the notes as shipped. Their display on production is unchecked.
 
 ### The residue behind test 7
 

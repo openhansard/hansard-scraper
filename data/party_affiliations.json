@@ -44,6 +44,28 @@
     ]
   },
   {
+    "name": "Braga, A.J.",
+    "parliament_number": 0,
+    "affiliations": [
+      {
+        "party": "Labour Front",
+        "started_on": "1955-04-02",
+        "started_on_precision": "DAY",
+        "event": "Won Katong for the Labour Front at the 1955 general election.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1955.html"
+      },
+      {
+        "party": "Singapore People's Alliance",
+        "started_on": "1958-11-12",
+        "started_on_precision": "DAY",
+        "event": "Chew Swee Kee said on 12 November 1958 that he was also in the Singapore People's Alliance, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19581113-1.2.4"
+      }
+    ]
+  },
+  {
     "name": "Chew Swee Kee",
     "parliament_number": 0,
     "affiliations": [
@@ -57,11 +79,11 @@
       },
       {
         "party": "Singapore People's Alliance",
-        "started_on": "1959-03-19",
+        "started_on": "1958-11-12",
         "started_on_precision": "DAY",
-        "event": "Francis Thomas told the House on 19 March 1959 that Chew Swee Kee had been Minister for Education of the Singapore People's Alliance and a member of the party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068956-ZZ.00049418-ZZ_1#id003_19590319_S0003_T00061-motion#"
+        "event": "Said on 12 November 1958 that he had joined the Singapore People's Alliance, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19581113-1.2.4"
       }
     ]
   },
@@ -78,6 +100,14 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1955.html"
       },
       {
+        "party": "Independent",
+        "started_on": "1957-04-17",
+        "started_on_precision": "DAY",
+        "event": "The Labour Front's central executive committee decided on 17 April 1957 to accept his resignation from the party, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19570418-1.2.18"
+      },
+      {
         "party": "Workers' Party",
         "started_on": "1961-07-15",
         "started_on_precision": "DAY",
@@ -87,11 +117,11 @@
       },
       {
         "party": "Independent",
-        "started_on": "1963-07-31",
-        "started_on_precision": "DAY",
-        "event": "Left the Workers' Party, as Tun Lim Yew Hock told the House on 31 July 1963.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00069102-ZZ.00051653-ZZ_1#id003_19630731_S0003_T00041-motion#"
+        "started_on": "1963-01",
+        "started_on_precision": "MONTH",
+        "event": "Resigned from the Workers' Party in January 1963.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_283_2005-01-13.html"
       }
     ]
   },
@@ -108,11 +138,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-29",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke for the Barisan Sosialis as her own party in the House on 29 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke for the Barisan Sosialis as her own party in the House on 29 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069033-ZZ.00050639-ZZ_1#id005_19611129_S0002_T00031-motion#"
       }
     ]
@@ -131,11 +169,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       },
       {
         "party": "Singapore People's Alliance",
@@ -161,11 +199,19 @@
       },
       {
         "party": "Independent",
-        "started_on": "1962-07-04",
+        "started_on": "1962-07-03",
         "started_on_precision": "DAY",
         "event": "Told the House on 4 July 1962 that she had conveyed her intention to leave the People's Action Party to its Chairman the day before.",
-        "is_started_on_upper_bound": true,
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069077-ZZ.00051219-ZZ_1#id003_19620704_S0002_T00022-bill#"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1962-08-11",
+        "started_on_precision": "DAY",
+        "event": "The Barisan Sosialis chairman said on 11 August 1962 that she had joined the party, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19620812-1.2.17.3"
       }
     ]
   },
@@ -183,11 +229,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       }
     ]
   },
@@ -330,11 +376,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-20",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 20 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 20 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069026-ZZ.00050590-ZZ_1#id014_19611120_S0003_T00101-motion#"
       }
     ]
@@ -352,11 +406,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-27",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Yong Nyuk Lin named him in the House on 27 November 1961 among the Barisan Sosialis representatives, after he left the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Yong Nyuk Lin named him in the House on 27 November 1961 among the Barisan Sosialis representatives, after he left the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069031-ZZ.00050620-ZZ_1#id004_19611127_S0004_T00041-ministerial-statement#"
       }
     ]
@@ -375,11 +437,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       },
       {
         "party": "Independent",
@@ -405,11 +467,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, and he told the House on 8 February 1956 that he stood for the new party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       },
       {
         "party": "Singapore People's Alliance",
@@ -435,11 +497,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       },
       {
         "party": "Singapore People's Alliance",
@@ -465,11 +527,11 @@
       },
       {
         "party": "Singapore People's Alliance",
-        "started_on": "1959-02-11",
+        "started_on": "1958-11-10",
         "started_on_precision": "DAY",
-        "event": "As Chief Minister, told the House on 11 February 1959 that the Singapore People's Alliance was bound to win the election.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068952-ZZ.00049334-ZZ_1#id018_19590211_S0003_T00131-bill#"
+        "event": "Formed the Singapore People's Alliance on 10 November 1958.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1149_2010-06-14.html"
       }
     ]
   },
@@ -486,11 +548,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-27",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
@@ -508,11 +578,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-27",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
@@ -575,11 +653,11 @@
       },
       {
         "party": "Independent",
-        "started_on": "1960-08-04",
+        "started_on": "1960-07-27",
         "started_on_precision": "DAY",
-        "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
+        "event": "The People's Action Party's central executive committee decided at a special meeting on 27 July 1960 to expel him, with the Members for Hong Lim and Aljunied, The Straits Times reported on 29 July 1960.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19600729-1.2.11"
       },
       {
         "party": "United People's Party",
@@ -604,11 +682,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-28",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069032-ZZ.00050629-ZZ_1#id005_19611128_S0004_T00041-motion#"
       }
     ]
@@ -627,11 +713,11 @@
       },
       {
         "party": "Independent",
-        "started_on": "1960-08-04",
+        "started_on": "1960-07-27",
         "started_on_precision": "DAY",
-        "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
+        "event": "The People's Action Party's central executive committee decided at a special meeting on 27 July 1960 to expel him, with the Members for Punggol and Aljunied, The Straits Times reported on 29 July 1960.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19600729-1.2.11"
       },
       {
         "party": "Independent",
@@ -694,11 +780,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-17",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 17 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 17 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069025-ZZ.00050571-ZZ_1#id059_19611117_S0002_T00021-bill#"
       }
     ]
@@ -760,11 +854,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-12-01",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 1 December 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 1 December 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069035-ZZ.00050654-ZZ_1#id004_19611201_S0003_T00031-motion#"
       }
     ]
@@ -782,11 +884,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-24",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 24 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 24 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069030-ZZ.00050612-ZZ_1#id003_19611124_S0002_T00021-motion#"
       }
     ]
@@ -805,11 +915,11 @@
       },
       {
         "party": "Liberal Socialist Party",
-        "started_on": "1956-02-08",
+        "started_on": "1956-02-05",
         "started_on_precision": "DAY",
-        "event": "The Singapore Progressive Party and the Democratic Party merged into the Liberal Socialist Party, as Lim Choon Mong told the House on 8 February 1956.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068875-ZZ.00047517-ZZ_1#id038_19560208_S0006_T00221-misc#"
+        "event": "The Straits Times reported on the morning of 5 February 1956 that the Singapore Progressive Party and the Democratic Party would merge into the Liberal Socialist Party at 10 a.m. that day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19560205-1.2.30"
       },
       {
         "party": "Independent",
@@ -864,11 +974,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-22",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 22 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 22 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069028-ZZ.00050601-ZZ_1#id002_19611122_S0002_T00022-motion#"
       }
     ]
@@ -886,11 +1004,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-27",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "The Prime Minister named him in the House on 27 November 1961 as Editor-in-chief of the Barisan Sosialis party organ, after he left the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. The Prime Minister named him in the House on 27 November 1961 as Editor-in-chief of the Barisan Sosialis party organ, after he left the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069031-ZZ.00050620-ZZ_1#id004_19611127_S0004_T00041-ministerial-statement#"
       }
     ]
@@ -909,11 +1035,11 @@
       },
       {
         "party": "Independent",
-        "started_on": "1960-08-04",
+        "started_on": "1960-07-27",
         "started_on_precision": "DAY",
-        "event": "The Speaker told the House on 4 August 1960 that the Members for Hong Lim, Punggol and Aljunied were no longer members of the Government party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00068991-ZZ.00049987-ZZ_1#id008_19600804_S0003_T00082-yang-di-message#"
+        "event": "The People's Action Party's central executive committee decided at a special meeting on 27 July 1960 to expel him, with the Members for Hong Lim and Punggol, The Straits Times reported on 29 July 1960.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19600729-1.2.11"
       },
       {
         "party": "United People's Party",
@@ -924,12 +1050,20 @@
         "source_report_id": "00069050-ZZ.00050852-ZZ_1#id009_19611220_S0004_T00091-yang-di-message#"
       },
       {
-        "party": "People's Action Party",
-        "started_on": "1963-07-31",
+        "party": "Independent",
+        "started_on": "1962-08-04",
         "started_on_precision": "DAY",
-        "event": "Rajah told the House on 31 July 1963 that the Member for Aljunied had left the People's Action Party, crossed to his side and gone back, and was now in the party.",
-        "is_started_on_upper_bound": true,
-        "source_report_id": "00069102-ZZ.00051653-ZZ_1#id003_19630731_S0003_T00041-motion#"
+        "event": "Resigned from the United People's Party on 4 August 1962, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19620805-1.2.19.11"
+      },
+      {
+        "party": "People's Action Party",
+        "started_on": "1962-08-16",
+        "started_on_precision": "DAY",
+        "event": "Returned to the People's Action Party on 16 August 1962, The Straits Times reported the next day.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/newspapers/digitised/article/straitstimes19620817-1.2.84"
       }
     ]
   },
@@ -946,11 +1080,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-28",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. Spoke as a member of the Barisan Sosialis in the House on 28 November 1961, after leaving the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069032-ZZ.00050629-ZZ_1#id005_19611128_S0004_T00041-motion#"
       }
     ]
@@ -968,11 +1110,19 @@
         "source_url": "https://www.eld.gov.sg/elections_past_parliamentary1959.html"
       },
       {
-        "party": "Barisan Sosialis",
-        "started_on": "1961-11-27",
+        "party": "Independent",
+        "started_on": "1961-07-26",
         "started_on_precision": "DAY",
-        "event": "S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
-        "is_started_on_upper_bound": true,
+        "event": "Among the 13 People's Action Party Assemblymen expelled from the party on 26 July 1961, after they abstained in the confidence vote at the sitting of 20 July 1961.",
+        "is_started_on_upper_bound": false,
+        "source_url": "https://eresources.nlb.gov.sg/infopedia/articles/SIP_1148_2008-11-30.html"
+      },
+      {
+        "party": "Barisan Sosialis",
+        "started_on": "1961-07-29",
+        "started_on_precision": "DAY",
+        "event": "The expelled Assemblymen announced the Barisan Sosialis on 29 July 1961. S. Ramaswamy named him in the House on 27 November 1961 among the present Barisan Sosialis Assemblymen, after he left the People's Action Party.",
+        "is_started_on_upper_bound": false,
         "source_report_id": "00069031-ZZ.00050623-ZZ_1#id006_19611127_S0005_T00051-motion#"
       }
     ]
