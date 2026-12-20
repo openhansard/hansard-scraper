@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
@@ -23,6 +23,7 @@ from gateway.hansard_topic import get_hansard_topic_status_response
 from gateway.healthchecks import send_healthchecks_failure_ping, send_healthchecks_ping
 from gateway.telegram import send_telegram_message
 from logs import logger
+from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from services.api_field_mapping import get_topic_field_losses
 from services.hansard_website import get_topic_html_content, get_topic_id
 from services.refresh import (
@@ -37,6 +38,7 @@ from services.refresh import (
     build_recheck_halt_message,
     build_report_count_status_reason,
     build_report_field_mapping_reason,
+    build_unserved_streak_reason,
     get_alert_error_text,
     get_content_hash,
     get_recheck_order,
@@ -50,6 +52,8 @@ from services.refresh import (
     is_no_text_alert_due,
     is_no_text_streak_over_limit,
     is_recheck_crawl_over,
+    is_unserved_report_answer,
+    is_unserved_streak_over_limit,
     parse_listed_report_count,
 )
 from settings import settings
@@ -62,6 +66,10 @@ _HTTP_OK = 200
 _DRY_RUN_REPORTS_PER_SYSTEM = 10
 # NOTE: SPRS answers from copies that differ, so one total can miss late reports
 _REPORT_COUNT_READS = 3
+# NOTE: SPRS answers 400 for some reports now and then, and a retry seconds later usually gets the text
+_UNSERVED_REPORT_ATTEMPTS = 3
+_LAST_TRY_ATTEMPTS = 1
+_REPORT_ID_SEPARATOR = ", "
 
 
 @dataclass
@@ -77,6 +85,12 @@ class HeldCheck:
     report_recheck: ReportRecheck
     alert_text: Optional[str]
     is_window_report: bool
+
+
+@dataclass
+class RecheckCrawl:
+    held_no_text_checks: list[HeldCheck] = field(default_factory=list)
+    new_version_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -246,12 +260,26 @@ def _get_stored_content(session: Session, report_id: str) -> str:
     raise HansardRecheckRunError(f"Report {report_id} has no stored text")
 
 
-def _get_fetched_content(topic_row: TopicRow) -> Optional[str]:
-    hansard_topic_status_response = get_hansard_topic_status_response(
-        get_topic_id(
-            topic_row.report_id, topic_row.html_file_name, topic_row.report_version
-        )
+def _get_topic_status_response(
+    topic_row: TopicRow, attempt_count: int
+) -> HansardTopicStatusResponse:
+    topic_id = get_topic_id(
+        topic_row.report_id, topic_row.html_file_name, topic_row.report_version
     )
+    hansard_topic_status_response = get_hansard_topic_status_response(topic_id)
+    for _ in range(attempt_count - 1):
+        if not is_unserved_report_answer(
+            hansard_topic_status_response.status_code,
+            hansard_topic_status_response.waf_action,
+        ):
+            return hansard_topic_status_response
+        hansard_topic_status_response = get_hansard_topic_status_response(topic_id)
+    return hansard_topic_status_response
+
+
+def _get_fetched_content(
+    topic_row: TopicRow, hansard_topic_status_response: HansardTopicStatusResponse
+) -> Optional[str]:
     if hansard_topic_status_response.status_code != _HTTP_OK:
         raise HansardRecheckHaltError(
             build_answer_status_reason(
@@ -434,6 +462,71 @@ def _check_report_count(session: Session) -> None:
         )
 
 
+def _recheck_topic_rows(
+    session: Session,
+    recheck_run_id: int,
+    topic_rows: list[TopicRow],
+    attempt_count: int,
+    recheck_start_date: date,
+    crawl_started_at: datetime,
+    recheck_crawl: RecheckCrawl,
+    recheck_result: RecheckResult,
+) -> list[TopicRow]:
+    unserved_topic_rows = []
+    unserved_streak = 0
+    for topic_row in topic_rows:
+        if is_recheck_crawl_over(crawl_started_at, _get_utc_now()):
+            break
+        hansard_topic_status_response = _get_topic_status_response(
+            topic_row, attempt_count
+        )
+        if is_unserved_report_answer(
+            hansard_topic_status_response.status_code,
+            hansard_topic_status_response.waf_action,
+        ):
+            logger.info(
+                f"SPRS answered {hansard_topic_status_response.status_code} for {topic_row.report_id} after {attempt_count} attempts"
+            )
+            unserved_topic_rows.append(topic_row)
+            unserved_streak += 1
+            if is_unserved_streak_over_limit(unserved_streak):
+                raise HansardRecheckHaltError(
+                    build_unserved_streak_reason(unserved_streak)
+                )
+            continue
+        unserved_streak = 0
+        fetched_content = _get_fetched_content(topic_row, hansard_topic_status_response)
+        held_check = _get_held_check(
+            session, recheck_run_id, topic_row, fetched_content, recheck_start_date
+        )
+        logger.info(
+            f"Rechecked {topic_row.report_id}: {held_check.report_recheck.outcome}"
+        )
+        if held_check.report_recheck.outcome == ReportRecheckOutcome.NO_TEXT:
+            recheck_crawl.held_no_text_checks.append(held_check)
+            # NOTE: nothing is pending; a held answer is stored only when a text answer ends its streak
+            session.commit()
+            if is_no_text_streak_over_limit(len(recheck_crawl.held_no_text_checks)):
+                raise HansardRecheckHaltError(
+                    build_no_text_streak_reason(len(recheck_crawl.held_no_text_checks))
+                )
+            continue
+        _store_held_checks(session, recheck_crawl.held_no_text_checks, recheck_result)
+        recheck_crawl.held_no_text_checks = []
+        is_new_version = (
+            held_check.report_recheck.outcome == ReportRecheckOutcome.CHANGED
+            and held_check.alert_text is not None
+        )
+        if is_new_version and is_changed_report_count_over_limit(
+            recheck_crawl.new_version_count + 1
+        ):
+            raise HansardRecheckHaltError(build_many_changed_reports_reason())
+        _store_held_checks(session, [held_check], recheck_result)
+        if is_new_version:
+            recheck_crawl.new_version_count += 1
+    return unserved_topic_rows
+
+
 def _recheck_reports(
     session: Session,
     recheck_run_id: int,
@@ -443,39 +536,34 @@ def _recheck_reports(
     recheck_result: RecheckResult,
 ) -> None:
     recheck_start_date = get_recheck_start_date(today)
-    held_no_text_checks: list[HeldCheck] = []
-    new_version_count = 0
-    for topic_row in topic_rows:
-        if is_recheck_crawl_over(crawl_started_at, _get_utc_now()):
-            break
-        fetched_content = _get_fetched_content(topic_row)
-        held_check = _get_held_check(
-            session, recheck_run_id, topic_row, fetched_content, recheck_start_date
+    recheck_crawl = RecheckCrawl()
+    unserved_topic_rows = _recheck_topic_rows(
+        session,
+        recheck_run_id,
+        topic_rows,
+        _UNSERVED_REPORT_ATTEMPTS,
+        recheck_start_date,
+        crawl_started_at,
+        recheck_crawl,
+        recheck_result,
+    )
+    # NOTE: the reports SPRS did not serve get one last try at the end, which gives SPRS the whole crawl to recover
+    unserved_topic_rows = _recheck_topic_rows(
+        session,
+        recheck_run_id,
+        unserved_topic_rows,
+        _LAST_TRY_ATTEMPTS,
+        recheck_start_date,
+        crawl_started_at,
+        recheck_crawl,
+        recheck_result,
+    )
+    _store_held_checks(session, recheck_crawl.held_no_text_checks, recheck_result)
+    if unserved_topic_rows:
+        logger.warning(
+            f"SPRS did not serve {len(unserved_topic_rows)} reports, left unchecked: "
+            f"{_REPORT_ID_SEPARATOR.join(topic_row.report_id for topic_row in unserved_topic_rows)}"
         )
-        logger.info(
-            f"Rechecked {topic_row.report_id}: {held_check.report_recheck.outcome}"
-        )
-        if held_check.report_recheck.outcome == ReportRecheckOutcome.NO_TEXT:
-            held_no_text_checks.append(held_check)
-            # NOTE: nothing is pending; a held answer is stored only when a text answer ends its streak
-            session.commit()
-            if is_no_text_streak_over_limit(len(held_no_text_checks)):
-                raise HansardRecheckHaltError(
-                    build_no_text_streak_reason(len(held_no_text_checks))
-                )
-            continue
-        _store_held_checks(session, held_no_text_checks, recheck_result)
-        held_no_text_checks = []
-        is_new_version = (
-            held_check.report_recheck.outcome == ReportRecheckOutcome.CHANGED
-            and held_check.alert_text is not None
-        )
-        if is_new_version and is_changed_report_count_over_limit(new_version_count + 1):
-            raise HansardRecheckHaltError(build_many_changed_reports_reason())
-        _store_held_checks(session, [held_check], recheck_result)
-        if is_new_version:
-            new_version_count += 1
-    _store_held_checks(session, held_no_text_checks, recheck_result)
     logger.info(
         f"Rechecked {recheck_result.reports_rechecked} reports, "
         f"{recheck_result.window_reports_rechecked} in the window: "
@@ -566,7 +654,10 @@ def get_recheck_previews(session: Session, now: datetime) -> list[RecheckPreview
         newer_system_topic_rows[:_DRY_RUN_REPORTS_PER_SYSTEM]
         + older_system_topic_rows[:_DRY_RUN_REPORTS_PER_SYSTEM]
     ):
-        fetched_content = _get_fetched_content(topic_row)
+        fetched_content = _get_fetched_content(
+            topic_row,
+            _get_topic_status_response(topic_row, _UNSERVED_REPORT_ATTEMPTS),
+        )
         outcome = get_recheck_outcome(
             _get_stored_content(session, topic_row.report_id), fetched_content
         )

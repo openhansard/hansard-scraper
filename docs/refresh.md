@@ -171,13 +171,16 @@ The run commits each check as it stores it, one `report_recheck` row per check, 
 
 The run holds each `NO_TEXT` check in memory until a check with text comes after it or the crawl ends, and then stores the held checks with their alerts. A halt or a failure drops the held checks, and the next run asks for those reports again.
 
-Seven checks halt a run. The job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
+A topic request that SPRS answers `400` with no `x-amzn-waf-action` header does not halt the run. SPRS answers `400` for some reports now and then: written statement 2768 on 21 December 2026, and written statements 2628, 2645 and 2646 when the newer-system reports were loaded. A request a few seconds later usually gets the text. The run asks for such a report up to 3 times in a row. If every answer is `400`, it moves on and stores no check for it. Once the rest of the list is done, it asks once more for each report it moved past, which gives SPRS the whole crawl to recover. A report that still answers `400` is left unchecked, its id goes in the log, and the next run asks for it again. The run sends no alert for it.
+
+Eight checks halt a run. Apart from the `400` above, the job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
 
 - SPRS answers the report count search with a status other than 200 that the gateway does not retry, or with no total.
-- SPRS answers a topic request with a status other than 200 that the gateway does not retry, such as `202` with `x-amzn-waf-action: challenge`. The reason gives the status and the `x-amzn-waf-action` and `x-cache` headers.
+- SPRS answers a topic request with a status other than 200 that the gateway does not retry and that is not the `400` above, such as `202` with `x-amzn-waf-action: challenge`. The reason gives the status and the `x-amzn-waf-action` and `x-cache` headers.
 - SPRS answers `403` (see "Crawl rate").
 - A request fails after its retries, on the network or with a `429` or `5xx`, or SPRS answers 200 with a body the gateway cannot read.
 - A field of a fetched body is lost on its way to a row (see "Field mapping" under "Halts and how to clear each").
+- 10 reports in a row answer `400` after all 3 attempts. A streak that long points to a change at SPRS, not 10 reports it happens not to serve.
 - 10 answers in a row have no text. The run stores none of them, because a streak that long points to a change in SPRS's format rather than 10 withdrawn reports.
 - A 6th report in the run comes back in a new version, one whose check would alert. A report whose changed version already alerted on an earlier run does not count. The run halts before it stores that check, because so many new versions may mean SPRS serves some reports in a form that differs from the stored text.
 
@@ -192,7 +195,7 @@ set -a; . ~/.config/hansard/.env; set +a
 CRAWL_GAP_SECONDS=5 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python recheck.py --dry-run
 ```
 
-The dry run does not compare report counts. It reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error.
+The dry run does not compare report counts. It reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error, and so does a report that answers `400` all 3 times.
 
 ## Crawl rate
 
@@ -273,7 +276,7 @@ Two cases are known and accepted:
 
 A hit whose topic has no text yet is not stored, because a raw row cannot be filled in later. Each run fetches it again while its sitting is within the 14-day window. An atbp report is the exception. SPRS serves no text for one, so the run stores it without text, as stage 2 does.
 
-The recheck job's halts are listed in "The recheck job". A halt at the report count stores no check, and the next run asks again. A halt at a report stores no check for the report it stopped at, so the next run reaches that report first again in its group, and a report SPRS answers the same wrong way every time halts every run. Each such halt names the report. Ask SPRS for that report by hand from the home desktop to see its answer. A window report clears once its sitting is more than 14 days old. An older report keeps halting the job until a way to skip it is added, and the job has none yet. A halt on a 6th new version clears by itself, because the next run does not count a version it has already alerted.
+The recheck job's halts are listed in "The recheck job". A halt at the report count stores no check, and the next run asks again. A halt at a report stores no check for the report it stopped at, so the next run reaches that report first again in its group, and a report SPRS answers the same wrong way every time halts every run. Each such halt names the report. Ask SPRS for that report by hand from the home desktop to see its answer. A window report clears once its sitting is more than 14 days old. An older report keeps halting the job, because the job skips only a report that answers `400` with no bot-filter header. A halt on a 6th new version clears by itself, because the next run does not count a version it has already alerted.
 
 ## Alerts
 

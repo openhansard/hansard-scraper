@@ -43,6 +43,8 @@ _NIGHTLY_QUIET_START = time(3, 45)
 _NIGHTLY_QUIET_END = time(4, 45)
 _MAX_NO_TEXT_ANSWERS_IN_A_ROW = 10
 _MAX_CHANGED_REPORTS_PER_RUN = 5
+_MAX_UNSERVED_REPORTS_IN_A_ROW = 10
+_HTTP_BAD_REQUEST = 400
 _NEVER_CHECKED_AT = datetime.min.replace(tzinfo=timezone.utc)
 
 
@@ -218,6 +220,14 @@ def is_no_text_streak_over_limit(no_text_count: int) -> bool:
 
 def is_changed_report_count_over_limit(changed_count: int) -> bool:
     return changed_count > _MAX_CHANGED_REPORTS_PER_RUN
+
+
+def is_unserved_report_answer(status_code: int, waf_action: Optional[str]) -> bool:
+    return status_code == _HTTP_BAD_REQUEST and waf_action is None
+
+
+def is_unserved_streak_over_limit(unserved_count: int) -> bool:
+    return unserved_count >= _MAX_UNSERVED_REPORTS_IN_A_ROW
 
 
 def get_unlinked_share(
@@ -424,6 +434,10 @@ def build_answer_status_reason(
     cache_status: Optional[str],
 ) -> str:
     return f"SPRS answered {status_code} for report {report_id} (x-amzn-waf-action: {waf_action}, x-cache: {cache_status}). The next run asks again."
+
+
+def build_unserved_streak_reason(unserved_count: int) -> str:
+    return f"SPRS answered {_HTTP_BAD_REQUEST} for {unserved_count} reports in a row after every retry. SPRS may have changed how it serves reports."
 
 
 def build_no_text_streak_reason(no_text_count: int) -> str:

@@ -64,6 +64,9 @@ _RECENT_SITTING_DAYS_AGO = 40
 _REVISED_CHECK_DAYS_AGO = 31
 _REPORT_COUNT_READS = 3
 _LISTED_ALERT_TEXT = "SPRS lists"
+_HTTP_BAD_REQUEST = 400
+_UNSERVED_REPORT_ATTEMPTS = 3
+_UNSERVED_STREAK_LIMIT = 10
 
 
 @dataclass(frozen=True)
@@ -726,6 +729,174 @@ def test_a_forbidden_or_failed_request_halts(
     assert recheck_run.status == RefreshRunStatus.HALTED
     assert recheck_run.halt_reason == str(gateway_error)
     assert alerts.messages == [f"{_HALT_ALERT_START} {gateway_error}"]
+    assert alerts.failure_pings == [_PING_URL]
+
+
+def _set_unserved_answers(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_parliament: FakeParliament,
+    topic_id: str,
+    unserved_answer_count: int,
+) -> None:
+    unserved_answers_left = [unserved_answer_count]
+
+    def get_flaky_topic_status_response(
+        requested_topic_id: str,
+    ) -> HansardTopicStatusResponse:
+        hansard_topic_status_response = (
+            fake_parliament.get_hansard_topic_status_response(requested_topic_id)
+        )
+        if requested_topic_id != topic_id or unserved_answers_left[0] == 0:
+            return hansard_topic_status_response
+        unserved_answers_left[0] -= 1
+        return HansardTopicStatusResponse(
+            status_code=_HTTP_BAD_REQUEST,
+            waf_action=None,
+            cache_status=None,
+            hansard_topic_response=None,
+        )
+
+    monkeypatch.setattr(
+        report_rechecks,
+        "get_hansard_topic_status_response",
+        get_flaky_topic_status_response,
+    )
+
+
+def test_a_400_answer_is_retried_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    window_report_ids = _get_window_report_ids(fake_parliament)
+    unserved_topic_id = _get_topic_id(fake_parliament, window_report_ids[1])
+    _set_unserved_answers(
+        monkeypatch, fake_parliament, unserved_topic_id, _UNSERVED_REPORT_ATTEMPTS - 1
+    )
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert (
+        fake_parliament.topic_calls[1 : _UNSERVED_REPORT_ATTEMPTS + 1]
+        == [unserved_topic_id] * _UNSERVED_REPORT_ATTEMPTS
+    )
+    assert [
+        report_recheck.report_id
+        for report_recheck in _get_report_rechecks(scratch_engine)
+    ] == window_report_ids
+    assert alerts.messages == []
+    assert alerts.pings == [_PING_URL]
+
+
+def test_a_report_still_answering_400_gets_a_last_try_after_the_others(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    window_report_ids = _get_window_report_ids(fake_parliament)
+    unserved_topic_id = _get_topic_id(fake_parliament, window_report_ids[1])
+    _set_unserved_answers(
+        monkeypatch, fake_parliament, unserved_topic_id, _UNSERVED_REPORT_ATTEMPTS
+    )
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert fake_parliament.topic_calls[-1] == unserved_topic_id
+    assert (
+        fake_parliament.topic_calls.count(unserved_topic_id)
+        == _UNSERVED_REPORT_ATTEMPTS + 1
+    )
+    stored_report_rechecks = _get_report_rechecks(scratch_engine)
+    assert [report_recheck.report_id for report_recheck in stored_report_rechecks] == [
+        *window_report_ids[:1],
+        *window_report_ids[2:],
+        window_report_ids[1],
+    ]
+    _assert_counts_match_rows(
+        _get_latest_recheck_run(scratch_engine), stored_report_rechecks
+    )
+    assert alerts.messages == []
+    assert alerts.pings == [_PING_URL]
+
+
+def test_a_report_sprs_never_serves_is_left_unchecked_and_the_run_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    window_report_ids = _get_window_report_ids(fake_parliament)
+    unserved_topic_id = _get_topic_id(fake_parliament, window_report_ids[1])
+    fake_parliament.topic_id_to_status_code[unserved_topic_id] = _HTTP_BAD_REQUEST
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert (
+        fake_parliament.topic_calls.count(unserved_topic_id)
+        == _UNSERVED_REPORT_ATTEMPTS + 1
+    )
+    stored_report_rechecks = _get_report_rechecks(scratch_engine)
+    assert [report_recheck.report_id for report_recheck in stored_report_rechecks] == [
+        *window_report_ids[:1],
+        *window_report_ids[2:],
+    ]
+    recheck_run = _get_latest_recheck_run(scratch_engine)
+    assert recheck_run.status == RefreshRunStatus.SUCCEEDED
+    _assert_counts_match_rows(recheck_run, stored_report_rechecks)
+    assert alerts.messages == []
+    assert alerts.pings == [_PING_URL]
+    assert alerts.failure_pings == []
+
+
+def test_ten_reports_answering_400_in_a_row_halt(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    older_report_ids = _seed_older_reports(
+        scratch_session, fake_parliament, ReportVersion.SPRS3, 6
+    )
+    for report_id in [*_get_window_report_ids(fake_parliament), *older_report_ids]:
+        fake_parliament.topic_id_to_status_code[
+            _get_topic_id(fake_parliament, report_id)
+        ] = _HTTP_BAD_REQUEST
+
+    status = report_rechecks.populate_report_rechecks(
+        scratch_session, _get_now(fake_parliament)
+    )
+
+    assert status == RefreshRunStatus.HALTED
+    assert (
+        len(fake_parliament.topic_calls)
+        == _UNSERVED_STREAK_LIMIT * _UNSERVED_REPORT_ATTEMPTS
+    )
+    assert _get_report_rechecks(scratch_engine) == []
+    recheck_run = _get_latest_recheck_run(scratch_engine)
+    assert recheck_run.halt_reason is not None
+    assert (
+        f"SPRS answered {_HTTP_BAD_REQUEST} for {_UNSERVED_STREAK_LIMIT} reports in a row"
+        in recheck_run.halt_reason
+    )
+    assert alerts.messages == [f"{_HALT_ALERT_START} {recheck_run.halt_reason}"]
     assert alerts.failure_pings == [_PING_URL]
 
 
