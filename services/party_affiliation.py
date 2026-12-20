@@ -151,6 +151,41 @@ def get_unstored_party_affiliations(
 
 
 @dataclass(frozen=True)
+class PartyAffiliationChanges:
+    to_insert: list[PartyAffiliation]
+    to_delete: list[PartyAffiliation]
+
+
+def get_party_affiliation_changes(
+    party_affiliations: list[PartyAffiliation],
+    stored_party_affiliations: list[PartyAffiliation],
+) -> PartyAffiliationChanges:
+    planned_contents = [
+        _get_content(party_affiliation) for party_affiliation in party_affiliations
+    ]
+    stored_contents = [
+        _get_content(stored_party_affiliation)
+        for stored_party_affiliation in stored_party_affiliations
+    ]
+    return PartyAffiliationChanges(
+        to_insert=[
+            party_affiliation
+            for party_affiliation, content in zip(
+                party_affiliations, planned_contents, strict=True
+            )
+            if content not in stored_contents
+        ],
+        to_delete=[
+            stored_party_affiliation
+            for stored_party_affiliation, content in zip(
+                stored_party_affiliations, stored_contents, strict=True
+            )
+            if content not in planned_contents
+        ],
+    )
+
+
+@dataclass(frozen=True)
 class PartyOnDate:
     party: str
     is_party_uncertain: bool

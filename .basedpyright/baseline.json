@@ -1262,6 +1262,24 @@
                 }
             }
         ],
+        "./crud/party_affiliation.py": [
+            {
+                "code": "reportCallIssue",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 43,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 33,
+                    "endColumn": 42,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./crud/person.py": [
             {
                 "code": "reportReturnType",
@@ -4153,6 +4171,16 @@
                     "startColumn": 12,
                     "endColumn": 13,
                     "lineCount": 5
+                }
+            }
+        ],
+        "./scripts/apply_party_affiliations.py": [
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 48,
+                    "endColumn": 78,
+                    "lineCount": 1
                 }
             }
         ],

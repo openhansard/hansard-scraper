@@ -1,4 +1,4 @@
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, delete, select
 
 from database.party_affiliation import PartyAffiliation
 
@@ -16,3 +16,12 @@ class CRUDPartyAffiliation:
             col(PartyAffiliation.speaker_id).in_(speaker_ids)
         )
         return list(self.session.exec(statement).all())
+
+    def delete_by_ids(self, party_affiliation_ids: list[int]) -> int:
+        if not party_affiliation_ids:
+            return 0
+
+        statement = delete(PartyAffiliation).where(
+            col(PartyAffiliation.id).in_(party_affiliation_ids)
+        )
+        return self.session.exec(statement).rowcount
