@@ -97,15 +97,9 @@
  },
  {
   "parliament_report_id": 184,
-  "bill_title": "RECOVERY OF POSSESSION OF CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
+  "bill_title": "CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
   "bill_first_report_id": "00069182-ZZ.00053350-ZZ_1#id011_19680509_S0002_T00121-bill#",
-  "reason": "One Bill stored twice: this row holds the committal of 22 May 1968 (report 37046 ordinal 79) and no later stage under this title. Hand-kept with B691 so the report shows on both halves (ruling of 30 Nov 2026); the split fix in hand_kept_bills.json later replaces the two entries with one."
- },
- {
-  "parliament_report_id": 184,
-  "bill_title": "RECOVERY OF POSSESSION OF CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL changed to CONTROLLED PREMISES (SPECIAL PROVISIONS) BILL",
-  "bill_first_report_id": "00069210-ZZ.00053971-ZZ_1#id037_19691015_S0003_T00161-bill#",
-  "reason": "The other half of the split Bill: its third reading of 15 Oct 1969 sits here under the changed title, and report 36611 ordinal 4 says the Bill was referred to Select Committee on 22 May 1968. Hand-kept with B627 by the ruling of 30 Nov 2026; the split fix later replaces the two entries with one."
+  "reason": "The committal of 22 May 1968 is under the first title (report 37046 ordinal 79), and the third reading of 15 October 1969 under the second (report 36611). hand_kept_bills.json joins the two halves into one Bill, so this one entry replaces the two of 30 November 2026."
  },
  {
   "parliament_report_id": 187,
