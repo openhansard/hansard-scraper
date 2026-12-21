@@ -1,0 +1,36 @@
+{
+  "why": "The record prints \"Dr Goh Keng Sweet\" with no colon. The row keeps the label as printed, and the entry names Goh Keng Swee so the resolver links the turn.",
+  "source_report_id": 39356,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "BUDGET, NATIONAL DEVELOPMENT",
+  "subtitle": null,
+  "original_title": "BUDGET, NATIONAL DEVELOPMENT",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"2\">\r\n\r\n<meta name=\"Vol_No\" content=\"14\">\r\n\r\n<meta name=\"Sit_No\" content=\"8\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1960-12-15\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\t\t\">\r\n\r\n<meta name=\"Title\" content=\"BUDGET, NATIONAL DEVELOPMENT\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Goh Keng Swee (Minister for Finance); Inche Yaacob Bin Mohamed (Parliamentary Secretary to the Minister for National Development); Mr G. Kandasamy (Chairman); Mr K. M. Byrne (Minister for Labour and Law); Mr Low Por Tuck (Parliamentary Secretary to the Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr Tan Kia Gan (Minister for National Development); Mr Yong Nyuk Lin (Minister for Education); Dato Abdul Hamid Bin Haji Jumat; Mr A. P. Rajah; Mr Ong Eng Guan; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"688\">\r\n\r\n<meta name=\"End_Col\" content=\"728\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">2</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">14</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">8</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">15-12-1960</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET\t\t</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">BUDGET, NATIONAL DEVELOPMENT</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Goh Keng Swee (Minister for Finance); Inche Yaacob Bin Mohamed (Parliamentary Secretary to the Minister for National Development); Mr G. Kandasamy (Chairman); Mr K. M. Byrne (Minister for Labour and Law); Mr Low Por Tuck (Parliamentary Secretary to the Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr Tan Kia Gan (Minister for National Development); Mr Yong Nyuk Lin (Minister for Education); Dato Abdul Hamid Bin Haji Jumat; Mr A. P. Rajah; Mr Ong Eng Guan; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 688</b></font><br><br>\r\n\r\n\r\n\r\n<br><br>making a total of 3,732 units.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Dr Goh Keng Sweet On a point of order, Mr Deputy Speaker. May I know whether the hon. Member\r\n\r\nwas reading from an official document or a copy  of\r\n\r\nan official document?\r\n\r\n\r\n\r\n<br><br>\r\n\r\n\r\n\r\n<br><br><!-- Mr G. Kandasamy (Chairman) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Chairman (Mr G. Kandasamy):</b> That is not a point\r\n\r\nof order. It is a point of information.\r\n\r\n\r\n\r\n\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      null,
+      "making a total of 3,732 units.",
+      "UNCLASSIFIED"
+    ],
+    [
+      "Dr Goh Keng Sweet",
+      "Dr Goh Keng Sweet On a point of order, Mr Deputy Speaker. May I know whether the hon. Member was reading from an official document or a copy of an official document?",
+      "SPEECH"
+    ],
+    [
+      "The Chairman (Mr G. Kandasamy)",
+      "That is not a point of order. It is a point of information.",
+      "SPEECH"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "00069007-ZZ.00050237-ZZ_1#id005_19601215_S0002_T00091-budget#",
+      "first_words": "Dr Goh Keng Sweet On a point of order, Mr Deputy Speaker. Ma",
+      "printed_label": "Dr Goh Keng Sweet",
+      "credited_speaker_name": "Goh Keng Swee",
+      "reason": "The record prints \"Dr Goh Keng Sweet\" with no colon, so the parser left the words under Mr Ong Eng Guan."
+    }
+  ]
+}

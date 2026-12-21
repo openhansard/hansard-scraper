@@ -397,5 +397,117 @@
     "printed_label": "Inche Abdul Hamid",
     "credited_speaker_name": null,
     "reason": "The record prints \"Inche Abdul Hamid\" with the colon, in plain type, so the parser left the words under The Chairman."
+  },
+  {
+    "report_id": "00077044-WA.00077052-WA_12#budget#",
+    "first_words": "Mr Christopher de Souza (Holland-Bukit Timah): Mr Chairman,",
+    "printed_label": "Mr Christopher de Souza (Holland-Bukit Timah)",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Christopher de Souza (Holland-Bukit Timah)\" with the colon, in plain type, so the parser left the words under nobody."
+  },
+  {
+    "report_id": "00000518-XA.00064143-ZZ_1#id018_19940523_S0005_T00271-oral-answer#",
+    "first_words": "Mr Yeo Cheow Tong; Sir, those issues will be addressed by th",
+    "printed_label": "Mr Yeo Cheow Tong",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Yeo Cheow Tong\" with a semicolon where the colon belongs, so the parser left the words under Dr Kanwaljit Soin."
+  },
+  {
+    "report_id": "00000517-XA.00064094-ZZ_1#id006_19940321_S0006_T00151-oral-answer#",
+    "first_words": "Mr Low Thia Khiang; Sir, what about the legal costs involved",
+    "printed_label": "Mr Low Thia Khiang",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Low Thia Khiang\" with a semicolon where the colon belongs, so the parser left the words under Cdre Teo Chee Hean."
+  },
+  {
+    "report_id": "00000508-XA.00064007-ZZ_1#id012_19940307_S0004_T00041-budget#",
+    "first_words": "An Hon. Member: Yes, or no?",
+    "printed_label": "An Hon. Member",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"An Hon. Member\" with the colon, in plain type, so the parser left the words under Prof. Jayakumar."
+  },
+  {
+    "report_id": "00069604-ZZ.00061784-ZZ_1#id012_19891006_S0006_T00251-oral-answer#",
+    "first_words": "Prof. Jayakumar; Mr Speaker, Sir, we have many missions and",
+    "printed_label": "Prof. Jayakumar",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Prof. Jayakumar\" with a semicolon where the colon belongs, so the parser left the words under Dr Lee Siew-Choh."
+  },
+  {
+    "report_id": "00069558-ZZ.00061021-ZZ_1#id014_19880323_S0002_T00031-budget#",
+    "first_words": "The Chairman; No. We have exceeded the time already. Sorry.",
+    "printed_label": "The Chairman",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"The Chairman\" with a semicolon where the colon belongs, so the parser left the words under Mr Bernard Chen."
+  },
+  {
+    "report_id": "00069492-ZZ.00059477-ZZ_1#id012_19850329_S0002_T00021-bill#",
+    "first_words": "Mr Jeyaretnam. Mr Deputy Speaker, Sir, I see in the Explanat",
+    "printed_label": "Mr Jeyaretnam",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Jeyaretnam\" with a full stop where the colon belongs, so the parser left the words under The Minister for Home Affairs and Second Minister for Law (Prof. S. Jayakumar)."
+  },
+  {
+    "report_id": "00069003-ZZ.00050193-ZZ_1#id008_19601210_S0002_T00041-budget#",
+    "first_words": "Tan Lim Yew Hock: No.",
+    "printed_label": "Tan Lim Yew Hock",
+    "credited_speaker_name": "Lim Yew Hock",
+    "reason": "The record prints \"Tan Lim Yew Hock\" with the colon, in plain type, so the parser left the words under Dr Goh Keng Swee."
+  },
+  {
+    "report_id": "00069137-ZZ.00052200-ZZ_1#id007_19651222_S0002_T00031-bill#",
+    "first_words": "Mr S. V. Lingam (Aljunied): Mr Speaker, Sir, I wish to assoc",
+    "printed_label": "Mr S. V. Lingam (Aljunied)",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr S. V. Lingam (Aljunied)\" with the colon, in plain type, so the parser left the words under nobody."
+  },
+  {
+    "report_id": "00069082-ZZ.00051265-ZZ_1#id004_19620711_S0002_T00043-motion#",
+    "first_words": "Mr Speaker; Item 3* is not being moved - the motion standing",
+    "printed_label": "Mr Speaker",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Speaker\" with a semicolon where the colon belongs, so the parser left the words under nobody."
+  },
+  {
+    "report_id": "00069050-ZZ.00050852-ZZ_1#id009_19611220_S0004_T00091-yang-di-message#",
+    "first_words": "Mr Speaker; Order. I would suggest that the hon. Member cont",
+    "printed_label": "Mr Speaker",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Speaker\" with a semicolon where the colon belongs, so the parser left the words under Mr Wong Soon Fong (Toa Payoh)."
+  },
+  {
+    "report_id": "00069045-ZZ.00050766-ZZ_1#id009_19611214_S0002_T00091-budget#",
+    "first_words": "Mr Deputy Speaker; Order. I suspend this sitting until half-",
+    "printed_label": "Mr Deputy Speaker",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Mr Deputy Speaker\" with a semicolon where the colon belongs, so the parser left the words under nobody."
+  },
+  {
+    "report_id": "00069007-ZZ.00050237-ZZ_1#id005_19601215_S0002_T00091-budget#",
+    "first_words": "Dr Goh Keng Sweet On a point of order, Mr Deputy Speaker. Ma",
+    "printed_label": "Dr Goh Keng Sweet",
+    "credited_speaker_name": "Goh Keng Swee",
+    "reason": "The record prints \"Dr Goh Keng Sweet\" with no colon, so the parser left the words under Mr Ong Eng Guan."
+  },
+  {
+    "report_id": "00068934-ZZ.00048818-ZZ_1#id002_19580424_S0002_T00022-misc#",
+    "first_words": "The Chief Minister Had it not been for that, Sir, I think th",
+    "printed_label": "The Chief Minister",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"The Chief Minister\" with no colon, so the parser left the words under Mr Lim Cher Kheng."
+  },
+  {
+    "report_id": "00068891-ZZ.00047831-ZZ_1#id004_19561106_S0002_T00032-motion#",
+    "first_words": "Hon Members: Division , Sir.",
+    "printed_label": "Hon Members",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Hon Members\" with the colon, in plain type, so the parser left the words under Mr Lee Kuan Yew."
+  },
+  {
+    "report_id": "00069585-ZZ.00061412-ZZ_1#id013_19890303_S0003_T00031-bill#",
+    "first_words": "Some hon Members : No",
+    "printed_label": "Some hon Members",
+    "credited_speaker_name": null,
+    "reason": "The record prints \"Some hon Members\" with a space before the colon, in plain type, so the parser left the words under Mr Chiam See Tong (Potong Pasir)."
   }
 ]

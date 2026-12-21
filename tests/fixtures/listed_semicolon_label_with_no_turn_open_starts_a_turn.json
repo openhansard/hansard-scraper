@@ -1,0 +1,46 @@
+{
+  "why": "The Deputy Speaker's label is printed with a semicolon and no turn is open, so the parser left the line with no speaker. The listed turn starts his turn at that line.",
+  "source_report_id": 39021,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "BUDGET, MINISTRY OF NATIONAL DEVELOPMENT",
+  "subtitle": null,
+  "original_title": "BUDGET, MINISTRY OF NATIONAL DEVELOPMENT",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"3\">\r\n\r\n<meta name=\"Vol_No\" content=\"15\">\r\n\r\n<meta name=\"Sit_No\" content=\"23\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1961-12-14\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\">\r\n\r\n<meta name=\"Title\" content=\"BUDGET, MINISTRY OF NATIONAL DEVELOPMENT\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Goh Keng Swee (Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr Tan Kia Gan (Minister for National Development); Dato Abdul Hamid Bin Haji Jumat; Dr Lee Siew Choh; Dr Thio Chan Bee; Mr A. P. Rajah; Mr Low Por Tuck; Mr Tee Kim Leng; Mrs Seow Peck Leng; Mr John Mammen (Deputy Speaker); Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"2183\">\r\n\r\n<meta name=\"End_Col\" content=\"2208\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">3</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">15</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">23</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">14-12-1961</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">BUDGET, MINISTRY OF NATIONAL DEVELOPMENT</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Goh Keng Swee (Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr Tan Kia Gan (Minister for National Development); Dato Abdul Hamid Bin Haji Jumat; Dr Lee Siew Choh; Dr Thio Chan Bee; Mr A. P. Rajah; Mr Low Por Tuck; Mr Tee Kim Leng; Mrs Seow Peck Leng; Mr John Mammen (Deputy Speaker); Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 2183</b></font><br><br>\r\n\r\n\r\n\r\n<br><br><!-- Mr John Mammen (Chairman) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Chairman (Mr Mammen):</b> Order.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Thereupon Mr Deputy Speaker left the Chair of the\r\n\r\nCommittee and took the Chair of the Assembly.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Mr Deputy Speaker; Order. I suspend this sitting until half-past five.\r\n\r\n \r\n\r\n<br><br><div align=\"right\"><i>Sitting accordingly suspended at</i></div>\r\n\r\n<div align=\"right\"><i>5.00 p.m. until 5.30 p.m.</i></div>\r\n\r\n\r\n\r\n<br><br><div align=\"center\"><i>Sitting resumed at 5.30 p.m.</i></div>\r\n\r\n\r\n\r\n<div align=\"center\"><h4>[Mr Speaker in the Chair]</h4></div>\r\n\r\n\r\n\r\n\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      "The Chairman (Mr Mammen)",
+      "Order.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "Thereupon Mr Deputy Speaker left the Chair of the Committee and took the Chair of the Assembly.",
+      "PROCEDURAL"
+    ],
+    [
+      "Mr Deputy Speaker",
+      "Mr Deputy Speaker; Order. I suspend this sitting until half-past five.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "_Sitting accordingly suspended at 5.00 p.m. until 5.30 p.m._",
+      "PROCEDURAL"
+    ],
+    [
+      null,
+      "_Sitting resumed at 5.30 p.m._",
+      "PROCEDURAL"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "00069045-ZZ.00050766-ZZ_1#id009_19611214_S0002_T00091-budget#",
+      "first_words": "Mr Deputy Speaker; Order. I suspend this sitting until half-",
+      "printed_label": "Mr Deputy Speaker",
+      "credited_speaker_name": null,
+      "reason": "The record prints \"Mr Deputy Speaker\" with a semicolon where the colon belongs, so the parser left the words under nobody."
+    }
+  ]
+}

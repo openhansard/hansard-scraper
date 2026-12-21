@@ -1,0 +1,41 @@
+{
+  "why": "The record prints \"Tan Lim Yew Hock\" for Lim Yew Hock. The row keeps the label as printed, and the entry names Lim Yew Hock so the resolver links the turn.",
+  "source_report_id": 34181,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "BUDGET, MINISTRY OF FINANCE",
+  "subtitle": null,
+  "original_title": "BUDGET, MINISTRY OF FINANCE",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"2\">\r\n\r\n<meta name=\"Vol_No\" content=\"14\">\r\n\r\n<meta name=\"Sit_No\" content=\"4\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1960-12-10\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\">\r\n\r\n<meta name=\"Title\" content=\"BUDGET, MINISTRY OF FINANCE\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Goh Keng Swee (Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr A. P. Rajah; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"373\">\r\n\r\n<meta name=\"End_Col\" content=\"382\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">2</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">14</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">4</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">10-12-1960</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">BUDGET, MINISTRY OF FINANCE</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Goh Keng Swee (Minister for Finance); Mr S. Rajaratnam (Minister for Culture); Mr A. P. Rajah; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 373</b></font><br><br>\r\n\r\n\r\n\r\n<br><br><!-- Dr Goh Keng Swee -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Dr Goh Keng Swee:</b> Mr Speaker. Sir, I was not\r\n\r\npresent  in the House when unkind words  were  said\r\n\r\nabout my Personal Secretary (Political). Had I been\r\n\r\nhere  I  would have rushed to the defence  of  this\r\n\r\nbright  young  man.  I can assure  the  Member  for\r\n\r\nFarrer  Park that he is very fitted for this  post.\r\n\r\nThere seems to be a misunderstanding, namely,  that\r\n\r\nwhoever  holds that post should be an economist.  I\r\n\r\nthink  that  was the point made by the  Member  for\r\n\r\nCairnhill.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Tan Lim Yew Hock: No.\r\n\r\n\r\n\r\n<br><br><!-- Dr Goh Keng Swee -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Dr Goh Keng Swee:</b> Yes, if the reports I read in\r\n\r\nthe  papers  are  accurate. But if  we  had  wanted\r\n\r\neconomists,  we would have engaged  them  from  the\r\n\r\ncivil service, and in my Ministry we have\r\n\r\n\r\n\r\n<br><br>\r\n\r\n\r\n\r\nseveral  outstanding men in this field. As for  his\r\n\r\noccasional absences from the Ministry, that is only\r\n\r\nto  be expected. It is his duty to be in touch with\r\n\r\nthe  masses, and if he spends all his time  in  his\r\n\r\noffice,  I would have grave doubts whether  he  had\r\n\r\nbeen performing his duties as rightly as he should.\r\n\r\n\r\n\r\n\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      "Dr Goh Keng Swee",
+      "Mr Speaker. Sir, I was not present in the House when unkind words were said about my Personal Secretary (Political). Had I been here I would have rushed to the defence of this bright young man. I can assure the Member for Farrer Park that he is very fitted for this post. There seems to be a misunderstanding, namely, that whoever holds that post should be an economist. I think that was the point made by the Member for Cairnhill.",
+      "SPEECH"
+    ],
+    [
+      "Tan Lim Yew Hock",
+      "Tan Lim Yew Hock: No.",
+      "SPEECH"
+    ],
+    [
+      "Dr Goh Keng Swee",
+      "Yes, if the reports I read in the papers are accurate. But if we had wanted economists, we would have engaged them from the civil service, and in my Ministry we have",
+      "SPEECH"
+    ],
+    [
+      "Dr Goh Keng Swee",
+      "several outstanding men in this field. As for his occasional absences from the Ministry, that is only to be expected. It is his duty to be in touch with the masses, and if he spends all his time in his office, I would have grave doubts whether he had been performing his duties as rightly as he should.",
+      "SPEECH"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "00069003-ZZ.00050193-ZZ_1#id008_19601210_S0002_T00041-budget#",
+      "first_words": "Tan Lim Yew Hock: No.",
+      "printed_label": "Tan Lim Yew Hock",
+      "credited_speaker_name": "Lim Yew Hock",
+      "reason": "The record prints \"Tan Lim Yew Hock\" with the colon, in plain type, so the parser left the words under Dr Goh Keng Swee."
+    }
+  ]
+}
