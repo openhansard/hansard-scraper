@@ -21,6 +21,8 @@ The project collects the record and sorts it for browsing, such as what a member
 
 The database is not published for download because Parliament's terms of use require written permission to reproduce its content. The project has asked Parliament for that permission, and on 3 December 2026 the request was still pending. To ask about access, email contact@openhansard.sg.
 
+Scripts may read reports through the site's [API](https://openhansard.sg/api/docs) within the [limits on the Policies page](https://openhansard.sg/about/policies#access).
+
 You can build a copy of the reports, speeches, sittings and members with the steps under [Setup](#setup). A full crawl sends more than 50,000 requests, 2 seconds apart, so it takes more than a day.
 
 ## What the record holds
@@ -101,7 +103,7 @@ From [docs/benchmark.md](docs/benchmark.md), surveyed 18 October 2026.
 | Speech linked to a member | Yes | No, a printed name only | By cleaned name match |
 | Procedural lines | Kept apart, with no speaker | Printed in the text | Not stated |
 | Published accuracy | Figures after every rebuild, and an audit | None | None |
-| API or download | Not yet | Undocumented JSON endpoints | BigQuery, access required |
+| API or download | Public API, no download | Undocumented JSON endpoints | BigQuery, access required |
 
 ## Known limits
 

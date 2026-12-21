@@ -17,7 +17,7 @@ OGP is Open Government Products. MP means Member of Parliament, PQ means parliam
 | Published accuracy | Three attribution figures after every write; hand audit of 17 Oct 2026: 404 of 406 linked rows right (99.5%) | None | None | None | None; a disclaimer of "inevitable parsing errors" |
 | Words credited to the right person, measured 18 Oct 2026 | 99.4% (98.5% with Addenda read as nobody's) | Not applicable: no member links | Not measured | 95.5% (96.8%) | Not measured |
 | Raw source kept | Every API response stored as received, with a register of what is cleaned | It is the source | Not stated | Not stated | Raw JSON kept in its repo |
-| API or download | Not yet public | Undocumented JSON endpoints; no bulk download | Undocumented tRPC JSON endpoints behind the site; no download | None | Code CC0-1.0; data in BigQuery, access required |
+| API or download | Public API, no download | Undocumented JSON endpoints; no bulk download | Undocumented tRPC JSON endpoints behind the site; no download | None | Code CC0-1.0; data in BigQuery, access required |
 | Search | Full-text over speech rows; by member through `speaker_id` | Keyword; an `mpName` filter on printed names | Semantic (vector embeddings), listing the members in the results; an LLM summary of each question; LLM "areas of interest" from a member's last 20 questions; related questions | Keyword, filters, LLM topic groups, similarity search | Dashboard; liveness unconfirmed |
 | Update lag | Not live | Within 11 days of a sitting at least; not stated | Same last sitting as SPRS (7 Oct 2026) on 4 Nov 2026 | About 10 days in 2023; not stated now | Not stated; main repo last pushed 13 Mar 2025 |
 
