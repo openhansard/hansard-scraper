@@ -1,6 +1,6 @@
 # 0030. A checked list of turns starts a turn at a line whose label the record prints damaged
 
-Status: proposed, 21 December 2026. The parser change and the list are built and rehearsed. Nothing has been written to production. Royce has not ruled on the list or on the 17 extra turns below.
+Status: accepted, 21 December 2026, with the 17 extra turns below. The supervised write to production ran the same day (Apply run 50789572772).
 
 Context. [ADR 0029](0029-office-label-naming-its-holder-credits-the-member.md) left about 185 rows under the wrong member and said a checked list of turns could credit them without the 127 wrong rows a bare-name rule reads. Two readers then read the rows. A review of their list fixed it at 78 turns, 224 rows and 44 reports: the readers' 57 turns (181 rows), 17 turns (35 rows) the readers were not shown, and 4 turns (8 rows, all in 37959) that a plain re-parse already credits.
 
@@ -39,7 +39,5 @@ Consequences. I read the plan for the 44 reports through the read-only login on 
 A rehearsal on the 3 December local copy, inside a transaction that was rolled back, gave the same plan except for 39040, where the copy is older than production. After the write the stored rows equal the list. Stage 8 links 220 of the 224 rows to the member the list names, 56 of them through `credited_speaker_name`, and leaves 4 ("An Hon. Member" and similar) with no link. A second dry run plans 0 reports, and the undo returns the digests of the rows. Of the 10,437 shared links, 10,210 land on the same words and speaker, 220 on the same words under another speaker, 4 on nothing (the 37959 rows above) and none on another member's words.
 
 Four reports (34181, 38691, 39288, 41804) differ from the parse afterwards in the kind of one row each. `apply_fresh_parse` keeps the stored kind of a row whose speaker and text do not change, so they stay as stored.
-
-If Royce rules out the 17 extra turns, the write is 30 reports and 189 rows, and 14 reports drop out. Reverting the last commit does that.
 
 To undo the choice, remove the entries and rerun the 44 reports, or restore the rows saved before the write.
