@@ -4,6 +4,10 @@ from typing import TypeVar
 from pydantic import BaseModel, ValidationError
 
 from exceptions import HansardDataFileError
+from schemas.acts_supplement_commencement import (
+    ActsSupplementCommencement,
+    ActsSupplementCommencements,
+)
 from schemas.attendance_cleanup import AttendanceCleanup
 from schemas.bill_review_ruling import BillReviewRuling, BillReviewRulings
 from schemas.bill_title_correction import BillTitleCorrection, BillTitleCorrections
@@ -112,6 +116,9 @@ _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
 _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
 _LEAVE_NAME_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_name_misprints.json"
 _REPEALED_ACT_COMMENCEMENTS_FILE = _DATA_DIRECTORY / "repealed_act_commencements.json"
+_ACTS_SUPPLEMENT_COMMENCEMENTS_FILE = (
+    _DATA_DIRECTORY / "acts_supplement_commencements.json"
+)
 
 _SchemaT = TypeVar("_SchemaT", bound=BaseModel)
 
@@ -221,6 +228,12 @@ def get_bill_review_rulings() -> list[BillReviewRuling]:
 def get_hand_kept_select_committee_reports() -> list[HandKeptSelectCommitteeReport]:
     return _read_data_file(
         _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE, HandKeptSelectCommitteeReports
+    ).root
+
+
+def get_acts_supplement_commencements() -> list[ActsSupplementCommencement]:
+    return _read_data_file(
+        _ACTS_SUPPLEMENT_COMMENCEMENTS_FILE, ActsSupplementCommencements
     ).root
 
 

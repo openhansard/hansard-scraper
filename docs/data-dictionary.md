@@ -590,6 +590,7 @@ One row per listing row across the captures, unique on `act_number` and `link`.
 | `pdf_size` | str | PDF size as printed. |
 | `act_number` | str | `N/YYYY`. |
 | `publication_date` | date | First eight digits of the link's DocDate, never the `/Published/` segment, which is a revised-edition date. |
+| `commencement_date` | date | Day the Act came into operation, the first one where it started in stages, as its Acts Supplement page prints it. NULL where nobody has looked, or the page prints none (`docs/data-loss-register.md`). |
 | `capture_id` | int | FK → `ActsSupplementCapture.id`. |
 
 ### RepealedActsCapture

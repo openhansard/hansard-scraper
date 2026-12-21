@@ -164,6 +164,7 @@ step apply_attendance_offices $PYTHON -m scripts.apply_attendance_offices --comm
 # Bills and Acts
 with_input BILLS_CAPTURES planned apply_bills_supplement apply_bills_supplement --captures-directory "${BILLS_CAPTURES:-}"
 with_input ACTS_CAPTURES planned apply_acts_supplement apply_acts_supplement --captures-directory "${ACTS_CAPTURES:-}"
+with_input ACTS_CAPTURES dry_then_commit apply_acts_supplement_commencements apply_acts_supplement_commencements
 with_input REPEALED_ACTS_CAPTURES planned apply_repealed_acts apply_repealed_acts --captures-directory "${REPEALED_ACTS_CAPTURES:-}"
 with_input EGAZETTE_HARVEST planned apply_egazette_supplements apply_egazette_supplements --harvest-directory "${EGAZETTE_HARVEST:-}"
 with_input ACTS_HARVEST whole_record planned apply_act_links apply_act_links --harvest-directory "${ACTS_HARVEST:-}"

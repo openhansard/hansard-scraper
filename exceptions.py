@@ -91,6 +91,10 @@ class HansardRepealedActCommencementError(HansardError):
     pass
 
 
+class HansardActsSupplementCommencementError(HansardError):
+    pass
+
+
 class HansardSsoListingError(HansardError):
     pass
 

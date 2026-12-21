@@ -30,5 +30,6 @@ class ActsSupplementEntry(SQLModel, table=True):
     pdf_size: Optional[str] = None
     act_number: str
     publication_date: date
+    commencement_date: Optional[date] = None
 
     capture_id: int = Field(foreign_key="actssupplementcapture.id", index=True)

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import date
+from typing import Optional
 
+from sqlalchemy import update
 from sqlmodel import Session, col, func, select
 
 from database.acts_supplement import ActsSupplementEntry
@@ -15,6 +17,14 @@ class ActsSupplementEntryRow:
     act_number: str
     publication_date: date
     capture_id: int
+
+
+@dataclass(frozen=True)
+class ActsSupplementEntryCommencementRow:
+    id: int
+    act_number: str
+    printed_title: str
+    commencement_date: Optional[date]
 
 
 class CRUDActsSupplementEntry:
@@ -42,3 +52,32 @@ class CRUDActsSupplementEntry:
         return [
             ActsSupplementEntryRow(*row) for row in self.session.exec(statement).all()
         ]
+
+    def get_commencement_rows(self) -> list[ActsSupplementEntryCommencementRow]:
+        statement = select(
+            ActsSupplementEntry.id,
+            ActsSupplementEntry.act_number,
+            ActsSupplementEntry.printed_title,
+            ActsSupplementEntry.commencement_date,
+        ).order_by(col(ActsSupplementEntry.id))
+        return [
+            ActsSupplementEntryCommencementRow(*row)
+            for row in self.session.exec(statement).all()
+        ]
+
+    def update_commencements(
+        self, commencement_rows: list[ActsSupplementEntryCommencementRow]
+    ) -> None:
+        if not commencement_rows:
+            return
+
+        self.session.execute(
+            update(ActsSupplementEntry),
+            [
+                {
+                    "id": commencement_row.id,
+                    "commencement_date": commencement_row.commencement_date,
+                }
+                for commencement_row in commencement_rows
+            ],
+        )
