@@ -4,6 +4,7 @@ from datetime import date
 from typing import Optional, Sequence, Union
 
 from crud.report import ReportLinkReportRow
+from crud.speech import SpeechCitationRow
 from enums import (
     ReportLinkRule,
     ReportLinkType,
@@ -12,6 +13,7 @@ from enums import (
     ReportVersion,
 )
 from exceptions import HansardHandKeptEntryError
+from schemas.hand_kept_report_pair import HandKeptReportPair
 from schemas.report_link_title_correction import ReportLinkTitleCorrection
 from utils.printed_citation import (
     ColumnCitation,
@@ -30,6 +32,7 @@ SHIPPED_REPORT_LINK_RULES = (
     ReportLinkRule.ANNUAL_BUDGET_STATEMENT_ON_PRINTED_DATE,
     ReportLinkRule.PRINTED_COLUMN_ON_PRINTED_DATE,
     ReportLinkRule.PRINTED_COLUMN_ON_PARAGRAPH_DATE,
+    ReportLinkRule.HAND_KEPT_PAIR,
 )
 _NEWER_SYSTEM_PART_NUMBER_RE = re.compile(r"(\d+)#?$")
 _OLDER_SYSTEM_PART_NUMBER_RE = re.compile(r"^(\d+)")
@@ -447,12 +450,66 @@ def _build_unplaced_citation(
     )
 
 
+def get_hand_kept_pair_links(
+    hand_kept_report_pairs: list[HandKeptReportPair],
+    report_id_to_row: dict[str, ReportLinkReportRow],
+    id_to_citation_rows: dict[int, list[SpeechCitationRow]],
+) -> list[PlannedReportLink]:
+    planned_links: list[PlannedReportLink] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for entry_number, hand_kept_pair in enumerate(hand_kept_report_pairs, start=1):
+        label = f"hand_kept_report_pairs.json: entry {entry_number}"
+        source = report_id_to_row.get(hand_kept_pair.source_report_id)
+        target = report_id_to_row.get(hand_kept_pair.target_report_id)
+        if source is None or target is None:
+            raise HansardHandKeptEntryError(
+                f"{label} names a report that is not stored: "
+                f"{hand_kept_pair.source_report_id if source is None else hand_kept_pair.target_report_id}"
+            )
+        if source.report_id == target.report_id:
+            raise HansardHandKeptEntryError(
+                f"{label} links report {source.report_id} to itself"
+            )
+        if not _is_answer_report(source.report_type):
+            raise HansardHandKeptEntryError(
+                f"{label} has a source that is a {source.report_type} report, not an answer"
+            )
+        if (source.report_id, target.report_id) in seen_pairs:
+            raise HansardHandKeptEntryError(f"{label} repeats an earlier pair")
+        seen_pairs.add((source.report_id, target.report_id))
+        citation_row = next(
+            (
+                citation_row
+                for citation_row in id_to_citation_rows.get(source.id, [])
+                if hand_kept_pair.printed_citation in citation_row.transcript
+            ),
+            None,
+        )
+        if citation_row is None:
+            raise HansardHandKeptEntryError(
+                f"{label} has words that report {source.report_id} does not print: {hand_kept_pair.printed_citation!r}"
+            )
+        planned_links.append(
+            PlannedReportLink(
+                ReportLinkType.REPLY,
+                ReportLinkRule.HAND_KEPT_PAIR,
+                hand_kept_pair.printed_citation,
+                source.report_id,
+                target.report_id,
+                citation_row.ordinal,
+                citation_row.transcript,
+            )
+        )
+    return planned_links
+
+
 def build_report_link_plan(
     printed_citations: list[PrintedCitation],
     resumption_headings: list[ResumptionHeading],
     column_citations: list[ColumnCitation],
     report_rows: list[ReportLinkReportRow],
     title_corrections: list[ReportLinkTitleCorrection],
+    hand_kept_pair_links: list[PlannedReportLink],
     shipped_rules: Sequence[ReportLinkRule],
 ) -> ReportLinkPlan:
     id_to_report_row = {report_row.id: report_row for report_row in report_rows}
@@ -585,6 +642,27 @@ def build_report_link_plan(
             column_citation.ordinal,
             column_citation.paragraph,
         )
+    # NOTE: a hand-kept pair goes last, so a pair a rule finds keeps the rule's row and its full citation
+    if ReportLinkRule.HAND_KEPT_PAIR in shipped_rules:
+        for hand_kept_pair_link in hand_kept_pair_links:
+            if (
+                hand_kept_pair_link.source_report_id,
+                hand_kept_pair_link.target_report_id,
+            ) in linked_report_id_pairs:
+                continue
+            linked_report_id_pairs.add(
+                (
+                    hand_kept_pair_link.source_report_id,
+                    hand_kept_pair_link.target_report_id,
+                )
+            )
+            key_to_planned_link[
+                (
+                    hand_kept_pair_link.source_report_id,
+                    hand_kept_pair_link.target_report_id,
+                    hand_kept_pair_link.link_type,
+                )
+            ] = hand_kept_pair_link
     return ReportLinkPlan(
         sorted(
             key_to_planned_link.values(),

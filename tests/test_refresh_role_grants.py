@@ -376,6 +376,7 @@ def fake_parliament(monkeypatch: pytest.MonkeyPatch) -> FakeParliament:
         fake_parliament.get_hansard_topic_response_async,
     )
     monkeypatch.setattr("populate.report_links.get_report_link_title_corrections", list)
+    monkeypatch.setattr("populate.report_links.get_hand_kept_report_pairs", list)
     monkeypatch.setattr(settings, "telegram_bot_token", None)
     monkeypatch.setattr(settings, "telegram_chat_id", None)
     monkeypatch.setattr(settings, "healthchecks_ping_url", None)

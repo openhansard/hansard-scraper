@@ -5,6 +5,7 @@ from typing import Optional
 import pytest
 
 from crud.report import ReportLinkReportRow
+from crud.speech import SpeechCitationRow
 from enums import (
     ReportLinkRule,
     ReportLinkType,
@@ -13,12 +14,14 @@ from enums import (
     ReportVersion,
 )
 from exceptions import HansardHandKeptEntryError
+from schemas.hand_kept_report_pair import HandKeptReportPair
 from schemas.report_link_title_correction import ReportLinkTitleCorrection
 from services.report_link import (
     SHIPPED_REPORT_LINK_RULES,
     PlannedReportLink,
     ReportLinkPlan,
     build_report_link_plan,
+    get_hand_kept_pair_links,
     get_part_number,
 )
 from utils.printed_citation import (
@@ -145,6 +148,7 @@ def _build_plan(
     title_corrections: Optional[list[ReportLinkTitleCorrection]] = None,
     shipped_rules: tuple[ReportLinkRule, ...] = SHIPPED_REPORT_LINK_RULES,
     column_citations: Optional[list[ColumnCitation]] = None,
+    hand_kept_pair_links: Optional[list[PlannedReportLink]] = None,
 ) -> ReportLinkPlan:
     return build_report_link_plan(
         [] if printed_citations is None else printed_citations,
@@ -152,6 +156,7 @@ def _build_plan(
         [] if column_citations is None else column_citations,
         report_rows,
         [] if title_corrections is None else title_corrections,
+        [] if hand_kept_pair_links is None else hand_kept_pair_links,
         shipped_rules,
     )
 
@@ -1048,3 +1053,149 @@ def test_the_earlier_rules_do_not_fire_the_column_rules() -> None:
     )
 
     assert plan == ReportLinkPlan([], [])
+
+
+_HAND_OVER_WORDS = (
+    "in their Ministerial Statements on the Impact of the Middle East Situation"
+)
+_HAND_OVER_TRANSCRIPT = f"The Ministers replied {_HAND_OVER_WORDS} on 7 April 2026."
+
+
+def _build_hand_kept_pair_link(
+    source_report_id: str = _SOURCE_REPORT_ID,
+    target_report_id: str = _TARGET_REPORT_ID,
+) -> PlannedReportLink:
+    return PlannedReportLink(
+        ReportLinkType.REPLY,
+        ReportLinkRule.HAND_KEPT_PAIR,
+        _HAND_OVER_WORDS,
+        source_report_id,
+        target_report_id,
+        2,
+        _HAND_OVER_TRANSCRIPT,
+    )
+
+
+def _build_hand_kept_pair(**fields: str) -> HandKeptReportPair:
+    return HandKeptReportPair(
+        **{
+            "source_report_id": _SOURCE_REPORT_ID,
+            "target_report_id": _TARGET_REPORT_ID,
+            "printed_citation": _HAND_OVER_WORDS,
+            "reason": "A reason.",
+            **fields,
+        }
+    )
+
+
+def _get_hand_kept_pair_links(
+    hand_kept_pairs: list[HandKeptReportPair],
+    report_rows: Optional[list[ReportLinkReportRow]] = None,
+    transcripts: Optional[list[str]] = None,
+) -> list[PlannedReportLink]:
+    source = _build_source(ReportType.WRITTEN_ANSWER)
+    return get_hand_kept_pair_links(
+        hand_kept_pairs,
+        {
+            report_row.report_id: report_row
+            for report_row in (
+                [source, _build_target(ReportType.MINISTERIAL_STATEMENT)]
+                if report_rows is None
+                else report_rows
+            )
+        },
+        {
+            source.id: [
+                SpeechCitationRow(source.id, ordinal, transcript)
+                for ordinal, transcript in enumerate(
+                    ["A question.", _HAND_OVER_TRANSCRIPT]
+                    if transcripts is None
+                    else transcripts,
+                    start=1,
+                )
+            ]
+        },
+    )
+
+
+def test_a_hand_kept_pair_links_under_its_own_rule() -> None:
+    plan = _build_plan(
+        [_build_source(), _build_target()],
+        hand_kept_pair_links=[_build_hand_kept_pair_link()],
+    )
+
+    planned_link = _get_only_link(plan)
+    assert planned_link.link_type == ReportLinkType.REPLY
+    assert planned_link.rule == ReportLinkRule.HAND_KEPT_PAIR
+    assert planned_link.printed_citation == _HAND_OVER_WORDS
+
+
+def test_a_hand_kept_pair_is_left_out_while_its_rule_is_not_shipped() -> None:
+    plan = _build_plan(
+        [_build_source(), _build_target()],
+        hand_kept_pair_links=[_build_hand_kept_pair_link()],
+        shipped_rules=_ROUND_113_RULES,
+    )
+
+    assert plan == ReportLinkPlan([], [])
+
+
+def test_a_pair_a_rule_links_keeps_the_rules_row_and_citation() -> None:
+    plan = _build_plan(
+        [_build_source(), _build_target()],
+        [_build_citation()],
+        hand_kept_pair_links=[_build_hand_kept_pair_link()],
+    )
+
+    assert _get_only_link(plan).rule == ReportLinkRule.PRINTED_TITLE_ON_PRINTED_DATE
+
+
+def test_the_hand_kept_pair_of_a_statement_is_planned_from_the_stored_words() -> None:
+    planned_links = _get_hand_kept_pair_links([_build_hand_kept_pair()])
+
+    assert planned_links == [_build_hand_kept_pair_link()]
+
+
+def test_the_first_paragraph_that_holds_the_words_gives_the_ordinal() -> None:
+    planned_links = _get_hand_kept_pair_links(
+        [_build_hand_kept_pair()],
+        transcripts=[_HAND_OVER_TRANSCRIPT, "Again " + _HAND_OVER_WORDS],
+    )
+
+    assert planned_links[0].ordinal == 1
+
+
+def test_a_hand_kept_pair_refuses_a_report_that_is_not_stored() -> None:
+    with pytest.raises(HansardHandKeptEntryError, match="MISSING#1"):
+        _get_hand_kept_pair_links([_build_hand_kept_pair(target_report_id="MISSING#1")])
+    with pytest.raises(HansardHandKeptEntryError, match="MISSING#2"):
+        _get_hand_kept_pair_links([_build_hand_kept_pair(source_report_id="MISSING#2")])
+
+
+def test_a_hand_kept_pair_refuses_a_report_linked_to_itself() -> None:
+    with pytest.raises(HansardHandKeptEntryError, match="to itself"):
+        _get_hand_kept_pair_links(
+            [_build_hand_kept_pair(target_report_id=_SOURCE_REPORT_ID)]
+        )
+
+
+def test_a_hand_kept_pair_refuses_a_source_that_is_not_an_answer() -> None:
+    with pytest.raises(HansardHandKeptEntryError, match="not an answer"):
+        _get_hand_kept_pair_links(
+            [_build_hand_kept_pair()],
+            [_build_source(ReportType.MOTION), _build_target()],
+        )
+
+
+def test_a_hand_kept_pair_refuses_words_the_source_does_not_print() -> None:
+    with pytest.raises(HansardHandKeptEntryError, match="does not print"):
+        _get_hand_kept_pair_links(
+            [_build_hand_kept_pair(printed_citation="words nobody printed")]
+        )
+
+
+def test_a_hand_kept_pair_refuses_a_repeated_pair() -> None:
+    with pytest.raises(HansardHandKeptEntryError, match="repeats"):
+        _get_hand_kept_pair_links(
+            [_build_hand_kept_pair(), _build_hand_kept_pair(reason="Another.")]
+        )

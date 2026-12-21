@@ -619,6 +619,16 @@ class CRUDSpeech:
         )
         return [SpeechCitationRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_citation_rows_by_report_ids(
+        self, report_ids: Sequence[int]
+    ) -> list[SpeechCitationRow]:
+        statement = (
+            select(Speech.report_id, Speech.ordinal, Speech.transcript)
+            .where(col(Speech.report_id).in_(report_ids))
+            .order_by(col(Speech.report_id), col(Speech.ordinal))
+        )
+        return [SpeechCitationRow(*row) for row in self.session.exec(statement).all()]
+
     def get_citation_rows_by_transcript_regex(
         self, pattern: str
     ) -> list[SpeechCitationRow]:

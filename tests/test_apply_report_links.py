@@ -48,6 +48,7 @@ class _LogRecorder:
 @pytest.fixture(autouse=True)
 def _no_report_link_title_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("populate.report_links.get_report_link_title_corrections", list)
+    monkeypatch.setattr("populate.report_links.get_hand_kept_report_pairs", list)
 
 
 def _add_report(

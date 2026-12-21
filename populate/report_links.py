@@ -2,9 +2,9 @@ from collections import Counter
 
 from sqlmodel import Session
 
-from crud.report import CRUDReport
+from crud.report import CRUDReport, ReportLinkReportRow
 from crud.report_link import CRUDReportLink, ReportLinkRow
-from crud.speech import CRUDSpeech
+from crud.speech import CRUDSpeech, SpeechCitationRow
 from database.report_link import ReportLink
 from enums import ReportLinkType
 from exceptions import HansardWriteCheckError
@@ -19,12 +19,34 @@ from services.report_link import (
     PlannedReportLink,
     ReportLinkPlan,
     build_report_link_plan,
+    get_hand_kept_pair_links,
 )
-from utils.data_files import get_report_link_title_corrections
+from utils.data_files import (
+    get_hand_kept_report_pairs,
+    get_report_link_title_corrections,
+)
 
 _REPORT_LINK_TRANSCRIPT_PATTERNS = ("%please refer to%", "%resumption of debate on%")
 # NOTE: Postgres syntax, where \m marks the start of a word
 _COLUMN_TRANSCRIPT_PATTERN = r"\m(cols?|columns?)\.?\s*[0-9]"
+
+
+def _get_hand_kept_pair_links(
+    session: Session, report_rows: list[ReportLinkReportRow]
+) -> list[PlannedReportLink]:
+    hand_kept_report_pairs = get_hand_kept_report_pairs()
+    report_id_to_row = {report_row.report_id: report_row for report_row in report_rows}
+    source_ids = [
+        report_id_to_row[hand_kept_pair.source_report_id].id
+        for hand_kept_pair in hand_kept_report_pairs
+        if hand_kept_pair.source_report_id in report_id_to_row
+    ]
+    id_to_citation_rows: dict[int, list[SpeechCitationRow]] = {}
+    for citation_row in CRUDSpeech(session).get_citation_rows_by_report_ids(source_ids):
+        id_to_citation_rows.setdefault(citation_row.report_id, []).append(citation_row)
+    return get_hand_kept_pair_links(
+        hand_kept_report_pairs, report_id_to_row, id_to_citation_rows
+    )
 
 
 def get_report_link_plan(session: Session) -> ReportLinkPlan:
@@ -38,6 +60,7 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
         )
         if resumption_heading is not None
     ]
+    report_rows = CRUDReport(session).get_link_report_rows()
     return build_report_link_plan(
         [
             printed_citation
@@ -52,8 +75,9 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
             ).get_citation_rows_by_transcript_regex(_COLUMN_TRANSCRIPT_PATTERN)
             for column_citation in get_column_citations(citation_row)
         ],
-        CRUDReport(session).get_link_report_rows(),
+        report_rows,
         get_report_link_title_corrections(),
+        _get_hand_kept_pair_links(session, report_rows),
         SHIPPED_REPORT_LINK_RULES,
     )
 

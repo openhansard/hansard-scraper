@@ -9,12 +9,13 @@ from database.report import Report
 from database.report_link import ReportLink
 from database.speech import Speech
 from enums import ReportLinkRule, ReportLinkType, ReportType, ReportVersion
-from exceptions import HansardWriteCheckError
+from exceptions import HansardHandKeptEntryError, HansardWriteCheckError
 from populate.report_links import (
     get_report_link_plan,
     populate_report_links,
     write_report_link_plan,
 )
+from schemas.hand_kept_report_pair import HandKeptReportPair
 
 _SOURCE_REPORT_ID = "SOURCE#1"
 _TARGET_REPORT_ID = "TARGET#1"
@@ -26,11 +27,18 @@ _CITATION = (
 _TRANSCRIPT = f"[Please refer to {_CITATION}]"
 _STALE_CITATION = "A citation the record no longer prints"
 _FIRST_PLANNED_COUNT = 1
+_HAND_OVER_WORDS = (
+    "in their Ministerial Statements on the Impact of the Middle East Situation"
+)
+_HAND_OVER_SOURCE_REPORT_ID = "ANSWER#1"
+_HAND_OVER_TARGET_REPORT_ID = "STATEMENT#1"
+_HAND_OVER_ORDINAL = 2
 
 
 @pytest.fixture(autouse=True)
 def _no_report_link_title_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("populate.report_links.get_report_link_title_corrections", list)
+    monkeypatch.setattr("populate.report_links.get_hand_kept_report_pairs", list)
 
 
 def _add_report(
@@ -302,3 +310,110 @@ def test_the_plan_reads_a_column_citation_from_stored_speech(
         (planned_link.target_report_id, planned_link.printed_citation)
         for planned_link in plan.planned_links
     ] == [(_TARGET_REPORT_ID, "Hansard, 20th July, 1960, Col. 22")]
+
+
+def _seed_hand_over(session: Session) -> None:
+    source = _add_report(
+        session,
+        _HAND_OVER_SOURCE_REPORT_ID,
+        ReportType.WRITTEN_ANSWER,
+        datetime(2020, 3, 10),
+        "A question",
+    )
+    _add_report(
+        session,
+        _HAND_OVER_TARGET_REPORT_ID,
+        ReportType.MINISTERIAL_STATEMENT,
+        datetime(2020, 3, 9),
+        "A statement",
+    )
+    assert source.id is not None
+    session.add(
+        Speech(
+            ordinal=_HAND_OVER_ORDINAL,
+            speaker="Mr A",
+            transcript=f"The Ministers replied {_HAND_OVER_WORDS} on 9 March.",
+            sitting_date=source.sitting_date,
+            report_type=source.report_type,
+            report_id=source.id,
+        )
+    )
+    session.commit()
+
+
+def _use_hand_kept_pair(
+    monkeypatch: pytest.MonkeyPatch, printed_citation: str = _HAND_OVER_WORDS
+) -> None:
+    monkeypatch.setattr(
+        "populate.report_links.get_hand_kept_report_pairs",
+        lambda: [
+            HandKeptReportPair(
+                source_report_id=_HAND_OVER_SOURCE_REPORT_ID,
+                target_report_id=_HAND_OVER_TARGET_REPORT_ID,
+                printed_citation=printed_citation,
+                reason="A reason.",
+            )
+        ],
+    )
+
+
+def test_the_plan_holds_a_hand_kept_pair_as_a_reply_under_its_rule(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_hand_over(scratch_session)
+    _use_hand_kept_pair(monkeypatch)
+
+    plan = get_report_link_plan(scratch_session)
+
+    (planned_link,) = plan.planned_links
+    assert planned_link.link_type == ReportLinkType.REPLY
+    assert planned_link.rule == ReportLinkRule.HAND_KEPT_PAIR
+    assert planned_link.source_report_id == _HAND_OVER_SOURCE_REPORT_ID
+    assert planned_link.target_report_id == _HAND_OVER_TARGET_REPORT_ID
+    assert planned_link.printed_citation == _HAND_OVER_WORDS
+    assert planned_link.ordinal == _HAND_OVER_ORDINAL
+
+
+def test_populate_stores_a_hand_kept_pair_once_and_counts_none_stale(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_hand_over(scratch_session)
+    _use_hand_kept_pair(monkeypatch)
+
+    first_stale_count = populate_report_links(scratch_session)
+    scratch_session.commit()
+    second_stale_count = populate_report_links(scratch_session)
+    scratch_session.commit()
+
+    assert first_stale_count == 0
+    assert second_stale_count == 0
+    stored_rows = CRUDReportLink(scratch_session).get_rows()
+    assert [(row.link_type, row.rule, row.printed_citation) for row in stored_rows] == [
+        (ReportLinkType.REPLY, ReportLinkRule.HAND_KEPT_PAIR, _HAND_OVER_WORDS)
+    ]
+
+
+def test_a_write_keeps_a_hand_kept_pair_a_refresh_added(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_hand_over(scratch_session)
+    _use_hand_kept_pair(monkeypatch)
+    populate_report_links(scratch_session)
+    scratch_session.commit()
+
+    write_report_link_plan(scratch_session, get_report_link_plan(scratch_session))
+    scratch_session.commit()
+
+    assert [row.rule for row in CRUDReportLink(scratch_session).get_rows()] == [
+        ReportLinkRule.HAND_KEPT_PAIR
+    ]
+
+
+def test_a_hand_kept_pair_whose_words_the_source_does_not_print_stops_the_plan(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_hand_over(scratch_session)
+    _use_hand_kept_pair(monkeypatch, "words the answer never prints")
+
+    with pytest.raises(HansardHandKeptEntryError, match="does not print"):
+        get_report_link_plan(scratch_session)
