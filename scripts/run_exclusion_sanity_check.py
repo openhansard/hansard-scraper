@@ -14,6 +14,7 @@ from services.speech import (
     get_speeches,
     get_start_of_speech_line,
 )
+from utils.data_files import get_report_id_to_listed_turns
 
 _SAMPLE_SIZE_PER_REPORT_TYPE = 5
 _SEED = 42
@@ -134,6 +135,7 @@ def run_exclusion_sanity_check() -> None:
         str, list[tuple[Report, int, list[str]]]
     ] = defaultdict(list)
     no_start_line: list[Report] = []
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
 
     for report in reports:
         start_line = get_start_of_speech_line(
@@ -152,6 +154,7 @@ def run_exclusion_sanity_check() -> None:
             start_line,
             report.report_type,
             report.report_version,
+            report_id_to_listed_turns.get(report.report_id, []),
         )
         if speeches:
             continue

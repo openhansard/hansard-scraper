@@ -93,6 +93,7 @@ def _parse_fixture(
         start_of_speech_line,
         report_type or str(fixture["report_type"]),
         parsed_report_version,
+        [],
     )
 
 
@@ -220,7 +221,7 @@ def _parse_synthetic_report(
     )
     assert start_of_speech_line is not None
     return get_speeches(
-        markdown, start_of_speech_line, report_type, ReportVersion.SPRS2
+        markdown, start_of_speech_line, report_type, ReportVersion.SPRS2, []
     )
 
 

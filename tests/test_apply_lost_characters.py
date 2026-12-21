@@ -59,7 +59,7 @@ def _seed_rows(session: Session) -> None:
             report_id=report.id,
         )
         for ordinal, parsed_speech in enumerate(
-            build_report_speeches(report, {}).speeches, start=1
+            build_report_speeches(report, {}, {}).speeches, start=1
         )
     )
     report.markdown_content = _to_stored_text(

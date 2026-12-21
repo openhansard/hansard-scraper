@@ -58,7 +58,7 @@ def _seed_report(session: Session, speech_count: Optional[int] = None) -> Report
     session.add(report)
     session.flush()
     assert report.id is not None
-    parsed_speeches = build_report_speeches(report, {}).speeches[:speech_count]
+    parsed_speeches = build_report_speeches(report, {}, {}).speeches[:speech_count]
     session.add_all(
         Speech(
             ordinal=ordinal,

@@ -31,6 +31,7 @@ from populate.fresh_parse import (
 from populate.speaker_links import link_speakers_by_report_ids_and_sitting_ids
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.fresh_parse_plan import FreshParsePlan, HeldReports
+from schemas.listed_turn import ListedTurn
 from schemas.report_revision_plan import (
     HeldRevision,
     ReportRevision,
@@ -41,7 +42,11 @@ from services.refresh import get_content_hash
 from services.report_picture import get_inline_pictures
 from services.speech import get_parsed_speeches
 from settings import settings
-from utils.data_files import get_excluded_report_ids, get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_excluded_report_ids,
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.text import TextChange
 from utils.write_target import validate_can_write
@@ -54,8 +59,11 @@ def _is_stored_rows_parse(
     stored_markdown: str,
     speech_parse_rows: list[SpeechParseRow],
     unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> bool:
-    parsed_speeches = get_parsed_speeches(report, stored_markdown, unlabelled_range)
+    parsed_speeches = get_parsed_speeches(
+        report, stored_markdown, unlabelled_range, listed_turns
+    )
     if parsed_speeches is None:
         return False
     stored_plan = build_report_fresh_parse_plan(
@@ -121,17 +129,20 @@ def _get_revision_or_hold_reason(
     revised_content: str,
     speech_parse_rows: list[SpeechParseRow],
     unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> ReportRevision | ReportRevisionHoldReason:
     stored_content = report.content or ""
     stored_markdown = get_cleaned_report_markdown(stored_content, report.report_version)
     if stored_markdown != report.markdown_content or not _is_stored_rows_parse(
-        report, stored_markdown, speech_parse_rows, unlabelled_range
+        report, stored_markdown, speech_parse_rows, unlabelled_range, listed_turns
     ):
         return ReportRevisionHoldReason.STORED_ROWS_DIFFER_FROM_PARSE
     revised_markdown = get_cleaned_report_markdown(
         revised_content, report.report_version
     )
-    parsed_speeches = get_parsed_speeches(report, revised_markdown, unlabelled_range)
+    parsed_speeches = get_parsed_speeches(
+        report, revised_markdown, unlabelled_range, listed_turns
+    )
     if parsed_speeches is None:
         return ReportRevisionHoldReason.REVISION_DOES_NOT_PARSE
     if _is_pictures_changed(stored_content, revised_content):
@@ -181,6 +192,7 @@ def _get_plan(session: Session, held_report_ids: frozenset[int]) -> ReportRevisi
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     revisions = []
     held_revisions = []
     applied_sprs_report_ids = []
@@ -220,6 +232,7 @@ def _get_plan(session: Session, held_report_ids: frozenset[int]) -> ReportRevisi
                 target_content,
                 report_id_to_speech_parse_rows[report.id],
                 report_id_to_unlabelled_range.get(report.report_id),
+                report_id_to_listed_turns.get(report.report_id, []),
             )
             if hold_reason is None and target_content is not None
             else hold_reason
@@ -352,12 +365,14 @@ def _validate_can_commit_revisions(
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     for report in report_id_to_report.values():
         if not _is_stored_rows_parse(
             report,
             report.markdown_content or "",
             report_id_to_speech_parse_rows[report.id],
             report_id_to_unlabelled_range.get(report.report_id),
+            report_id_to_listed_turns.get(report.report_id, []),
         ):
             raise HansardWriteCheckError(
                 f"Report {report.id} still differs from the parse of its revised text after the write"

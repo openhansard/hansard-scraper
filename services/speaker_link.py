@@ -15,6 +15,7 @@ from crud.speech import SpeechKindRow, SpeechRow, SpeechSpeakerRow
 from enums import DivisionVoteNameRule, ReportVersion, SpeechKind
 from exceptions import HansardUnlabelledSpeechError
 from schemas.hansard_report_response import HansardReportSection
+from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from utils.division_vote_name import (
     ParsedVoteName,
@@ -683,6 +684,43 @@ def get_unlabelled_range_speaker_ids(
         if _is_unlabelled_speech(speech_row.speaker, speech_row.kind)
         and speech_row.speaker_id is None
     }
+
+
+def _get_listed_turn_row_index(
+    listed_turn: ListedTurn, speech_rows: list[SpeechKindRow]
+) -> Optional[int]:
+    return next(
+        (
+            index
+            for index, speech_row in enumerate(speech_rows)
+            if speech_row.speaker == listed_turn.printed_label
+            and speech_row.transcript.removeprefix(EMPHASIS_MARK).startswith(
+                listed_turn.first_words
+            )
+        ),
+        None,
+    )
+
+
+# NOTE: a turn the source now prints with a bold label has no stored row that opens with the listed words, so it has nothing to credit here.
+def get_listed_turn_speaker_ids(
+    listed_turn: ListedTurn, speech_rows: list[SpeechKindRow], speaker_id: int
+) -> dict[int, int]:
+    start = _get_listed_turn_row_index(listed_turn, speech_rows)
+    if start is None:
+        return {}
+    speech_id_to_speaker_id: dict[int, int] = {}
+    for speech_row in speech_rows[start:]:
+        if speech_row.speaker == listed_turn.printed_label:
+            if speech_row.speaker_id is None:
+                speech_id_to_speaker_id[speech_row.id] = speaker_id
+            continue
+        if (
+            speech_row.speaker is not None
+            or speech_row.kind != SpeechKind.CHAMBER_EVENT
+        ):
+            break
+    return speech_id_to_speaker_id
 
 
 def _clean_speaker_label(speaker_label: str) -> str:

@@ -53,6 +53,7 @@ def test_columns_match_fixture(fixture_path: Path) -> None:
         start_of_speech_line,
         fixture["report_type"],
         fixture["report_version"],
+        [],
     )
 
     column_text = build_column_text(fixture["html"])

@@ -29,6 +29,7 @@ from services.hansard_website import (
 from services.report import build_report
 from services.speech import build_speeches, get_speeches, get_start_of_speech_line
 from settings import settings
+from utils.data_files import get_report_id_to_listed_turns
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.write_target import validate_can_write
 
@@ -67,6 +68,7 @@ def _build_speeches(report: Report, markdown_content: str) -> list[Speech]:
             start_of_speech_line,
             report.report_type,
             report.report_version,
+            get_report_id_to_listed_turns().get(report.report_id, []),
         ),
     )
 

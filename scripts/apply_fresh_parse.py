@@ -30,7 +30,10 @@ from schemas.fresh_parse_plan import (
 )
 from services.speech import get_parsed_speeches
 from settings import settings
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.write_target import validate_can_write
 
@@ -44,6 +47,7 @@ def _get_plan(
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     report_plans = []
     planned_held_report_ids = []
     kind_only_report_ids = []
@@ -63,7 +67,10 @@ def _get_plan(
                 report.content, report.report_version
             )
             parsed_speeches = get_parsed_speeches(
-                report, markdown, report_id_to_unlabelled_range.get(report.report_id)
+                report,
+                markdown,
+                report_id_to_unlabelled_range.get(report.report_id),
+                report_id_to_listed_turns.get(report.report_id, []),
             )
             if parsed_speeches is None:
                 if speech_parse_rows:

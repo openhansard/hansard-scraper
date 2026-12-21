@@ -31,6 +31,7 @@ from schemas.leave_date_misprint import LeaveDateMisprint, LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYear, LeaveHeadingYears
 from schemas.leave_line_reading import LeaveLineReading, LeaveLineReadings
 from schemas.leave_name_misprint import LeaveNameMisprint, LeaveNameMisprints
+from schemas.listed_turn import ListedTurn, ListedTurns
 from schemas.ministry_list import (
     MinistryNames,
     MinistrySeeAlsoEntries,
@@ -82,6 +83,7 @@ _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
 _HAND_KEPT_QUESTION_REPEATS_FILE = _DATA_DIRECTORY / "question_repeats.json"
 _HEADS_OF_STATE_FILE = _DATA_DIRECTORY / "heads_of_state.json"
 _UNLABELLED_SPEECH_FILE = _DATA_DIRECTORY / "unlabelled_speech.json"
+_LISTED_TURNS_FILE = _DATA_DIRECTORY / "listed_turns.json"
 _PARTY_AFFILIATIONS_FILE = _DATA_DIRECTORY / "party_affiliations.json"
 _ATTENDANCE_CLEANUP_FILE = _DATA_DIRECTORY / "attendance_cleanup.json"
 _PERSON_DECISIONS_FILE = _DATA_DIRECTORY / "person_decisions.json"
@@ -142,6 +144,19 @@ def get_heads_of_state() -> list[HeadOfState]:
 
 def get_unlabelled_speech_ranges() -> list[UnlabelledSpeechRange]:
     return _read_data_file(_UNLABELLED_SPEECH_FILE, UnlabelledSpeechRanges).root
+
+
+def get_listed_turns() -> list[ListedTurn]:
+    return _read_data_file(_LISTED_TURNS_FILE, ListedTurns).root
+
+
+def get_report_id_to_listed_turns() -> dict[str, list[ListedTurn]]:
+    report_id_to_listed_turns: dict[str, list[ListedTurn]] = {}
+    for listed_turn in get_listed_turns():
+        report_id_to_listed_turns.setdefault(listed_turn.report_id, []).append(
+            listed_turn
+        )
+    return report_id_to_listed_turns
 
 
 def get_party_affiliations() -> list[MembershipPartyAffiliations]:

@@ -1,0 +1,41 @@
+{
+  "why": "Inche Abdul Hamid's turn opens with his label in plain type after the Chairman has spoken. The parser left his words under The Chairman. The listed turn starts his turn at that line and ends it where the next turn starts.",
+  "source_report_id": 41956,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "BUDGET, LEGISLATURE",
+  "subtitle": null,
+  "original_title": "BUDGET, LEGISLATURE",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"3\">\r\n\r\n<meta name=\"Vol_No\" content=\"15\">\r\n\r\n<meta name=\"Sit_No\" content=\"18\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1961-12-08\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\">\r\n\r\n<meta name=\"Title\" content=\"BUDGET, LEGISLATURE\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Goh Keng Swee (Minister for Finance); Mr Lee Kuan Yew (Prime Minister); Dato Abdul Hamid Bin Haji Jumat; Inche Ahmad Jabri Bin Mohammad Akib; Mr A. P. Rajah; Mr Ong Eng Guan; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"1650\">\r\n\r\n<meta name=\"End_Col\" content=\"1666\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">3</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">15</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">18</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">08-12-1961</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">BUDGET, LEGISLATURE</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Goh Keng Swee (Minister for Finance); Mr Lee Kuan Yew (Prime Minister); Dato Abdul Hamid Bin Haji Jumat; Inche Ahmad Jabri Bin Mohammad Akib; Mr A. P. Rajah; Mr Ong Eng Guan; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 1650</b></font><br><br>\r\n\r\n\r\n\r\n<br><br><!-- Sir George Oehlers (Mr Speaker) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Chairman:</b> Here again, it is a matter which the\r\n\r\nHouse    Committee   could   deal   with   and    make\r\n\r\nrecommendations.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Inche Abdul Hamid: Mr Speaker, Sir, may I point out\r\n\r\nthat  there were a number of recommendations  made  by\r\n\r\nthe House Committee last year but they were thrown out\r\n\r\nby  the  Minister for Finance? Every time we  went  to\r\n\r\nhim, he said there was no money.\r\n\r\n\r\n\r\n<br><br><!-- Sir George Oehlers (Mr Speaker) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Chairman:</b> The answer to that is that if a\r\n\r\nrecommendation is thrown out, a substantive motion can\r\n\r\nbe moved in the Assembly.\r\n\r\n\r\n\r\n<br><br>\r\n\r\n\r\n\r\n<br><br><!-- Mr Lee Kuan Yew (The Prime Minister) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Prime Minister:</b> I agree with the Member for\r\n\r\nGeylang Serai that there is a case for an increase  in\r\n\r\nthe  number  of  servants, not  only  because  of  the\r\n\r\nincrease in the number of Members but also because  of\r\n\r\nthe  increase in the number of guests that Members now\r\n\r\nbring to the C.P.A. Room during sitting hours. By  the\r\n\r\nvery  nature of things, we have a hectic  one  or  two\r\n\r\nweeks  and  then a lapse for two or three  weeks,  and\r\n\r\nagain another hectic one or two weeks. Because of  the\r\n\r\nfluctuation in their duties, I would suggest that  the\r\n\r\nanswer is for the House Committee to consider ways and\r\n\r\nmeans whereby temporary staff are engaged as and  when\r\n\r\nthe  House is in session; as otherwise when the  House\r\n\r\nis  not in session, you will just have an overflow  of\r\n\r\npeople doing nothing in the Assembly.\r\n\r\n\r\n\r\n\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      "The Chairman",
+      "Here again, it is a matter which the House Committee could deal with and make recommendations.",
+      "SPEECH"
+    ],
+    [
+      "Inche Abdul Hamid",
+      "Inche Abdul Hamid: Mr Speaker, Sir, may I point out that there were a number of recommendations made by the House Committee last year but they were thrown out by the Minister for Finance? Every time we went to him, he said there was no money.",
+      "SPEECH"
+    ],
+    [
+      "The Chairman",
+      "The answer to that is that if a recommendation is thrown out, a substantive motion can be moved in the Assembly.",
+      "SPEECH"
+    ],
+    [
+      "The Prime Minister",
+      "I agree with the Member for Geylang Serai that there is a case for an increase in the number of servants, not only because of the increase in the number of Members but also because of the increase in the number of guests that Members now bring to the C.P.A. Room during sitting hours. By the very nature of things, we have a hectic one or two weeks and then a lapse for two or three weeks, and again another hectic one or two weeks. Because of the fluctuation in their duties, I would suggest that the answer is for the House Committee to consider ways and means whereby temporary staff are engaged as and when the House is in session; as otherwise when the House is not in session, you will just have an overflow of people doing nothing in the Assembly.",
+      "SPEECH"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "00069040-ZZ.00050702-ZZ_1#id007_19611208_S0002_T00041-budget#",
+      "first_words": "Inche Abdul Hamid: Mr Speaker, Sir, may I point out that the",
+      "printed_label": "Inche Abdul Hamid",
+      "credited_speaker_name": null,
+      "reason": "The record prints \"Inche Abdul Hamid\" with the colon, in plain type, so the parser left the words under The Chairman."
+    }
+  ]
+}

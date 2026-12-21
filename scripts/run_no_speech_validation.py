@@ -11,6 +11,7 @@ from database.init import engine
 from database.report import Report
 from logs import logger
 from services.speech import get_speeches, get_start_of_speech_line
+from utils.data_files import get_report_id_to_listed_turns
 
 _BOLD_SPEAKER_RE = re.compile(r"\*\*[^* ][^*]*\*\*")
 _SAMPLE_SIZE_PER_REPORT_TYPE = 5
@@ -41,6 +42,7 @@ def run_no_speech_validation() -> None:
     )
     no_start_line: list[Report] = []
     total_with_start = 0
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
 
     for report in reports:
         start_line = get_start_of_speech_line(
@@ -60,6 +62,7 @@ def run_no_speech_validation() -> None:
             start_line,
             report.report_type,
             report.report_version,
+            report_id_to_listed_turns.get(report.report_id, []),
         ):
             report_type_to_no_speech_items[report.report_type].append(
                 (report, start_line)

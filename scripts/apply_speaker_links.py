@@ -16,6 +16,7 @@ from logs import logger
 from populate.speaker_links import (
     get_credited_speech_speaker_ids,
     get_deputy_speaker_ids,
+    get_listed_turn_speech_speaker_ids,
     get_office_holder_speaker_ids,
     get_role_context_speaker_ids,
     get_sitting_deputy_speaker_ids,
@@ -49,6 +50,7 @@ def _get_speech_id_to_speaker_id(
         get_deputy_speaker_ids,
         get_sitting_deputy_speaker_ids,
         get_credited_speech_speaker_ids,
+        get_listed_turn_speech_speaker_ids,
         get_office_holder_speaker_ids,
     ):
         for speech_id, speaker_id in get_pass_speaker_ids(

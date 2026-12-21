@@ -13,10 +13,14 @@ from database.speech import Speech
 from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
+from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from services.speech import get_parsed_speeches
 from settings import settings
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.speech_language_note import SpeechLanguageNoteChange
 from utils.write_target import validate_can_write
@@ -50,6 +54,7 @@ def _add_report(
     report: Report,
     speech_parse_rows: list[SpeechParseRow],
     report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
+    report_id_to_listed_turns: dict[str, list[ListedTurn]],
 ) -> None:
     if report.content is None:
         plan.unparsed_report_ids.append(report.id)
@@ -58,6 +63,7 @@ def _add_report(
         report,
         get_cleaned_report_markdown(report.content, report.report_version),
         report_id_to_unlabelled_range.get(report.report_id),
+        report_id_to_listed_turns.get(report.report_id, []),
     )
     if parsed_speeches is None:
         plan.unparsed_report_ids.append(report.id)
@@ -111,6 +117,7 @@ def _get_language_note_plan(
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     plan = LanguageNotePlan(len(report_ids))
     for start in range(0, len(report_ids), _REPORT_BATCH):
         batch_report_ids = report_ids[start : start + _REPORT_BATCH]
@@ -127,6 +134,7 @@ def _get_language_note_plan(
                 report,
                 report_id_to_speech_parse_rows[report.id],
                 report_id_to_unlabelled_range,
+                report_id_to_listed_turns,
             )
         session.expunge_all()
         logger.info(

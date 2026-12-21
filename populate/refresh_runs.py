@@ -126,6 +126,7 @@ from settings import settings
 from utils.data_files import (
     get_constituency_names,
     get_excluded_report_ids,
+    get_report_id_to_listed_turns,
     get_unlabelled_speech_ranges,
 )
 from utils.json_columns import get_json_column
@@ -708,9 +709,12 @@ def _write_window_rows(
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     speeches = []
     for report in reports:
-        report_speeches = build_report_speeches(report, report_id_to_unlabelled_range)
+        report_speeches = build_report_speeches(
+            report, report_id_to_unlabelled_range, report_id_to_listed_turns
+        )
         if report_speeches.skip_reason == ReportSkipReason.NO_MARKDOWN_CONTENT:
             logger.debug(f"Skipping report {report.id}: no markdown content")
         if report_speeches.skip_reason == ReportSkipReason.NO_START_OF_SPEECH_LINE:

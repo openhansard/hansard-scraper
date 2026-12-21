@@ -68,7 +68,9 @@ def _seed_report(scratch_session: Session) -> tuple[Report, str]:
     scratch_session.flush()
     assert report.id is not None
     report_id = report.id
-    parsed_speeches = get_parsed_speeches(report, report.markdown_content or "", None)
+    parsed_speeches = get_parsed_speeches(
+        report, report.markdown_content or "", None, []
+    )
     assert parsed_speeches is not None
     scratch_session.add_all(
         Speech(

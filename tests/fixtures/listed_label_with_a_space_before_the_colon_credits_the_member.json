@@ -1,0 +1,41 @@
+{
+  "why": "The record prints \"The Prime Minister :\" in plain type with a space before the colon. The parser left the line under Dr Lee Siew Choh. The label is an office, so the resolver credits it by the sitting date.",
+  "source_report_id": 38500,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "BUDGET, PRIME MINISTER",
+  "subtitle": null,
+  "original_title": "BUDGET, PRIME MINISTER",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"4\">\r\n\r\n<meta name=\"Vol_No\" content=\"20\">\r\n\r\n<meta name=\"Sit_No\" content=\"8\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1963-06-12\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\">\r\n\r\n<meta name=\"Title\" content=\"BUDGET, PRIME MINISTER\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Goh Keng Swee (Minister for Finance); Mr Chan Chee Seng (Parliamentary Secretary to the Minister for Home Affairs); Mr Lee Khoon Choy (Parliamentary Secretary to the Minister for Education); Mr Lee Kuan Yew (Prime Minister); Mr Ong Pang Boon (Minister for Home Affairs); Mr S. Rajaratnam (Minister for Culture); Dato Abdul Hamid Bin Haji Jumat; Dr Lee Siew Choh; Dr Thio Chan Bee; Inche Ahmad Jabri Bin Mohammad Akib; Miss Fung Yin Ching; Mr A. P. Rajah; Mr Ng Teng Kian; Mr Ong Chang Sam; Mr Ong Eng Guan; Mr S. T. Bani; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"885\">\r\n\r\n<meta name=\"End_Col\" content=\"939\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">4</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">20</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">8</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">12-06-1963</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">BUDGET, PRIME MINISTER</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Goh Keng Swee (Minister for Finance); Mr Chan Chee Seng (Parliamentary Secretary to the Minister for Home Affairs); Mr Lee Khoon Choy (Parliamentary Secretary to the Minister for Education); Mr Lee Kuan Yew (Prime Minister); Mr Ong Pang Boon (Minister for Home Affairs); Mr S. Rajaratnam (Minister for Culture); Dato Abdul Hamid Bin Haji Jumat; Dr Lee Siew Choh; Dr Thio Chan Bee; Inche Ahmad Jabri Bin Mohammad Akib; Miss Fung Yin Ching; Mr A. P. Rajah; Mr Ng Teng Kian; Mr Ong Chang Sam; Mr Ong Eng Guan; Mr S. T. Bani; Mrs Seow Peck Leng; Tun Lim Yew Hock; Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 885</b></font><br><br>\r\n\r\n\r\n\r\n<br><br><!-- Dr Lee Siew Choh -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Dr Lee Siew Choh:</b> The Prime Minister has been going\r\n\r\nround  visiting all the constituencies, bragging to  the\r\n\r\npeople what the P.A.P. can do. We do not mind him  going\r\n\r\naround. In fact, it is a good thing that he goes  around ---\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;The Prime Minister : You cannot stop me.\r\n\r\n\r\n\r\n<br><br><!-- Sir George Oehlers (Mr Speaker) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Chairman:</b> Order.\r\n\r\n\r\n\r\n<br><br><!-- Dr Lee Siew Choh -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Dr Lee Siew Choh:</b> Nobody would like to stop him. He\r\n\r\nwill  be  stopping himself unfortunately.  Because  very\r\n\r\nsoon he will not have the opportunity of doing so again,\r\n\r\nnot with this bally-hoo \r\n\r\n\r\n\r\n\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      "Dr Lee Siew Choh",
+      "The Prime Minister has been going round visiting all the constituencies, bragging to the people what the P.A.P. can do. We do not mind him going around. In fact, it is a good thing that he goes around ---",
+      "SPEECH"
+    ],
+    [
+      "The Prime Minister",
+      "The Prime Minister : You cannot stop me.",
+      "SPEECH"
+    ],
+    [
+      "The Chairman",
+      "Order.",
+      "SPEECH"
+    ],
+    [
+      "Dr Lee Siew Choh",
+      "Nobody would like to stop him. He will be stopping himself unfortunately. Because very soon he will not have the opportunity of doing so again, not with this bally-hoo",
+      "SPEECH"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "00069093-ZZ.00051497-ZZ_1#id006_19630612_S0002_T00101-budget#",
+      "first_words": "The Prime Minister : You cannot stop me.",
+      "printed_label": "The Prime Minister",
+      "credited_speaker_name": null,
+      "reason": "The record prints \"The Prime Minister\" with a space before the colon, in plain type, so the parser left the words under Dr Lee Siew Choh."
+    }
+  ]
+}

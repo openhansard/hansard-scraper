@@ -31,6 +31,10 @@ class HansardUnlabelledSpeechError(HansardError):
     pass
 
 
+class HansardListedTurnError(HansardError):
+    pass
+
+
 class HansardWriteTargetError(HansardError):
     pass
 

@@ -155,7 +155,7 @@ def test_a_parsed_chair_resumption_is_credited_and_keeps_no_label(
         last_transcript_start=_RESUMPTION_END,
     )
     scratch_session.add_all(
-        build_report_speeches(report, {report.report_id: speech_range}).speeches
+        build_report_speeches(report, {report.report_id: speech_range}, {}).speeches
     )
     scratch_session.commit()
     _use_ranges(monkeypatch, [speech_range])

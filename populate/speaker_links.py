@@ -12,7 +12,7 @@ from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechRow
 from database.report import Report
 from enums import SpeechKind
-from exceptions import HansardUnlabelledSpeechError
+from exceptions import HansardListedTurnError, HansardUnlabelledSpeechError
 from logs import logger
 from populate.sitting_attendance import get_sitting_date_to_attendance
 from services.attendance import build_speaker_lookups
@@ -29,6 +29,7 @@ from services.speaker_link import (
     get_deputy_speaker_names_in_text,
     get_head_of_state_names,
     get_holders_on,
+    get_listed_turn_speaker_ids,
     get_office_holder_speaker_id,
     get_office_only_label_key,
     get_sitting_deputy_speaker_names,
@@ -39,7 +40,10 @@ from services.speaker_link import (
     resolve_speech_rows,
     resolve_speech_speaker_id,
 )
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.sitting_dates import get_sitting_date_key
 from utils.speaker_resolution import SpeakerLookups
 from utils.speaker_resolution_constants import (
@@ -564,6 +568,71 @@ def _populate_credited_speech_links(
     session.commit()
 
 
+def _get_listed_turn_speaker_ids_for_report_ids(
+    session: Session,
+    report_ids: list[int],
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
+    speech_id_to_speaker_id: dict[int, int] = {}
+    for report in CRUDReport(session).get_by_report_ids(
+        list(report_id_to_listed_turns)
+    ):
+        if report.id not in report_ids:
+            continue
+        for listed_turn in report_id_to_listed_turns[report.report_id]:
+            if listed_turn.credited_speaker_name is None:
+                continue
+            speaker_id = resolve_speech_speaker_id(
+                listed_turn.credited_speaker_name,
+                report.parliament_number,
+                report.sitting_date,
+                lookups,
+                name_parliament_number_to_speaker_id,
+            )
+            if speaker_id is None:
+                raise HansardListedTurnError(
+                    f"Report {report.id}: no speaker for {listed_turn.credited_speaker_name!r} in Parliament {report.parliament_number}"
+                )
+            speech_id_to_speaker_id.update(
+                get_listed_turn_speaker_ids(
+                    listed_turn,
+                    CRUDSpeech(session).get_kind_rows_by_report_id(report.id),
+                    speaker_id,
+                )
+            )
+    logger.info(
+        f"Speech: set speaker_id on {len(speech_id_to_speaker_id)} listed-turn records"
+    )
+    return speech_id_to_speaker_id
+
+
+def get_listed_turn_speech_speaker_ids(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    return _get_listed_turn_speaker_ids_for_report_ids(
+        session,
+        CRUDReport(session).get_ids(),
+        lookups,
+        name_parliament_number_to_speaker_id,
+    )
+
+
+def _populate_listed_turn_links(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> None:
+    speech_id_to_speaker_id = get_listed_turn_speech_speaker_ids(
+        session, lookups, name_parliament_number_to_speaker_id
+    )
+    _write_in_batches(CRUDSpeech(session).set_speaker_ids_bulk, speech_id_to_speaker_id)
+    session.commit()
+
+
 def _get_office_holder_speaker_ids_for_report_ids(
     session: Session,
     report_ids: list[int],
@@ -701,6 +770,7 @@ def populate_speaker_links(session: Session) -> None:
     _populate_credited_speech_links(
         session, lookups, name_parliament_number_to_speaker_id
     )
+    _populate_listed_turn_links(session, lookups, name_parliament_number_to_speaker_id)
     _populate_office_holder_links(
         session, lookups, name_parliament_number_to_speaker_id
     )
@@ -769,6 +839,13 @@ def link_speakers_by_report_ids_and_sitting_ids(
     _write_in_batches(
         CRUDSpeech(session).set_speaker_ids_bulk,
         _get_credited_speech_speaker_ids_for_report_ids(
+            session, report_ids, lookups, name_parliament_number_to_speaker_id
+        ),
+    )
+    session.flush()
+    _write_in_batches(
+        CRUDSpeech(session).set_speaker_ids_bulk,
+        _get_listed_turn_speaker_ids_for_report_ids(
             session, report_ids, lookups, name_parliament_number_to_speaker_id
         ),
     )

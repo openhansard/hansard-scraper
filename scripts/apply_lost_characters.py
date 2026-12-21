@@ -21,7 +21,10 @@ from populate.written_tables import vacuum_analyze_written_tables
 from schemas.lost_character_plan import LostCharacterPlan
 from services.speech import ParsedSpeech, get_parsed_speeches
 from settings import settings
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import (
     get_cleaned_report_markdown,
     get_cleaned_sitting_markdown,
@@ -144,6 +147,7 @@ def _get_report_changes(session: Session) -> ReportChanges:
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     report_ids = CRUDReport(session).get_ids_by_content_substrings(_RAW_LOST_CHARACTERS)
     report_id_to_speech_parse_rows = defaultdict(list)
     for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
@@ -171,6 +175,7 @@ def _get_report_changes(session: Session) -> ReportChanges:
                     report,
                     markdown,
                     report_id_to_unlabelled_range.get(report.report_id),
+                    report_id_to_listed_turns.get(report.report_id, []),
                 )
                 or [],
             )

@@ -35,7 +35,7 @@ def _parse_synthetic_report(
     return [
         (speech.speaker, speech.transcript)
         for speech in get_speeches(
-            markdown, start_of_speech_line, ReportType.ORAL_ANSWER, report_version
+            markdown, start_of_speech_line, ReportType.ORAL_ANSWER, report_version, []
         )
     ]
 

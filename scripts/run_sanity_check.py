@@ -13,6 +13,7 @@ from logs import logger
 from schemas.sample_sets import SampleSets
 from services.report import build_report
 from services.speech import get_speeches, get_start_of_speech_line
+from utils.data_files import get_report_id_to_listed_turns
 
 _SAMPLE_FILE_PATH = Path("sample.json")
 _SEPARATOR_WIDTH = 90
@@ -103,6 +104,7 @@ def run_sanity_check() -> None:
 
     issues: list[Union[_MissingHansardWebsiteResponse, _FailedReport]] = []
     sanity_statistics = _SanityStatistics()
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
 
     logger.info(
         f"{'report_id':<14} {'type':<22} {'md':>2} {'sl':>2} {'sp':>4} {'v':>2}  checks"
@@ -170,6 +172,7 @@ def run_sanity_check() -> None:
                 start_line,
                 regenerated_report.report_type,
                 regenerated_report.report_version,
+                report_id_to_listed_turns.get(regenerated_report.report_id, []),
             )
         )
         if start_line is not None and len(speeches) == 0:

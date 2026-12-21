@@ -6,7 +6,8 @@ from typing import Optional
 from database.report import Report
 from database.speech import Speech
 from enums import ReportType, ReportVersion, SpeechKind
-from exceptions import HansardUnlabelledSpeechError
+from exceptions import HansardListedTurnError, HansardUnlabelledSpeechError
+from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from utils.markdown_parser import (
     ASCII_FOLDED_CHARACTERS,
@@ -437,6 +438,7 @@ _SENTENCE_BREAK_RE = re.compile(r"[.?!]")
 
 
 _MARKDOWN_TITLE_SCAN_LINES = 12
+_LISTED_LABEL_ENDING_CHARACTERS = " :;.-"
 _PREFIX_TITLE_LENGTH_FLOOR = 8
 _MIN_AFFIX_TITLE_LENGTH = 10
 _MAX_SPEAKER_NAME_LENGTH = 80
@@ -1405,9 +1407,62 @@ def _drop_empty_speeches(speeches: list[ParsedSpeech]) -> list[ParsedSpeech]:
     return kept_speeches
 
 
+def _get_listed_turn(
+    parsed_line: str, listed_turns: list[ListedTurn]
+) -> Optional[ListedTurn]:
+    unmarked_line = parsed_line.replace(BOLD_MARKER, "").strip()
+    return next(
+        (
+            listed_turn
+            for listed_turn in listed_turns
+            if unmarked_line.startswith(listed_turn.first_words)
+        ),
+        None,
+    )
+
+
+def _is_listed_turn_printed_in_bold(lines: list[str], listed_turn: ListedTurn) -> bool:
+    words_after_label = listed_turn.first_words.removeprefix(
+        listed_turn.printed_label
+    ).lstrip(_LISTED_LABEL_ENDING_CHARACTERS)
+    for line in lines:
+        parsed_line = _LEADING_BOLD_ARTIFACT_RE.sub("", line.strip())
+        bold_match = _BOLD_RUN_RE.match(parsed_line)
+        if bold_match is None:
+            continue
+        text_after_label = _LEADING_COLON_RE.sub(
+            "", parsed_line[bold_match.end() :]
+        ).replace(BOLD_MARKER, "")
+        if text_after_label.startswith(words_after_label):
+            return True
+    return False
+
+
+def _validate_listed_turns(
+    lines: list[str],
+    listed_turns: list[ListedTurn],
+    matched_listed_turns: list[ListedTurn],
+) -> None:
+    for listed_turn in listed_turns:
+        match_count = matched_listed_turns.count(listed_turn)
+        if match_count > 1:
+            raise HansardListedTurnError(
+                f"Report {listed_turn.report_id}: {match_count} lines start with {listed_turn.first_words!r}"
+            )
+        if match_count == 0 and not _is_listed_turn_printed_in_bold(lines, listed_turn):
+            raise HansardListedTurnError(
+                f"Report {listed_turn.report_id}: no line starts with {listed_turn.first_words!r}"
+            )
+
+
 def _parse_speeches(
-    markdown: str, start_of_speech_line: int, report_type: str, report_version: str
+    markdown: str,
+    start_of_speech_line: int,
+    report_type: str,
+    report_version: str,
+    listed_turns: list[ListedTurn],
 ) -> list[ParsedSpeech]:
+    matched_listed_turns: list[ListedTurn] = []
     current_speaker = None
     is_in_preamble = True
     preamble_speeches: list[ParsedSpeech] = []
@@ -1456,6 +1511,16 @@ def _parse_speeches(
             )
         ):
             if _MARKDOWN_HEADING_RE.match(parsed_line):
+                continue
+            listed_turn = _get_listed_turn(parsed_line, listed_turns)
+            if listed_turn is not None:
+                # NOTE: a turn the hand-kept list names opens with its printed label as given, and the row keeps the line as printed (ADR 0013, ADR 0030).
+                matched_listed_turns.append(listed_turn)
+                current_speaker = listed_turn.printed_label
+                is_in_preamble = False
+                speeches.append(
+                    _build_current_speaker_speech(current_speaker, parsed_line)
+                )
                 continue
             plain_lead_in_match = _PLAIN_QUESTION_LEAD_IN_RE.match(parsed_line)
             if plain_lead_in_match is not None:
@@ -1773,6 +1838,7 @@ def _parse_speeches(
         if _is_turn_ending_line(parsed_line):
             current_speaker = None
 
+    _validate_listed_turns(lines, listed_turns, matched_listed_turns)
     # NOTE: preamble rows are kept only when a speaker follows; a report with no label at all falls through to the single-speaker path.
     if not is_in_preamble:
         speeches = preamble_speeches + speeches
@@ -1920,10 +1986,14 @@ def _get_fallback_speaker_from_parsed(
 
 
 def get_fallback_speaker(
-    markdown: str, start_of_speech_line: int, report_type: str, report_version: str
+    markdown: str,
+    start_of_speech_line: int,
+    report_type: str,
+    report_version: str,
+    listed_turns: list[ListedTurn],
 ) -> Optional[str]:
     parsed_speeches = _parse_speeches(
-        markdown, start_of_speech_line, report_type, report_version
+        markdown, start_of_speech_line, report_type, report_version, listed_turns
     )
     return _get_fallback_speaker_from_parsed(
         markdown,
@@ -2162,10 +2232,14 @@ def _credit_supplied_answers(
 
 
 def _build_unsplit_speeches(
-    markdown: str, start_of_speech_line: int, report_type: str, report_version: str
+    markdown: str,
+    start_of_speech_line: int,
+    report_type: str,
+    report_version: str,
+    listed_turns: list[ListedTurn],
 ) -> list[ParsedSpeech]:
     parsed_speeches = _parse_speeches(
-        markdown, start_of_speech_line, report_type, report_version
+        markdown, start_of_speech_line, report_type, report_version, listed_turns
     )
     speakers = extract_mps_speaking(markdown)
     fallback_speaker = _get_fallback_speaker_from_parsed(
@@ -2193,12 +2267,20 @@ def _build_unsplit_speeches(
 
 
 def get_speeches(
-    markdown: str, start_of_speech_line: int, report_type: str, report_version: str
+    markdown: str,
+    start_of_speech_line: int,
+    report_type: str,
+    report_version: str,
+    listed_turns: list[ListedTurn],
 ) -> list[ParsedSpeech]:
     speeches = _split_chamber_events(
         _credit_supplied_answers(
             _build_unsplit_speeches(
-                markdown, start_of_speech_line, report_type, report_version
+                markdown,
+                start_of_speech_line,
+                report_type,
+                report_version,
+                listed_turns,
             ),
             markdown,
             report_type,
@@ -2269,7 +2351,10 @@ def apply_unlabelled_speech_range(
 
 
 def get_parsed_speeches(
-    report: Report, markdown: str, unlabelled_range: Optional[UnlabelledSpeechRange]
+    report: Report,
+    markdown: str,
+    unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> Optional[list[ParsedSpeech]]:
     start_of_speech_line = get_start_of_speech_line(
         markdown,
@@ -2282,7 +2367,11 @@ def get_parsed_speeches(
     if start_of_speech_line is None:
         return None
     speeches = get_speeches(
-        markdown, start_of_speech_line, report.report_type, report.report_version
+        markdown,
+        start_of_speech_line,
+        report.report_type,
+        report.report_version,
+        listed_turns,
     )
     if unlabelled_range is None:
         return speeches
@@ -2317,7 +2406,9 @@ class ReportSpeeches:
 
 
 def build_report_speeches(
-    report: Report, report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange]
+    report: Report,
+    report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
+    report_id_to_listed_turns: dict[str, list[ListedTurn]],
 ) -> ReportSpeeches:
     if report.markdown_content is None:
         return ReportSpeeches([], ReportSkipReason.NO_MARKDOWN_CONTENT)
@@ -2336,6 +2427,7 @@ def build_report_speeches(
         start_of_speech_line,
         report.report_type,
         report.report_version,
+        report_id_to_listed_turns.get(report.report_id, []),
     )
     unlabelled_range = report_id_to_unlabelled_range.get(report.report_id)
     speeches_to_store = (

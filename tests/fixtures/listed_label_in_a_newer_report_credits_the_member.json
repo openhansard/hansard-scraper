@@ -1,0 +1,51 @@
+{
+  "why": "A newer-system report prints Mr Louis Ng's label in plain type after the Deputy Speaker's call. The parser left his words under Mr Deputy Speaker.",
+  "source_report_id": 11082,
+  "report_version": "sprs3",
+  "report_type": "matter-adj",
+  "title": "Protection Against Second-hand Smoke in our Homes",
+  "subtitle": null,
+  "original_title": "Protection Against Second-hand Smoke in our Homes",
+  "html": "<h4 class=\"ql-align-center\"><strong>ADJOURNMENT MOTION</strong></h4><h6>6.51 pm</h6><p><strong>Mr Deputy Speaker</strong>:&nbsp;Yes, I see two raised hands. The Adjournment does have 30 minutes, we have used 22 minutes of the 30 minutes. So, I will invite Members to ask clarifications and then the response has to be limited only to eight minutes up to 7.00 pm, which is the moment of interruption. Mr Louis Ng.</p><p>Mr Louis Ng Kok Kwang: Thank you, Sir. I was really hoping she would just said yes, but just two clarifications.</p><p>One, I think the problem is that we are viewing this as a neighbourly dispute issue. If we view this as a public health crisis then the policy direction and the policy outcome might be completely different.</p><p>Two, I expected that we would raise the issue of whether it is enforceable and I addressed that in the speech that it can be. Why can we not just use the cameras that we use for high-rise littering there is pointing at the facade of the building that can capture someone who is throwing a cigarette butt out of their window. Why can we not use the same camera to capture someone smoking at their windows or the balconies and not point it inside to the house. So, if they are lying down on their bed and smoking, that is okay. I am just saying move them away from the windows and balconies so that it minimises, not completely eradicate, but minimises the effects of second-hand smoke on the neighbours.</p><p><strong>Dr Amy Khor Lean Suan</strong>:&nbsp;To the Member's first question, we are dealing with this issue of second-hand smoke not just as a neighbourly dispute. The fact that we started legislation to ban smoking in common areas, really, one of the priority is because we want to protect the public from second-hand smoke. That is why there are 32,000 places now that are smoking prohibited areas. So, in fact, the smokers have very little areas, very little space for them to smoke. They cannot smoke in playgrounds, common corridors, staircases and so on.</p><p>The reason really is protecting public from second-hand smoke as well as of course making it very difficult for smokers to smoke because we hope that that will help to reduce their smoking prevalence rate. And indeed, we have been successful in doing this because I have actually given statistics to show that smoking prevalence rates have fallen to 10.6% in 2019, and we are doing more. We are going to expand the smoking prohibited areas to even more places.</p>",
+  "expected_rows": [
+    [
+      "Mr Deputy Speaker",
+      "Yes, I see two raised hands. The Adjournment does have 30 minutes, we have used 22 minutes of the 30 minutes. So, I will invite Members to ask clarifications and then the response has to be limited only to eight minutes up to 7.00 pm, which is the moment of interruption. Mr Louis Ng.",
+      "SPEECH"
+    ],
+    [
+      "Mr Louis Ng Kok Kwang",
+      "Mr Louis Ng Kok Kwang: Thank you, Sir. I was really hoping she would just said yes, but just two clarifications.",
+      "SPEECH"
+    ],
+    [
+      "Mr Louis Ng Kok Kwang",
+      "One, I think the problem is that we are viewing this as a neighbourly dispute issue. If we view this as a public health crisis then the policy direction and the policy outcome might be completely different.",
+      "SPEECH"
+    ],
+    [
+      "Mr Louis Ng Kok Kwang",
+      "Two, I expected that we would raise the issue of whether it is enforceable and I addressed that in the speech that it can be. Why can we not just use the cameras that we use for high-rise littering there is pointing at the facade of the building that can capture someone who is throwing a cigarette butt out of their window. Why can we not use the same camera to capture someone smoking at their windows or the balconies and not point it inside to the house. So, if they are lying down on their bed and smoking, that is okay. I am just saying move them away from the windows and balconies so that it minimises, not completely eradicate, but minimises the effects of second-hand smoke on the neighbours.",
+      "SPEECH"
+    ],
+    [
+      "Dr Amy Khor Lean Suan",
+      "To the Member's first question, we are dealing with this issue of second-hand smoke not just as a neighbourly dispute. The fact that we started legislation to ban smoking in common areas, really, one of the priority is because we want to protect the public from second-hand smoke. That is why there are 32,000 places now that are smoking prohibited areas. So, in fact, the smokers have very little areas, very little space for them to smoke. They cannot smoke in playgrounds, common corridors, staircases and so on.",
+      "SPEECH"
+    ],
+    [
+      "Dr Amy Khor Lean Suan",
+      "The reason really is protecting public from second-hand smoke as well as of course making it very difficult for smokers to smoke because we hope that that will help to reduce their smoking prevalence rate. And indeed, we have been successful in doing this because I have actually given statistics to show that smoking prevalence rates have fallen to 10.6% in 2019, and we are doing more. We are going to expand the smoking prohibited areas to even more places.",
+      "SPEECH"
+    ]
+  ],
+  "listed_turns": [
+    {
+      "report_id": "matter-adj-1497#",
+      "first_words": "Mr Louis Ng Kok Kwang: Thank you, Sir. I was really hoping s",
+      "printed_label": "Mr Louis Ng Kok Kwang",
+      "credited_speaker_name": null,
+      "reason": "The record prints \"Mr Louis Ng Kok Kwang\" with the colon, in plain type, so the parser left the words under Mr Deputy Speaker."
+    }
+  ]
+}

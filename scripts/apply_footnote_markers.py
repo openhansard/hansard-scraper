@@ -16,10 +16,14 @@ from exceptions import HansardWriteCheckError
 from logs import logger
 from populate.column_numbers import get_column_number_plan, write_column_number_plan
 from populate.written_tables import vacuum_analyze_written_tables
+from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from services.speech import build_report_speeches
 from settings import settings
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 from utils.text import TextChange
 from utils.write_target import validate_can_write
@@ -57,9 +61,10 @@ def _add_report_rows(
     report: Report,
     speech_rows: list[SpeechRow],
     report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
+    report_id_to_listed_turns: dict[str, list[ListedTurn]],
 ) -> None:
     parsed_speeches = build_report_speeches(
-        report, report_id_to_unlabelled_range
+        report, report_id_to_unlabelled_range, report_id_to_listed_turns
     ).speeches
     if len(parsed_speeches) != len(speech_rows):
         plan.unaligned_report_ids.append(report.id)
@@ -86,6 +91,7 @@ def _add_report(
     report: Report,
     speech_rows: list[SpeechRow],
     report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
+    report_id_to_listed_turns: dict[str, list[ListedTurn]],
 ) -> None:
     markdown = get_cleaned_report_markdown(report.content, report.report_version)
     if markdown == report.markdown_content:
@@ -99,7 +105,13 @@ def _add_report(
         TextChange(report.id, report.markdown_content, markdown)
     )
     report.markdown_content = markdown
-    _add_report_rows(plan, report, speech_rows, report_id_to_unlabelled_range)
+    _add_report_rows(
+        plan,
+        report,
+        speech_rows,
+        report_id_to_unlabelled_range,
+        report_id_to_listed_turns,
+    )
 
 
 def _get_footnote_marker_plan(session: Session) -> FootnoteMarkerPlan:
@@ -107,6 +119,7 @@ def _get_footnote_marker_plan(session: Session) -> FootnoteMarkerPlan:
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     report_ids = CRUDReport(session).get_ids_by_content_regex(_SUPERSCRIPT_TAG_PATTERN)
     plan = FootnoteMarkerPlan(len(report_ids))
     for start in range(0, len(report_ids), _REPORT_BATCH):
@@ -123,6 +136,7 @@ def _get_footnote_marker_plan(session: Session) -> FootnoteMarkerPlan:
                 report,
                 report_id_to_speech_rows[report.id],
                 report_id_to_unlabelled_range,
+                report_id_to_listed_turns,
             )
     return plan
 

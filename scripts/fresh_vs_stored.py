@@ -26,13 +26,17 @@ from schemas.fresh_vs_stored_report import (
     FreshVsStoredStatus,
     RowDifferences,
 )
+from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from services.speech import (
     apply_unlabelled_speech_range,
     get_speeches,
     get_start_of_speech_line,
 )
-from utils.data_files import get_unlabelled_speech_ranges
+from utils.data_files import (
+    get_report_id_to_listed_turns,
+    get_unlabelled_speech_ranges,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -126,7 +130,10 @@ def get_row_differences(
 
 
 def _build_fresh_compared_rows(
-    report: Report, markdown: str, unlabelled_range: Optional[UnlabelledSpeechRange]
+    report: Report,
+    markdown: str,
+    unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> Optional[list[ComparedSpeechRow]]:
     start_of_speech_line = get_start_of_speech_line(
         markdown,
@@ -139,7 +146,11 @@ def _build_fresh_compared_rows(
     if start_of_speech_line is None:
         return None
     speeches = get_speeches(
-        markdown, start_of_speech_line, report.report_type, report.report_version
+        markdown,
+        start_of_speech_line,
+        report.report_type,
+        report.report_version,
+        listed_turns,
     )
     if unlabelled_range is not None:
         speeches = apply_unlabelled_speech_range(speeches, unlabelled_range)
@@ -152,14 +163,18 @@ def _build_fresh_compared_rows(
 
 
 def _build_fresh_parse(
-    report: Report, unlabelled_range: Optional[UnlabelledSpeechRange]
+    report: Report,
+    unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> _FreshParse:
     if report.content is None:
         return _FreshParse(markdown=None, compared_rows=None)
     markdown = get_cleaned_report_markdown(report.content, report.report_version)
     return _FreshParse(
         markdown=markdown,
-        compared_rows=_build_fresh_compared_rows(report, markdown, unlabelled_range),
+        compared_rows=_build_fresh_compared_rows(
+            report, markdown, unlabelled_range, listed_turns
+        ),
     )
 
 
@@ -183,6 +198,7 @@ def _compare_report(
     speech_parse_rows: list[SpeechParseRow],
     held_reason: Optional[str],
     unlabelled_range: Optional[UnlabelledSpeechRange],
+    listed_turns: list[ListedTurn],
 ) -> FreshVsStoredReport:
     stored_compared_rows = [
         ComparedSpeechRow(
@@ -193,7 +209,7 @@ def _compare_report(
         for speech_parse_row in speech_parse_rows
     ]
     try:
-        fresh_parse = _build_fresh_parse(report, unlabelled_range)
+        fresh_parse = _build_fresh_parse(report, unlabelled_range, listed_turns)
     except Exception:  # noqa: BLE001 a corpus survey must record every failing report, not stop at the first
         return FreshVsStoredReport(
             id=report.id,
@@ -242,6 +258,7 @@ def _compare_report_batch(
     report_ids: list[int],
     held_report_id_to_reason: dict[int, str],
     report_id_to_unlabelled_range: dict[str, UnlabelledSpeechRange],
+    report_id_to_listed_turns: dict[str, list[ListedTurn]],
 ) -> list[FreshVsStoredReport]:
     with Session(_READ_ONLY_ENGINE) as session:
         report_id_to_speech_parse_rows = defaultdict(list)
@@ -257,6 +274,7 @@ def _compare_report_batch(
                 report_id_to_speech_parse_rows[report.id],
                 held_report_id_to_reason.get(report.id),
                 report_id_to_unlabelled_range.get(report.report_id),
+                report_id_to_listed_turns.get(report.report_id, []),
             )
             for report in CRUDReport(session).get_by_ids(report_ids)
         ]
@@ -278,6 +296,7 @@ def fresh_vs_stored(output_path: Path, held_path: Path, report_ids: list[int]) -
         speech_range.report_id: speech_range
         for speech_range in get_unlabelled_speech_ranges()
     }
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     report_ids_to_compare = _get_report_ids_to_compare(report_ids)
     report_batches = [
         report_ids_to_compare[start : start + _REPORT_BATCH]
@@ -293,6 +312,7 @@ def fresh_vs_stored(output_path: Path, held_path: Path, report_ids: list[int]) -
         _compare_report_batch,
         held_report_id_to_reason=held_report_id_to_reason,
         report_id_to_unlabelled_range=report_id_to_unlabelled_range,
+        report_id_to_listed_turns=report_id_to_listed_turns,
     )
     with Pool(_WORKER_COUNT, maxtasksperchild=_TASKS_PER_WORKER) as pool:
         for batch_reports in pool.imap_unordered(compare_report_batch, report_batches):

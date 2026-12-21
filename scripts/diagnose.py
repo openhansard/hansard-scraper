@@ -11,6 +11,7 @@ from database.report import Report
 from logs import logger
 from services.report import build_report
 from services.speech import get_speeches, get_start_of_speech_line
+from utils.data_files import get_report_id_to_listed_turns
 
 _PERCENT = 100
 
@@ -55,6 +56,7 @@ def get_report_type_speech_statistics(
 ) -> dict[str, ReportTypeSpeechStatistics]:
     hansard_website_responses = CRUDHansardWebsiteResponse(session).get_all()
     report_type_to_counts = defaultdict(ReportTypeSpeechStatistics)
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
 
     for hansard_website_response in hansard_website_responses:
         report_type = hansard_website_response.report_type
@@ -68,7 +70,11 @@ def get_report_type_speech_statistics(
             continue
         report_type_to_counts[report_type].start_line_count += 1
         get_speeches(
-            report.markdown_content, start, report.report_type, report.report_version
+            report.markdown_content,
+            start,
+            report.report_type,
+            report.report_version,
+            report_id_to_listed_turns.get(report.report_id, []),
         )
         report_type_to_counts[report_type].speech_count += 1
 
@@ -79,6 +85,7 @@ def get_baseline_results(
     hansard_website_responses: list[HansardWebsiteResponse],
 ) -> BaselineResults:
     baseline_results = BaselineResults()
+    report_id_to_listed_turns = get_report_id_to_listed_turns()
     for hansard_website_response in hansard_website_responses:
         report = build_report(hansard_website_response)
         start = _get_speech_start(report)
@@ -88,7 +95,11 @@ def get_baseline_results(
             baseline_results.failed_start_line.append(hansard_website_response.id)
             continue
         get_speeches(
-            report.markdown_content, start, report.report_type, report.report_version
+            report.markdown_content,
+            start,
+            report.report_type,
+            report.report_version,
+            report_id_to_listed_turns.get(report.report_id, []),
         )
         baseline_results.passed.append(hansard_website_response.id)
     return baseline_results
