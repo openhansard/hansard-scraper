@@ -21,9 +21,11 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBills
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebates
+from schemas.hand_kept_lapsed_bill import HandKeptLapsedBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
 from schemas.hand_kept_put_forward import HandKeptPutForwards
 from schemas.hand_kept_question_repeat import HandKeptQuestionRepeats
+from schemas.hand_kept_report_pair import HandKeptReportPairs
 from schemas.hand_kept_select_committee_report import HandKeptSelectCommitteeReports
 from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprints
@@ -50,8 +52,10 @@ from utils.data_files import (
     get_hand_kept_act_links,
     get_hand_kept_bills,
     get_hand_kept_budget_debates,
+    get_hand_kept_lapsed_bills,
     get_hand_kept_put_forwards,
     get_hand_kept_question_repeats,
+    get_hand_kept_report_pairs,
     get_hand_kept_select_committee_reports,
     get_heads_of_state,
     get_leave_date_misprints,
@@ -83,7 +87,9 @@ _DATA_FILE_SCHEMAS = (
     ("hand_kept_act_links.json", HandKeptActLinks),
     ("hand_kept_bills.json", HandKeptBills),
     ("hand_kept_budget_debates.json", HandKeptBudgetDebates),
+    ("hand_kept_lapsed_bills.json", HandKeptLapsedBills),
     ("hand_kept_put_forward.json", HandKeptPutForwards),
+    ("hand_kept_report_pairs.json", HandKeptReportPairs),
     ("hand_kept_select_committee_reports.json", HandKeptSelectCommitteeReports),
     ("heads_of_state.json", HeadsOfState),
     ("leave_date_misprints.json", LeaveDateMisprints),
@@ -113,8 +119,10 @@ _DATA_FILE_GETTERS = (
     get_hand_kept_act_links,
     get_hand_kept_bills,
     get_hand_kept_budget_debates,
+    get_hand_kept_lapsed_bills,
     get_hand_kept_put_forwards,
     get_hand_kept_question_repeats,
+    get_hand_kept_report_pairs,
     get_hand_kept_select_committee_reports,
     get_heads_of_state,
     get_leave_date_misprints,
