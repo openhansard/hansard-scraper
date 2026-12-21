@@ -1,0 +1,47 @@
+{
+  "why": "The Chief Minister opens a motion with his office label in plain type and no member holds the floor yet, so his three rows had no speaker. The label names him and the rows follow it until the Assistant Minister's bold label.",
+  "source_report_id": 39990,
+  "report_version": "sprs2",
+  "report_type": "motion",
+  "title": "REARRANGEMENT OF ORDER OF BUSINESS",
+  "subtitle": null,
+  "original_title": "REARRANGEMENT OF ORDER OF BUSINESS",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"3\">\r\n\r\n<meta name=\"Vol_No\" content=\"9\">\r\n\r\n<meta name=\"Sit_No\" content=\"5\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1959-02-11\">\r\n\r\n<meta name=\"Sect_Name\" content=\"MOTIONS\">\r\n\r\n<meta name=\"Title\" content=\"REARRANGEMENT OF ORDER OF BUSINESS\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Inche Mohamed Sidik Bin Haji Abdul Hamid (Assistant Minister for Education); Tun Lim Yew Hock (Chief Minister and Minister for Labour and Welfare);\">\r\n\r\n<meta name=\"Start_Col\" content=\"1937\">\r\n\r\n<meta name=\"End_Col\" content=\"1937\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">3</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">9</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">5</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">11-02-1959</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">MOTIONS</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">REARRANGEMENT OF ORDER OF BUSINESS</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Inche Mohamed Sidik Bin Haji Abdul Hamid (Assistant Minister for Education); Tun Lim Yew Hock (Chief Minister and Minister for Labour and Welfare);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 1937</b></font><br><br>\r\n\r\n\r\n\r\n<div align=\"center\"><b>REARRANGEMENT OF ORDER OF</b></div>\r\n\r\n<div align=\"center\"><b>BUSINESS</b></div>\r\n\r\n\r\n\r\n<br><br>10.40 a.m.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;The Chief Minister (Tun Lim Yew Hock): Mr Speaker,\r\n\r\nSir, may I move, under Standing Order 9,\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;That item No. 7 on the Order Paper be taken after\r\n\r\nitem No. 10.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;This is necessary, Sir, in view of certain amendments\r\n\r\nthat will be moved at the Committee stage.\r\n\r\n\r\n\r\n<br><br><!-- Inche Mohamed Sidik Bin Haji Abdul Hamid (Assistant Minister for Education) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>The Assistant Minister for Education (Inche Mohamed Sidik Bin Haji Abdul Hamid):</b> I beg to second.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Question put, and agreed to.\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Resolved,\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;That item No. 7 on the Order Paper be taken after\r\n\r\nitem No. 10.\n\n\n</body>\n\n</html>\n",
+  "expected_rows": [
+    [
+      "The Chief Minister (Tun Lim Yew Hock)",
+      "The Chief Minister (Tun Lim Yew Hock): Mr Speaker, Sir, may I move, under Standing Order 9,",
+      "SPEECH"
+    ],
+    [
+      "The Chief Minister (Tun Lim Yew Hock)",
+      "That item No. 7 on the Order Paper be taken after item No. 10.",
+      "SPEECH"
+    ],
+    [
+      "The Chief Minister (Tun Lim Yew Hock)",
+      "This is necessary, Sir, in view of certain amendments that will be moved at the Committee stage.",
+      "SPEECH"
+    ],
+    [
+      "The Assistant Minister for Education (Inche Mohamed Sidik Bin Haji Abdul Hamid)",
+      "I beg to second.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "Question put, and agreed to.",
+      "PROCEDURAL"
+    ],
+    [
+      null,
+      "Resolved,",
+      "PROCEDURAL"
+    ],
+    [
+      null,
+      "That item No. 7 on the Order Paper be taken after item No. 10.",
+      "UNCLASSIFIED"
+    ]
+  ]
+}

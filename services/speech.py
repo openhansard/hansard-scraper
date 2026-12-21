@@ -379,7 +379,7 @@ _INLINE_HONORIFIC = r"(?:Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Prof|Assoc\.? Prof|Asst\.? 
 _INLINE_NAME_WORD = (
     r"(?:[A-Z][\w.'’-]*|bin|binte|b\.|s/o|d/o|bte|@|van|de|di|al|a/l|a/p)"
 )
-# NOTE: unlike _PLAIN_ROLE_LABEL_RE, this reads a bare name ("Mr Tan:"), so _get_inline_name_label_match limits it to the older system's question reports and to a turn already open; every hit of that corpus was read.
+# NOTE: unlike _PLAIN_ROLE_LABEL_RE, this reads a bare name ("Mr Tan:"), so _get_inline_name_label_match limits a bare name to the older system's question reports and to a turn already open; every hit of that corpus was read. An office that names its holder is read in every older-system report (ADR 0029).
 _INLINE_NAME_LABEL_RE = re.compile(
     r"^(?P<label>"
     r"(?P<person>"
@@ -1329,15 +1329,15 @@ def _get_label_name_words(label: str) -> frozenset[str]:
 def _get_inline_name_label_match(
     line: str, report_type: str, report_version: str, current_speaker: Optional[str]
 ) -> Optional[re.Match]:
-    # NOTE: a turn must be open, because the lines after a footnote or a procedural line have no member holding the floor.
-    if (
-        report_version != ReportVersion.SPRS2
-        or report_type not in _QUESTION_REPORT_TYPES
-        or current_speaker is None
-    ):
+    if report_version != ReportVersion.SPRS2:
         return None
     label_match = _INLINE_NAME_LABEL_RE.match(line)
     if label_match is None:
+        return None
+    # NOTE: an office that names its holder ("The Chief Minister (Tun Lim Yew Hock):") is read in every report and may open one. A bare name is read only in a question report while a turn is open: elsewhere it is often a line quoted inside a speech.
+    if label_match.group("office_person") is None and (
+        report_type not in _QUESTION_REPORT_TYPES or current_speaker is None
+    ):
         return None
     # NOTE: a question printed under a member's name ("Mr X: To ask the Minister ...") is question text, not that member speaking.
     if _INLINE_LABEL_QUESTION_TEXT_RE.match(label_match.group("text")):
@@ -1350,7 +1350,7 @@ def _get_inline_name_label_match(
         label_match.group("person") or label_match.group("office_person")
     )
     if not label_name_words or label_name_words <= _get_label_name_words(
-        current_speaker
+        current_speaker or ""
     ):
         return None
     return label_match
@@ -1491,6 +1491,7 @@ def _parse_speeches(
             if inline_name_label_match is not None:
                 # NOTE: the record prints the label in plain type as part of the line, so the row keeps it (ADR 0013, ADR 0027).
                 current_speaker = inline_name_label_match.group("label")
+                is_in_preamble = False
                 speeches.append(
                     _build_current_speaker_speech(current_speaker, parsed_line)
                 )
