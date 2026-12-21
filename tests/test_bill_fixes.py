@@ -9,6 +9,7 @@ from sqlmodel import Session
 from crud.bill import CRUDBill
 from crud.bill_key import CRUDBillKey
 from crud.bill_report import CRUDBillReport
+from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from database.act import Act, ActHistoryEntry
 from database.bill import Bill, BillReport
 from database.bill_assent import BillAssent
@@ -679,6 +680,31 @@ def test_a_merge_with_rows_pointing_at_two_of_its_bills_is_refused(
 
     with pytest.raises(HansardWriteCheckError, match=f"rows of {table} point at it"):
         get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+
+
+def test_a_merge_drops_a_select_committee_link_the_surviving_bill_also_holds(
+    scratch_session: Session,
+) -> None:
+    seeded = _seed_bill_and_committee_fragment(scratch_session)
+    _seed_select_committee_link_pointing_at_the_fragment(scratch_session, seeded)
+    (fragment_link,) = CRUDSelectCommitteeReportBill(scratch_session).get_rows()
+    scratch_session.add(
+        SelectCommitteeReportBill(
+            rule=SelectCommitteeLinkRule.HAND_KEPT,
+            select_committee_report_id=fragment_link.select_committee_report_id,
+            bill_id=seeded.survivor_id,
+        )
+    )
+    scratch_session.commit()
+
+    plan = get_bill_fix_plan(scratch_session, [_COMMITTEE_CORRECTION], [], [], [])
+    write_bill_fix_plan(scratch_session, plan)
+    scratch_session.commit()
+
+    (planned_retirement,) = plan.retired_bills
+    assert planned_retirement.bill_id == seeded.fragment_id
+    (remaining_link,) = CRUDSelectCommitteeReportBill(scratch_session).get_rows()
+    assert remaining_link.bill_id == seeded.survivor_id
 
 
 def test_a_merge_keeps_the_one_stored_bill_a_row_points_at(

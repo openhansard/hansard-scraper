@@ -443,15 +443,43 @@ def _get_table_to_pointed_bill_ids(
     }
 
 
+def _get_repeated_select_committee_bill_ids(
+    session: Session, planned_retirements: list[PlannedBillRetirement]
+) -> frozenset[int]:
+    bill_id_to_select_committee_report_ids: dict[int, set[int]] = defaultdict(set)
+    for select_committee_report_bill_row in CRUDSelectCommitteeReportBill(
+        session
+    ).get_rows():
+        bill_id_to_select_committee_report_ids[
+            select_committee_report_bill_row.bill_id
+        ].add(select_committee_report_bill_row.select_committee_report_id)
+    return frozenset(
+        planned_retirement.bill_id
+        for planned_retirement in planned_retirements
+        if planned_retirement.into_bill_id is not None
+        and bill_id_to_select_committee_report_ids[planned_retirement.bill_id]
+        <= bill_id_to_select_committee_report_ids[planned_retirement.into_bill_id]
+    )
+
+
 def _validate_can_retire_bills(
+    session: Session,
     table_to_pointed_bill_ids: dict[str, frozenset[int]],
     planned_retirements: list[PlannedBillRetirement],
 ) -> None:
+    # NOTE: a link the surviving bill also holds is not lost with the retired one, so it doesn't stop the retirement
+    table_to_blocking_bill_ids = {
+        **table_to_pointed_bill_ids,
+        "select_committee_report_bill": table_to_pointed_bill_ids[
+            "select_committee_report_bill"
+        ]
+        - _get_repeated_select_committee_bill_ids(session, planned_retirements),
+    }
     for planned_retirement in planned_retirements:
         pointing_tables = [
             table
-            for table, pointed_bill_ids in table_to_pointed_bill_ids.items()
-            if planned_retirement.bill_id in pointed_bill_ids
+            for table, blocking_bill_ids in table_to_blocking_bill_ids.items()
+            if planned_retirement.bill_id in blocking_bill_ids
         ]
         if pointing_tables:
             raise HansardWriteCheckError(
@@ -553,7 +581,7 @@ def get_bill_fix_plan(
             },
         )
     )
-    _validate_can_retire_bills(table_to_pointed_bill_ids, planned_retirements)
+    _validate_can_retire_bills(session, table_to_pointed_bill_ids, planned_retirements)
     fixed_context = get_fixed_bill_grouping_context(
         session, context, hand_kept_passed_bills, stored_bill_id_to_bill_index
     )
@@ -636,6 +664,7 @@ def write_bill_fix_plan(session: Session, plan: BillFixPlan) -> None:
     ]
     CRUDBillKey(session).delete_by_bill_ids(retired_bill_ids)
     CRUDBillReport(session).delete_by_bill_ids(retired_bill_ids)
+    CRUDSelectCommitteeReportBill(session).delete_by_bill_ids(retired_bill_ids)
     joined_bill_ids = {
         planned_bill_fix.bill_id
         for planned_bill_fix in plan.bill_fixes
