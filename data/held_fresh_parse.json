@@ -40,10 +40,6 @@
   "reason": "write #9 hold: hold:write3:provenance_none"
  },
  {
-  "report_id": 37959,
-  "reason": "write #9 hold: hold:chain_unexplained:ds201"
- },
- {
   "report_id": 38102,
   "reason": "write #9 hold: hold:write3:stale_unexplained:stale_block"
  },
