@@ -170,6 +170,8 @@ A run of `python -m scripts.apply_bill_fixes --plan-file ... --commit`, after it
 
 A run of `python -m scripts.apply_bill_speakers --commit` without `--report-id` follows each `apply_act_links.py --commit`, because a regroup gives new bills no key row and moves reports between bills. A run with `--report-id` (the integer `report.id`) follows any write that adds, rewrites, deletes or relinks speech rows of a report in `billreport`, and may list every report the write touched, joined to a bill or not.
 
+A run of `python -m scripts.apply_put_forward --commit` without `--report-id` follows each `apply_bill_speakers --commit`, `apply_ministries` and any write to `office_printed_range`, because it reads the stage lines, the Ministers' offices on a date and the speech rows' speaker links. A run with `--report-id` follows any write that adds, rewrites, deletes or relinks speech rows of a report. It needs no wiring in `scripts/run_write_chain.py` or the Apply workflow, which take any `scripts.apply_*` module by name.
+
 A run of `python -m scripts.apply_bill_assents --plan-file ... --commit`, after its dry run, follows each `apply_act_links.py --commit` and the `apply_bill_speakers` run after it, because `apply_act_links` deletes the `bill_assent` rows of the Bills it removes, and the assents read the third-reading lines in `billstageline`.
 
 A run of `python refresh_select_committee_reports.py --commit` follows each `apply_act_links.py --commit`, because `apply_act_links` deletes the `select_committee_report_bill` rows of the Bills it removes, and a regroup gives the new Bills none. Run it with `DATABASE_URL` set to the refresh role's login, as the timer does.

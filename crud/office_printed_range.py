@@ -27,6 +27,19 @@ class CRUDOfficePrintedRange:
         self.session.add_all(office_printed_ranges)
         self.session.flush()
 
+    def get_rows(self) -> list[OfficePrintedRangeRow]:
+        statement = select(
+            OfficePrintedRange.id,
+            OfficePrintedRange.speaker_id,
+            OfficePrintedRange.office_printed,
+            OfficePrintedRange.sitting_count,
+            OfficePrintedRange.first_sitting_date,
+            OfficePrintedRange.last_sitting_date,
+        ).order_by(OfficePrintedRange.speaker_id, OfficePrintedRange.first_sitting_date)
+        return [
+            OfficePrintedRangeRow(*row) for row in self.session.exec(statement).all()
+        ]
+
     def get_rows_by_speaker_ids(
         self, speaker_ids: list[int]
     ) -> list[OfficePrintedRangeRow]:

@@ -1,0 +1,156 @@
+[
+  {
+    "sprs_report_id": "00069495-ZZ.00059534-ZZ_1#id003_19850723_S0007_T00351-petition#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 2,
+    "extract": "asks this House to declare its privileges in respect of proceedings in the House",
+    "reason": "23 Jul 1985 petition presented by Mr J.B. Jeyaretnam; the report has no heading naming the prayer."
+  },
+  {
+    "sprs_report_id": "00075611-WA.00072373-ZZ_1##",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 7,
+    "extract": "Section 377A of the Penal Code (Cap. 224) be repealed",
+    "reason": "22 Oct 2007 petition presented by Mr Siew Kum Hong."
+  },
+  {
+    "sprs_report_id": "petition-758#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 7,
+    "extract": "delay passage of this Bill pending greater and more extensive public consultation",
+    "reason": "15 Aug 2016 petition presented by Mr Kok Heng Leun."
+  },
+  {
+    "sprs_report_id": "petition-976#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 7,
+    "extract": "designate an alternate site to which Sungei Road Market may be relocated",
+    "reason": "3 Jul 2017 petition presented by Mr Kok Heng Leun."
+  },
+  {
+    "sprs_report_id": "petition-995#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 4,
+    "extract": "the current provisions on public housing are not inclusive",
+    "reason": "11 Sep 2017 petition presented by Mr Louis Ng Kok Kwang."
+  },
+  {
+    "sprs_report_id": "petition-1753#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 10,
+    "extract": "delay passage of the Foreign Interference (Countermeasures) Bill into law",
+    "reason": "4 Oct 2021 petition presented by Mr Leong Mun Wai."
+  },
+  {
+    "sprs_report_id": "petition-1947#",
+    "kind": "PETITION",
+    "role": "MOVER",
+    "ordinal": 7,
+    "extract": "Review SERS in its entirety",
+    "reason": "1 Aug 2022 petition presented by Mr Leong Mun Wai."
+  },
+  {
+    "sprs_report_id": "00068867-ZZ.00047269-ZZ_1#id008_19551012_S0003_T00161-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the Minister for Communications and Works (Mr F. Thomas)",
+    "speaker_name": "Francis Thomas",
+    "reason": "Printed \"Mr F. Thomas\"; Francis Thomas, Minister for Communications and Works, was on the 12 Oct 1955 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069391-ZZ.00057538-ZZ_1#id027_19790907_S0003_T00041-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the Minister for Law and Science and Technology (Mr E. W. Barked)",
+    "speaker_name": "Barker, E.W.",
+    "reason": "Printed \"Mr E. W. Barked\"; Barker, E.W., Minister for Law and Science and Technology, was on the 7 Sep 1979 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069406-ZZ.00057846-ZZ_1#id032_19801031_S0003_T00041-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the Minister for Finance (Mr H on Sui Sen)",
+    "speaker_name": "Hon Sui Sen",
+    "reason": "Printed \"Mr H on Sui Sen\"; Hon Sui Sen, Minister for Finance, was on the 31 Oct 1980 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069424-ZZ.00058131-ZZ_1#id025_19810615_S0002_T00061-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the Acting Minister for Social Affairs (Dr Ahmad Matter)",
+    "speaker_name": "Ahmad Mattar",
+    "reason": "Printed \"Dr Ahmad Matter\"; Ahmad Mattar, Acting Minister for Social Affairs, was on the 15 Jun 1981 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069469-ZZ.00059183-ZZ_1#id003_19840724_S0002_T00071-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the First Deputy Prime Minister and Minister of Education (Dr Goh Kong Swee)",
+    "speaker_name": "Goh Keng Swee",
+    "reason": "Printed \"Dr Goh Kong Swee\"; Goh Keng Swee, First Deputy Prime Minister and Minister of Education, was on the 24 Jul 1984 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069586-ZZ.00061433-ZZ_1#id009_19890313_S0002_T00031-bill#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 1,
+    "printed_name": "the Minister of State for Finance (BG George Yoon-Boon Yeo)",
+    "speaker_name": "Yeo Yong-Boon, George",
+    "reason": "Printed \"BG George Yoon-Boon Yeo\"; the registry holds Yeo Yong-Boon, George, Minister of State for Finance, who was on the 13 Mar 1989 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00069105-ZZ.00051696-ZZ_1#id021_19631128_S0004_T00111-bill#",
+    "kind": "BILL",
+    "role": "STAND_IN",
+    "ordinal": 1,
+    "printed_name": "the Parliamentary Secretary to the Prime Minister (Inche Yaacob Bin Mohamed A1-Haj)",
+    "speaker_name": "Yaacob Bin Mohamed",
+    "reason": "Printed \"Inche Yaacob Bin Mohamed A1-Haj\"; Yaacob Bin Mohamed, Parliamentary Secretary to the Prime Minister, was on the 28 Nov 1963 attendance list (present). The report is Parliament 0 and the registry holds him from Parliament 1, so the entry names that Parliament.",
+    "speaker_parliament_number": 1
+  },
+  {
+    "sprs_report_id": "bill-intro-647#",
+    "kind": "BILL",
+    "role": "MOVER",
+    "ordinal": 2,
+    "printed_name": "the Minister Sustainability and the Environment",
+    "speaker_name": "Grace Fu Hai Yien",
+    "reason": "Printed \"the Minister Sustainability and the Environment\" with no \"for\"; Grace Fu Hai Yien held \"Minister for Sustainability and the Environment and Minister-in-charge of Trade Relations\" on the 12 Nov 2024 attendance list (listed absent)."
+  },
+  {
+    "sprs_report_id": "bill-intro-660#",
+    "kind": "BILL",
+    "role": "STAND_IN",
+    "ordinal": 2,
+    "printed_name": "the Second Minister for Defence (Mr Jeffery Siow)",
+    "speaker_name": "Jeffrey Siow",
+    "reason": "Printed \"Mr Jeffery Siow\"; Jeffrey Siow, Second Minister for Defence, was on the 14 Oct 2025 attendance list (present)."
+  },
+  {
+    "sprs_report_id": "00068855-ZZ.00052353-ZZ_1#id002_19550516_S0002_T00021-motion#",
+    "kind": "MOTION",
+    "role": "MOVER",
+    "ordinal": 2,
+    "extract": "I rise to move the motion standing in my name",
+    "reason": "16 May 1955 motion that the Emergency (Amendment No. 2) Regulations, 1955 continue in force. The Chief Secretary says \"I rise to move the motion standing in my name\" in paragraph 2, and the motion text follows in paragraph 3. The verb sits more than 160 characters into the paragraph, past the limit the reading rule allows."
+  },
+  {
+    "sprs_report_id": "motion-2784#",
+    "kind": "MOTION",
+    "role": "MOVER",
+    "ordinal": 3,
+    "extract": "I wish to move the Motion standing in my name",
+    "reason": "14 Jan 2026 motion on the conduct of Mr Pritam Singh, brought after the Committee of Privileges inquiry. The Leader of the House says \"I wish to move the Motion standing in my name\" in paragraph 3. The report opens with \"Debate resumed.\", so the reading rule skips it; the record shows the move here. Counted as a motion for debate, ruled 21 Dec 2026."
+  }
+]

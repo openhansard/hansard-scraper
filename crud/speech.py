@@ -45,6 +45,16 @@ class SpeechOrdinalLabelRow:
 
 
 @dataclass(frozen=True)
+class SpeechOrdinalKindRow:
+    report_id: int
+    ordinal: int
+    kind: Optional[SpeechKind]
+    speaker: Optional[str]
+    speaker_id: Optional[int]
+    transcript: str
+
+
+@dataclass(frozen=True)
 class SpeechOrdinalTranscriptRow:
     report_id: int
     ordinal: int
@@ -399,6 +409,25 @@ class CRUDSpeech:
             .order_by(Speech.report_id, Speech.ordinal)
         )
         return [SpeechRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_ordinal_kind_rows_by_report_ids(
+        self, report_ids: list[int]
+    ) -> list[SpeechOrdinalKindRow]:
+        statement = (
+            select(
+                Speech.report_id,
+                Speech.ordinal,
+                Speech.kind,
+                Speech.speaker,
+                Speech.speaker_id,
+                Speech.transcript,
+            )
+            .where(col(Speech.report_id).in_(report_ids))
+            .order_by(Speech.report_id, Speech.ordinal)
+        )
+        return [
+            SpeechOrdinalKindRow(*row) for row in self.session.exec(statement).all()
+        ]
 
     def get_ordinal_label_rows_by_report_ids_and_kind_and_speaker_id_not_null(
         self, report_ids: list[int], kind: SpeechKind

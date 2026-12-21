@@ -18,6 +18,7 @@ from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebate, HandKeptBudgetDebates
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
 from schemas.hand_kept_passed_bill import HandKeptPassedBill, HandKeptPassedBills
+from schemas.hand_kept_put_forward import HandKeptPutForward, HandKeptPutForwards
 from schemas.hand_kept_question_repeat import (
     HandKeptQuestionRepeat,
     HandKeptQuestionRepeats,
@@ -81,6 +82,7 @@ _HAND_KEPT_ACT_LINKS_FILE = _DATA_DIRECTORY / "hand_kept_act_links.json"
 _HAND_KEPT_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_bills.json"
 _HAND_KEPT_BUDGET_DEBATES_FILE = _DATA_DIRECTORY / "hand_kept_budget_debates.json"
 _HAND_KEPT_PASSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_passed_bills.json"
+_HAND_KEPT_PUT_FORWARD_FILE = _DATA_DIRECTORY / "hand_kept_put_forward.json"
 _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
     _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
 )
@@ -268,3 +270,7 @@ def get_leave_line_readings() -> list[LeaveLineReading]:
 
 def get_minutes_file_addresses() -> list[MinutesFileAddress]:
     return _read_data_file(_MINUTES_FILE_ADDRESSES_FILE, MinutesFileAddresses).root
+
+
+def get_hand_kept_put_forwards() -> list[HandKeptPutForward]:
+    return _read_data_file(_HAND_KEPT_PUT_FORWARD_FILE, HandKeptPutForwards).root

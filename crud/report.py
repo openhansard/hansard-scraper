@@ -41,6 +41,16 @@ class ReportPlacementRow:
 
 
 @dataclass(frozen=True)
+class ReportContextRow:
+    id: int
+    report_id: str
+    report_type: str
+    parliament_number: int
+    sitting_date: datetime
+    title: str
+
+
+@dataclass(frozen=True)
 class ReportFrameRow:
     id: int
     report_id: int
@@ -444,6 +454,30 @@ class CRUDReport:
             .order_by(col(Report.sitting_date), col(Report.id))
         )
         return [ReportPlacementRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_context_rows_by_ids(self, report_ids: list[int]) -> list[ReportContextRow]:
+        statement = (
+            select(
+                Report.id,
+                Report.report_id,
+                Report.report_type,
+                Report.parliament_number,
+                Report.sitting_date,
+                Report.title,
+            )
+            .where(col(Report.id).in_(report_ids))
+            .order_by(col(Report.sitting_date), col(Report.id))
+        )
+        return [ReportContextRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_sprs_report_ids_by_titles(
+        self, report_type: ReportType, lowercase_titles: list[str]
+    ) -> list[str]:
+        statement = select(Report.report_id).where(
+            Report.report_type == report_type,
+            func.lower(Report.title).in_(lowercase_titles),
+        )
+        return list(self.session.exec(statement).all())
 
     def delete_by_ids(self, report_ids: list[int]) -> int:
         statement = delete(Report).where(col(Report.id).in_(report_ids))

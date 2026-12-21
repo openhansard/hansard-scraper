@@ -66,6 +66,7 @@ import database.party_affiliation  # noqa: F401 registers the table for create_a
 import database.person  # noqa: F401 registers the table for create_all
 import database.person_name_spelling  # noqa: F401 registers the table for create_all
 import database.person_redirect  # noqa: F401 registers the table for create_all
+import database.put_forward  # noqa: F401 registers the table for create_all
 import database.recheck_run  # noqa: F401 registers the table for create_all
 import database.recorded_dissent  # noqa: F401 registers the table for create_all
 import database.recorded_dissent_member  # noqa: F401 registers the table for create_all

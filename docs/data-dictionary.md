@@ -889,6 +889,22 @@ One row per Member a recorded dissent list names, from the Hansard line (`list_s
 | `recorded_dissent_id` | int | FK → `RecordedDissent.id`. |
 | `speaker_id` | int | FK → `Speaker.id`. NULL when the name links to no one. |
 
+### PutForward
+
+One row for each Member credited with putting something forward in Parliament, unique on `sprs_report_id`, `kind`, `role`, `ordinal`, and `printed_name`. The site counts only within one Member, so the table holds no ranking and no comparison. A Bill's presenter, the mover of a motion, the Member who raised an adjournment matter and the Member who presented a petition each get a row. A row credits a Member with moving or presenting, never with the Member's view. The first rows are from 1955.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | PutForwardKind | `BILL`, `MOTION`, `ADJOURNMENT_MATTER` (a matter raised on the adjournment, including a report typed motion that follows its sitting's ADJOURNMENT MOTION report), `LEAVE_MOTION` (a private Member's leave to introduce a Bill, stored only where the report has no first reading line), or `PETITION`. Postgres type `putforwardkind`. |
+| `role` | PutForwardRole | `MOVER` (the credited Member), `ALSO_NAMED` (a Member whose name the motion also stood in, from its footnote, never the mover), `STAND_IN` (the Member who presented a Bill or moved a motion for a Minister, whose office is the `MOVER`), or `SECOND_READING_MOVER` (the Member who moved the Bill's first second reading). Postgres type `putforwardrole`. |
+| `rule` | PutForwardRule | How the Member was found: `PRINTED_NAME` (the first reading line names the Member), `OFFICE_ON_DATE` (the printed office, resolved to its holder on the sitting's date, or to the one Member whose exact title on that sitting's attendance list is the printed one), `SPEECH_LINK` (the speech row that makes the move), `FOOTNOTE` (the motion's "also stood in the name" line), or `HAND_KEPT` (`data/hand_kept_put_forward.json`: a petition's prayer, or a misprinted name or office linked by hand). Postgres type `putforwardrule`. |
+| `printed_name` | str | The words the record prints for the Member or office. May be empty when the paragraph has no label. |
+| `on_behalf_of` | str | The words that say for whom the Member acted, as printed ("the hon Member Mr Yeo Guat Kwang"). NULL when the record prints none. |
+| `extract` | str | For `HAND_KEPT` rows, up to 14 words copied unbroken from the paragraph at `ordinal`: what a petition asked for, or the words in which a motion is moved. NULL otherwise. |
+| `ordinal` | int | The `speech.ordinal` of the row the credit was read from. |
+| `sprs_report_id` | str | Indexed FK → `Report.report_id`. |
+| `speaker_id` | int | Indexed FK → `Speaker.id`. NULL when no single Member could be named: an office with no holder on the date or with two, a title the attendance list prints differently, or a printed name no registry entry matches. |
+
 ### report_search
 
 A materialized view with one row per report, whether or not the report has text. It has no SQLModel class. Migration `d4a91c7e5b28` builds it from `report.title_tsv` and the stored paragraph vectors in `speech.transcript_tsv`, never from the text, so it can never stem or split a word differently from paragraph search. Step 26 of the daily refresh rebuilds it with `REFRESH MATERIALIZED VIEW CONCURRENTLY`, so a supervised write to speech text or a title reaches it by the next run. The view includes reports on the takedown list, and the API leaves those out of every search. `rebuild.sh` refreshes it in its last step. See [refresh.md](refresh.md) and the data loss register row for the position cap.

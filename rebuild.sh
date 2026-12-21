@@ -193,6 +193,7 @@ planned apply_minutes_recorded_dissents apply_minutes_recorded_dissents
 planned apply_minutes_attendance_offices apply_minutes_attendance_offices
 planned apply_division_party_counts apply_division_party_counts
 step apply_ministries $PYTHON -m scripts.apply_ministries --commit
+step apply_put_forward $PYTHON -m scripts.apply_put_forward --commit
 
 # Leave and seats
 step apply_seat_holdings $PYTHON -m scripts.apply_seat_holdings --commit

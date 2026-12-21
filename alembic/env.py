@@ -40,6 +40,7 @@ import database.party_affiliation  # noqa: F401 registers the table on the metad
 import database.person  # noqa: F401 registers the table on the metadata
 import database.person_name_spelling  # noqa: F401 registers the table on the metadata
 import database.person_redirect  # noqa: F401 registers the table on the metadata
+import database.put_forward  # noqa: F401 registers the table on the metadata
 import database.recheck_run  # noqa: F401 registers the table on the metadata
 import database.recorded_dissent  # noqa: F401 registers the table on the metadata
 import database.recorded_dissent_member  # noqa: F401 registers the table on the metadata

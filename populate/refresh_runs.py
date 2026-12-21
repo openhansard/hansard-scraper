@@ -51,6 +51,7 @@ from populate.divisions import populate_divisions
 from populate.leave_periods import populate_leave_periods
 from populate.office_printed_ranges import populate_office_printed_ranges
 from populate.office_title_ministries import populate_office_title_ministries
+from populate.put_forward import populate_put_forward
 from populate.recorded_dissents import populate_recorded_dissents
 from populate.report_asker_repeats import populate_report_asker_repeats
 from populate.report_askers import populate_report_askers
@@ -762,6 +763,7 @@ def _write_window_rows(
         session, report_ids
     )
     populate_recorded_dissents(session, report_ids)
+    populate_put_forward(session, report_ids)
 
     window_result.website_responses_added = len(hansard_website_responses)
     window_result.reports_added = len(reports)

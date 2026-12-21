@@ -34,7 +34,7 @@ For each calendar month in order, the run takes steps 5 to 23:
 18. Inserts the attached files of the month's new sittings and the pointers of its new reports, then ties each new pointer to its speech row and, where exactly one stored file has its address, to that file (`attached_file` and `attached_file_pointer`). It inserts rows and sets `attached_file_id`, and never deletes. It reads the speech rows of step 9, so it runs after them.
 19. Reads the permission list of each new sitting and inserts one `leave_period_printing` row for each entry, with a `leave_period` row for each period no stored row holds. The office on a printing comes from the sitting's attendance list. It never deletes and never updates a stored row.
 20. Adds the `seat_holding` rows of the Members in the new sittings' attendance rows, and widens `first_sitting_date`, `last_sitting_date`, and `sitting_count` on a stored row. Those three columns are the only ones the run updates on this table, and it never deletes.
-21. Reads the speech rows of the month's new reports and inserts one `division` row for each division it finds: a printed division line, or a spoken total with no printed line near it. Each row carries the question the division decided, read from the same speech rows (`question_text` and its source, see `docs/data-dictionary.md`); a division whose question no rule reads is stored with `question_source` `NOT_READ`. It never updates or deletes: the role has neither UPDATE nor DELETE on `division`, and a new report has no rows. A report with an opening or a total it could not read is named in an alert. In the same step it inserts one `recorded_dissent` row for each bracketed list of Members who rose for their dissent or abstention to be recorded, and a `recorded_dissent_member` row for each name, again inserting only; a line that opens like such a list but is not read is logged, with no alert.
+21. Reads the speech rows of the month's new reports and inserts one `division` row for each division it finds: a printed division line, or a spoken total with no printed line near it. Each row carries the question the division decided, read from the same speech rows (`question_text` and its source, see `docs/data-dictionary.md`); a division whose question no rule reads is stored with `question_source` `NOT_READ`. It never updates or deletes: the role has neither UPDATE nor DELETE on `division`, and a new report has no rows. A report with an opening or a total it could not read is named in an alert. In the same step it inserts one `recorded_dissent` row for each bracketed list of Members who rose for their dissent or abstention to be recorded, and a `recorded_dissent_member` row for each name, again inserting only; a line that opens like such a list but is not read is logged, with no alert. Also in the same step it inserts one `put_forward` row for each Member the month's new reports credit with presenting a Bill, moving a motion or a second reading, raising an adjournment matter or presenting a petition, read from the speech rows and the Bill stage lines. It inserts only, and it skips a report that already has rows, so a rerun adds nothing. A later sitting of a motion debate that opens with "Debate resumed", or whose mover's paragraph follows three other Members' speeches, adds no second row.
 22. Halts if more than 5% of the month's new named speech rows have no registry link. A named row is one the attribution figures count as linked or named unlinked.
 23. Commits the month. A halt or a failure rolls back only the month in progress.
 
@@ -500,6 +500,8 @@ GRANT SELECT, INSERT ON division TO hansard_refresh;
 GRANT USAGE ON SEQUENCE division_id_seq TO hansard_refresh;
 GRANT SELECT, INSERT ON recorded_dissent, recorded_dissent_member, minutes_recorded_dissent TO hansard_refresh;
 GRANT USAGE ON SEQUENCE recorded_dissent_id_seq, recorded_dissent_member_id_seq, minutes_recorded_dissent_id_seq TO hansard_refresh;
+GRANT SELECT, INSERT ON put_forward TO hansard_refresh;
+GRANT USAGE ON SEQUENCE put_forward_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_id_seq, minutes_index_capture_id_seq TO hansard_refresh;
 GRANT USAGE ON SEQUENCE minutes_division_id_seq, division_vote_id_seq, division_party_count_id_seq TO hansard_refresh;
 GRANT SELECT, INSERT ON minutes_attendance_office TO hansard_refresh;
@@ -532,6 +534,8 @@ Production order for the minutes run row: migration `4e3d2c747f49`, then the fou
 Production order for the recheck job: migration `e3c3159b49d8`, which adds `recheck_run` and `report_recheck` (with any earlier migration still pending), then the three recheck grants above, then the recheck check below, then the push to `master`, then the hansard push that adds the `recheck` job to the app spec. The nightly job reads neither table, so a push before the tables does not stop it, but the recheck job's first run fails without them. The site's role, `hansard_api`, gets no grant on either table, because no page reads them. Its grants are explicit, so leaving it out needs no SQL. Default privileges give `hansard_readonly` and `hansard_backup` `SELECT` on both tables.
 
 Production order for recorded dissents: migration `e7d2a5c9b314` (with any earlier migration still pending), then the two recorded dissent grants above, then the recorded dissent check below, then the first fills (`python -m scripts.apply_recorded_dissents`, then `python -m scripts.apply_minutes_recorded_dissents`, each a dry run and then `--commit` with its plan file), then the push to `master`. A push before the tables and grants fails every daily run at the month's last step, and the desktop minutes run on its next file, because a push deploys the job and the timer runs `origin/master`. The fills come before the push so that the daily job, which only inserts, never meets a stored report or minutes file with no rows.
+
+Production order for put forwards: migration `a5c2e8f4b719` (with any earlier migration still pending), then the two put forward grants above and the `hansard_apply` grants SQL again, then the put forward check below, then the push to `master`, then the fill through the Apply workflow (`scripts.apply_put_forward`, which runs the pushed commit, after `apply_bill_speakers`, the office printed ranges and `apply_ministries`) before the next 04:00 run. The API's read grant on `put_forward` is in the hansard repository's `docs/api-database-role.md`, not here. A push before the table and grants fails every daily run at the month's last step. The fill rebuilds the whole table: `write_put_forward_plan` deletes every stored row and inserts the plan, and `hansard_apply` holds `DELETE`. A daily run that lands first does no harm, because it only inserts rows for reports in its own window and the fill replaces them.
 
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
 
@@ -586,6 +590,19 @@ FROM unnest(ARRAY['recorded_dissent', 'recorded_dissent_member', 'minutes_record
 UNION ALL
 SELECT sequence_name || ', hansard_backup', 'SELECT', has_sequence_privilege('hansard_backup', sequence_name, 'SELECT')
 FROM unnest(ARRAY['recorded_dissent_id_seq', 'recorded_dissent_member_id_seq', 'minutes_recorded_dissent_id_seq']) AS sequence_name;
+```
+
+The maintainers run this check after the two put forward grants, the same way. Every row must be true, including the last two, which confirm that default privileges gave the backup role, `hansard_backup`, read access to the new table and sequence, so the weekly dump holds them.
+
+```sql
+SELECT 'put_forward' AS object, privilege, has_table_privilege('hansard_refresh', 'put_forward', privilege) AS is_granted
+FROM unnest(ARRAY['SELECT', 'INSERT']) AS privilege
+UNION ALL
+SELECT 'put_forward_id_seq', 'USAGE', has_sequence_privilege('hansard_refresh', 'put_forward_id_seq', 'USAGE')
+UNION ALL
+SELECT 'put_forward, hansard_backup', 'SELECT', has_table_privilege('hansard_backup', 'put_forward', 'SELECT')
+UNION ALL
+SELECT 'put_forward_id_seq, hansard_backup', 'SELECT', has_sequence_privilege('hansard_backup', 'put_forward_id_seq', 'SELECT');
 ```
 
 The maintainers run this check after the three recheck grants, the same way. Every row must be true, including the last two, which confirm that `hansard_api` cannot read either table.

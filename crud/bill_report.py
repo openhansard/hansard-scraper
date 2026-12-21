@@ -96,6 +96,30 @@ class CRUDBillReport:
             for row in self.session.exec(statement).all()
         ]
 
+    def get_sitting_date_report_type_rows_by_bill_ids(
+        self, bill_ids: list[int]
+    ) -> list[BillReportSittingDateReportTypeRow]:
+        statement = (
+            select(
+                BillReport.bill_id,
+                BillReport.report_id,
+                Report.report_id,
+                Report.sitting_date,
+                Report.report_type,
+                BillReport.role,
+            )
+            .select_from(BillReport)
+            .join(Report, col(BillReport.report_id) == col(Report.id))
+            .where(col(BillReport.bill_id).in_(bill_ids))
+            .order_by(
+                col(BillReport.bill_id), col(Report.sitting_date), col(Report.report_id)
+            )
+        )
+        return [
+            BillReportSittingDateReportTypeRow(*row)
+            for row in self.session.exec(statement).all()
+        ]
+
     def delete_by_ids(self, bill_report_ids: list[int]) -> None:
         if not bill_report_ids:
             return
