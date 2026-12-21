@@ -174,6 +174,8 @@ A run of `python -m scripts.apply_put_forward --commit` without `--report-id` fo
 
 A run of `python -m scripts.apply_bill_assents --plan-file ... --commit`, after its dry run, follows each `apply_act_links.py --commit` and the `apply_bill_speakers` run after it, because `apply_act_links` deletes the `bill_assent` rows of the Bills it removes, and the assents read the third-reading lines in `billstageline`.
 
+A run of `python -m scripts.apply_hand_kept_lapsed_bills --plan-file ... --commit`, after its dry run, follows the `apply_bill_fixes` run after each `apply_act_links.py --commit`, and any `apply_bill_fixes` run that retires a Bill, because a Bill those commands insert or merge has no `passed_bill_id`, and the script refuses while a passed Bill is still stored as not passed. `apply_act_links` keeps the Bills it matches, so their links stay, and a delete of a Bill that another Bill points at fails on the foreign key.
+
 A run of `python refresh_select_committee_reports.py --commit` follows each `apply_act_links.py --commit`, because `apply_act_links` deletes the `select_committee_report_bill` rows of the Bills it removes, and a regroup gives the new Bills none. Run it with `DATABASE_URL` set to the refresh role's login, as the timer does.
 
 A write that adds, rewrites or deletes speech rows of a report whose raw text holds a download link ends with `python -m scripts.apply_attached_files --commit --report-id ...` for the reports it touched. `apply_fresh_parse.py` does this inside its own write.
