@@ -81,6 +81,7 @@ from services.bill import (
     BillNumberCandidate,
     RepealedActCandidate,
     build_acts_supplement_act_number_candidate,
+    build_earlier_name_candidate,
     build_egazette_bill_number_candidate,
     build_listing_bill_number_candidate,
     build_repealed_acts_listing_candidate,
@@ -101,6 +102,7 @@ from services.hand_kept_report import (
     resolve_hand_kept_bills,
 )
 from utils.act_link_update import ActHistoryEntryUpdate, ActUpdate
+from utils.data_files import get_hand_kept_repealed_act_names
 from utils.egazette_supplement_update import EgazetteLinkUpdate
 
 _BILL_REPORT_TYPES = (ReportType.BILL, ReportType.BILL_INTRODUCTION)
@@ -377,8 +379,8 @@ def _build_act_number_candidates(session: Session) -> list[ActNumberCandidate]:
     ]
 
 
-def _build_repealed_act_candidates(session: Session) -> list[RepealedActCandidate]:
-    return [
+def build_repealed_act_candidates(session: Session) -> list[RepealedActCandidate]:
+    listing_candidates = [
         build_repealed_acts_listing_candidate(
             entry_row.printed_title,
             entry_row.sso_code,
@@ -388,6 +390,18 @@ def _build_repealed_act_candidates(session: Session) -> list[RepealedActCandidat
         )
         for entry_row in CRUDRepealedActEntry(session).get_rows()
         if entry_row.enactment_year is not None
+    ]
+    sso_code_to_listing_candidate = {
+        candidate.sso_code: candidate for candidate in listing_candidates
+    }
+    # NOTE: a name whose Act has no dated entry, as in a rebuild of a few sittings, matches nothing
+    return listing_candidates + [
+        build_earlier_name_candidate(
+            hand_kept_name.earlier_title,
+            sso_code_to_listing_candidate[hand_kept_name.sso_code],
+        )
+        for hand_kept_name in get_hand_kept_repealed_act_names()
+        if hand_kept_name.sso_code in sso_code_to_listing_candidate
     ]
 
 
@@ -492,7 +506,7 @@ def get_bill_grouping_context(
         hand_kept_report_rows,
         _build_bill_number_candidates(session, egazette_supplement_rows),
         _build_act_number_candidates(session),
-        _build_repealed_act_candidates(session),
+        build_repealed_act_candidates(session),
     )
     grouped_report_ids = {
         report_id

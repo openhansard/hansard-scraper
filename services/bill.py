@@ -410,6 +410,17 @@ def build_repealed_acts_listing_candidate(
     )
 
 
+# NOTE: an Act the listing names by a later title, whose Bills print the name it was enacted under, matches them by that earlier name
+def build_earlier_name_candidate(
+    earlier_title: str, listing_candidate: RepealedActCandidate
+) -> RepealedActCandidate:
+    return replace(
+        listing_candidate,
+        title_key=get_loose_title_key(get_bill_title_key(earlier_title)),
+        source=RepealedActUrlSource.HAND_KEPT_EARLIER_NAME,
+    )
+
+
 def get_repealed_act_candidates_of_bill(
     title_key: str,
     first_sitting_date: datetime,

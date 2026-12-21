@@ -12,7 +12,6 @@ from crud.bill_assent import CRUDBillAssent
 from crud.bill_key import CRUDBillKey
 from crud.bill_report import CRUDBillReport
 from crud.bills_supplement_entry import CRUDBillsSupplementEntry
-from crud.repealed_act_entry import CRUDRepealedActEntry
 from crud.report import CRUDReport
 from crud.select_committee_report_bill import CRUDSelectCommitteeReportBill
 from crud.speech import CRUDSpeech
@@ -25,6 +24,7 @@ from enums import (
 from exceptions import HansardHandKeptEntryError, HansardWriteCheckError
 from populate.act_links import (
     BillGroupingContext,
+    build_repealed_act_candidates,
     get_bill_grouping_context,
     get_budget_report_bill_indexes,
 )
@@ -43,7 +43,6 @@ from services.bill import (
     build_acts_supplement_act_number_candidate,
     build_egazette_supplement_bill_number,
     build_listing_supplement_bill_number,
-    build_repealed_acts_listing_candidate,
     fix_bill_groups,
     get_single_supply_bill_index,
 )
@@ -303,17 +302,7 @@ def get_fixed_bill_grouping_context(
             )
             for entry_row in CRUDActsSupplementEntry(session).get_rows()
         ],
-        [
-            build_repealed_acts_listing_candidate(
-                entry_row.printed_title,
-                entry_row.sso_code,
-                entry_row.enactment_year,
-                entry_row.repeal_date,
-                entry_row.link,
-            )
-            for entry_row in CRUDRepealedActEntry(session).get_rows()
-            if entry_row.enactment_year is not None
-        ],
+        build_repealed_act_candidates(session),
     )
     return replace(
         context,

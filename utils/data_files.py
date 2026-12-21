@@ -28,6 +28,10 @@ from schemas.hand_kept_question_repeat import (
     HandKeptQuestionRepeat,
     HandKeptQuestionRepeats,
 )
+from schemas.hand_kept_repealed_act_name import (
+    HandKeptRepealedActName,
+    HandKeptRepealedActNames,
+)
 from schemas.hand_kept_report_pair import HandKeptReportPair, HandKeptReportPairs
 from schemas.hand_kept_select_committee_report import (
     HandKeptSelectCommitteeReport,
@@ -90,6 +94,9 @@ _HAND_KEPT_BUDGET_DEBATES_FILE = _DATA_DIRECTORY / "hand_kept_budget_debates.jso
 _HAND_KEPT_LAPSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_lapsed_bills.json"
 _HAND_KEPT_PASSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_passed_bills.json"
 _HAND_KEPT_PUT_FORWARD_FILE = _DATA_DIRECTORY / "hand_kept_put_forward.json"
+_HAND_KEPT_REPEALED_ACT_NAMES_FILE = (
+    _DATA_DIRECTORY / "hand_kept_repealed_act_names.json"
+)
 _HAND_KEPT_REPORT_PAIRS_FILE = _DATA_DIRECTORY / "hand_kept_report_pairs.json"
 _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
     _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
@@ -211,6 +218,12 @@ def get_hand_kept_budget_debates() -> list[HandKeptBudgetDebate]:
 
 def get_hand_kept_lapsed_bills() -> list[HandKeptLapsedBill]:
     return _read_data_file(_HAND_KEPT_LAPSED_BILLS_FILE, HandKeptLapsedBills).root
+
+
+def get_hand_kept_repealed_act_names() -> list[HandKeptRepealedActName]:
+    return _read_data_file(
+        _HAND_KEPT_REPEALED_ACT_NAMES_FILE, HandKeptRepealedActNames
+    ).root
 
 
 def get_hand_kept_report_pairs() -> list[HandKeptReportPair]:

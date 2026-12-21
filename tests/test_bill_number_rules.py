@@ -12,6 +12,7 @@ from services.bill import (
     BillNumberCandidate,
     RepealedActCandidate,
     build_acts_supplement_act_number_candidate,
+    build_earlier_name_candidate,
     build_egazette_bill_number_candidate,
     build_listing_bill_number_candidate,
     build_repealed_acts_listing_candidate,
@@ -932,6 +933,72 @@ def test_an_amendment_bill_takes_the_act_alive_through_its_dates() -> None:
     assert _get_only_bill_group(grouping).repealed_act_url == (
         "https://sso.agc.gov.sg/Act/AA1963/Repealed/19890211?DocDate=19890211"
     )
+
+
+def test_an_earlier_name_links_the_bills_that_print_it_to_the_act() -> None:
+    accountants_act = _build_repealed_act_candidate(
+        "Accountants Act (Repealed)", "AA1963", 1963, date(1989, 2, 11)
+    )
+    grouping = _group_bills(
+        [
+            _build_report_row(
+                1, datetime(1963, 4, 5), "SINGAPORE SOCIETY OF ACCOUNTANTS BILL"
+            ),
+            _build_report_row(
+                2, datetime(1963, 6, 15), "SINGAPORE SOCIETY OF ACCOUNTANTS BILL"
+            ),
+            _build_report_row(
+                3,
+                datetime(1970, 6, 26),
+                "SINGAPORE SOCIETY OF ACCOUNTANTS (AMENDMENT) BILL",
+            ),
+            _build_report_row(
+                4,
+                datetime(1970, 7, 22),
+                "SINGAPORE SOCIETY OF ACCOUNTANTS (AMENDMENT) BILL",
+            ),
+        ],
+        {1, 3},
+        {2, 4},
+        repealed_act_candidates=[
+            accountants_act,
+            build_earlier_name_candidate(
+                "Singapore Society of Accountants Ordinance", accountants_act
+            ),
+        ],
+    )
+
+    assert [
+        (bill_group.repealed_act_url, bill_group.repealed_act_url_source)
+        for bill_group in grouping.bill_groups
+    ] == [
+        (
+            "https://sso.agc.gov.sg/Act/AA1963/Repealed/19890211?DocDate=19890211",
+            RepealedActUrlSource.HAND_KEPT_EARLIER_NAME,
+        )
+    ] * 2
+
+
+def test_without_the_earlier_name_the_bills_that_print_it_link_to_no_act() -> None:
+    grouping = _group_bills(
+        [
+            _build_report_row(
+                1, datetime(1963, 4, 5), "SINGAPORE SOCIETY OF ACCOUNTANTS BILL"
+            ),
+            _build_report_row(
+                2, datetime(1963, 6, 15), "SINGAPORE SOCIETY OF ACCOUNTANTS BILL"
+            ),
+        ],
+        {1},
+        {2},
+        repealed_act_candidates=[
+            _build_repealed_act_candidate(
+                "Accountants Act (Repealed)", "AA1963", 1963, date(1989, 2, 11)
+            )
+        ],
+    )
+
+    assert _get_only_bill_group(grouping).repealed_act_url is None
 
 
 def test_two_acts_alive_through_an_amendment_bill_give_no_repealed_act_link() -> None:

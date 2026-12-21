@@ -311,6 +311,7 @@ class ActNumberSource(StrEnum):
 
 class RepealedActUrlSource(StrEnum):
     REPEALED_ACTS_LISTING = "REPEALED_ACTS_LISTING"
+    HAND_KEPT_EARLIER_NAME = "HAND_KEPT_EARLIER_NAME"
 
 
 class RepealedActCommencementSource(StrEnum):
