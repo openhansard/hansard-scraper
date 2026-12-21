@@ -1,6 +1,6 @@
 # 0029. An office label that names its holder credits that member in every older-system report
 
-Status: accepted, 21 December 2026. This change builds the parser rule, its fixtures and the docs. The supervised write to production is a separate step. It extends [ADR 0027](0027-plain-label-credits-the-named-member.md), which left this shape for a later change.
+Status: accepted, 21 December 2026. This change builds the parser rule, its fixtures and the docs. The supervised write to production ran the same day (Apply run 50761389382). It extends [ADR 0027](0027-plain-label-credits-the-named-member.md), which left this shape for a later change.
 
 Context. In the older system a speaker label is usually bold. In 8 reports the record prints a minister's label in plain type with his name in brackets ("The Chief Minister (Tun Lim Yew Hock): Mr Speaker, Sir, I beg to move,"), and the parser read the line as a continuation. Report 39925 stored five rows of the Chief Minister's speech under the Minister for Communications and Works, and 26597 stored four of the Minister without Portfolio's under Mr Speaker. Reports 34980, 39981 and 39990 open with such a label and no member holds the floor, so their rows had no speaker, or took "Hon. Members" from a bold fragment inside the Chief Minister's sentence. The other three are 31714, 40003 and 42609. In all, 58 rows in 8 reports credit the wrong member or none.
 
