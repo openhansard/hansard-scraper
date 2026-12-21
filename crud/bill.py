@@ -30,6 +30,12 @@ class BillRow:
     bill_text_url: Optional[str]
 
 
+@dataclass(frozen=True)
+class BillPassedBillRow:
+    id: int
+    passed_bill_id: Optional[int]
+
+
 class CRUDBill:
     def __init__(self, session: Session):
         self.session = session
@@ -108,6 +114,28 @@ class CRUDBill:
             col(Bill.bill_text_url),
         ).order_by(col(Bill.id))
         return [BillRow(*row) for row in self.session.execute(statement).all()]
+
+    def get_passed_bill_id_rows(self) -> list[BillPassedBillRow]:
+        statement = select(col(Bill.id), col(Bill.passed_bill_id)).order_by(
+            col(Bill.id)
+        )
+        return [
+            BillPassedBillRow(*row) for row in self.session.execute(statement).all()
+        ]
+
+    def set_passed_bill_ids(
+        self, bill_id_to_passed_bill_id: dict[int, Optional[int]]
+    ) -> None:
+        if not bill_id_to_passed_bill_id:
+            return
+
+        self.session.execute(
+            update(Bill),
+            [
+                {"id": bill_id, "passed_bill_id": passed_bill_id}
+                for bill_id, passed_bill_id in bill_id_to_passed_bill_id.items()
+            ],
+        )
 
     def update_many(self, bill_updates: list[BillUpdate]) -> None:
         if not bill_updates:

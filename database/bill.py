@@ -29,6 +29,9 @@ class Bill(SQLModel, table=True):
     repealed_act_url: Optional[str] = None
     repealed_act_url_source: Optional[RepealedActUrlSource] = None
     bill_text_url: Optional[str] = None
+    passed_bill_id: Optional[int] = Field(
+        default=None, foreign_key="bill.id", index=True
+    )
 
     is_passed: bool
 

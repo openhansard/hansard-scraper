@@ -37,8 +37,8 @@ def test_upgrade_creates_the_table_its_enums_indexes_and_unique_key() -> None:
     assert "REFERENCES speaker (id)" in upgrade_sql
 
 
-def test_the_revision_follows_the_previous_head_and_is_the_only_head() -> None:
+def test_the_revision_follows_the_previous_head_and_there_is_one_head() -> None:
     script_directory = ScriptDirectory.from_config(Config(str(_ALEMBIC_INI)))
 
     assert script_directory.get_revision(_REVISION).down_revision == _DOWN_REVISION
-    assert script_directory.get_heads() == [_REVISION]
+    assert len(script_directory.get_heads()) == 1
