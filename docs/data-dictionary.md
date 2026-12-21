@@ -615,6 +615,10 @@ One row per Act across the captures, unique on `sso_code`.
 | `enactment_year` | int | Trailing four digits of the code, NULL where it has none. |
 | `repeal_date` | date | The 8 digits after `/Repealed/` in the link. |
 | `last_version_date` | date | First eight digits of the link's DocDate. |
+| `commencement_date` | date | Day the Act came into operation, the first one where it started in stages. NULL where no source gives a date (`docs/data-loss-register.md`). |
+| `commencement_law_number` | str | Printed law number of the Act, such as "Ordinance 14 of 1963". Set with `commencement_date`. |
+| `commencement_source` | RepealedActCommencementSource | `RepealedActCommencementSource`, Postgres type `repealedactcommencementsource`: `LEGISLATIVE_HISTORY` (an entry of a current Act's Legislative History) or `REVISED_EDITION` (the date printed in square brackets under the long title). |
+| `commencement_source_url` | str | Internet Archive address of the revised edition. NULL for `LEGISLATIVE_HISTORY`; `data/repealed_act_commencements.json` names the current Act. |
 | `capture_id` | int | FK → `RepealedActsCapture.id`. |
 
 ### EgazetteSupplement

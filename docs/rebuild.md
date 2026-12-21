@@ -86,7 +86,7 @@ unset PICTURES_PLAN
 bash rebuild.sh
 ```
 
-Range mode skips six scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `apply_bill_fixes`, `refresh_select_committee_reports`, and `apply_report_links`. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
+Range mode skips six scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `apply_bill_fixes`, `refresh_select_committee_reports`, and `apply_report_links`. It also skips `apply_repealed_act_commencements`, which checks its dates against the Acts `apply_act_links` stores. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
 
 The range database has no Bills, Acts, Legislative History entries, select committee reports, or report links. `apply_bill_speakers` and `apply_bill_assents` find no Bills and write nothing. Pictures also stay absent unless a plan is built for the range database.
 

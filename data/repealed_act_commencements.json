@@ -1,0 +1,946 @@
+[
+  {
+    "sso_code": "AA1953",
+    "commencement_date": "1953-05-04",
+    "printed_law_number": "Ordinance 14 of 1953",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "AA2001",
+    "source_url": null
+  },
+  {
+    "sso_code": "AA1963",
+    "commencement_date": "1963-12-13",
+    "printed_law_number": "Ordinance 14 of 1963",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240724232220/https://sso.agc.gov.sg/Act-Rev/AA1963/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240319144414"
+  },
+  {
+    "sso_code": "AA1976",
+    "commencement_date": "1977-01-21",
+    "printed_law_number": "Act 14 of 1976",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "AA1991",
+    "source_url": null
+  },
+  {
+    "sso_code": "AA1987",
+    "commencement_date": "1989-02-11",
+    "printed_law_number": "Act 26 of 1987",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240720171749/https://sso.agc.gov.sg/Act-Rev/AA1987/Published/20011231?DocDate=20011231"
+  },
+  {
+    "sso_code": "AFVAA2000",
+    "commencement_date": "2000-04-01",
+    "printed_law_number": "Act 16 of 2000",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001411/https://sso.agc.gov.sg/Act-Rev/AFVAA2000/Published/20121231?DocDate=20121231&ViewType=Pdf&_=20240703153016"
+  },
+  {
+    "sso_code": "BA1960",
+    "commencement_date": "1960-05-20",
+    "printed_law_number": "Ordinance 30 of 1960",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813002101/https://sso.agc.gov.sg/Act-Rev/BA1960/Published/20211231?DocDate=20111231&ViewType=Pdf&_=20240627180317"
+  },
+  {
+    "sso_code": "BA1995",
+    "commencement_date": "1995-07-15",
+    "printed_law_number": "Act 15 of 1995",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CDTOSCCBA1992",
+    "source_url": null
+  },
+  {
+    "sso_code": "BCA1973",
+    "commencement_date": "1974-04-01",
+    "printed_law_number": "Act 59 of 1973",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "BCA1989",
+    "source_url": null
+  },
+  {
+    "sso_code": "BCPMMA1973",
+    "commencement_date": "1973-06-09",
+    "printed_law_number": "Act 23 of 1973",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001519/https://sso.agc.gov.sg/Act-Rev/BCPMMA1973/Published/20000701?DocDate=19870330&ViewType=Pdf&_=20221221185114"
+  },
+  {
+    "sso_code": "BSDA1950",
+    "commencement_date": "1950-11-21",
+    "printed_law_number": "Ordinance 40 of 1950",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001949/https://sso.agc.gov.sg/Act-Rev/BSDA1950/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20220608155102"
+  },
+  {
+    "sso_code": "BSLAA1971",
+    "commencement_date": "1971-03-01",
+    "printed_law_number": "Act 5 of 1971",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PTCA1987",
+    "source_url": null
+  },
+  {
+    "sso_code": "CA1964",
+    "commencement_date": "1965-01-01",
+    "printed_law_number": "Ordinance 15 of 1964",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241224214506/https://sso.agc.gov.sg/Act-Rev/CA1964/Published/20021231?DocDate=19870330&ViewType=Pdf&_=20241017162827"
+  },
+  {
+    "sso_code": "CA1982",
+    "commencement_date": "1983-01-01",
+    "printed_law_number": "Act 20 of 1982",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CA1994",
+    "source_url": null
+  },
+  {
+    "sso_code": "CA1987",
+    "commencement_date": "1987-04-10",
+    "printed_law_number": "Act 2 of 1987",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001510/https://sso.agc.gov.sg/Act-Rev/CA1987/Published/19991230?DocDate=19880430&ViewType=Pdf&_=20230731151153"
+  },
+  {
+    "sso_code": "CAA1971",
+    "commencement_date": "1972-01-15",
+    "printed_law_number": "Act 29 of 1971",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240917023015/https://sso.agc.gov.sg/Act-Rev/CAA1971/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240805201324"
+  },
+  {
+    "sso_code": "CAASA1984",
+    "commencement_date": "1984-09-01",
+    "printed_law_number": "Act 12 of 1984",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001358/https://sso.agc.gov.sg/Act-Rev/CAASA1984/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20230802192033"
+  },
+  {
+    "sso_code": "CCBA1989",
+    "commencement_date": "1989-07-10",
+    "printed_law_number": "Act 16 of 1989",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001456/https://sso.agc.gov.sg/Act-Rev/CCBA1989/Published/19900315?DocDate=19900315&ViewType=Pdf&_=20240709151754"
+  },
+  {
+    "sso_code": "CCCA1988",
+    "commencement_date": "1988-07-01",
+    "printed_law_number": "Act 3 of 1988",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001939/https://sso.agc.gov.sg/Act-Rev/CCCA1988/Published/20120331?DocDate=20120331&ViewType=Pdf&_=20240703201301"
+  },
+  {
+    "sso_code": "CFHDA1966",
+    "commencement_date": "1965-08-09",
+    "printed_law_number": "Act 8 of 1966",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001631/https://sso.agc.gov.sg/Act-Rev/CFHDA1966/Published/20010731?DocDate=19870330&ViewType=Pdf&_=20220909174433"
+  },
+  {
+    "sso_code": "CGHA1961",
+    "commencement_date": "1961-03-03",
+    "printed_law_number": "Ordinance 2 of 1961",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241216003304/https://sso.agc.gov.sg/Act-Rev/CGHA1961/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20241004125845"
+  },
+  {
+    "sso_code": "CGRGBA1968",
+    "commencement_date": "1969-01-01",
+    "printed_law_number": "Act 47 of 1968",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001423/https://sso.agc.gov.sg/Act-Rev/CGRGBA1968/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220305232639"
+  },
+  {
+    "sso_code": "CIDBA1984",
+    "commencement_date": "1984-03-02",
+    "printed_law_number": "Act 3 of 1984",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "BCAA1999",
+    "source_url": null
+  },
+  {
+    "sso_code": "CIEA1950",
+    "commencement_date": "1950-12-08",
+    "printed_law_number": "Ordinance 43 of 1950",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RIEA1995",
+    "source_url": null
+  },
+  {
+    "sso_code": "CISCA1972",
+    "commencement_date": "1972-07-01",
+    "printed_law_number": "Act 18 of 1972",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240917023040/https://sso.agc.gov.sg/Act-Rev/CISCA1972/Published/19980530?DocDate=19870330&ViewType=Pdf&_=20240805201324"
+  },
+  {
+    "sso_code": "CISCODA2005",
+    "commencement_date": "2005-06-10",
+    "printed_law_number": "Act 3 of 2005",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CPFA1953",
+    "source_url": null
+  },
+  {
+    "sso_code": "CLPA1995",
+    "commencement_date": "1996-02-01",
+    "printed_law_number": "Act 25 of 1995",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001641/https://sso.agc.gov.sg/Act-Rev/CLPA1995/Published/20021231?DocDate=19960430&ViewType=Pdf&_=20230130141351"
+  },
+  {
+    "sso_code": "CPSPA1969",
+    "commencement_date": "1970-02-27",
+    "printed_law_number": "Act 10 of 1969",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001606/https://sso.agc.gov.sg/Act-Rev/CPSPA1969/Published/19950315?DocDate=19950315&ViewType=Pdf&_=20231205183619"
+  },
+  {
+    "sso_code": "CRA1953",
+    "commencement_date": "1953-07-20",
+    "printed_law_number": "Ordinance 22 of 1953",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001702/https://sso.agc.gov.sg/Act-Rev/CRA1953/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231205132122"
+  },
+  {
+    "sso_code": "CYPA1949",
+    "commencement_date": "1950-08-01",
+    "printed_law_number": "Ordinance 18 of 1949",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001635/https://sso.agc.gov.sg/Act-Rev/CYPA1949/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20230420170214"
+  },
+  {
+    "sso_code": "DDBIA1968",
+    "commencement_date": "1968-09-01",
+    "printed_law_number": "Act 26 of 1968",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CVPA1998",
+    "source_url": null
+  },
+  {
+    "sso_code": "DLA1983",
+    "commencement_date": "1983-03-25",
+    "printed_law_number": "Act 1 of 1983",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813002017/https://sso.agc.gov.sg/Act-Rev/DLA1983/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240102195143"
+  },
+  {
+    "sso_code": "DPA1965",
+    "commencement_date": "1966-05-09",
+    "printed_law_number": "Act 30 of 1965",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "DPA1989",
+    "source_url": null
+  },
+  {
+    "sso_code": "DPCCRIA1957",
+    "commencement_date": "1957-12-13",
+    "printed_law_number": "Ordinance 37 of 1957",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "DCRA2005",
+    "source_url": null
+  },
+  {
+    "sso_code": "EDA1950",
+    "commencement_date": "1952-01-01",
+    "printed_law_number": "Ordinance 39 of 1950",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001704/https://sso.agc.gov.sg/Act-Rev/EDA1950/Published/20140630?DocDate=19870330&ViewType=Pdf&_=20240305152532"
+  },
+  {
+    "sso_code": "ELA1968",
+    "commencement_date": "1968-06-01",
+    "printed_law_number": "Act 4 of 1968",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241115140644/https://sso.agc.gov.sg/Act-Rev/ELA1968/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20240916212433"
+  },
+  {
+    "sso_code": "EPHA1968",
+    "commencement_date": "1969-01-02",
+    "printed_law_number": "Act 32 of 1968",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "EPHA1987",
+    "source_url": null
+  },
+  {
+    "sso_code": "EWCLA1974",
+    "commencement_date": "1975-01-01",
+    "printed_law_number": "Act 13 of 1974",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "EA2001",
+    "source_url": null
+  },
+  {
+    "sso_code": "FA1973",
+    "commencement_date": "1973-04-01",
+    "printed_law_number": "Act 6 of 1973",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813001401/https://sso.agc.gov.sg/Act-Rev/FA1973/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231024184037"
+  },
+  {
+    "sso_code": "FSA1980",
+    "commencement_date": "1980-08-01",
+    "printed_law_number": "Act 6 of 1980",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "FSA1993",
+    "source_url": null
+  },
+  {
+    "sso_code": "FTA1986",
+    "commencement_date": "1986-08-15",
+    "printed_law_number": "Act 14 of 1986",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025802/https://sso.agc.gov.sg/Act-Rev/FTA1986/Published/19961227?DocDate=19870330&ViewType=Pdf&_=20220628172516"
+  },
+  {
+    "sso_code": "HA1967",
+    "commencement_date": "1967-01-06",
+    "printed_law_number": "Act 54 of 1966",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "HA1998",
+    "source_url": null
+  },
+  {
+    "sso_code": "HUDCHEA1984",
+    "commencement_date": "1984-08-24",
+    "printed_law_number": "Act 19 of 1984",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241014013743/https://sso.agc.gov.sg/Act-Rev/HUDCHEA1984/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240730174939"
+  },
+  {
+    "sso_code": "IDASA1999",
+    "commencement_date": "1999-12-01",
+    "printed_law_number": "Act 41 of 1999",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "ITA1947",
+    "source_url": null
+  },
+  {
+    "sso_code": "IEA1970",
+    "commencement_date": "1973-04-01",
+    "printed_law_number": "Act 43 of 1970",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025708/https://sso.agc.gov.sg/Act-Rev/IEA1970/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20230831190144"
+  },
+  {
+    "sso_code": "IESBA1982",
+    "commencement_date": "1983-01-01",
+    "printed_law_number": "Act 29 of 1982",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025842/https://sso.agc.gov.sg/Act-Rev/IESBA1982/Published/20010731?DocDate=19870330&ViewType=Pdf&_=20240102150731"
+  },
+  {
+    "sso_code": "JCA1966",
+    "commencement_date": "1966-09-06",
+    "printed_law_number": "Act 37 of 1966",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025650/https://sso.agc.gov.sg/Act-Rev/JCA1966/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240412131113"
+  },
+  {
+    "sso_code": "JRA1963",
+    "commencement_date": "1963-09-16",
+    "printed_law_number": "M. Act 36 of 1963",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "JRA1994",
+    "source_url": null
+  },
+  {
+    "sso_code": "LAAA1956",
+    "commencement_date": "1957-07-01",
+    "printed_law_number": "Ordinance 19 of 1956",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "LAAA1995",
+    "source_url": null
+  },
+  {
+    "sso_code": "LGIA1963",
+    "commencement_date": "1963-09-01",
+    "printed_law_number": "Ordinance 18 of 1963",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "SWA1995",
+    "source_url": null
+  },
+  {
+    "sso_code": "LSA1970",
+    "commencement_date": "1972-09-01",
+    "printed_law_number": "Act 46 of 1970",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "LSA1991",
+    "source_url": null
+  },
+  {
+    "sso_code": "LTA1956",
+    "commencement_date": "1959-03-24",
+    "printed_law_number": "Ordinance 21 of 1956",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "LTA1993",
+    "source_url": null
+  },
+  {
+    "sso_code": "MA1959",
+    "commencement_date": "1959-09-11",
+    "printed_law_number": "Ordinance 58 of 1959",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030218/https://sso.agc.gov.sg/Act-Rev/MA1959/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240116193400"
+  },
+  {
+    "sso_code": "MAIA1974",
+    "commencement_date": "1974-09-02",
+    "printed_law_number": "Act 9 of 1974",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030407/https://sso.agc.gov.sg/Act-Rev/MAIA1974/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220305164239"
+  },
+  {
+    "sso_code": "MDTA1952",
+    "commencement_date": "1952-10-31",
+    "printed_law_number": "Ordinance 38 of 1952",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030124/https://sso.agc.gov.sg/Act-Rev/MDTA1952/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20230307171815"
+  },
+  {
+    "sso_code": "MEA1959",
+    "commencement_date": "1959-09-23",
+    "printed_law_number": "Ordinance 61 of 1959",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030205/https://sso.agc.gov.sg/Act-Rev/MEA1959/Published/20131031?DocDate=19870330&ViewType=Pdf&_=20240321165301"
+  },
+  {
+    "sso_code": "MESA1993",
+    "commencement_date": "1993-04-01",
+    "printed_law_number": "Act 4 of 1993",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "MECESA2000",
+    "source_url": null
+  },
+  {
+    "sso_code": "MRA1953",
+    "commencement_date": "1953-06-27",
+    "printed_law_number": "Ordinance 23 of 1953",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025853/https://sso.agc.gov.sg/Act-Rev/MRA1953/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220901160446"
+  },
+  {
+    "sso_code": "MRBA1979",
+    "commencement_date": "1979-10-12",
+    "printed_law_number": "Act 20 of 1979",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813093801/https://sso.agc.gov.sg/Act-Rev/MRBA1979/Published/20080101?DocDate=19961227&ViewType=Pdf&_=20220803163908"
+  },
+  {
+    "sso_code": "MRTCA1983",
+    "commencement_date": "1983-10-14",
+    "printed_law_number": "Act 13 of 1983",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RTSA1995",
+    "source_url": null
+  },
+  {
+    "sso_code": "MSOPA1981",
+    "commencement_date": "1981-12-15",
+    "printed_law_number": "Act 15 of 1981",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "MSCLCOPA1998",
+    "source_url": null
+  },
+  {
+    "sso_code": "NCBA1981",
+    "commencement_date": "1981-08-15",
+    "printed_law_number": "Act 14 of 1981",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025815/https://sso.agc.gov.sg/Act-Rev/NCBA1981/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220603004533"
+  },
+  {
+    "sso_code": "NHMHRA1959",
+    "commencement_date": "1959-05-08",
+    "printed_law_number": "Ordinance 5 of 1959",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030207/https://sso.agc.gov.sg/Act-Rev/NHMHRA1959/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220603004530"
+  },
+  {
+    "sso_code": "NMA1975",
+    "commencement_date": "1975-10-01",
+    "printed_law_number": "Act 16 of 1975",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NMA1999",
+    "source_url": null
+  },
+  {
+    "sso_code": "NMBA1972",
+    "commencement_date": "1973-01-01",
+    "printed_law_number": "Act 21 of 1972",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "MPASA1996",
+    "source_url": null
+  },
+  {
+    "sso_code": "NPA1990",
+    "commencement_date": "1990-06-06",
+    "printed_law_number": "Act 10 of 1990",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NPBA1996",
+    "source_url": null
+  },
+  {
+    "sso_code": "NPBA1972",
+    "commencement_date": "1972-05-12",
+    "printed_law_number": "Act 11 of 1972",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030214/https://sso.agc.gov.sg/Act-Rev/NPBA1972/Published/19920309?DocDate=19870330&ViewType=Pdf&_=20220628172535"
+  },
+  {
+    "sso_code": "NPCCA1974",
+    "commencement_date": "1975-04-01",
+    "printed_law_number": "Act 30 of 1974",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025557/https://sso.agc.gov.sg/Act-Rev/NPCCA1974/Published/20141031?DocDate=19870330&ViewType=Pdf&_=20221205163929"
+  },
+  {
+    "sso_code": "NTIA1981",
+    "commencement_date": "1981-08-08",
+    "printed_law_number": "Act 12 of 1981",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NTUCA2005",
+    "source_url": null
+  },
+  {
+    "sso_code": "NTTA1960",
+    "commencement_date": "1960-12-01",
+    "printed_law_number": "Ordinance 61 of 1960",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NACA1991",
+    "source_url": null
+  },
+  {
+    "sso_code": "NTUA1991",
+    "commencement_date": "1991-07-01",
+    "printed_law_number": "Act 17 of 1991",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NTUCA2005",
+    "source_url": null
+  },
+  {
+    "sso_code": "NUSA1980",
+    "commencement_date": "1980-08-08",
+    "printed_law_number": "Act 21 of 1980",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NUSCA2005",
+    "source_url": null
+  },
+  {
+    "sso_code": "PA1959",
+    "commencement_date": "1960-02-01",
+    "printed_law_number": "Ordinance 12 of 1959",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030113/https://sso.agc.gov.sg/Act-Rev/PA1959/Published/19900315?DocDate=19870330&ViewType=Pdf&_=20240426214751"
+  },
+  {
+    "sso_code": "PA1970",
+    "commencement_date": "1971-01-25",
+    "printed_law_number": "Act 51 of 1970",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PA2007",
+    "source_url": null
+  },
+  {
+    "sso_code": "PCLA1968",
+    "commencement_date": "1969-04-16",
+    "printed_law_number": "Act 12 of 1968",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PA1994",
+    "source_url": null
+  },
+  {
+    "sso_code": "PDA2000",
+    "commencement_date": "2001-02-15",
+    "printed_law_number": "Act 20 of 2000",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PrEA1991",
+    "source_url": null
+  },
+  {
+    "sso_code": "PEA1970",
+    "commencement_date": "1971-01-02",
+    "printed_law_number": "Act 29 of 1970",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PEA1991",
+    "source_url": null
+  },
+  {
+    "sso_code": "PFA1958",
+    "commencement_date": "1959-05-29",
+    "printed_law_number": "Ordinance 32 of 1958",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030247/https://sso.agc.gov.sg/Act-Rev/PFA1958/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231201212804"
+  },
+  {
+    "sso_code": "PHMCA1980",
+    "commencement_date": "1993-01-01",
+    "printed_law_number": "Act 27 of 1980",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241214083054/https://sso.agc.gov.sg/Act-Rev/PHMCA1980/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20240916212433"
+  },
+  {
+    "sso_code": "PISAA1973",
+    "commencement_date": "1973-12-01",
+    "printed_law_number": "Act 32 of 1973",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PSIA2007",
+    "source_url": null
+  },
+  {
+    "sso_code": "PLA1952",
+    "commencement_date": "1952-10-28",
+    "printed_law_number": "Ordinance 36 of 1952",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025858/https://sso.agc.gov.sg/Act-Rev/PLA1952/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240228123640"
+  },
+  {
+    "sso_code": "PLA2011",
+    "commencement_date": "2011-04-01",
+    "printed_law_number": "Act 7 of 2011",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "GSTA1993",
+    "source_url": null
+  },
+  {
+    "sso_code": "PMA1970",
+    "commencement_date": "1971-01-29",
+    "printed_law_number": "Act 45 of 1970",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PMA2009",
+    "source_url": null
+  },
+  {
+    "sso_code": "POSBSA1971",
+    "commencement_date": "1972-01-01",
+    "printed_law_number": "Act 13 of 1971",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025832/https://sso.agc.gov.sg/Act-Rev/POSBSA1971/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220909215517"
+  },
+  {
+    "sso_code": "POSBSTUDA1998",
+    "commencement_date": "1998-11-16",
+    "printed_law_number": "Act 37 of 1998",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "BA1970",
+    "source_url": null
+  },
+  {
+    "sso_code": "PPSA1971",
+    "commencement_date": "1972-02-01",
+    "printed_law_number": "Act 3 of 1971",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PPSA1990",
+    "source_url": null
+  },
+  {
+    "sso_code": "PRA1979",
+    "commencement_date": "1981-01-16",
+    "printed_law_number": "Act 22 of 1979",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025951/https://sso.agc.gov.sg/Act-Rev/PRA1979/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231215191821"
+  },
+  {
+    "sso_code": "PSAA1963",
+    "commencement_date": "1964-04-01",
+    "printed_law_number": "Ordinance 36 of 1963",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025633/https://sso.agc.gov.sg/Act-Rev/PSAA1963/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231205183619"
+  },
+  {
+    "sso_code": "PSV1984AWIA1987",
+    "commencement_date": "1987-07-01",
+    "printed_law_number": "Act 19 of 1987",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PSMVCNAAA1988",
+    "source_url": null
+  },
+  {
+    "sso_code": "PTA1975",
+    "commencement_date": "1975-05-15",
+    "printed_law_number": "Act 14 of 1975",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PTA2005",
+    "source_url": null
+  },
+  {
+    "sso_code": "PTSA1974",
+    "commencement_date": "1974-01-01",
+    "printed_law_number": "Act 4 of 1974",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030302/https://sso.agc.gov.sg/Act-Rev/PTSA1974/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220305164234"
+  },
+  {
+    "sso_code": "PUA1995",
+    "commencement_date": "1995-10-01",
+    "printed_law_number": "Act 26 of 1995",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PUA2001",
+    "source_url": null
+  },
+  {
+    "sso_code": "RASIA1967",
+    "commencement_date": "1968-01-01",
+    "printed_law_number": "Act 26 of 1967",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030058/https://sso.agc.gov.sg/Act-Rev/RASIA1967/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240516234002"
+  },
+  {
+    "sso_code": "RDA1921",
+    "commencement_date": "1921-11-28",
+    "printed_law_number": "Ordinance 27 of 1921",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RIA1992",
+    "source_url": null
+  },
+  {
+    "sso_code": "REA1965",
+    "commencement_date": "1966-02-01",
+    "printed_law_number": "Act 12 of 1965",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "EFMA1990",
+    "source_url": null
+  },
+  {
+    "sso_code": "RGA2014",
+    "commencement_date": "2015-02-02",
+    "printed_law_number": "Act 34 of 2014",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813224606/https://sso.agc.gov.sg/Act-Rev/RGA2014/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20240108210636"
+  },
+  {
+    "sso_code": "RIA1973",
+    "commencement_date": "1974-01-01",
+    "printed_law_number": "Act 37 of 1973",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RIA1992",
+    "source_url": null
+  },
+  {
+    "sso_code": "RPA1973",
+    "commencement_date": "1974-09-01",
+    "printed_law_number": "Act 20 of 1973",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RPA2007",
+    "source_url": null
+  },
+  {
+    "sso_code": "RPA1991",
+    "commencement_date": "1992-02-01",
+    "printed_law_number": "Act 8 of 1991",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "RPA2007",
+    "source_url": null
+  },
+  {
+    "sso_code": "RPFA1968",
+    "commencement_date": "1968-03-01",
+    "printed_law_number": "Act 2 of 1968",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905030220/https://sso.agc.gov.sg/Act-Rev/RPFA1968/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20240412202142"
+  },
+  {
+    "sso_code": "RUKPA1937",
+    "commencement_date": "1937-05-10",
+    "printed_law_number": "Ordinance 2 of 1937",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "PA1994",
+    "source_url": null
+  },
+  {
+    "sso_code": "SACA2013",
+    "commencement_date": "2013-04-01",
+    "printed_law_number": "Act 5 of 2013",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240813224810/https://sso.agc.gov.sg/Act-Rev/SACA2013/Published/20211231?DocDate=20211231&ViewType=Pdf&_=20231201191849"
+  },
+  {
+    "sso_code": "SBCA1979",
+    "commencement_date": "1980-02-01",
+    "printed_law_number": "Act 33 of 1979",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025751/https://sso.agc.gov.sg/Act-Rev/SBCA1979/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20220403054934"
+  },
+  {
+    "sso_code": "SCSA1967",
+    "commencement_date": "1967-07-21",
+    "printed_law_number": "Act 13 of 1967",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "ASTRA1990",
+    "source_url": null
+  },
+  {
+    "sso_code": "SCSSA1968",
+    "commencement_date": "1968-12-16",
+    "printed_law_number": "Act 29 of 1968",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "NCSSA1992",
+    "source_url": null
+  },
+  {
+    "sso_code": "SDA1917",
+    "commencement_date": "1918-10-18",
+    "printed_law_number": "Ordinance 21 of 1917",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "SGDA2007",
+    "source_url": null
+  },
+  {
+    "sso_code": "SFPPBRA1986",
+    "commencement_date": "1986-06-30",
+    "printed_law_number": "Act 17 of 1986",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20241014013807/https://sso.agc.gov.sg/Act-Rev/SFPPBRA1986/Published/19870301?DocDate=19870301&ViewType=Pdf&_=20240730125151"
+  },
+  {
+    "sso_code": "SIA1986",
+    "commencement_date": "1986-08-15",
+    "printed_law_number": "Act 15 of 1986",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CoA1967",
+    "source_url": null
+  },
+  {
+    "sso_code": "SISIRA1973",
+    "commencement_date": "1973-10-01",
+    "printed_law_number": "Act 48 of 1973",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025631/https://sso.agc.gov.sg/Act-Rev/SISIRA1973/Published/19930315?DocDate=19870330&ViewType=Pdf&_=20230823222212"
+  },
+  {
+    "sso_code": "SMPFA1965",
+    "commencement_date": "1965-11-05",
+    "printed_law_number": "Ordinance 7 of 1965",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "WMFA1999",
+    "source_url": null
+  },
+  {
+    "sso_code": "SPAA1970",
+    "commencement_date": "1971-03-01",
+    "printed_law_number": "Act 57 of 1970",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "TVCA1993",
+    "source_url": null
+  },
+  {
+    "sso_code": "SRA2021",
+    "commencement_date": "2022-11-02",
+    "printed_law_number": "Act 30 of 2021",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "CPC2010",
+    "source_url": null
+  },
+  {
+    "sso_code": "TASA1982",
+    "commencement_date": "1982-10-01",
+    "printed_law_number": "Act 19 of 1982",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025710/https://sso.agc.gov.sg/Act-Rev/TASA1982/Published/19870330?DocDate=19870330&ViewType=Pdf&_=20231205132122"
+  },
+  {
+    "sso_code": "TASA1992",
+    "commencement_date": "1992-04-01",
+    "printed_law_number": "Act 12 of 1992",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "SBTSA1968",
+    "source_url": null
+  },
+  {
+    "sso_code": "TDRA1960",
+    "commencement_date": "1960-02-26",
+    "printed_law_number": "Ordinance 16 of 1960",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025612/https://sso.agc.gov.sg/Act-Rev/TDRA1960/Published/20211231?DocDate=19870330&ViewType=Pdf&_=20220305164255"
+  },
+  {
+    "sso_code": "URAA1973",
+    "commencement_date": "1974-04-01",
+    "printed_law_number": "Act 65 of 1973",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "URAA1989",
+    "source_url": null
+  },
+  {
+    "sso_code": "VITBA1979",
+    "commencement_date": "1979-04-01",
+    "printed_law_number": "Act 4 of 1979",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "ITEA1992",
+    "source_url": null
+  },
+  {
+    "sso_code": "WICA1975",
+    "commencement_date": "1975-10-01",
+    "printed_law_number": "Act 25 of 1975",
+    "source": "REVISED_EDITION",
+    "history_sso_code": null,
+    "source_url": "https://web.archive.org/web/20240905025822/https://sso.agc.gov.sg/Act-Rev/WICA1975/Published/19981215?DocDate=19870330&ViewType=Pdf&_=20230420112530"
+  },
+  {
+    "sso_code": "WPCDA1975",
+    "commencement_date": "1975-09-01",
+    "printed_law_number": "Act 29 of 1975",
+    "source": "LEGISLATIVE_HISTORY",
+    "history_sso_code": "SDCPA1999",
+    "source_url": null
+  }
+]

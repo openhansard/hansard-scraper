@@ -50,6 +50,10 @@ from schemas.person_name_spelling import (
     PersonNameSpellingEntries,
     PersonNameSpellingEntry,
 )
+from schemas.repealed_act_commencement import (
+    RepealedActCommencement,
+    RepealedActCommencements,
+)
 from schemas.report_link_title_correction import (
     ReportLinkTitleCorrection,
     ReportLinkTitleCorrections,
@@ -101,6 +105,7 @@ _LEAVE_HEADING_YEARS_FILE = _DATA_DIRECTORY / "leave_heading_years.json"
 _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
 _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
 _LEAVE_NAME_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_name_misprints.json"
+_REPEALED_ACT_COMMENCEMENTS_FILE = _DATA_DIRECTORY / "repealed_act_commencements.json"
 
 _SchemaT = TypeVar("_SchemaT", bound=BaseModel)
 
@@ -202,6 +207,12 @@ def get_bill_review_rulings() -> list[BillReviewRuling]:
 def get_hand_kept_select_committee_reports() -> list[HandKeptSelectCommitteeReport]:
     return _read_data_file(
         _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE, HandKeptSelectCommitteeReports
+    ).root
+
+
+def get_repealed_act_commencements() -> list[RepealedActCommencement]:
+    return _read_data_file(
+        _REPEALED_ACT_COMMENCEMENTS_FILE, RepealedActCommencements
     ).root
 
 

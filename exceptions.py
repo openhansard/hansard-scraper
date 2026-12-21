@@ -87,6 +87,10 @@ class HansardHandKeptEntryError(HansardError):
     pass
 
 
+class HansardRepealedActCommencementError(HansardError):
+    pass
+
+
 class HansardSsoListingError(HansardError):
     pass
 

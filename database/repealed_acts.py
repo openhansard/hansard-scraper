@@ -3,6 +3,8 @@ from typing import Optional
 
 from sqlmodel import Field, SQLModel
 
+from enums import RepealedActCommencementSource
+
 
 class RepealedActsCapture(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -23,5 +25,10 @@ class RepealedActEntry(SQLModel, table=True):
     enactment_year: Optional[int] = None
     repeal_date: date
     last_version_date: date
+
+    commencement_date: Optional[date] = None
+    commencement_law_number: Optional[str] = None
+    commencement_source: Optional[RepealedActCommencementSource] = None
+    commencement_source_url: Optional[str] = None
 
     capture_id: int = Field(foreign_key="repealedactscapture.id", index=True)

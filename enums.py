@@ -313,6 +313,11 @@ class RepealedActUrlSource(StrEnum):
     REPEALED_ACTS_LISTING = "REPEALED_ACTS_LISTING"
 
 
+class RepealedActCommencementSource(StrEnum):
+    LEGISLATIVE_HISTORY = "LEGISLATIVE_HISTORY"
+    REVISED_EDITION = "REVISED_EDITION"
+
+
 class BillAssentSource(StrEnum):
     ASSENTS_TO_BILLS_PASSED = "ASSENTS_TO_BILLS_PASSED"
 
