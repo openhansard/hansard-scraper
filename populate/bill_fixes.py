@@ -435,6 +435,11 @@ def _get_table_to_pointed_bill_ids(
             for bill_report_row in CRUDBillReport(session).get_rows()
             if bill_report_row.role != BillReportRole.READING
         ),
+        "bill": frozenset(
+            passed_bill_id_row.passed_bill_id
+            for passed_bill_id_row in CRUDBill(session).get_passed_bill_id_rows()
+            if passed_bill_id_row.passed_bill_id is not None
+        ),
     }
 
 

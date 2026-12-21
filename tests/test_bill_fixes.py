@@ -551,6 +551,22 @@ def _seed_select_committee_link_pointing_at_the_fragment(
     session.commit()
 
 
+def _seed_lapsed_bill_pointing_at_the_fragment(
+    session: Session, seeded: _SeededFragment
+) -> None:
+    session.add(
+        Bill(
+            title="EARLIER MUSLIMS BILL",
+            title_key=get_title_key("EARLIER MUSLIMS BILL"),
+            first_sitting_date=datetime(1955, 11, 21),
+            last_sitting_date=datetime(1956, 2, 8),
+            is_passed=False,
+            passed_bill_id=seeded.fragment_id,
+        )
+    )
+    session.commit()
+
+
 def test_a_fragment_bill_is_retired_into_the_bill_its_title_correction_names(
     scratch_session: Session,
 ) -> None:
@@ -637,6 +653,11 @@ def test_a_merged_group_keeps_the_stored_bill_that_holds_its_first_report_and_it
             "billreport",
             _seed_budget_debate_pointing_at_the_fragment,
             id="budget debate",
+        ),
+        pytest.param(
+            "bill",
+            _seed_lapsed_bill_pointing_at_the_fragment,
+            id="lapsed bill",
         ),
     ],
 )
