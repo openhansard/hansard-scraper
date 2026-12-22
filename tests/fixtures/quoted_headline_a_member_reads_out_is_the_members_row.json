@@ -1,0 +1,52 @@
+{
+  "why": "A newspaper headline a member reads out (\"The headline is:\") is printed as a heading in quote marks; it is the member's words and keeps a row of its own with the member as speaker, where the parse dropped it as a heading.",
+  "source_report_id": 40150,
+  "report_version": "sprs2",
+  "report_type": "matter-adj",
+  "title": "IMPORTANCE OF UNRESTRICTED TRADE BETWEEN SINGAPORE AND CHINA",
+  "subtitle": null,
+  "original_title": "IMPORTANCE OF UNRESTRICTED TRADE BETWEEN SINGAPORE AND CHINA",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"0\">\r\n\r\n<meta name=\"Sess_No\" content=\"3\">\r\n\r\n<meta name=\"Vol_No\" content=\"8\">\r\n\r\n<meta name=\"Sit_No\" content=\"1\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1958-12-03\">\r\n\r\n<meta name=\"Sect_Name\" content=\"MOTIONS\">\r\n\r\n<meta name=\"Title\" content=\"IMPORTANCE OF UNRESTRICTED TRADE BETWEEN SINGAPORE AND CHINA\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Inche Mohamed Sidik bin Haji Abdul Hamid (Assistant Minister for Education); Mr J. M. Jumabhoy (Minister for Commerce and Industry); Tun Lim Yew Hock (Chief Minister and Minister for Labour and Welfare); Mr Lim Cher Kheng; Sir George Oehlers (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"1105\">\r\n\r\n<meta name=\"End_Col\" content=\"1114\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">0</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">3</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">8</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">1</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">03-12-1958</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">Matter Raised On Adjournment Motion</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">IMPORTANCE OF UNRESTRICTED TRADE BETWEEN SINGAPORE AND CHINA</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Inche Mohamed Sidik bin Haji Abdul Hamid (Assistant Minister for Education); Mr J. M. Jumabhoy (Minister for Commerce and Industry); Tun Lim Yew Hock (Chief Minister and Minister for Labour and Welfare); Mr Lim Cher Kheng; Sir George Oehlers (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><!-- Mr Lim -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Mr Lim Cher Kheng:</b> Mr Speaker, Sir, the subject which\r\n\r\nI raise on the Motion for the Adjournment is the\r\n\r\nimportance of unrestricted trade with China. Before  I\r\n\r\nsay  anything, I wish to quote a few news cuttings  to\r\n\r\nsupport my motion. First, a rubber market report  from\r\n\r\nthe Straits Times of Saturday, 29th November reads:\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;\"The market felt a backwash resulting from the\r\n\r\nannouncement that amendments were being  made  to  the\r\n\r\nproposed  banking legislation in the Federation  which\r\n\r\nwould  have  the effect of closing down  the  Bank  of\r\n\r\nChina branches in Kuala Lumpur and Penang.\"\r\n\r\n\r\n\r\n<br><br>Further down, it says:\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;\"They feel uneasy about the rubber price, fearing that\r\n\r\nChina  will  not  buy  more Malayan  rubber  with  the\r\n\r\nconsequent bearish effect on this market.\"\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;The headline is:\r\n\r\n\r\n\r\n<br><br><font size=\"1\"><b>Column: 1106</b></font><br><br>\r\n\r\n\r\n\r\n<div align=\"center\"><h4>\"LESS BUSINESS DONE ON LOCAL SHARE MARKET NOW\"</h4></div>\r\n\r\n\r\n\r\nNow,  Sir,  the  Sin  Chew Jit Poh of  22nd  November,\r\n\r\nreads:\r\n\r\n\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;\"The stoppage of sending goods from China has shaped\r\n\r\nthe whole market.\"\r\n\r\n</body>\r\n\r\n</html>\r\n\r\n",
+  "expected_rows": [
+    [
+      "Mr Lim Cher Kheng",
+      "Mr Speaker, Sir, the subject which I raise on the Motion for the Adjournment is the importance of unrestricted trade with China. Before I say anything, I wish to quote a few news cuttings to support my motion. First, a rubber market report from the Straits Times of Saturday, 29th November reads:",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "\"The market felt a backwash resulting from the announcement that amendments were being made to the proposed banking legislation in the Federation which would have the effect of closing down the Bank of China branches in Kuala Lumpur and Penang.\"",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "Further down, it says:",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "\"They feel uneasy about the rubber price, fearing that China will not buy more Malayan rubber with the consequent bearish effect on this market.\"",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "The headline is:",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "\"LESS BUSINESS DONE ON LOCAL SHARE MARKET NOW\"",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "Now, Sir, the Sin Chew Jit Poh of 22nd November, reads:",
+      "SPEECH"
+    ],
+    [
+      "Mr Lim Cher Kheng",
+      "\"The stoppage of sending goods from China has shaped the whole market.\"",
+      "SPEECH"
+    ]
+  ]
+}

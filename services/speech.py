@@ -465,6 +465,7 @@ _TIME_MARKER_RE = re.compile(
     re.IGNORECASE,
 )
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
+_QUOTED_TEXT_RE = re.compile(r"^[\"“][^\"“”]+[\"”]$")
 _TRAILING_AT_RE = re.compile(r"\bat$")
 REPORT_HEADER_FIELD_RE = re.compile(
     r"^\|?\s*(?:Parliament No|Session No|Volume No|Sitting No|Sitting Date|Section Name|Title|MPs? Speaking):\|"
@@ -1528,7 +1529,11 @@ def _parse_speeches(
             )
         ):
             if _MARKDOWN_HEADING_RE.match(parsed_line):
-                continue
+                heading_text = _MARKDOWN_HEADING_RE.sub("", parsed_line).strip()
+                # NOTE: a headline a member reads out is printed as a heading in quote marks, and it is the member's words.
+                if current_speaker is None or not _QUOTED_TEXT_RE.match(heading_text):
+                    continue
+                parsed_line = heading_text
             listed_turn = _get_listed_turn(parsed_line, listed_turns)
             if listed_turn is not None:
                 # NOTE: a turn the hand-kept list names opens with its printed label as given, and the row keeps the line as printed (ADR 0013, ADR 0030).
