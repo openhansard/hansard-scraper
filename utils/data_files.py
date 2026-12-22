@@ -70,6 +70,10 @@ from schemas.report_link_title_correction import (
     ReportLinkTitleCorrections,
 )
 from schemas.restored_act import RestoredAct, RestoredActs
+from schemas.resumption_heading_misprint import (
+    ResumptionHeadingMisprint,
+    ResumptionHeadingMisprints,
+)
 from schemas.skipped_scraped_speaker import (
     SkippedScrapedSpeaker,
     SkippedScrapedSpeakers,
@@ -118,6 +122,9 @@ _MINISTRY_SEE_ALSO_FILE = _DATA_DIRECTORY / "ministry_see_also.json"
 _OFFICE_CHECK_MINISTERS_FILE = _DATA_DIRECTORY / "office_check_ministers.json"
 _REPORT_LINK_TITLE_CORRECTIONS_FILE = (
     _DATA_DIRECTORY / "report_link_title_corrections.json"
+)
+_RESUMPTION_HEADING_MISPRINTS_FILE = (
+    _DATA_DIRECTORY / "resumption_heading_misprints.json"
 )
 _LEAVE_HEADING_YEARS_FILE = _DATA_DIRECTORY / "leave_heading_years.json"
 _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
@@ -293,6 +300,12 @@ def get_office_check_ministers() -> list[OfficeCheckMinister]:
 def get_report_link_title_corrections() -> list[ReportLinkTitleCorrection]:
     return _read_data_file(
         _REPORT_LINK_TITLE_CORRECTIONS_FILE, ReportLinkTitleCorrections
+    ).root
+
+
+def get_resumption_heading_misprints() -> list[ResumptionHeadingMisprint]:
+    return _read_data_file(
+        _RESUMPTION_HEADING_MISPRINTS_FILE, ResumptionHeadingMisprints
     ).root
 
 

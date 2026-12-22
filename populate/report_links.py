@@ -20,10 +20,12 @@ from services.report_link import (
     ReportLinkPlan,
     build_report_link_plan,
     get_hand_kept_pair_links,
+    get_misprinted_resumption_headings,
 )
 from utils.data_files import (
     get_hand_kept_report_pairs,
     get_report_link_title_corrections,
+    get_resumption_heading_misprints,
 )
 
 _REPORT_LINK_TRANSCRIPT_PATTERNS = ("%please refer to%", "%resumption of debate on%")
@@ -61,6 +63,12 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
         if resumption_heading is not None
     ]
     report_rows = CRUDReport(session).get_link_report_rows()
+    resumption_headings += get_misprinted_resumption_headings(
+        get_resumption_heading_misprints(),
+        {report_row.report_id: report_row for report_row in report_rows},
+        citation_rows,
+        resumption_headings,
+    )
     return build_report_link_plan(
         [
             printed_citation

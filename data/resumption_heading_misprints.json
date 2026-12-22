@@ -1,0 +1,38 @@
+[
+  {
+    "report_id": "00069152-ZZ.00052668-ZZ_1#id017_19661214_S0002_T00031-budget#",
+    "printed_heading": "Order read for resumption of debate on Question [5th December, 19661,",
+    "corrected_date": "1966-12-05",
+    "reason": "The closing bracket is printed as a 1, so 1966] reads 19661."
+  },
+  {
+    "report_id": "00069253-ZZ.00054969-ZZ_1#id013_19720316_S0003_T00031-budget#",
+    "printed_heading": "Order read for resumption of debate on Question [7th March, 19721,",
+    "corrected_date": "1972-03-07",
+    "reason": "The closing bracket is printed as a 1, so 1972] reads 19721."
+  },
+  {
+    "report_id": "00069321-ZZ.00056269-ZZ_1#id011_19760315_S0003_T00042-budget#",
+    "printed_heading": "Order read for Resumption of Debate on Question I 1st March, 19761.",
+    "corrected_date": "1976-03-01",
+    "reason": "The opening bracket is printed as an I and the closing bracket as a 1."
+  },
+  {
+    "report_id": "00069336-ZZ.00056466-ZZ_1#id007_19770215_S0004_T00072-president-address#",
+    "printed_heading": "Order read for Resumption of Debate on Question 114th February, 1977.",
+    "corrected_date": "1977-02-14",
+    "reason": "The opening bracket is printed as a 1, so [14th reads 114th, and the closing bracket is missing."
+  },
+  {
+    "report_id": "00069478-ZZ.00062998-ZZ_1#id002_19850305_S0003_T00032-president-address#",
+    "printed_heading": "Order read for Resumption of Debate on Question list March, 1985,",
+    "corrected_date": "1985-03-01",
+    "reason": "The opening bracket and the 1 are printed as letters, so [1st reads list, and the closing bracket is missing."
+  },
+  {
+    "report_id": "00069482-ZZ.00059340-ZZ_1#id019_19850318_S0003_T00033-budget#",
+    "printed_heading": "Order read for Resumption of Debate on Question [8th March, 19851.",
+    "corrected_date": "1985-03-08",
+    "reason": "The closing bracket is printed as a 1, so 1985] reads 19851."
+  }
+]

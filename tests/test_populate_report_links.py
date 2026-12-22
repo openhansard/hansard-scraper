@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from sqlalchemy import Connection, Engine, event
@@ -16,6 +16,7 @@ from populate.report_links import (
     write_report_link_plan,
 )
 from schemas.hand_kept_report_pair import HandKeptReportPair
+from schemas.resumption_heading_misprint import ResumptionHeadingMisprint
 
 _SOURCE_REPORT_ID = "SOURCE#1"
 _TARGET_REPORT_ID = "TARGET#1"
@@ -33,11 +34,15 @@ _HAND_OVER_WORDS = (
 _HAND_OVER_SOURCE_REPORT_ID = "ANSWER#1"
 _HAND_OVER_TARGET_REPORT_ID = "STATEMENT#1"
 _HAND_OVER_ORDINAL = 2
+_MISPRINTED_HEADING = (
+    "Order read for Resumption of Debate on Question [8th March, 19851."
+)
 
 
 @pytest.fixture(autouse=True)
 def _no_report_link_title_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("populate.report_links.get_report_link_title_corrections", list)
+    monkeypatch.setattr("populate.report_links.get_resumption_heading_misprints", list)
     monkeypatch.setattr("populate.report_links.get_hand_kept_report_pairs", list)
 
 
@@ -310,6 +315,107 @@ def test_the_plan_reads_a_column_citation_from_stored_speech(
         (planned_link.target_report_id, planned_link.printed_citation)
         for planned_link in plan.planned_links
     ] == [(_TARGET_REPORT_ID, "Hansard, 20th July, 1960, Col. 22")]
+
+
+def _seed_resumed_debate(session: Session, transcript: str) -> None:
+    source = _add_report(
+        session,
+        _SOURCE_REPORT_ID,
+        ReportType.BUDGET,
+        datetime(1985, 3, 18),
+        "DEBATE ON ANNUAL BUDGET STATEMENT",
+    )
+    _add_report(
+        session,
+        _TARGET_REPORT_ID,
+        ReportType.BUDGET,
+        datetime(1985, 3, 8),
+        "ANNUAL BUDGET STATEMENT",
+    )
+    assert source.id is not None
+    session.add(
+        Speech(
+            ordinal=1,
+            speaker="",
+            transcript=transcript,
+            sitting_date=source.sitting_date,
+            report_type=source.report_type,
+            report_id=source.id,
+        )
+    )
+    session.commit()
+
+
+def _stub_misprint(
+    monkeypatch: pytest.MonkeyPatch, report_id: str = _SOURCE_REPORT_ID
+) -> None:
+    misprint = ResumptionHeadingMisprint(
+        report_id=report_id,
+        printed_heading=_MISPRINTED_HEADING,
+        corrected_date=date(1985, 3, 8),
+        reason="The closing bracket is printed as a 1.",
+    )
+    monkeypatch.setattr(
+        "populate.report_links.get_resumption_heading_misprints", lambda: [misprint]
+    )
+
+
+def test_a_misprinted_heading_links_only_through_its_entry_and_stays_as_printed(
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_resumed_debate(scratch_session, _MISPRINTED_HEADING)
+    links_without_entry = get_report_link_plan(scratch_session).planned_links
+    _stub_misprint(monkeypatch)
+
+    links_with_entry = get_report_link_plan(scratch_session).planned_links
+
+    assert links_without_entry == []
+    assert [
+        (
+            planned_link.link_type,
+            planned_link.source_report_id,
+            planned_link.target_report_id,
+            planned_link.printed_citation,
+        )
+        for planned_link in links_with_entry
+    ] == [
+        (
+            ReportLinkType.CONTINUATION,
+            _SOURCE_REPORT_ID,
+            _TARGET_REPORT_ID,
+            _MISPRINTED_HEADING,
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("transcript", "report_id", "message"),
+    (
+        (_MISPRINTED_HEADING, "MISSING#1", "is not stored"),
+        (
+            "Resumption of debate on another Question.",
+            _SOURCE_REPORT_ID,
+            "does not print",
+        ),
+        (
+            "Order read for Resumption of Debate on Question [8th March, 1985].",
+            _SOURCE_REPORT_ID,
+            "reads without the entry",
+        ),
+    ),
+)
+def test_a_misprint_entry_the_record_does_not_need_or_print_raises(
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    transcript: str,
+    report_id: str,
+    message: str,
+) -> None:
+    _seed_resumed_debate(scratch_session, transcript)
+    _stub_misprint(monkeypatch, report_id)
+
+    with pytest.raises(HansardHandKeptEntryError, match=message):
+        get_report_link_plan(scratch_session)
 
 
 def _seed_hand_over(session: Session) -> None:

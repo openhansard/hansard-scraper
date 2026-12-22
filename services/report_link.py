@@ -15,6 +15,7 @@ from enums import (
 from exceptions import HansardHandKeptEntryError
 from schemas.hand_kept_report_pair import HandKeptReportPair
 from schemas.report_link_title_correction import ReportLinkTitleCorrection
+from schemas.resumption_heading_misprint import ResumptionHeadingMisprint
 from utils.printed_citation import (
     ColumnCitation,
     PrintedCitation,
@@ -448,6 +449,50 @@ def _build_unplaced_citation(
         reason,
         printed_citation.paragraph,
     )
+
+
+def get_misprinted_resumption_headings(
+    resumption_heading_misprints: list[ResumptionHeadingMisprint],
+    report_id_to_row: dict[str, ReportLinkReportRow],
+    citation_rows: list[SpeechCitationRow],
+    resumption_headings: list[ResumptionHeading],
+) -> list[ResumptionHeading]:
+    read_report_ids = {
+        resumption_heading.report_id for resumption_heading in resumption_headings
+    }
+    misprinted_headings: list[ResumptionHeading] = []
+    for misprint in resumption_heading_misprints:
+        label = f"resumption_heading_misprints.json: report {misprint.report_id}"
+        source = report_id_to_row.get(misprint.report_id)
+        if source is None:
+            raise HansardHandKeptEntryError(f"{label} is not stored")
+        if source.id in read_report_ids:
+            raise HansardHandKeptEntryError(
+                f"{label} has a heading that reads without the entry"
+            )
+        citation_row = next(
+            (
+                citation_row
+                for citation_row in citation_rows
+                if citation_row.report_id == source.id
+                and misprint.printed_heading in citation_row.transcript
+            ),
+            None,
+        )
+        if citation_row is None:
+            raise HansardHandKeptEntryError(
+                f"{label} does not print {misprint.printed_heading!r}"
+            )
+        misprinted_headings.append(
+            ResumptionHeading(
+                report_id=source.id,
+                ordinal=citation_row.ordinal,
+                printed_citation=misprint.printed_heading,
+                printed_date=misprint.corrected_date,
+                paragraph=citation_row.transcript,
+            )
+        )
+    return misprinted_headings
 
 
 def get_hand_kept_pair_links(
