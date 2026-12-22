@@ -467,6 +467,8 @@ _TIME_MARKER_RE = re.compile(
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 _QUOTED_TEXT_RE = re.compile(r"^[\"“][^\"“”]+[\"”]$")
 _TRAILING_AT_RE = re.compile(r"\bat$")
+_BOLD_FRAGMENT_START_RE = re.compile(r"^[a-z0-9]")
+_RUNNING_SENTENCE_END_RE = re.compile(r"[a-z0-9,]$")
 REPORT_HEADER_FIELD_RE = re.compile(
     r"^\|?\s*(?:Parliament No|Session No|Volume No|Sitting No|Sitting Date|Section Name|Title|MPs? Speaking):\|"
 )
@@ -861,6 +863,47 @@ def _merge_wrapped_bold_lines(lines: list[str]) -> list[str]:
         merged.append(line)
         index += 1
     return merged
+
+
+def _join_bold_sentence_fragments(lines: list[str]) -> list[str]:
+    joined: list[str] = []
+    open_sentence_index: Optional[int] = None
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            joined.append(line)
+            continue
+        if open_sentence_index is not None and not stripped.startswith(
+            (BOLD_MARKER, _HEADING_MARKER)
+        ):
+            joined[open_sentence_index] += _SPACE + stripped
+            open_sentence_index = None
+            continue
+        open_sentence_index = None
+        bold_fragment = _BOLD_ONLY_LINE_RE.match(stripped)
+        previous_index = next(
+            (index for index in reversed(range(len(joined))) if joined[index].strip()),
+            None,
+        )
+        # NOTE: the record sometimes sets a stretch of a sentence in bold on its own line; it runs on from the line before, so it is no label or heading and joins the sentence.
+        if (
+            bold_fragment is not None
+            and previous_index is not None
+            and _BOLD_FRAGMENT_START_RE.match(bold_fragment.group(1))
+            and _RUNNING_SENTENCE_END_RE.search(joined[previous_index].rstrip())
+            and not joined[previous_index]
+            .lstrip()
+            .startswith((BOLD_MARKER, _HEADING_MARKER))
+        ):
+            fragment_text = bold_fragment.group(1).strip()
+            joined[previous_index] = (
+                joined[previous_index].rstrip() + _SPACE + fragment_text
+            )
+            if not _SENTENCE_FINAL_RE.search(fragment_text):
+                open_sentence_index = previous_index
+            continue
+        joined.append(line)
+    return joined
 
 
 def _split_division_records(lines: list[str]) -> list[str]:
@@ -1480,7 +1523,11 @@ def _parse_speeches(
     speeches: list[ParsedSpeech] = []
     lines = _split_division_records(
         _close_split_italic_titles(
-            _merge_wrapped_bold_lines(markdown.splitlines()[start_of_speech_line + 1 :])
+            _join_bold_sentence_fragments(
+                _merge_wrapped_bold_lines(
+                    markdown.splitlines()[start_of_speech_line + 1 :]
+                )
+            )
         )
     )
     footnote_line_indexes = _get_footnote_line_indexes(lines)
