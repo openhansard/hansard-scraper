@@ -8,6 +8,14 @@
   "reason": "write #12 D1 hold: a shared link would open another member's words"
  },
  {
+  "report_id": 20977,
+  "reason": "parser fixes D1 hold: a shared link would open another member's words"
+ },
+ {
+  "report_id": 21535,
+  "reason": "parser fixes D1 hold: a shared link would open another member's words"
+ },
+ {
   "report_id": 22063,
   "reason": "write #12 D1 hold: a shared link would open another member's words"
  },
@@ -20,47 +28,27 @@
   "reason": "write #9 hold: hold:never_touch"
  },
  {
-  "report_id": 23268,
-  "reason": "write #9 hold: hold:write3:provenance_none"
- },
- {
   "report_id": 24685,
-  "reason": "write #9 hold: hold:write3:stale_unexplained:stale_block"
- },
- {
-  "report_id": 31083,
-  "reason": "write #9 hold: hold:never_touch"
+  "reason": "parser fixes D1 hold: a shared link would open another member's words"
  },
  {
   "report_id": 31722,
   "reason": "write #12 D1 hold: a shared link would open another member's words"
  },
  {
-  "report_id": 32676,
-  "reason": "write #9 hold: hold:write3:provenance_none"
- },
- {
   "report_id": 38102,
   "reason": "write #9 hold: hold:write3:stale_unexplained:stale_block"
  },
  {
-  "report_id": 38225,
-  "reason": "write #9 hold: hold:never_touch"
+  "report_id": 39386,
+  "reason": "parser fixes D1 hold: a shared link would open another member's words"
  },
  {
   "report_id": 39945,
   "reason": "write #12 D1 hold: a shared link would open another member's words"
  },
  {
-  "report_id": 40150,
-  "reason": "write #9 hold: hold:write3:stale_unexplained:stale_block"
- },
- {
   "report_id": 41149,
   "reason": "write #12 D1 hold: a shared link would open another member's words"
- },
- {
-  "report_id": 41944,
-  "reason": "write #9 hold: hold:never_touch"
  }
 ]
