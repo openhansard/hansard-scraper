@@ -36,10 +36,6 @@
   "reason": "write #12 D1 hold: a shared link would open another member's words"
  },
  {
-  "report_id": 38102,
-  "reason": "write #9 hold: hold:write3:stale_unexplained:stale_block"
- },
- {
   "report_id": 39386,
   "reason": "parser fixes D1 hold: a shared link would open another member's words"
  },
