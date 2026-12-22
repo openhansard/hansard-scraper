@@ -465,6 +465,7 @@ _TIME_MARKER_RE = re.compile(
     re.IGNORECASE,
 )
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
+_TRAILING_AT_RE = re.compile(r"\bat$")
 REPORT_HEADER_FIELD_RE = re.compile(
     r"^\|?\s*(?:Parliament No|Session No|Volume No|Sitting No|Sitting Date|Section Name|Title|MPs? Speaking):\|"
 )
@@ -1509,6 +1510,13 @@ def _parse_speeches(
                 current_speaker = None
             continue
         if _TIME_MARKER_RE.match(parsed_line.strip(_EMPHASIS_MARK_CHARACTERS)):
+            kept_speeches = preamble_speeches if is_in_preamble else speeches
+            # NOTE: a time the record prints on its own line after "at" ends the sentence before it, so it joins that row and is no time stamp.
+            if kept_speeches and _TRAILING_AT_RE.search(kept_speeches[-1].transcript):
+                kept_speeches[-1] = replace(
+                    kept_speeches[-1],
+                    transcript=f"{kept_speeches[-1].transcript} {parsed_line}",
+                )
             continue
         if (
             BOLD_MARKER not in parsed_line

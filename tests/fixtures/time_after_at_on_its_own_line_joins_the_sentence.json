@@ -1,0 +1,27 @@
+{
+  "why": "A time the record prints on a line of its own after a sentence that ends in \"at\" (Mr Speaker: \"... will take the Chair again at\" / \"5.05 p.m.\") finishes that sentence, so it joins the row; it is not a time stamp to drop.",
+  "source_report_id": 32676,
+  "report_version": "sprs2",
+  "report_type": "bill",
+  "title": "COMPANIES (AMENDMENT) BILL",
+  "subtitle": null,
+  "original_title": "COMPANIES (AMENDMENT) BILL",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"5\">\r\n\r\n<meta name=\"Sess_No\" content=\"1\">\r\n\r\n<meta name=\"Vol_No\" content=\"43\">\r\n\r\n<meta name=\"Sit_No\" content=\"4\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1984-01-17\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BILLS\">\r\n\r\n<meta name=\"Title\" content=\"COMPANIES (AMENDMENT) BILL\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Prof. S. Jayakumar (Acting Minister for Labour); Mr Eric Cheong Yuen Chee; Dr Yeoh Ghim Seng (Mr Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"343\">\r\n\r\n<meta name=\"End_Col\" content=\"353\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">5</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">1</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">43</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">4</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">17-01-1984</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BILLS</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">COMPANIES (AMENDMENT) BILL</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Prof. S. Jayakumar (Acting Minister for Labour); Mr Eric Cheong Yuen Chee; Dr Yeoh Ghim Seng (Mr Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><!-- Dr Yeoh Ghim Seng (Mr Speaker) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Mr Speaker:</b> By popular request, I am\r\n\r\ntaking the suspension now. I suspend the\r\n\r\nSitting and will take the Chair again at\r\n\r\n\r\n\r\n<br>5.05 p.m.\r\n\r\n\r\n\r\n<br><br><div align=\"right\"><i>Sitting accordingly suspended at</i></div>\r\n\r\n<div align=\"right\"><i>4.35 p.m. until 5.05 p.m.</i></div>\r\n\r\n\r\n\r\n<br><br><div align=\"center\"><i>Sitting resumed at 5.05 pm</i></div>\r\n\r\n</body>\r\n\r\n</html>\r\n\r\n",
+  "expected_rows": [
+    [
+      "Mr Speaker",
+      "By popular request, I am taking the suspension now. I suspend the Sitting and will take the Chair again at 5.05 p.m.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "_Sitting accordingly suspended at 4.35 p.m. until 5.05 p.m._",
+      "PROCEDURAL"
+    ],
+    [
+      null,
+      "_Sitting resumed at 5.05 pm_",
+      "PROCEDURAL"
+    ]
+  ]
+}
