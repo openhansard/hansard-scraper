@@ -1,6 +1,8 @@
 import re
 from dataclasses import dataclass, replace
+from datetime import datetime
 from enum import Enum
+from itertools import dropwhile
 from typing import Optional
 
 from database.report import Report
@@ -376,6 +378,9 @@ _QUESTION_REPORT_TYPES = frozenset(
         ReportType.WRITTEN_ANSWER_NOT_AVAILABLE,
     }
 )
+_NOT_LETTER_OR_DIGIT_RE = re.compile(r"[^a-z0-9]")
+_QUESTION_SECTION_LINE_RE = re.compile(r"(?:written|oral)answers?toquestions?")
+_DAY_ORDINAL_SUFFIX_RE = re.compile(r"(?<=\d)(?:st|nd|rd|th)")
 _INLINE_HONORIFIC = r"(?:Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Prof|Assoc\.? Prof|Asst\.? Prof|Inche|Encik|Tuan|Haji|Che|Er|BG|RAdm|LG|MG|COL|Tun|Sir)\.?"
 _INLINE_NAME_WORD = (
     r"(?:[A-Z][\w.'’-]*|bin|binte|b\.|s/o|d/o|bte|@|van|de|di|al|a/l|a/p)"
@@ -2416,6 +2421,48 @@ def apply_unlabelled_speech_range(
     ]
 
 
+def _get_letters_and_digits(text: str) -> str:
+    return _NOT_LETTER_OR_DIGIT_RE.sub("", text.lower())
+
+
+def _is_repeated_question_header(
+    speech: ParsedSpeech, titles: set[str], printed_date: str
+) -> bool:
+    text = _get_letters_and_digits(speech.transcript)
+    return (
+        _QUESTION_SECTION_LINE_RE.fullmatch(text) is not None
+        or _DAY_ORDINAL_SUFFIX_RE.sub("", text) == printed_date
+        or text in titles
+    )
+
+
+def drop_repeated_question_headers(
+    speeches: list[ParsedSpeech],
+    report_type: str,
+    title: str,
+    subtitle: Optional[str],
+    sitting_date: datetime,
+) -> list[ParsedSpeech]:
+    if report_type not in _QUESTION_REPORT_TYPES or any(
+        speech.speaker is not None for speech in speeches
+    ):
+        return speeches
+    titles = {
+        _get_letters_and_digits(title),
+        _get_letters_and_digits(f"{title}{subtitle or ''}"),
+    }
+    printed_date = _get_letters_and_digits(
+        f"{sitting_date:%A}{sitting_date.day}{sitting_date:%B}{sitting_date.year}"
+    )
+    kept = list(
+        dropwhile(
+            lambda speech: _is_repeated_question_header(speech, titles, printed_date),
+            speeches,
+        )
+    )
+    return kept or speeches
+
+
 def get_parsed_speeches(
     report: Report,
     markdown: str,
@@ -2432,12 +2479,18 @@ def get_parsed_speeches(
     )
     if start_of_speech_line is None:
         return None
-    speeches = get_speeches(
-        markdown,
-        start_of_speech_line,
+    speeches = drop_repeated_question_headers(
+        get_speeches(
+            markdown,
+            start_of_speech_line,
+            report.report_type,
+            report.report_version,
+            listed_turns,
+        ),
         report.report_type,
-        report.report_version,
-        listed_turns,
+        report.title,
+        report.subtitle,
+        report.sitting_date,
     )
     if unlabelled_range is None:
         return speeches

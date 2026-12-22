@@ -1,10 +1,15 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from schemas.listed_turn import ListedTurn
-from services.speech import get_speeches, get_start_of_speech_line
+from services.speech import (
+    drop_repeated_question_headers,
+    get_speeches,
+    get_start_of_speech_line,
+)
 from utils.markdown_parser import get_cleaned_report_markdown
 
 _FIXTURE_PATHS = sorted((Path(__file__).parent / "fixtures").glob("*.json"))
@@ -27,12 +32,21 @@ def _parse_fixture(fixture: dict, listed_turns: list[ListedTurn]) -> list:
     )
     assert start_of_speech_line is not None
 
-    return get_speeches(
+    speeches = get_speeches(
         markdown,
         start_of_speech_line,
         fixture["report_type"],
         fixture["report_version"],
         listed_turns,
+    )
+    if "sitting_date" not in fixture:
+        return speeches
+    return drop_repeated_question_headers(
+        speeches,
+        fixture["report_type"],
+        fixture["title"],
+        fixture["subtitle"],
+        datetime.fromisoformat(fixture["sitting_date"]),
     )
 
 
