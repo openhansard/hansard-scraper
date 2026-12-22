@@ -1199,4 +1199,4 @@ dev = ["black (>=19.3b0)", "pytest (>=4.6.2)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.12"
-content-hash = "bae265f3798947b9ee5f2d45ed2385c5cfa24cad94b959be2ea5d32ee3506789"
+content-hash = "3e4d39a6381bf761fce19b97cdce3cef97d18d290cae7706222764559662519a"
