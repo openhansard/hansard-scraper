@@ -16,7 +16,7 @@
 #   ADDRESS_CHECK_SAMPLE with ADDRESS_CHECK_SAMPLE_CHECKED_AT (a second address-check results file, with
 #   the ISO time its checks ran, as the 9 November 2026 sample needs)
 # With FROM_DATE or TO_DATE set, the steps whose hand-kept files cite reports from across the record
-# (clean_attendance, apply_act_links, apply_hand_kept_act_links, apply_bill_fixes,
+# (clean_attendance, apply_act_links, apply_hand_kept_act_links, apply_restored_acts, apply_bill_fixes,
 # apply_hand_kept_lapsed_bills, refresh_select_committee_reports, apply_report_links) are skipped and logged, with
 # apply_repealed_act_commencements, which checks its dates against the stored Acts, so a range rebuild holds no Bills, Acts or report links.
 set -uo pipefail
@@ -169,6 +169,7 @@ with_input REPEALED_ACTS_CAPTURES planned apply_repealed_acts apply_repealed_act
 with_input EGAZETTE_HARVEST planned apply_egazette_supplements apply_egazette_supplements --harvest-directory "${EGAZETTE_HARVEST:-}"
 with_input ACTS_HARVEST whole_record planned apply_act_links apply_act_links --harvest-directory "${ACTS_HARVEST:-}"
 whole_record dry_then_commit apply_hand_kept_act_links apply_hand_kept_act_links
+whole_record planned apply_restored_acts apply_restored_acts
 whole_record dry_then_commit apply_repealed_act_commencements apply_repealed_act_commencements
 whole_record planned apply_bill_fixes apply_bill_fixes
 whole_record planned apply_hand_kept_lapsed_bills apply_hand_kept_lapsed_bills

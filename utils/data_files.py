@@ -69,6 +69,7 @@ from schemas.report_link_title_correction import (
     ReportLinkTitleCorrection,
     ReportLinkTitleCorrections,
 )
+from schemas.restored_act import RestoredAct, RestoredActs
 from schemas.skipped_scraped_speaker import (
     SkippedScrapedSpeaker,
     SkippedScrapedSpeakers,
@@ -123,6 +124,7 @@ _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
 _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
 _LEAVE_NAME_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_name_misprints.json"
 _REPEALED_ACT_COMMENCEMENTS_FILE = _DATA_DIRECTORY / "repealed_act_commencements.json"
+_RESTORED_ACTS_FILE = _DATA_DIRECTORY / "restored_acts.json"
 _ACTS_SUPPLEMENT_COMMENCEMENTS_FILE = (
     _DATA_DIRECTORY / "acts_supplement_commencements.json"
 )
@@ -254,6 +256,10 @@ def get_repealed_act_commencements() -> list[RepealedActCommencement]:
     return _read_data_file(
         _REPEALED_ACT_COMMENCEMENTS_FILE, RepealedActCommencements
     ).root
+
+
+def get_restored_acts() -> list[RestoredAct]:
+    return _read_data_file(_RESTORED_ACTS_FILE, RestoredActs).root
 
 
 def get_hand_kept_act_links() -> list[HandKeptActLink]:
