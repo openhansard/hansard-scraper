@@ -1074,10 +1074,13 @@ def _get_speech_start_position(lines: list[str], block: list[int]) -> int:
             bool(_SENTENCE_END_RE.search(previous_line))
             and not _FOOTNOTE_REFERENCE_RE.search(previous_line)
         )
-        is_speech = (
-            len(line) >= _MIN_SPEECH_LINE_LENGTH
-            and bool(_SPEECH_START_RE.match(line))
-            and is_after_finished_note
+        # NOTE: a footnote holds no subheading, so an italic heading after a finished note opens the next page's speech.
+        is_speech = is_after_finished_note and (
+            (
+                len(line) >= _MIN_SPEECH_LINE_LENGTH
+                and bool(_SPEECH_START_RE.match(line))
+            )
+            or bool(_ITALIC_TITLE_RE.match(line))
         )
         return position if is_speech else len(block)
     return len(block)
