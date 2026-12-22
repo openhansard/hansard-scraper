@@ -1265,6 +1265,12 @@ def _is_bold_mid_sentence(line: str) -> bool:
         or _DROP_CAP_RE.fullmatch(bold_text)
     ):
         return False
+    # NOTE: a lead-in the record prints before a bold name that rose ("_Several hon. Members having ..., the_ **Chief Minister** rose -") is part of the chamber event, not speech.
+    text_after_bold = line[bold_match.end() :]
+    if _LABELLED_CHAMBER_EVENT_RE.match(
+        text_after_bold
+    ) or _LABELLED_TURN_ENDING_DIRECTION_RE.match(text_after_bold):
+        return False
     text_before_bold = _LIST_ENUMERATOR_RE.sub(
         "", _LANGUAGE_NOTE_RE.sub("", line[: bold_match.start()])
     )
