@@ -1,0 +1,37 @@
+{
+  "why": "A Budget speech the record prints with no label is read as text before the first speaker. Its section title before the first paragraph is a title line, but the italic subheadings inside it (\"_Foreign Workers_\") are headings of the text and keep a HEADING row each, as they do after a label.",
+  "source_report_id": 31083,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "THE PATH TO ECONOMIC RECOVERY",
+  "subtitle": null,
+  "original_title": "THE PATH TO ECONOMIC RECOVERY",
+  "html": "<html><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\r\n\r\n<head>\r\n\r\n\r\n\r\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=iso-8859-1\">\r\n\r\n<meta name=\"Parl_No\" content=\"6\">\r\n\r\n<meta name=\"Sess_No\" content=\"2\">\r\n\r\n<meta name=\"Vol_No\" content=\"50\">\r\n\r\n<meta name=\"Sit_No\" content=\"8\">\r\n\r\n<meta name=\"Sit_Date\" content=\"1988-03-04\">\r\n\r\n<meta name=\"Sect_Name\" content=\"BUDGET\">\r\n\r\n<meta name=\"Title\" content=\"THE PATH TO ECONOMIC RECOVERY\">\r\n\r\n<meta name=\"MP_Speak\" content=\"Dr Richard Hu Tsu Tau (Minister for Finance); Mr Tan Soo Khoon (Mr Deputy Speaker);\">\r\n\r\n<meta name=\"Start_Col\" content=\"619\">\r\n\r\n<meta name=\"End_Col\" content=\"650\">\r\n\r\n</head>\r\n\r\n<body>\r\n\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr><td>&nbsp;</td></tr></table><table width=\"100%\" border=\"1\" cellpadding=\"1\" cellspacing=\"0\" bordercolor=\"#000000\"><tr><td>\r\n\r\n<table width=\"100%\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\"><tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Parliament No:</font></td><td width=\"85%\"><font size=\"2\">6</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Session No:</font></td><td width=\"85%\"><font size=\"2\">2</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Volume No:</font></td><td width=\"85%\"><font size=\"2\">50</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting No:</font></td><td width=\"85%\"><font size=\"2\">8</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Sitting Date:</font></td><td width=\"85%\"><font size=\"2\">04-03-1988</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Section Name:</font></td><td width=\"85%\"><font size=\"2\">BUDGET</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">Title:</font></td><td width=\"85%\"><font size=\"2\">THE PATH TO ECONOMIC RECOVERY</font></td></tr>\r\n\r\n<tr valign=\"top\"><td width=\"15%\"><font size=\"2\">MPs Speaking:</font></td><td width=\"85%\"><font size=\"2\">Dr Richard Hu Tsu Tau (Minister for Finance); Mr Tan Soo Khoon (Mr Deputy Speaker);</font></td></tr>\r\n\r\n</table></td></tr>\r\n\r\n</table>\r\n\r\n<br><br><font size=\"1\"><b>Column: 619</b></font><br><br>\r\n\r\n\r\n\r\n<br><br><i><b>SECTION I  -  REVIEW OF THE ECONOMY</b></i>\r\n\r\n<div align=\"center\"><b>THE PATH TO ECONOMIC RECOVERY</b></div>\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;When I delivered the Budget Speech last year,\r\n\r\nit was on a note of caution.  The economy was then\r\n\r\nbeginning to pull itself out of its worst recession in\r\n\r\ntwo decades.  It affected all sectors of the economy.\r\n\r\n<br><br><i>Foreign Workers</i>\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Obviously little can be done in the short run\r\n\r\nto change the size of our local workforce.  We have\r\n\r\ntherefore been using a pool of foreign wo\r\n\r\n<br><br>&nbsp;&nbsp;&nbsp;&nbsp;Mr Deputy Speaker, Sir, I beg to move.\r\n\r\n<br><br><!-- Mr Tan Soo Khoon (Mr Deputy Speaker) -->&nbsp;&nbsp;&nbsp;&nbsp;<b>Mr Deputy Speaker:</b> The Question is, \"That\r\n\r\nParliament approves the financial policy of the\r\n\r\nGovernment\r\n\r\nfot the financial year 1st April, 1988 to 31st March,\r\n\r\n1989.\"\r\n\r\n</body>\r\n\r\n</html>\r\n\r\n",
+  "expected_rows": [
+    [
+      null,
+      "When I delivered the Budget Speech last year, it was on a note of caution. The economy was then beginning to pull itself out of its worst recession in two decades. It affected all sectors of the economy.",
+      "UNCLASSIFIED"
+    ],
+    [
+      null,
+      "_Foreign Workers_",
+      "HEADING"
+    ],
+    [
+      null,
+      "Obviously little can be done in the short run to change the size of our local workforce. We have therefore been using a pool of foreign wo",
+      "UNCLASSIFIED"
+    ],
+    [
+      null,
+      "Mr Deputy Speaker, Sir, I beg to move.",
+      "UNCLASSIFIED"
+    ],
+    [
+      "Mr Deputy Speaker",
+      "The Question is, \"That Parliament approves the financial policy of the Government fot the financial year 1st April, 1988 to 31st March, 1989.\"",
+      "SPEECH"
+    ]
+  ]
+}

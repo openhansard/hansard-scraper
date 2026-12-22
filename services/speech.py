@@ -1584,14 +1584,11 @@ def _parse_speeches(
                 )
                 continue
             if is_in_preamble:
-                if not _is_preamble_title_line(parsed_line):
-                    preamble_speeches.append(
-                        ParsedSpeech(
-                            speaker=None,
-                            transcript=parsed_line,
-                            kind=_classify_no_speaker_kind(parsed_line),
-                        )
-                    )
+                # NOTE: titles open the report, so once a preamble row is kept an italic line is a heading of the text, as it is after the first label.
+                if not _is_preamble_title_line(parsed_line) or (
+                    preamble_speeches and _ITALIC_HEADING_RE.match(parsed_line)
+                ):
+                    preamble_speeches.append(_build_line_speech(parsed_line, None))
                 continue
             if line_index in footnote_line_indexes:
                 speeches.append(_build_footnote_speech(parsed_line))
