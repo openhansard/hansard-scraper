@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Column, Computed, Index
+from sqlalchemy import Column, Computed, Index, literal_column
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -23,10 +23,15 @@ class Speech(SQLModel, table=True):
             "ix_speech_transcript_tsv_rum",
             "transcript_tsv",
             "report_type",
+            # NOTE: written as Postgres prints it, because alembic check compares the text
+            literal_column("(ARRAY[EXTRACT(year FROM sitting_date)::integer])").label(
+                "sitting_years"
+            ),
             postgresql_using="rum",
             postgresql_ops={
                 "transcript_tsv": "rum_tsvector_ops",
                 "report_type": "rum_varchar_ops",
+                "sitting_years": "rum_anyarray_ops",
             },
         ),
         Index(

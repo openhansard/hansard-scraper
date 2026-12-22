@@ -22,3 +22,9 @@ Alternatives.
 - Search the 15 smallest types by their report ids, looked up through `ix_report_report_type_id` (migration `91e844f48a2d`): no write, but it helps only those types. Written answers still walk the word's matches.
 - Copy `parliament_number` onto `speech` as well: on the sample it made date order and the count slower.
 - A trigger, a nullable column or an update in place: turned down in ADR 0010 for the same reasons.
+
+## Amendment, 22 December 2026
+
+Context. The API's relevance search over one Parliament or a date range read every match of a word across all years through `ix_speech_transcript_tsv_rum`, in rank order, and dropped the ones outside the dates.
+
+Decision. Migration `a1d6f4c8b357` adds the sitting year to `ix_speech_transcript_tsv_rum`, which is now `rum (transcript_tsv rum_tsvector_ops, report_type rum_varchar_ops, (ARRAY[CAST(EXTRACT(year FROM sitting_date) AS integer)]) rum_anyarray_ops)`, so the index can filter years before it ranks. It builds the new index concurrently beside the old one, drops the old one, renames the new one and runs `ANALYZE speech`. No column or writer changes, because the year is an expression over `speech.sitting_date`.
