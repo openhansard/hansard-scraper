@@ -595,14 +595,14 @@ One row per listing row across the captures, unique on `act_number` and `link`.
 
 ### RepealedActsCapture
 
-One row per Internet Archive capture of the SSO Repealed Acts listing page, as received.
+One row per copy of the SSO Repealed Acts listing page. Three are Internet Archive captures, as received. The fourth was saved from a browser on 23 December 2026 and keeps only the page title and the listing table.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `original_url` | str | Original listing address. |
-| `archive_timestamp` | str | Internet Archive timestamp. |
-| `capture_url` | str | Unique capture address. |
-| `content` | str | Page content as received. |
+| `archive_timestamp` | str | Internet Archive timestamp. For the browser copy, the UTC time it was saved, in the same form. |
+| `capture_url` | str | Unique capture address. For the browser copy, the listing address with the time it was saved after a `#`. |
+| `content` | str | Page content as received, or the title and table of the browser copy. |
 
 ### RepealedActEntry
 

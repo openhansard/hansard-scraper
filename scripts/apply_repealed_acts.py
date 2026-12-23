@@ -111,7 +111,7 @@ def apply_repealed_acts(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Store the Internet Archive captures of the SSO repealed Acts listing and the entries parsed from them, checked against a reviewed plan"
+        description="Store the copies of the SSO repealed Acts listing and the entries parsed from them, checked against a reviewed plan"
     )
     parser.add_argument(
         "--captures-directory",

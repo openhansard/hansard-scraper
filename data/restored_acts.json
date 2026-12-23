@@ -1655,6 +1655,93 @@
     ]
   },
   {
+    "sso_code": "HAA1988",
+    "title": "Homes for the Aged Act 1988",
+    "entries": [
+      {
+        "ordinal": 1,
+        "printed_text": " 1. Act 15 of 1988 — Homes for the Aged Act 1988\n     Bill                           :    11/1988\n     First Reading                  :    28 June 1988\n     Second and Third Readings      :    29 July 1988\n     Commencement                   :    1 February 1989",
+        "printed_law_number": "Act 15 of 1988",
+        "printed_title": "Homes for the Aged Act 1988",
+        "printed_bill_number": "11/1988",
+        "first_reading_date": "1988-06-28",
+        "second_reading_date": "1988-07-29",
+        "third_reading_date": "1988-07-29",
+        "commencement_date": "1989-02-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "00069570-ZZ.00061174-ZZ_1#id009_19880628_S0002_T00021-bill#",
+          "00069572-ZZ.00061213-ZZ_1#id021_19880729_S0003_T00071-bill#"
+        ]
+      },
+      {
+        "ordinal": 2,
+        "printed_text": " 2. 1989 Revised Edition — Homes for the Aged Act (Chapter 126A)\n     Operation                      :    15 March 1989",
+        "printed_law_number": "1989 Revised Edition",
+        "printed_title": "Homes for the Aged Act (Chapter 126A)",
+        "printed_bill_number": null,
+        "first_reading_date": null,
+        "second_reading_date": null,
+        "third_reading_date": null,
+        "commencement_date": "1989-03-15",
+        "kind": "REVISED_EDITION",
+        "bill_link_source": null,
+        "bill_report_ids": []
+      },
+      {
+        "ordinal": 3,
+        "printed_text": " 3. Act 20 of 2001 — Children and Young Persons (Amendment) Act 2001\n    (Amendments made by section 48 read with item (4) of the Schedule to the\n    above Act)\n     Bill                           :    12/2001\n     First Reading                  :    22 February 2001\n     Second and Third Readings      :    20 April 2001\n     Commencement                   :    1 October 2001 (section 48 read with\n                                         item (4) of the Schedule)",
+        "printed_law_number": "Act 20 of 2001",
+        "printed_title": "Children and Young Persons (Amendment) Act 2001",
+        "printed_bill_number": "12/2001",
+        "first_reading_date": "2001-02-22",
+        "second_reading_date": "2001-04-20",
+        "third_reading_date": "2001-04-20",
+        "commencement_date": "2001-10-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "00000399-XA.00067826-ZZ_1#id027_20010222_S0003_T00031-bill#",
+          "00000412-XA.00068012-ZZ_1#id015_20010420_S0002_T00023-bill#"
+        ]
+      },
+      {
+        "ordinal": 4,
+        "printed_text": " 4. 2014 Revised Edition — Homes for the Aged Act (Chapter 126A)\n     Operation                      :    30 April 2014",
+        "printed_law_number": "2014 Revised Edition",
+        "printed_title": "Homes for the Aged Act (Chapter 126A)",
+        "printed_bill_number": null,
+        "first_reading_date": null,
+        "second_reading_date": null,
+        "third_reading_date": null,
+        "commencement_date": "2014-04-30",
+        "kind": "REVISED_EDITION",
+        "bill_link_source": null,
+        "bill_report_ids": []
+      },
+      {
+        "ordinal": 5,
+        "printed_text": " 5. Act 30 of 2019 — Children and Young Persons (Amendment) Act 2019\n    (Amendments made by section 66 of the above Act)\n     Bill                           :    22/2019\n     First Reading                  :    5 August 2019\n     Second Reading                 :    3 September 2019\n     Third Reading                  :    4 September 2019\n     Commencement                   :    1 July 2020 (section 66)",
+        "printed_law_number": "Act 30 of 2019",
+        "printed_title": "Children and Young Persons (Amendment) Act 2019",
+        "printed_bill_number": "22/2019",
+        "first_reading_date": "2019-08-05",
+        "second_reading_date": "2019-09-03",
+        "third_reading_date": "2019-09-04",
+        "commencement_date": "2020-07-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-335#",
+          "bill-382#",
+          "bill-383#",
+          "bill-384#"
+        ]
+      }
+    ]
+  },
+  {
     "sso_code": "SCPA1955",
     "title": "School Crossing Patrols Act 1955",
     "entries": [
@@ -2125,6 +2212,247 @@
         "bill_report_ids": [
           "bill-intro-347#",
           "bill-396#"
+        ]
+      }
+    ]
+  },
+  {
+    "sso_code": "SSAA2016",
+    "title": "SkillsFuture Singapore Agency Act 2016",
+    "entries": [
+      {
+        "ordinal": 1,
+        "printed_text": " 1. Act 24 of 2016 — SkillsFuture Singapore Agency Act 2016\n     Bill                            :    24/2016\n     First Reading                   :    11 July 2016\n     Second and Third Readings       :    16 August 2016\n     Commencement                    :    3 October 2016 (except\n                                          section 71(1)(a) and (2))\n                                          4 October 2016 (section 71(1)(a)\n                                          and (2))",
+        "printed_law_number": "Act 24 of 2016",
+        "printed_title": "SkillsFuture Singapore Agency Act 2016",
+        "printed_bill_number": "24/2016",
+        "first_reading_date": "2016-07-11",
+        "second_reading_date": "2016-08-16",
+        "third_reading_date": "2016-08-16",
+        "commencement_date": "2016-10-03",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-189#",
+          "bill-215#"
+        ]
+      },
+      {
+        "ordinal": 2,
+        "printed_text": " 2. Act 20 of 2016 — Singapore Workforce Development Agency\n                     (Amendment) Act 2016\n    (Amendments made by section 20(5) of the above Act)\n     Bill                            :    19/2016\n     First Reading                   :    11 July 2016\n     Second and Third Readings       :    16 August 2016\n     Commencement                    :    4 October 2016 (section 20(5))",
+        "printed_law_number": "Act 20 of 2016",
+        "printed_title": "Singapore Workforce Development Agency (Amendment) Act 2016",
+        "printed_bill_number": "19/2016",
+        "first_reading_date": "2016-07-11",
+        "second_reading_date": "2016-08-16",
+        "third_reading_date": "2016-08-16",
+        "commencement_date": "2016-10-04",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-184#",
+          "bill-214#"
+        ]
+      },
+      {
+        "ordinal": 3,
+        "printed_text": " 3. Act 30 of 2017 — Singapore University of Social Sciences Act 2017\n    (Amendments made by section 12(4) of the above Act)\n     Bill                            :    24/2017\n     First Reading                   :    3 April 2017\n     Second and Third Readings       :    8 May 2017\n     Commencement                    :    11 July 2017 (section 12(4))",
+        "printed_law_number": "Act 30 of 2017",
+        "printed_title": "Singapore University of Social Sciences Act 2017",
+        "printed_bill_number": "24/2017",
+        "first_reading_date": "2017-04-03",
+        "second_reading_date": "2017-05-08",
+        "third_reading_date": "2017-05-08",
+        "commencement_date": "2017-07-11",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-255#",
+          "bill-308#"
+        ]
+      },
+      {
+        "ordinal": 4,
+        "printed_text": " 4. Act 5 of 2018 — Public Sector (Governance) Act 2018\n    (Amendments made by section 105 of the above Act)\n     Bill                            :    45/2017\n     First Reading                   :    6 November 2017\n     Second Reading                  :    8 January 2018\n     Notice of Amendments            :    8 January 2018\n        Third Reading                    :        8 January 2018\n        Commencement                     :        1 April 2018 (section 105)",
+        "printed_law_number": "Act 5 of 2018",
+        "printed_title": "Public Sector (Governance) Act 2018",
+        "printed_bill_number": "45/2017",
+        "first_reading_date": "2017-11-06",
+        "second_reading_date": "2018-01-08",
+        "third_reading_date": "2018-01-08",
+        "commencement_date": "2018-04-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-276#",
+          "bill-271#"
+        ]
+      },
+      {
+        "ordinal": 5,
+        "printed_text": "5. G.N. No. S 461/2020 — Variable Capital Companies (Consequential\n                         Amendments to Other Acts) Order 2020\n        Commencement                     :        15 June 2020",
+        "printed_law_number": "G.N. No. S 461/2020",
+        "printed_title": "Variable Capital Companies (Consequential Amendments to Other Acts) Order 2020",
+        "printed_bill_number": null,
+        "first_reading_date": null,
+        "second_reading_date": null,
+        "third_reading_date": null,
+        "commencement_date": "2020-06-15",
+        "kind": "SUBSIDIARY_LEGISLATION",
+        "bill_link_source": null,
+        "bill_report_ids": []
+      },
+      {
+        "ordinal": 6,
+        "printed_text": "6. 2020 Revised Edition — SkillsFuture Singapore\n                          Agency Act 2016\n        Operation                        :        31 December 2021",
+        "printed_law_number": "2020 Revised Edition",
+        "printed_title": "SkillsFuture Singapore Agency Act 2016",
+        "printed_bill_number": null,
+        "first_reading_date": null,
+        "second_reading_date": null,
+        "third_reading_date": null,
+        "commencement_date": "2021-12-31",
+        "kind": "REVISED_EDITION",
+        "bill_link_source": null,
+        "bill_report_ids": []
+      },
+      {
+        "ordinal": 7,
+        "printed_text": "7. Act 3 of 2023 — SkillsFuture Singapore Agency (Amendment) Act 2023\n   (Amendments made by the above Act)\n        Bill                             :        38/2022\n        First Reading                    :        28 November 2022\n        Second and Third Readings        :        10 January 2023\n        Commencement                     :        15 June 2023",
+        "printed_law_number": "Act 3 of 2023",
+        "printed_title": "SkillsFuture Singapore Agency (Amendment) Act 2023",
+        "printed_bill_number": "38/2022",
+        "first_reading_date": "2022-11-28",
+        "second_reading_date": "2023-01-10",
+        "third_reading_date": "2023-01-10",
+        "commencement_date": "2023-06-15",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-512#",
+          "bill-614#",
+          "bill-615#"
+        ]
+      }
+    ]
+  },
+  {
+    "sso_code": "WSAA2003",
+    "title": "Workforce Singapore Agency Act 2003",
+    "entries": [
+      {
+        "ordinal": 1,
+        "printed_text": " 1. Act 14 of 2003 — Singapore Workforce Development Agency Act 2003\n     Bill                           :    13/2003\n     First Reading                  :    30 June 2003\n     Second Reading                 :    15 August 2003\n     Notice of Amendments           :    15 August 2003\n     Third Reading                  :    15 August 2003\n     Commencement                   :    1 September 2003",
+        "printed_law_number": "Act 14 of 2003",
+        "printed_title": "Singapore Workforce Development Agency Act 2003",
+        "printed_bill_number": "13/2003",
+        "first_reading_date": "2003-06-30",
+        "second_reading_date": "2003-08-15",
+        "third_reading_date": "2003-08-15",
+        "commencement_date": "2003-09-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "00000471-XA.00063230-ZZ_1#id014_20030630_S0003_T00051-bill#",
+          "00000473-XA.00063290-ZZ_1#id011_20030815_S0002_T00021-bill#"
+        ]
+      },
+      {
+        "ordinal": 2,
+        "printed_text": " 2. Act 45 of 2004 — Trustees (Amendment) Act 2004\n    (Amendments made by section 25(4) read with item (51) of the Schedule to\n    the above Act)\n     Bill                           :    43/2004\n     First Reading                  :    21 September 2004\n     Second and Third Readings      :    19 October 2004\n     Commencement                   :    15 December 2004 (section 25(4) read\n                                         with item (51) of the Schedule)",
+        "printed_law_number": "Act 45 of 2004",
+        "printed_title": "Trustees (Amendment) Act 2004",
+        "printed_bill_number": "43/2004",
+        "first_reading_date": "2004-09-21",
+        "second_reading_date": "2004-10-19",
+        "third_reading_date": "2004-10-19",
+        "commencement_date": "2004-12-15",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "00004672-WA.00000584-WA_1##",
+          "00004673-WA.00000636-WA_1##"
+        ]
+      },
+      {
+        "ordinal": 3,
+        "printed_text": " 3. 2004 Revised Edition — Singapore Workforce Development Agency Act\n                           (Chapter 305D)\n     Operation                      :    31 December 2004",
+        "printed_law_number": "2004 Revised Edition",
+        "printed_title": "Singapore Workforce Development Agency Act (Chapter 305D)",
+        "printed_bill_number": null,
+        "first_reading_date": null,
+        "second_reading_date": null,
+        "third_reading_date": null,
+        "commencement_date": "2004-12-31",
+        "kind": "REVISED_EDITION",
+        "bill_link_source": null,
+        "bill_report_ids": []
+      },
+      {
+        "ordinal": 4,
+        "printed_text": " 4. Act 25 of 2009 — Quorums of Statutory Boards (Miscellaneous\n                     Amendments) Act 2009\n    (Amendments made by section 2 read with item 15 of the Schedule to the\n    above Act)\n     Bill                           :    19/2009\n     First Reading                  :    14 September 2009\n     Second and Third Readings      :    19 October 2009\n   Commencement                  :        15 January 2010 (section 2 read with\n                                          item 15 of the Schedule)",
+        "printed_law_number": "Act 25 of 2009",
+        "printed_title": "Quorums of Statutory Boards (Miscellaneous Amendments) Act 2009",
+        "printed_bill_number": "19/2009",
+        "first_reading_date": "2009-09-14",
+        "second_reading_date": "2009-10-19",
+        "third_reading_date": "2009-10-19",
+        "commencement_date": "2010-01-15",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "00075282-ZZ.00073738-ZZ_1##",
+          "00075664-WA.00073809-ZZ_1##"
+        ]
+      },
+      {
+        "ordinal": 5,
+        "printed_text": "5. Act 20 of 2016 — Singapore Workforce Development Agency\n                    (Amendment) Act 2016\n   Bill                          :        19/2016\n   First Reading                 :        11 July 2016\n   Second and Third Readings     :        16 August 2016\n   Commencement                  :        4 October 2016\n   Note: The Singapore Workforce Development Agency Act was renamed as\n         the Workforce Singapore Agency Act by this Act.",
+        "printed_law_number": "Act 20 of 2016",
+        "printed_title": "Singapore Workforce Development Agency (Amendment) Act 2016",
+        "printed_bill_number": "19/2016",
+        "first_reading_date": "2016-07-11",
+        "second_reading_date": "2016-08-16",
+        "third_reading_date": "2016-08-16",
+        "commencement_date": "2016-10-04",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-184#",
+          "bill-214#"
+        ]
+      },
+      {
+        "ordinal": 6,
+        "printed_text": "6. Act 5 of 2018 — Public Sector (Governance) Act 2018\n   (Amendments made by section 111 of the above Act)\n   Bill                          :        45/2017\n   First Reading                 :        6 November 2017\n   Second Reading                :        8 January 2018\n   Notice of Amendments          :        8 January 2018\n   Third Reading                 :        8 January 2018\n   Commencement                  :        1 April 2018 (section 111)",
+        "printed_law_number": "Act 5 of 2018",
+        "printed_title": "Public Sector (Governance) Act 2018",
+        "printed_bill_number": "45/2017",
+        "first_reading_date": "2017-11-06",
+        "second_reading_date": "2018-01-08",
+        "third_reading_date": "2018-01-08",
+        "commencement_date": "2018-04-01",
+        "kind": "ACT",
+        "bill_link_source": "FIRST_READING_DATE",
+        "bill_report_ids": [
+          "bill-intro-276#",
+          "bill-271#"
+        ]
+      },
+      {
+        "ordinal": 7,
+        "printed_text": "7. Act 4 of 2021 — Statute Law Reform Act 2021\n   (Amendments made by section 15(17) of the above Act)\n   Bill                          :        45/2020\n   First Reading                 :        3 November 2020\n   Second and Third Readings     :        5 January 2021\n   Commencement                  :        1 March 2021 (section 15(17))",
+        "printed_law_number": "Act 4 of 2021",
+        "printed_title": "Statute Law Reform Act 2021",
+        "printed_bill_number": "45/2020",
+        "first_reading_date": "2020-11-03",
+        "second_reading_date": "2021-01-05",
+        "third_reading_date": "2021-01-05",
+        "commencement_date": "2021-03-01",
+        "kind": "ACT",
+        "bill_link_source": "THIRD_READING_DATE",
+        "bill_report_ids": [
+          "bill-493#"
         ]
       }
     ]
