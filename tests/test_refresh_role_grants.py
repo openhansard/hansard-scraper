@@ -43,7 +43,13 @@ from tests.refresh_role_grants import (
 )
 from utils.data_files import get_ministry_names
 
-_TABLE_NAMES = frozenset(table.name for table in SQLModel.metadata.sorted_tables)
+# NOTE: the materialized views are not on the metadata, and the mask build reads two of them
+_TABLE_NAMES = frozenset(table.name for table in SQLModel.metadata.sorted_tables) | {
+    "report_search",
+    "report_search_fact",
+    "report_search_word",
+    "report_search_wildcard_word",
+}
 _FIRST_READING_LINE = "Bill read a First time."
 _THIRD_READING_LINE = "Bill read a Third time and passed."
 _FIRST_DATE = datetime(2025, 1, 15)

@@ -33,7 +33,7 @@ _COPY_GRANTS = sa.text(
 )
 
 
-# NOTE: the table is filled by the nightly refresh and holds no row until its first run; the API reads a lexeme with no row as no filter. The read-only role and the refresh role get what report_search_word gives them, and the refresh role also needs INSERT and DELETE (docs/refresh.md)
+# NOTE: the table is filled by the nightly refresh and holds no row until its first run; the API reads a lexeme with no row as no filter. The read-only role and the refresh role get what report_search_word gives them, and the refresh role also needs INSERT and UPDATE, and SELECT on report_search_word and report_search_fact, and the apply role UPDATE (docs/refresh.md)
 def upgrade() -> None:
     op.create_table(
         _TABLE_NAME,
