@@ -13,7 +13,10 @@ from database.init import engine
 from database.refresh_run import RefreshRunStatus
 from exceptions import HansardWriteCheckError
 from logs import logger
-from populate.written_tables import refresh_report_search_views
+from populate.written_tables import (
+    empty_report_search_masks,
+    refresh_report_search_views,
+)
 from settings import settings
 from utils.write_target import validate_can_write
 
@@ -75,6 +78,8 @@ def run_write_chain(command: str, follow_ons: str, is_commit: bool) -> None:
 
     validate_can_write(settings.database_url)
     _validate_no_refresh_running()
+    with Session(engine) as session:
+        empty_report_search_masks(session)
     _run_write_command(write_tokens, is_commit=True)
     for tokens in follow_on_tokens:
         _run_write_command(tokens, is_commit=False)

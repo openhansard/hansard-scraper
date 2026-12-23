@@ -47,6 +47,11 @@ _EMPTY_STALE_STATEMENT = text(
     "WHERE cardinality(report_ids) > 0 AND lexeme NOT IN "
     "(SELECT lexeme FROM report_search_word_mask_staging)"
 )
+_EMPTY_ALL_STATEMENT = text(
+    "UPDATE report_search_word_mask SET report_ids = '{}', left_low = '{}', "
+    "left_high = '{}', right_low = '{}', right_high = '{}' "
+    "WHERE cardinality(report_ids) > 0"
+)
 _COPY_STATEMENT = (
     "COPY report_search_word_mask_staging "
     "(lexeme, report_ids, left_low, left_high, right_low, right_high) "
@@ -145,3 +150,7 @@ class CRUDReportSearchMask:
             cursor.copy_expert(_COPY_STATEMENT, buffer)
         self.session.execute(_UPSERT_STATEMENT)
         self.session.execute(_EMPTY_STALE_STATEMENT)
+
+    # NOTE: a row with empty arrays is read by the API as no filter, so an emptied table answers every phrase as it was answered before the masks
+    def empty_all(self) -> None:
+        self.session.execute(_EMPTY_ALL_STATEMENT)
