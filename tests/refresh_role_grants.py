@@ -20,6 +20,7 @@ _SET_COLUMN_PATTERN = re.compile(r"(?:^|,\s*)(\w+)\s*=")
 _VACUUM_PATTERN = re.compile(r"^vacuum \(analyze\) (\w+)")
 _REFRESH_PATTERN = re.compile(r"^refresh materialized view (?:concurrently )?(\w+)")
 _TABLE_TO_SEQUENCE = {"attendance": "sittingattendance_id_seq"}
+_TABLES_WITHOUT_SEQUENCE = frozenset({"report_search_word_mask"})
 _DELETE_KEYWORD = "delete"
 _TRUNCATE_KEYWORD = "truncate"
 _RETURNING_KEYWORD = "returning"
@@ -93,7 +94,10 @@ def _get_statement_violations(
         if _INSERT_PRIVILEGE.format(table=table) not in role_grants.table_privileges:
             violations.append(f"INSERT on {table}")
         sequence = _TABLE_TO_SEQUENCE.get(table, f"{table}_id_seq")
-        if sequence not in role_grants.sequence_usages:
+        if (
+            table not in _TABLES_WITHOUT_SEQUENCE
+            and sequence not in role_grants.sequence_usages
+        ):
             violations.append(f"USAGE on {sequence}")
         if (
             _RETURNING_KEYWORD in statement
