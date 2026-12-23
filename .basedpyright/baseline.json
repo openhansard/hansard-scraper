@@ -3504,6 +3504,16 @@
                 }
             }
         ],
+        "./database/report_search_word_mask.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 45,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./database/seat_holding.py": [
             {
                 "code": "reportAssignmentType",
