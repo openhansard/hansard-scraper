@@ -8,6 +8,9 @@ from crud.report_search import (
 from crud.vacuum import CRUDVacuum
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.report_search_masks import populate_report_search_masks
+
+_REPORT_SEARCH_MASK_TABLE_NAME = "report_search_word_mask"
 
 
 def vacuum_analyze_written_tables(session: Session, table_names: list[str]) -> None:
@@ -26,6 +29,14 @@ def vacuum_analyze_written_tables(session: Session, table_names: list[str]) -> N
             )
 
 
+# NOTE: the masks are built from the main views, so they are rebuilt after those; a lexeme row the build replaces leaves dead rows, so the table is vacuumed after the commit
+def refresh_report_search_masks(session: Session) -> None:
+    mask_row_count = populate_report_search_masks(session)
+    session.commit()
+    vacuum_analyze_written_tables(session, [_REPORT_SEARCH_MASK_TABLE_NAME])
+    logger.info(f"Rebuilt the report search masks for {mask_row_count} lexemes")
+
+
 def refresh_report_search_views(session: Session) -> None:
     # NOTE: the report search views are rebuilt only by the nightly run, so a write that deletes or retitles a report, or changes paragraph text, would leave the count one too high and a page short until then; the views refresh in REPORT_SEARCH_VIEW_NAMES order
     session.commit()
@@ -33,4 +44,5 @@ def refresh_report_search_views(session: Session) -> None:
     session.commit()
     CRUDReportSearch(session).refresh_views(REPORT_SEARCH_WILDCARD_VIEW_NAMES)
     session.commit()
+    refresh_report_search_masks(session)
     logger.info("Refreshed the report search views")

@@ -60,6 +60,7 @@ from populate.report_participants import populate_report_participants
 from populate.report_put_tos import populate_report_put_tos
 from populate.seat_holdings import populate_seat_holdings
 from populate.speaker_links import link_speakers_by_report_ids_and_sitting_ids
+from populate.written_tables import refresh_report_search_masks
 from schemas.hansard_report_response import (
     HansardReportNewResponse,
     HansardReportOldResponse,
@@ -1057,6 +1058,7 @@ def populate_refresh_runs(
         session.commit()
         CRUDReportSearch(session).refresh_views(REPORT_SEARCH_WILDCARD_VIEW_NAMES)
         session.commit()
+        refresh_report_search_masks(session)
         _send_success_alerts(run_result)
         is_success_alerts_sent = True
         _send_success_ping()

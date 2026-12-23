@@ -1079,11 +1079,12 @@ def test_clean_run_refreshes_report_search_after_the_vacuum_and_before_report_li
     )
 
     assert status == RefreshRunStatus.SUCCEEDED
-    assert events[-4:] == [
+    assert events[-5:] == [
         "vacuum attendance",
         f"refresh {', '.join(REPORT_SEARCH_MAIN_VIEW_NAMES)}",
         "report links",
         f"refresh {', '.join(REPORT_SEARCH_WILDCARD_VIEW_NAMES)}",
+        "vacuum report_search_word_mask",
     ]
     report_count, view_count = _get_report_search_counts(scratch_engine)
     assert report_count > 0
