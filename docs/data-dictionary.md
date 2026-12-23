@@ -942,6 +942,19 @@ A materialized view with one row per word that `report_search.search_tsv` holds,
 | `report_ids` | int[] | Ascending `Report.id` values whose `search_tsv` holds the word. |
 | `mention_counts` | smallint[] | For each report in `report_ids` at the same index, the number of stored positions in `search_tsv` for the word (1 to 256). |
 
+### report_search_word_mask
+
+A table the nightly refresh rebuilds, one row per lexeme that 3,000 reports or more hold, with the bit masks the API's quoted-phrase search uses to drop reports before it reads their paragraphs. Migration `d7e2a9c4f1b6` creates it empty and `populate/report_search_masks.py` fills it after the report search views, from `report.title` and every `speech.transcript`. Text is lowercased and cut at every run of characters that are not letters or digits, as Postgres's `[^[:alnum:]]+` cuts it, and each paragraph and the title is its own segment. For each word whose English stem is the row's lexeme, `left` takes two bits for the two-word and the three-word group that ends in the word, and `right` the same for the groups that start with it. A group's two bits are the first two bytes of the md5 of its words joined by a space, each taken modulo 128. `utils/phrase_masks.py` holds the formula and the API repeats it, so `tests/test_phrase_masks.py` and the API's test hold the same values.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `lexeme` | text | A stemmed word as the `english` search configuration stores it. Primary key. A lexeme under the floor has no row, or a row with empty arrays after it fell below. |
+| `report_ids` | int[] | `Report.id` values that hold the lexeme, ascending. |
+| `left_low`, `left_high` | bigint[] | For each report in `report_ids` at the same index, the low and the high 64 bits of its 128-bit left mask, as signed numbers. |
+| `right_low`, `right_high` | bigint[] | The same for the right mask. |
+
+The table has a SQLModel class (`database/report_search_word_mask.py`) and a loss: a phrase's report is kept whenever its row or its entry is missing, so the masks can only drop a report that cannot hold the phrase. A report whose text changed since the last build can hold bits that are out of date until the next refresh. Nothing is cleaned or hidden here, so the table adds no row to the data loss register.
+
 ### report_search_wildcard_word
 
 A materialized view with one row per word that appears in a report's paragraphs or title, split at every character that is not a letter or digit and lowercased, and left out when the `english` search configuration would read it as a stop word. It has no SQLModel class. Migration `b3d7e1f90a26` builds it from `speech.transcript` and `report.title` of every report in `report_search`, so a wildcard search finds a word by its letters as the paragraph check does, which the stemmed `report_search_word` cannot. Step 26 of the daily refresh refreshes it concurrently after `report_search_word`.
