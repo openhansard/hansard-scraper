@@ -1,5 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
-
 from sqlmodel import Session
 
 from crud.report_search_mask import CRUDReportSearchMask
@@ -29,16 +27,6 @@ def _get_report_id_to_segments(
     return report_id_to_segments
 
 
-# NOTE: the next chunk is read on a second connection while this one is read through, because the read is a third of the build
-def _get_chunk_report_id_to_segments(
-    session: Session, report_ids: list[int], chunk_start: int
-) -> dict[int, list[list[str]]]:
-    with Session(session.get_bind()) as read_session:
-        return _get_report_id_to_segments(
-            read_session, report_ids[chunk_start : chunk_start + _REPORT_CHUNK_SIZE]
-        )
-
-
 # NOTE: the masks are rebuilt whole after the report search views, and written over the old rows in one transaction, so readers see the old rows until the commit; a lexeme that holds fewer reports than the floor gets no row, and the API reads a lexeme with no row, or with empty arrays, as no filter
 def populate_report_search_masks(session: Session) -> int:
     lexemes = frozenset(
@@ -55,40 +43,28 @@ def populate_report_search_masks(session: Session) -> int:
     lexeme_to_columns: dict[str, LexemeMaskColumns] = {
         lexeme: LexemeMaskColumns() for lexeme in lexemes
     }
-    chunk_starts = range(0, len(report_ids), _REPORT_CHUNK_SIZE)
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        next_chunk = executor.submit(
-            _get_chunk_report_id_to_segments, session, report_ids, 0
+    for chunk_start in range(0, len(report_ids), _REPORT_CHUNK_SIZE):
+        report_id_to_segments = _get_report_id_to_segments(
+            session, report_ids[chunk_start : chunk_start + _REPORT_CHUNK_SIZE]
         )
-        for chunk_start in chunk_starts:
-            report_id_to_segments = next_chunk.result()
-            if chunk_start + _REPORT_CHUNK_SIZE < len(report_ids):
-                next_chunk = executor.submit(
-                    _get_chunk_report_id_to_segments,
-                    session,
-                    report_ids,
-                    chunk_start + _REPORT_CHUNK_SIZE,
-                )
-            new_tokens = {
-                token
-                for segments in report_id_to_segments.values()
-                for tokens in segments
-                for token in tokens
-                if token not in looked_up_tokens
-            }
-            for token_lexeme_row in CRUDReportSearchMask(
-                session
-            ).get_token_lexeme_rows_by_tokens(sorted(new_tokens)):
-                if token_lexeme_row.lexeme in lexemes:
-                    anchor_token_to_lexeme[token_lexeme_row.token] = (
-                        token_lexeme_row.lexeme
-                    )
-            looked_up_tokens.update(new_tokens)
-            for report_id, segments in report_id_to_segments.items():
-                for lexeme, report_mask in get_lexeme_to_report_mask(
-                    segments, anchor_token_to_lexeme, gram_to_mask
-                ).items():
-                    lexeme_to_columns[lexeme].append(report_id, report_mask)
+        new_tokens = {
+            token
+            for segments in report_id_to_segments.values()
+            for tokens in segments
+            for token in tokens
+            if token not in looked_up_tokens
+        }
+        for token_lexeme_row in CRUDReportSearchMask(
+            session
+        ).get_token_lexeme_rows_by_tokens(sorted(new_tokens)):
+            if token_lexeme_row.lexeme in lexemes:
+                anchor_token_to_lexeme[token_lexeme_row.token] = token_lexeme_row.lexeme
+        looked_up_tokens.update(new_tokens)
+        for report_id, segments in report_id_to_segments.items():
+            for lexeme, report_mask in get_lexeme_to_report_mask(
+                segments, anchor_token_to_lexeme, gram_to_mask
+            ).items():
+                lexeme_to_columns[lexeme].append(report_id, report_mask)
     CRUDReportSearchMask(session).replace_all_by_copy(
         {
             lexeme: columns
