@@ -56,9 +56,9 @@ from utils.speaker_resolution import (
     NameLookups,
     SpeakerLookups,
     build_strict_name_matches,
-    resolve_folded_canonical_name,
+    get_attendance_speaker_id,
+    get_speaker_id,
     resolve_strict_canonical_name,
-    resolve_unfolded_canonical_name,
     resolve_whole_canonical_name,
 )
 from utils.speaker_resolution_constants import (
@@ -788,56 +788,6 @@ def _get_holder_on(
 
 
 @dataclass(frozen=True)
-class ResolvedName:
-    canonical_name: Optional[str]
-    parliament_number: int
-
-
-def _resolve_with_parliament_fallback(
-    name: str,
-    parliament_number: int,
-    lookups: SpeakerLookups,
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
-) -> ResolvedName:
-    for resolve_name in (
-        resolve_unfolded_canonical_name,
-        resolve_folded_canonical_name,
-    ):
-        canonical_name = resolve_name(name, parliament_number, lookups)
-        if canonical_name is not None:
-            return ResolvedName(canonical_name, parliament_number)
-        if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
-            continue
-        for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS:
-            candidate = resolve_name(name, fallback_parliament_number, lookups)
-            if (
-                candidate
-                and (candidate, fallback_parliament_number)
-                in name_parliament_number_to_speaker_id
-            ):
-                return ResolvedName(candidate, fallback_parliament_number)
-    return ResolvedName(None, parliament_number)
-
-
-def _get_speaker_id(
-    name: str,
-    parliament_number: int,
-    lookups: SpeakerLookups,
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
-) -> Optional[int]:
-    resolved_name = _resolve_with_parliament_fallback(
-        name, parliament_number, lookups, name_parliament_number_to_speaker_id
-    )
-    return (
-        name_parliament_number_to_speaker_id.get(
-            (resolved_name.canonical_name, resolved_name.parliament_number)
-        )
-        if resolved_name.canonical_name
-        else None
-    )
-
-
-@dataclass(frozen=True)
 class VoteSpeakerMatch:
     speaker_id: int
     name_rule: DivisionVoteNameRule
@@ -1036,7 +986,7 @@ def _get_presiding_officer_id(
 ) -> Optional[int]:
     if not name:
         return None
-    return _get_speaker_id(
+    return get_speaker_id(
         name, parliament_number, lookups, name_parliament_number_to_speaker_id
     )
 
@@ -1078,23 +1028,6 @@ def _resolve_presiding_officer(
     return None
 
 
-def _resolve_attendance_speaker_id(
-    speaker_name: str,
-    parliament_number: int,
-    lookups: SpeakerLookups,
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
-) -> Optional[int]:
-    speaker_id = name_parliament_number_to_speaker_id.get(
-        (speaker_name, parliament_number)
-    )
-    if speaker_id is not None:
-        return speaker_id
-    name = normalize_name(strip_title(speaker_name))
-    return _get_speaker_id(
-        name, parliament_number, lookups, name_parliament_number_to_speaker_id
-    )
-
-
 def _get_role_key(
     speaker_label: str, parliament_number: int
 ) -> Optional[tuple[str, int]]:
@@ -1123,7 +1056,7 @@ def _get_label_name_speaker_id(
     name = normalize_name(strip_title(_separate_label_title(label_name)))
     if not name:
         return None
-    return _get_speaker_id(
+    return get_speaker_id(
         name, parliament_number, lookups, name_parliament_number_to_speaker_id
     )
 
@@ -1237,7 +1170,7 @@ def resolve_speech_speaker_id(
         holder = _get_holder_on(dated_role_terms, sitting_date)
         if holder is None:
             return None
-        return _get_speaker_id(
+        return get_speaker_id(
             holder, parliament_number, lookups, name_parliament_number_to_speaker_id
         )
 
@@ -1246,7 +1179,7 @@ def resolve_speech_speaker_id(
         role_name = ROLE_AND_PARLIAMENT_TO_SPEAKER.get(role_key)
         if role_name is not None:
             _, role_key_parliament_number = role_key
-            return _get_speaker_id(
+            return get_speaker_id(
                 role_name,
                 role_key_parliament_number,
                 lookups,
@@ -1295,7 +1228,7 @@ def resolve_attendance_rows(
             continue
         key = (attendance_row.speaker_name, parliament_number)
         if key not in key_to_speaker_id:
-            key_to_speaker_id[key] = _resolve_attendance_speaker_id(
+            key_to_speaker_id[key] = get_attendance_speaker_id(
                 attendance_row.speaker_name,
                 parliament_number,
                 lookups,
@@ -1403,7 +1336,7 @@ def get_speaker_id_for_name(
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> Optional[int]:
-    return _get_speaker_id(
+    return get_speaker_id(
         normalize_name(strip_title(name)),
         parliament_number,
         lookups,

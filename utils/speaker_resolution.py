@@ -475,6 +475,73 @@ def resolve_canonical_name(
     return resolve_folded_canonical_name(name, parliament_number, lookups)
 
 
+@dataclass(frozen=True)
+class _ResolvedName:
+    canonical_name: Optional[str]
+    parliament_number: int
+
+
+def _resolve_with_parliament_fallback(
+    name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> _ResolvedName:
+    for resolve_name in (
+        resolve_unfolded_canonical_name,
+        resolve_folded_canonical_name,
+    ):
+        canonical_name = resolve_name(name, parliament_number, lookups)
+        if canonical_name is not None:
+            return _ResolvedName(canonical_name, parliament_number)
+        if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
+            continue
+        for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS:
+            candidate = resolve_name(name, fallback_parliament_number, lookups)
+            if (
+                candidate
+                and (candidate, fallback_parliament_number)
+                in name_parliament_number_to_speaker_id
+            ):
+                return _ResolvedName(candidate, fallback_parliament_number)
+    return _ResolvedName(None, parliament_number)
+
+
+def get_speaker_id(
+    name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> Optional[int]:
+    resolved_name = _resolve_with_parliament_fallback(
+        name, parliament_number, lookups, name_parliament_number_to_speaker_id
+    )
+    return (
+        name_parliament_number_to_speaker_id.get(
+            (resolved_name.canonical_name, resolved_name.parliament_number)
+        )
+        if resolved_name.canonical_name
+        else None
+    )
+
+
+def get_attendance_speaker_id(
+    speaker_name: str,
+    parliament_number: int,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> Optional[int]:
+    speaker_id = name_parliament_number_to_speaker_id.get(
+        (speaker_name, parliament_number)
+    )
+    if speaker_id is not None:
+        return speaker_id
+    name = normalize_name(strip_title(speaker_name))
+    return get_speaker_id(
+        name, parliament_number, lookups, name_parliament_number_to_speaker_id
+    )
+
+
 # NOTE: only the tiers that need every word of the name; the hand list, the spelling, subset and prefix tiers and the surname fallback can match on part of a name.
 def resolve_whole_canonical_name(
     name: str, parliament_number: int, lookups: SpeakerLookups
