@@ -29,7 +29,7 @@ from services.leave_period import (
     LeaveSittingEntry,
     build_leave_entries_from_list,
     build_leave_name_lookups,
-    get_leave_entry_speaker_link,
+    get_name_to_speaker_link,
 )
 from services.leave_section import build_leave_entries_from_markdown
 from utils.data_files import (
@@ -174,6 +174,10 @@ def _get_speaker_id_to_office_printed(
     return speaker_id_to_office_printed
 
 
+def _get_name(leave_entry: LeaveEntry) -> Optional[str]:
+    return leave_entry.printed_name or leave_entry.carried_name
+
+
 def _build_leave_office(
     leave_entry: LeaveEntry, attendance_office_printed: Optional[str]
 ) -> Optional[LeaveOffice]:
@@ -218,20 +222,22 @@ def _build_sitting_printings(
     parliament_number = infer_parliament(
         sitting_leave_text_row.parlement_no, sitting_leave_text_row.volume_no
     )
+    name_to_speaker_link = get_name_to_speaker_link(
+        {
+            name
+            for leave_entry in leave_entries
+            if (name := _get_name(leave_entry)) is not None
+        },
+        parliament_number,
+        sitting_date,
+        leave_name_lookups,
+        entry_name_key_to_speaker_ids,
+        sitting_entries,
+    )
     planned_printings = []
     for leave_entry in leave_entries:
-        name = leave_entry.printed_name or leave_entry.carried_name
-        speaker_link = (
-            None
-            if name is None
-            else get_leave_entry_speaker_link(
-                name,
-                parliament_number,
-                leave_name_lookups,
-                entry_name_key_to_speaker_ids,
-                sitting_entries,
-            )
-        )
+        name = _get_name(leave_entry)
+        speaker_link = None if name is None else name_to_speaker_link[name]
         leave_dates = leave_entry.leave_dates
         start_date = None if leave_dates is None else leave_dates.start_date
         end_date = None if leave_dates is None else leave_dates.end_date
@@ -334,7 +340,7 @@ def _build_leave_period(
     return LeavePeriod(
         id=leave_period_id,
         period_key=period_key,
-        name=leave_entry.printed_name or leave_entry.carried_name,
+        name=_get_name(leave_entry),
         start_date=None if leave_dates is None else leave_dates.start_date,
         end_date=None if leave_dates is None else leave_dates.end_date,
         end_text=leave_entry.end_text,

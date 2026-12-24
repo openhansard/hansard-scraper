@@ -781,3 +781,38 @@ def test_an_unread_line_is_stored_with_its_printed_line_and_no_dates(
     assert unread_period.start_date is None
     assert unread_period.end_date is None
     assert unread_period.period_key == f"entry|{_OLDER_SITTING_ID}|2"
+
+
+def test_a_misspelt_name_printed_twice_in_an_older_sitting_links_by_near_miss(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    lee = Speaker(
+        name="Lee Hsien Loong",
+        party="PAP",
+        is_legislative_assembly=False,
+        parliament_number=_PARLIAMENT_NUMBER,
+    )
+    scratch_session.add(lee)
+    scratch_session.add(
+        Sitting(
+            id=_OLDER_SITTING_ID,
+            sitting_date="6-3-1970",
+            parlement_no=_PARLIAMENT_NUMBER,
+            markdown_content="\n".join(
+                [
+                    "Permission to Members to be Absent",
+                    "Mr Lee Hsein Loong (Ang Mo Kio) - from 5th to 7th March, 1970.",
+                    "Mr Lee Hsein Loong (Ang Mo Kio) - from 9th to 11th March, 1970.",
+                ]
+            ),
+        )
+    )
+    scratch_session.commit()
+
+    apply_leave_periods(is_commit=True)
+
+    printings = scratch_session.exec(select(LeavePeriodPrinting)).all()
+    assert [
+        (printing.printed_name, printing.speaker_id, printing.speaker_link_source)
+        for printing in printings
+    ] == [("Mr Lee Hsein Loong", lee.id, LeaveSpeakerLinkSource.NEAR_MISS)] * 2

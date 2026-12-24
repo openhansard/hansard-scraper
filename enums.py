@@ -765,6 +765,7 @@ class LeaveYearSource(StrEnum):
 class LeaveSpeakerLinkSource(StrEnum):
     ROSTER_NAME = "ROSTER_NAME"
     SITTING_ATTENDANCE_ENTRY = "SITTING_ATTENDANCE_ENTRY"
+    NEAR_MISS = "NEAR_MISS"
 
 
 class LeaveOfficeSource(StrEnum):

@@ -35,6 +35,7 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
+from utils.near_miss_name import SittingAttendees, get_near_miss_speaker_id
 from utils.parliament_numbers import get_roster_parliament_numbers
 from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
 
@@ -437,3 +438,87 @@ def get_leave_entry_speaker_link(
     return LeaveEntrySpeakerLink(
         folded_name_speaker_id, LeaveSpeakerLinkSource.ROSTER_NAME
     )
+
+
+# NOTE: an entry of either list linked to no one may be the member meant, so the sitting's other unlinked leave names stand beside its unlinked attendance entries.
+def _build_sitting_attendees(
+    sitting_date: date,
+    sitting_entries: list[LeaveSittingEntry],
+    other_unlinked_leave_names: set[str],
+) -> SittingAttendees:
+    return SittingAttendees(
+        sitting_date,
+        frozenset(
+            sitting_entry.speaker_id
+            for sitting_entry in sitting_entries
+            if sitting_entry.speaker_id is not None
+        ),
+        (
+            *(
+                sitting_entry.printed_name
+                for sitting_entry in sitting_entries
+                if sitting_entry.speaker_id is None
+            ),
+            *other_unlinked_leave_names,
+        ),
+    )
+
+
+def _get_near_miss_speaker_link(
+    name: str,
+    parliament_number: int,
+    sitting_date: date,
+    leave_name_lookups: LeaveNameLookups,
+    sitting_entries: list[LeaveSittingEntry],
+    unlinked_leave_names: set[str],
+) -> Optional[LeaveEntrySpeakerLink]:
+    speaker_id = get_near_miss_speaker_id(
+        get_leave_name_form(leave_name_lookups.printed_name_to_reading.get(name, name)),
+        parliament_number,
+        leave_name_lookups.speaker_lookups.near_miss_roster,
+        _build_sitting_attendees(
+            sitting_date, sitting_entries, unlinked_leave_names - {name}
+        ),
+        frozenset(),
+    )
+    if speaker_id is None:
+        return None
+    return LeaveEntrySpeakerLink(speaker_id, LeaveSpeakerLinkSource.NEAR_MISS)
+
+
+def get_name_to_speaker_link(
+    names: set[str],
+    parliament_number: Optional[int],
+    sitting_date: date,
+    leave_name_lookups: LeaveNameLookups,
+    entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
+    sitting_entries: list[LeaveSittingEntry],
+) -> dict[str, Optional[LeaveEntrySpeakerLink]]:
+    name_to_speaker_link = {
+        name: get_leave_entry_speaker_link(
+            name,
+            parliament_number,
+            leave_name_lookups,
+            entry_name_key_to_speaker_ids,
+            sitting_entries,
+        )
+        for name in names
+    }
+    if parliament_number is None:
+        return name_to_speaker_link
+    unlinked_leave_names = {
+        name
+        for name, speaker_link in name_to_speaker_link.items()
+        if speaker_link is None
+    }
+    return name_to_speaker_link | {
+        name: _get_near_miss_speaker_link(
+            name,
+            parliament_number,
+            sitting_date,
+            leave_name_lookups,
+            sitting_entries,
+            unlinked_leave_names,
+        )
+        for name in unlinked_leave_names
+    }
