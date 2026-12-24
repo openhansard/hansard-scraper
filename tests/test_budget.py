@@ -485,6 +485,50 @@ def test_the_five_hand_kept_reports_take_their_kind_from_the_list() -> None:
 
 
 @pytest.mark.parametrize(
+    ("rows", "kind", "head_code"),
+    [
+        (
+            [
+                _MAIN_VOTE,
+                "The sum of $200 for Head O ordered to stand part of the Development Estimates.",
+            ],
+            BudgetReportKind.HEAD_DEBATE,
+            "O",
+        ),
+        (
+            [_MAIN_VOTE, _MAIN_VOTE.replace("Head O", "Head K")],
+            BudgetReportKind.ESTIMATES,
+            None,
+        ),
+        (
+            [_MAIN_VOTE, _MAIN_VOTE.replace("Head O", "Head 0")],
+            BudgetReportKind.ESTIMATES,
+            None,
+        ),
+        (
+            [
+                _MAIN_VOTE,
+                "That the sum of $100 shall be supplied to the Government under the Main Estimates.",
+            ],
+            BudgetReportKind.ESTIMATES,
+            None,
+        ),
+        (
+            [f"{_REMAINING} are Heads W.", _LIST_QUESTION],
+            BudgetReportKind.ESTIMATES,
+            None,
+        ),
+    ],
+)
+def test_an_estimates_report_that_votes_one_head_alone_is_that_heads_debate(
+    rows: list[str], kind: BudgetReportKind, head_code: Optional[str]
+) -> None:
+    reading = _build_one_reading(rows, title="ESTIMATES OF EXPENDITURE")
+
+    assert (reading.kind, reading.head_code) == (kind, head_code)
+
+
+@pytest.mark.parametrize(
     ("other_head_names", "head_code"),
     [(["Head 56 -"], "56"), (["Head 56 -", "Head 57 -"], None), ([], None)],
 )

@@ -957,6 +957,22 @@ def _build_lines(
     return lines
 
 
+# NOTE: one head's debate can print under the general Estimates title, where it votes that head and prints no total
+def _build_reading_by_votes(reading: BudgetReportReading) -> BudgetReportReading:
+    if reading.kind != BudgetReportKind.ESTIMATES:
+        return reading
+    if any(line.kind != BudgetLineKind.HEAD_VOTE for line in reading.lines):
+        return reading
+    head_codes = {line.head_code for line in reading.lines}
+    if len(head_codes) != 1 or None in head_codes:
+        return reading
+    return replace(
+        reading,
+        kind=BudgetReportKind.HEAD_DEBATE,
+        head_code=next(iter(head_codes)),
+    )
+
+
 def build_budget_readings(
     report_rows: list[ReportSubtitleRow],
     report_id_to_speech_rows: dict[int, list[SpeechOrdinalKindRow]],
@@ -996,18 +1012,17 @@ def build_budget_readings(
             if parsed_report.kind == BudgetReportKind.HEAD_DEBATE and not is_on_account
             else None
         )
-        readings.append(
-            BudgetReportReading(
-                parsed_report.sprs_report_id,
-                financial_year,
-                parsed_report.kind,
-                parsed_report.body_printed,
-                head_code,
-                is_on_account,
-                _build_lines(parsed_report, head_code, is_on_account=is_on_account),
-                parsed_report.has_unread_line,
-            )
+        reading = BudgetReportReading(
+            parsed_report.sprs_report_id,
+            financial_year,
+            parsed_report.kind,
+            parsed_report.body_printed,
+            head_code,
+            is_on_account,
+            _build_lines(parsed_report, head_code, is_on_account=is_on_account),
+            parsed_report.has_unread_line,
         )
+        readings.append(_build_reading_by_votes(reading))
     return BudgetReadings(readings, year_to_report_count)
 
 
