@@ -1,6 +1,8 @@
 from datetime import date
 from typing import Optional
 
+import pytest
+
 from database.speaker import Speaker
 from enums import LeaveSpeakerLinkSource
 from services.attendance import (
@@ -31,17 +33,19 @@ _NEAR_MISS_LINK = LeaveEntrySpeakerLink(
 )
 
 
-def _build_leave_name_lookups() -> LeaveNameLookups:
+def _build_leave_name_lookups(
+    speaker_id_to_name: dict[int, str], parliament_number: int
+) -> LeaveNameLookups:
     speakers = [
         Speaker(
             id=speaker_id,
             name=name,
             party="",
             is_legislative_assembly=False,
-            parliament_number=_PARLIAMENT_NUMBER,
+            parliament_number=parliament_number,
             person_id=speaker_id,
         )
-        for speaker_id, name in _SPEAKER_ID_TO_NAME.items()
+        for speaker_id, name in speaker_id_to_name.items()
     ]
     return build_leave_name_lookups(
         speakers,
@@ -61,7 +65,7 @@ def _get_name_to_link(
         names,
         parliament_number,
         sitting_date,
-        _build_leave_name_lookups(),
+        _build_leave_name_lookups(_SPEAKER_ID_TO_NAME, _PARLIAMENT_NUMBER),
         {},
         sitting_entries or [],
     )
@@ -124,4 +128,32 @@ def test_the_last_sitting_of_the_older_system_is_the_last_the_rule_reads() -> No
 def test_a_sitting_with_no_parliament_links_nothing() -> None:
     assert _get_name_to_link({_MISSPELT_NAME}, parliament_number=None) == {
         _MISSPELT_NAME: None
+    }
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "speaker_name", "parliament_number", "sitting_date"),
+    [
+        ("Encik A. Rahirn Ishak", "A. Rahim Ishak", 3, date(1974, 8, 28)),
+        ("Dr Wan Woon Bee", "Wan Soon Bee", 6, date(1986, 2, 24)),
+        ("Mr Tan Soon Khoon", "Tan Soo Khoon", 8, date(1996, 7, 12)),
+    ],
+)
+def test_a_misprint_the_record_holds_links(
+    printed_name: str, speaker_name: str, parliament_number: int, sitting_date: date
+) -> None:
+    assert get_name_to_speaker_link(
+        {printed_name},
+        parliament_number,
+        sitting_date,
+        _build_leave_name_lookups(
+            {_TEONG_SPEAKER_ID: "Teong Eng Siong", _TAN_SPEAKER_ID: speaker_name},
+            parliament_number,
+        ),
+        {},
+        [],
+    ) == {
+        printed_name: LeaveEntrySpeakerLink(
+            _TAN_SPEAKER_ID, LeaveSpeakerLinkSource.NEAR_MISS
+        )
     }
