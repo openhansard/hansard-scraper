@@ -163,6 +163,11 @@ class CRUDBillReport:
         statement = delete(BillReport).where(col(BillReport.id).in_(bill_report_ids))
         self.session.execute(statement)
 
+    def delete_by_report_ids(self, report_ids: list[int]) -> int:
+        statement = delete(BillReport).where(col(BillReport.report_id).in_(report_ids))
+
+        return self.session.exec(statement).rowcount
+
     def delete_by_bill_ids(self, bill_ids: list[int]) -> None:
         if not bill_ids:
             return

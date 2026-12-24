@@ -44,6 +44,28 @@ class CRUDBillAssent:
         ).order_by(BillAssent.bill_id)
         return [BillAssentRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_rows_by_report_ids(self, report_ids: list[int]) -> list[BillAssentRow]:
+        statement = (
+            select(
+                BillAssent.id,
+                BillAssent.printed_title,
+                BillAssent.printed_date,
+                BillAssent.assent_date,
+                BillAssent.assent_date_kind,
+                BillAssent.source,
+                BillAssent.bill_id,
+                BillAssent.report_id,
+            )
+            .where(col(BillAssent.report_id).in_(report_ids))
+            .order_by(BillAssent.bill_id)
+        )
+        return [BillAssentRow(*row) for row in self.session.exec(statement).all()]
+
+    def delete_by_report_ids(self, report_ids: list[int]) -> int:
+        statement = delete(BillAssent).where(col(BillAssent.report_id).in_(report_ids))
+
+        return self.session.exec(statement).rowcount
+
     def delete_by_ids(self, bill_assent_ids: list[int]) -> int:
         statement = delete(BillAssent).where(col(BillAssent.id).in_(bill_assent_ids))
 

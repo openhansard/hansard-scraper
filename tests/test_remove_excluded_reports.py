@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,11 +10,18 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, func, select
 
 import scripts.remove_excluded_reports as remove_excluded_reports_script
+from crud.bill_assent import CRUDBillAssent
+from crud.bill_key import CRUDBillKey
+from crud.bill_report import CRUDBillReport
 from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
+from crud.put_forward import CRUDPutForward
 from crud.report_asker_repeat import CRUDReportAskerRepeat
 from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
 from database.attached_file_pointer import AttachedFilePointer
+from database.bill import Bill, BillReport
+from database.bill_assent import BillAssent
+from database.bill_key import BillKey
 from database.bill_report_speaker import BillReportSpeaker
 from database.bill_stage_line import BillStageLine
 from database.budget import BudgetLine, BudgetReport
@@ -22,6 +30,9 @@ from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
+from database.party_affiliation import PartyAffiliation
+from database.put_forward import PutForward
+from database.recorded_dissent import RecordedDissent
 from database.report import Report
 from database.report_asker import ReportAsker
 from database.report_asker_repeat import ReportAskerRepeat
@@ -33,9 +44,13 @@ from database.speaker import Speaker
 from database.speech import Speech
 from enums import (
     AttachedFilePointerShape,
+    BillAssentDateKind,
+    BillAssentSource,
+    BillReportRole,
     BillStage,
     BudgetLineKind,
     BudgetReportKind,
+    DatePrecision,
     DivisionCountSource,
     DivisionListStatus,
     DivisionVoteChoice,
@@ -44,7 +59,12 @@ from enums import (
     MinutesStatus,
     ParticipantRole,
     ParticipantRoleSource,
+    PutForwardKind,
+    PutForwardRole,
+    PutForwardRule,
     QuestionState,
+    RecordedDissentChoice,
+    RecordedDissentSource,
     RepeatKind,
     RepeatRule,
     ReportAskerSource,
@@ -1066,3 +1086,411 @@ def test_removing_a_report_deletes_its_party_count_rows(
 
     assert _get_division_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_row_count(scratch_session, DivisionPartyCount) == 1
+
+
+def _add_bill(session: Session) -> int:
+    bill = Bill(
+        title="Bill",
+        title_key="bill",
+        first_sitting_date=_SITTING_DATE,
+        last_sitting_date=_SITTING_DATE,
+        is_passed=True,
+    )
+    session.add(bill)
+    session.commit()
+    assert bill.id is not None
+    return bill.id
+
+
+def _add_bill_report(session: Session, bill_id: int, report_id: str) -> None:
+    session.add(
+        BillReport(
+            role=BillReportRole.READING,
+            bill_id=bill_id,
+            report_id=_get_report_row_id(session, report_id),
+        )
+    )
+    session.commit()
+
+
+def _add_bill_key(session: Session, bill_id: int, report_id: str) -> None:
+    session.add(BillKey(act_count=0, bill_key=report_id, bill_id=bill_id))
+    session.commit()
+
+
+def _add_bill_assent(session: Session, bill_id: int, report_id: str) -> None:
+    session.add(
+        BillAssent(
+            printed_title="Bill",
+            printed_date="1 November 2007",
+            assent_date=_SITTING_DATE.date(),
+            assent_date_kind=BillAssentDateKind.ASSENT_DAY,
+            source=BillAssentSource.ASSENTS_TO_BILLS_PASSED,
+            bill_id=bill_id,
+            report_id=_get_report_row_id(session, report_id),
+        )
+    )
+    session.commit()
+
+
+def _add_put_forward(
+    session: Session, report_id: str, rule: PutForwardRule = PutForwardRule.PRINTED_NAME
+) -> None:
+    session.add(
+        PutForward(
+            kind=PutForwardKind.BILL,
+            role=PutForwardRole.MOVER,
+            rule=rule,
+            printed_name="Mr A",
+            ordinal=1,
+            sprs_report_id=report_id,
+        )
+    )
+    session.commit()
+
+
+def _add_recorded_dissent(session: Session, report_id: str) -> None:
+    session.add(
+        RecordedDissent(
+            sitting_date=_SITTING_DATE.date(),
+            parliament_number=_DIVISION_PARLIAMENT_NUMBER,
+            source=RecordedDissentSource.HANSARD,
+            choice=RecordedDissentChoice.DISSENT,
+            list_status=DivisionListStatus.NOT_PRINTED,
+            sprs_report_id=report_id,
+        )
+    )
+    session.commit()
+
+
+def _add_party_affiliation(session: Session, report_id: str) -> None:
+    speaker = Speaker(
+        name="Mr A",
+        party="PAP",
+        is_legislative_assembly=False,
+        parliament_number=11,
+    )
+    session.add(speaker)
+    session.flush()
+    assert speaker.id is not None
+    session.add(
+        PartyAffiliation(
+            party="PAP",
+            started_on=_SITTING_DATE.date(),
+            started_on_precision=DatePrecision.DAY,
+            event="joined",
+            is_started_on_upper_bound=False,
+            source_report_id=_get_report_row_id(session, report_id),
+            speaker_id=speaker.id,
+        )
+    )
+    session.commit()
+
+
+def _get_bill_report_report_ids(session: Session) -> list[str]:
+    session.expire_all()
+    return sorted(
+        session.exec(
+            select(Report.report_id).join(
+                BillReport, col(BillReport.report_id) == col(Report.id)
+            )
+        ).all()
+    )
+
+
+def _get_bill_keys(session: Session) -> list[tuple[int, str]]:
+    session.expire_all()
+    return sorted(session.exec(select(BillKey.bill_id, BillKey.bill_key)).all())
+
+
+def test_commit_deletes_the_removed_reports_bill_report_and_put_forward_rows_and_keeps_the_others(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    bill_id = _add_bill(scratch_session)
+    for report_id in (_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID):
+        _add_bill_report(scratch_session, bill_id, report_id)
+        _add_put_forward(scratch_session, report_id)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+    assert _get_bill_report_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+    assert scratch_session.exec(select(PutForward.sprs_report_id)).all() == [
+        _KEPT_REPORT_ID
+    ]
+    assert _get_row_count(scratch_session, Bill) == 1
+
+
+def test_commit_moves_the_bill_key_of_a_removed_report_to_the_kept_report(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    info_recorder = _InfoRecorder()
+    monkeypatch.setattr(remove_excluded_reports_script, "logger", info_recorder)
+    _seed_duplicate(scratch_session)
+    bill_id = _add_bill(scratch_session)
+    for report_id in (_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID):
+        _add_bill_report(scratch_session, bill_id, report_id)
+    _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_bill_keys(scratch_session) == [(bill_id, _KEPT_REPORT_ID)]
+    assert (
+        f"Move the key of bill id {bill_id} to {_KEPT_REPORT_ID}"
+        in info_recorder.messages
+    )
+    assert not [
+        message
+        for message in info_recorder.messages
+        if message.startswith("Rerun apply_act_links")
+        or message.startswith("Delete the key")
+    ]
+
+
+def test_commit_moves_the_bill_key_past_every_report_removed_in_the_run(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_speech(
+        scratch_session, _add_report(scratch_session, _SECOND_EXCLUDED_REPORT_ID, _TEXT)
+    )
+    excluded_report_ids = [
+        ExcludedReportId(
+            report_id=report_id,
+            kept_report_id=_KEPT_REPORT_ID,
+            reason="duplicate",
+        )
+        for report_id in (_EXCLUDED_REPORT_ID, _SECOND_EXCLUDED_REPORT_ID)
+    ]
+    monkeypatch.setattr(
+        remove_excluded_reports_script,
+        "get_excluded_report_ids",
+        lambda: excluded_report_ids,
+    )
+    bill_id = _add_bill(scratch_session)
+    for report_id in (
+        _EXCLUDED_REPORT_ID,
+        _SECOND_EXCLUDED_REPORT_ID,
+        _KEPT_REPORT_ID,
+    ):
+        _add_bill_report(scratch_session, bill_id, report_id)
+    _add_bill_key(scratch_session, bill_id, _SECOND_EXCLUDED_REPORT_ID)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+    assert _get_bill_keys(scratch_session) == [(bill_id, _KEPT_REPORT_ID)]
+
+
+def test_commit_moves_the_bill_key_to_a_later_reading_when_the_kept_report_is_in_no_bill(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_report(scratch_session, _OTHER_REPORT_ID, "Later reading.")
+    bill_id = _add_bill(scratch_session)
+    for report_id in (_EXCLUDED_REPORT_ID, _OTHER_REPORT_ID):
+        _add_bill_report(scratch_session, bill_id, report_id)
+    _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_bill_keys(scratch_session) == [(bill_id, _OTHER_REPORT_ID)]
+
+
+def test_commit_deletes_a_bill_key_with_no_reading_report_left_and_the_bill_assent(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    excluded_bill_id = _add_bill(scratch_session)
+    kept_bill_id = _add_bill(scratch_session)
+    for bill_id, report_id in (
+        (excluded_bill_id, _EXCLUDED_REPORT_ID),
+        (kept_bill_id, _KEPT_REPORT_ID),
+    ):
+        _add_bill_report(scratch_session, bill_id, report_id)
+        _add_bill_key(scratch_session, bill_id, report_id)
+        _add_bill_assent(scratch_session, bill_id, report_id)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+    assert _get_bill_keys(scratch_session) == [(kept_bill_id, _KEPT_REPORT_ID)]
+    assert scratch_session.exec(select(BillAssent.report_id)).all() == [
+        _get_report_row_id(scratch_session, _KEPT_REPORT_ID)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("crud_class", "method_name", "is_kept_in_bill", "message"),
+    (
+        (CRUDBillReport, "delete_by_report_ids", True, "bill report rows, planned 1"),
+        (CRUDBillAssent, "delete_by_report_ids", True, "bill assent rows, planned 1"),
+        (CRUDPutForward, "delete_by_sprs_report_ids", True, "put forward rows"),
+        (CRUDBillKey, "set_bill_key", True, "Moved 0 bill keys, planned 1"),
+        (CRUDBillKey, "delete_by_bill_keys", False, "Deleted 0 bill key rows"),
+    ),
+)
+def test_commit_refuses_when_fewer_bill_or_put_forward_rows_change_than_planned(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    crud_class: type,
+    method_name: str,
+    is_kept_in_bill: bool,
+    message: str,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    bill_id = _add_bill(scratch_session)
+    _add_bill_report(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    if is_kept_in_bill:
+        _add_bill_report(scratch_session, bill_id, _KEPT_REPORT_ID)
+    _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    _add_bill_assent(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    _add_put_forward(scratch_session, _EXCLUDED_REPORT_ID)
+    method = getattr(crud_class, method_name)
+    monkeypatch.setattr(crud_class, method_name, lambda *args: method(*args) - 1)
+
+    with pytest.raises(HansardWriteCheckError, match=message):
+        remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
+    assert _get_bill_keys(scratch_session) == [(bill_id, _EXCLUDED_REPORT_ID)]
+
+
+def _set_kept_report(session: Session, report_type: ReportType, title: str) -> None:
+    kept_report = session.exec(
+        select(Report).where(col(Report.report_id) == _KEPT_REPORT_ID)
+    ).one()
+    kept_report.report_type = report_type
+    kept_report.title = title
+    session.commit()
+
+
+@pytest.mark.parametrize(
+    "add_row",
+    (
+        lambda session: _add_bill_report(
+            session, _add_bill(session), _EXCLUDED_REPORT_ID
+        ),
+        lambda session: _add_bill_key(session, _add_bill(session), _EXCLUDED_REPORT_ID),
+        lambda session: _add_bill_assent(
+            session, _add_bill(session), _EXCLUDED_REPORT_ID
+        ),
+        lambda session: _add_put_forward(session, _EXCLUDED_REPORT_ID),
+    ),
+    ids=("billreport", "billkey", "bill_assent", "put_forward"),
+)
+def test_a_dry_run_refuses_a_removed_row_when_the_kept_report_type_differs(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    add_row: Callable[[Session], None],
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    add_row(scratch_session)
+    _set_kept_report(scratch_session, ReportType.SPEAKER, "Bill")
+
+    with pytest.raises(
+        HansardWriteCheckError, match="report type differs.*bill 'Bill'.*speaker 'Bill'"
+    ):
+        remove_excluded_reports_script.remove_excluded_reports(False, None)
+
+
+def test_a_dry_run_refuses_a_removed_row_when_the_kept_report_title_differs(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_put_forward(scratch_session, _EXCLUDED_REPORT_ID)
+    _set_kept_report(scratch_session, ReportType.BILL, "Announcement")
+
+    with pytest.raises(
+        HansardWriteCheckError, match="title differs.*'Bill'.*'Announcement'"
+    ):
+        remove_excluded_reports_script.remove_excluded_reports(False, None)
+
+
+def test_commit_removes_a_report_of_another_type_that_holds_no_bill_or_put_forward_row(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _set_kept_report(scratch_session, ReportType.SPEAKER, "Announcement")
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+
+
+@pytest.mark.parametrize(
+    ("add_row", "table_name"),
+    (
+        (_add_recorded_dissent, "recorded_dissent"),
+        (_add_party_affiliation, "partyaffiliation"),
+    ),
+)
+def test_a_dry_run_refuses_a_report_that_a_table_it_does_not_delete_from_cites(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    add_row: Callable[[Session, str], None],
+    table_name: str,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    add_row(scratch_session, _EXCLUDED_REPORT_ID)
+
+    with pytest.raises(HansardWriteCheckError, match=f"{table_name} rows cite it"):
+        remove_excluded_reports_script.remove_excluded_reports(False, None)
+
+
+def test_a_dry_run_refuses_a_removed_hand_kept_put_forward(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_put_forward(scratch_session, _EXCLUDED_REPORT_ID, PutForwardRule.HAND_KEPT)
+
+    with pytest.raises(
+        HansardWriteCheckError, match=f"Move its entry .* to {_KEPT_REPORT_ID}"
+    ):
+        remove_excluded_reports_script.remove_excluded_reports(False, None)
+
+
+def test_a_dry_run_names_the_reruns_a_removed_bill_report_needs(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    info_recorder = _InfoRecorder()
+    monkeypatch.setattr(remove_excluded_reports_script, "logger", info_recorder)
+    _seed_duplicate(scratch_session)
+    bill_id = _add_bill(scratch_session)
+    _add_bill_report(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    _add_bill_assent(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
+    _add_put_forward(scratch_session, _EXCLUDED_REPORT_ID)
+
+    remove_excluded_reports_script.remove_excluded_reports(False, None)
+
+    assert [
+        message.split(",")[0]
+        for message in info_recorder.messages
+        if message.startswith("Rerun") or message.startswith("Delete the key")
+    ] == [
+        f"Delete the key of bill ids [{bill_id}]",
+        "Rerun apply_act_links",
+        "Rerun apply_bill_assents",
+        "Rerun apply_put_forward without --report-id",
+    ]
+    assert (
+        f"Rerun apply_act_links, then apply_bill_fixes, apply_bill_speakers, apply_put_forward, apply_budget_reports, apply_bill_assents, apply_hand_kept_lapsed_bills and refresh_select_committee_reports, because the kept report holds no row for bill ids [{bill_id}]. The site hides a bill apply_act_links inserts until apply_bill_speakers commits"
+        in info_recorder.messages
+    )
