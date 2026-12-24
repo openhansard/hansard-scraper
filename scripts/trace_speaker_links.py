@@ -21,6 +21,7 @@ from services.speaker_link import (
     DATE_DEPENDENT_ROLES,
     resolve_speech_speaker_id,
 )
+from utils.data_files import get_person_name_spellings
 from utils.speaker_resolution_constants import OFFICE_TO_HEAD_OF_STATE_TERMS
 
 _STALE_EXIT_CODE = 1
@@ -64,7 +65,7 @@ def trace_speaker_links() -> None:
             if speaker.id is not None
         }
         speaker_id_to_name = {speaker.id: speaker.name for speaker in speakers}
-        lookups = build_speaker_lookups(speakers)
+        lookups = build_speaker_lookups(speakers, get_person_name_spellings())
 
         key_to_speaker_id_to_count: dict[_SpeakerLinkKey, Counter[int]] = {}
         for start in range(0, len(reports), REPORT_BATCH):

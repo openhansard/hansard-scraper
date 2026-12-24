@@ -39,8 +39,8 @@ def _resolve(
     return resolve_vote_speaker(
         name,
         parliament_number,
-        build_speaker_lookups(speakers),
-        build_inverted_name_to_canonical(speakers),
+        build_speaker_lookups(speakers, []),
+        build_inverted_name_to_canonical(speakers, []),
         {
             (speaker.name, speaker.parliament_number): speaker.id
             for speaker in speakers
@@ -218,7 +218,7 @@ def test_resolve_canonical_name_still_links_a_subset_name() -> None:
 
     assert (
         resolve_canonical_name(
-            "Eugene Tan Boon", _PARLIAMENT_NUMBER, build_speaker_lookups(speakers)
+            "Eugene Tan Boon", _PARLIAMENT_NUMBER, build_speaker_lookups(speakers, [])
         )
         == "Eugene Tan K Boon"
     )

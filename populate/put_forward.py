@@ -45,7 +45,7 @@ from services.put_forward import (
     read_motion_credits,
     read_second_reading_mover_credit,
 )
-from utils.data_files import get_hand_kept_put_forwards
+from utils.data_files import get_hand_kept_put_forwards, get_person_name_spellings
 from utils.sitting_dates import parse_sitting_date
 
 _REPORT_BATCH = 200
@@ -111,7 +111,7 @@ def _build_speaker_resolution(session: Session) -> SpeakerResolution:
                 )
             ].add(attendance_office_row.speaker_id)
     return SpeakerResolution(
-        build_speaker_lookups(speakers),
+        build_speaker_lookups(speakers, get_person_name_spellings()),
         {
             (speaker.name, speaker.parliament_number): speaker.id
             for speaker in speakers

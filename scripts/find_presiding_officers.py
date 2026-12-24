@@ -12,6 +12,7 @@ from services.attendance import (
     extract_section_lines,
     parse_speaker_line,
 )
+from utils.data_files import get_person_name_spellings
 from utils.names import (
     normalize_name,
 )
@@ -49,7 +50,7 @@ def find_presiding_officers() -> None:
         sittings = CRUDSitting(session).get_all()
         speakers = CRUDSpeaker(session).get_all()
 
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     role_to_parliament_number_to_name_to_dates: dict[
         str, dict[int, dict[str, list[date]]]
     ] = {

@@ -22,6 +22,7 @@ from services.report_asker import (
 )
 from services.speaker_link import resolve_speech_speaker_id
 from utils.asker_candidate import AskerCandidate
+from utils.data_files import get_person_name_spellings
 from utils.speaker_resolution import SpeakerLookups
 
 REPORT_ASKER_REPORT_TYPES = (
@@ -102,7 +103,7 @@ def get_report_asker_plan(session: Session, report_ids: list[int]) -> ReportAske
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     plan = ReportAskerPlan()
     sorted_report_ids = sorted(report_ids)
     for start in range(0, len(sorted_report_ids), _REPORT_BATCH):

@@ -16,7 +16,7 @@ from services.attendance import (
     build_sitting_attendances_from_markdown,
     build_speaker_lookups,
 )
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.parliament_numbers import infer_parliament
 from utils.speaker_resolution import SpeakerLookups, resolve_canonical_name
 from utils.speaker_resolution_constants import (
@@ -90,7 +90,7 @@ def find_unmatched(is_verbose: bool = False) -> dict[UnmatchedCategory, Counter[
         sittings = CRUDSitting(session).get_all()
         speakers = CRUDSpeaker(session).get_all()
 
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     constituency_lookups = build_constituency_lookups(get_constituency_names())
 
     category_to_name_to_count: dict[UnmatchedCategory, Counter[str]] = {

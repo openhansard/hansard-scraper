@@ -9,6 +9,7 @@ from crud.speech import CRUDSpeech, SpeechReportTypeRow
 from database.init import engine
 from logs import logger
 from services.attendance import build_speaker_lookups
+from utils.data_files import get_person_name_spellings
 from utils.names import (
     normalize_name,
     strip_title,
@@ -43,7 +44,7 @@ def speech_speaker_match_rate() -> None:
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
 
     report_type_to_speech_rows: dict[str, list[SpeechReportTypeRow]] = defaultdict(list)
     for speech_row in speech_report_type_rows:

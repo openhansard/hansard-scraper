@@ -25,7 +25,7 @@ from services.attendance import (
 )
 from services.speaker_link import resolve_attendance_rows
 from settings import settings
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.speaker_resolution import SpeakerLookups
 from utils.write_target import validate_can_write
 
@@ -68,7 +68,7 @@ def _get_pair_count_sort_key(
 
 def get_planned_changes(session: Session) -> list[AttendanceNameChange]:
     speakers = CRUDSpeaker(session).get_all()
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     sitting_id_to_attendances: dict[int, list[Attendance]] = defaultdict(list)
     for attendance in CRUDAttendance(session).get_all():

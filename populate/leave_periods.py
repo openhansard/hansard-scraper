@@ -37,6 +37,7 @@ from utils.data_files import (
     get_leave_heading_years,
     get_leave_line_readings,
     get_leave_name_misprints,
+    get_person_name_spellings,
 )
 from utils.leave_entry import (
     LeaveEntry,
@@ -269,8 +270,8 @@ def get_planned_leave_printings(
     speakers = CRUDSpeaker(session).get_all()
     leave_name_lookups = build_leave_name_lookups(
         speakers,
-        build_speaker_lookups(speakers),
-        build_inverted_name_to_canonical(speakers),
+        build_speaker_lookups(speakers, get_person_name_spellings()),
+        build_inverted_name_to_canonical(speakers, get_person_name_spellings()),
         get_leave_name_misprints(),
     )
     leave_date_misprints = get_leave_date_misprints()

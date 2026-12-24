@@ -26,6 +26,7 @@ from schemas.speaker_link_plan import SpeakerLinkPlan
 from services.attendance import build_speaker_lookups
 from services.speaker_link import resolve_attendance_rows, resolve_speech_rows
 from settings import settings
+from utils.data_files import get_person_name_spellings
 from utils.speaker_resolution import SpeakerLookups
 from utils.write_target import validate_can_write
 
@@ -104,7 +105,7 @@ def _get_plan(session: Session) -> SpeakerLinkPlan:
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     speech_id_to_speaker_id = _get_speech_id_to_speaker_id(
         session, lookups, name_parliament_number_to_speaker_id
     )

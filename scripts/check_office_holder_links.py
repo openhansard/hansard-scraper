@@ -18,6 +18,7 @@ from services.speaker_link import (
     get_office_only_label_key,
 )
 from settings import settings
+from utils.data_files import get_person_name_spellings
 
 
 class OfficeHolderOutcome(StrEnum):
@@ -36,7 +37,7 @@ class OfficeHolderRow:
 
 def get_office_holder_rows(session: Session) -> list[OfficeHolderRow]:
     speakers = CRUDSpeaker(session).get_all()
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     linked_label_rows = CRUDSpeech(
         session
     ).get_linked_label_rows_by_speaker_id_not_null_and_speaker_regex(

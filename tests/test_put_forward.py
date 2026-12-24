@@ -86,7 +86,7 @@ def _build_speaker_resolution() -> SpeakerResolution:
         ),
     ]
     return SpeakerResolution(
-        build_speaker_lookups(speakers),
+        build_speaker_lookups(speakers, []),
         {
             (speaker.name, _PARLIAMENT_NUMBER): speaker_id
             for speaker_id, speaker in zip(_SPEAKER_NAMES, speakers, strict=True)

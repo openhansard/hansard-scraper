@@ -22,7 +22,7 @@ def _get_attendance_fields(
         id=1, sitting_date=sitting_date, volume_no=29, markdown_content=markdown
     )
     records = build_sitting_attendances_from_markdown(
-        sitting, build_speaker_lookups([]), _CONSTITUENCY_LOOKUPS
+        sitting, build_speaker_lookups([], []), _CONSTITUENCY_LOOKUPS
     )
     return [
         (record.speaker_name, record.is_present, record.location_name)
@@ -160,7 +160,7 @@ def test_a_name_that_holds_markup_is_never_a_name() -> None:
     )
 
     records = build_sitting_attendances_from_list(
-        sitting, build_speaker_lookups([]), _CONSTITUENCY_LOOKUPS
+        sitting, build_speaker_lookups([], []), _CONSTITUENCY_LOOKUPS
     )
 
     assert [record.speaker_name for record in records] == ["Lim Cher Kheng"]
@@ -196,7 +196,7 @@ def test_an_attendance_list_keeps_one_row_per_member_too() -> None:
     )
 
     records = build_sitting_attendances_from_list(
-        sitting, build_speaker_lookups([]), _CONSTITUENCY_LOOKUPS
+        sitting, build_speaker_lookups([], []), _CONSTITUENCY_LOOKUPS
     )
 
     assert [(record.speaker_name, record.is_present) for record in records] == [
@@ -228,7 +228,7 @@ def test_three_ocr_forms_resolve_to_their_speakers() -> None:
             parliament_number=0,
         ),
     ]
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, [])
 
     assert resolve_canonical_name("Wong Lm Ken", 2, lookups) == "Wong Lin Ken"
     assert resolve_canonical_name("Phek Hoong", 12, lookups) == "Irene Ng Phek Hoong"
@@ -262,7 +262,7 @@ def test_three_more_ocr_forms_resolve_to_their_speakers() -> None:
             parliament_number=1,
         ),
     ]
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, [])
 
     assert resolve_canonical_name("Too Chong Tee", 4, lookups) == "Teo Chong Tee"
     assert resolve_canonical_name("Tan Cheng Sen", 4, lookups) == "Tan Cheng San"
@@ -385,7 +385,7 @@ def test_two_ocr_forms_from_lines_with_two_members_resolve_to_their_speakers() -
             parliament_number=4,
         ),
     ]
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, [])
 
     assert (
         resolve_canonical_name("Sha'ari bib Tadin", 4, lookups) == "Sha'ari Bin Tadin"
@@ -424,7 +424,7 @@ def test_the_14_may_1985_line_with_an_ocr_name_after_the_office_gives_each_membe
     )
 
     records = build_sitting_attendances_from_markdown(
-        sitting, build_speaker_lookups(speakers), _CONSTITUENCY_LOOKUPS
+        sitting, build_speaker_lookups(speakers, []), _CONSTITUENCY_LOOKUPS
     )
 
     assert [(record.speaker_name, record.location_name) for record in records] == [

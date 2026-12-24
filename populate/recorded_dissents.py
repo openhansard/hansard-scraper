@@ -42,6 +42,7 @@ from services.speaker_link import (
     resolve_by_attendance_words,
     resolve_vote_speaker,
 )
+from utils.data_files import get_person_name_spellings
 from utils.division_vote_name import (
     ParsedVoteName,
     get_name_to_resolve,
@@ -74,8 +75,10 @@ def build_vote_name_lookups(session: Session) -> VoteNameLookups:
         (speaker.name, speaker.parliament_number) for speaker in speakers
     )
     return VoteNameLookups(
-        speaker_lookups=build_speaker_lookups(speakers),
-        inverted_name_to_canonical=build_inverted_name_to_canonical(speakers),
+        speaker_lookups=build_speaker_lookups(speakers, get_person_name_spellings()),
+        inverted_name_to_canonical=build_inverted_name_to_canonical(
+            speakers, get_person_name_spellings()
+        ),
         name_parliament_number_to_speaker_id={
             (speaker.name, speaker.parliament_number): speaker.id
             for speaker in speakers

@@ -52,7 +52,7 @@ _SPEAKERS = (
         parliament_number=_FIRST_PARLIAMENT_NUMBER,
     ),
 )
-_LOOKUPS = build_speaker_lookups(list(_SPEAKERS))
+_LOOKUPS = build_speaker_lookups(list(_SPEAKERS), [])
 _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
     (speaker.name, speaker.parliament_number): speaker.id
     for speaker in _SPEAKERS

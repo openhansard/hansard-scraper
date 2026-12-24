@@ -27,7 +27,7 @@ from services.attendance import (
 )
 from services.speaker_link import resolve_attendance_rows
 from settings import settings
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.write_target import validate_can_write
 
 _SITTING_DATE_CHUNK = 100
@@ -89,7 +89,7 @@ def validate_can_plan_speaker_ids(
 
 def _get_plan(session: Session) -> AttendanceCompletionPlan:
     speakers = CRUDSpeaker(session).get_all()
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     name_parliament_number_to_speaker_id = {
         (speaker.name, speaker.parliament_number): speaker.id

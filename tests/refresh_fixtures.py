@@ -103,7 +103,7 @@ def seed_stored_sitting(
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     session.add_all(
         build_sitting_attendances(
-            sitting, build_speaker_lookups(speakers), constituency_lookups
+            sitting, build_speaker_lookups(speakers, []), constituency_lookups
         )
     )
     session.commit()

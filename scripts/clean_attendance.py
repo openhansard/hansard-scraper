@@ -36,7 +36,7 @@ from services.attendance_cleanup import (
 )
 from services.speaker_link import resolve_attendance_rows
 from settings import settings
-from utils.data_files import get_attendance_cleanup
+from utils.data_files import get_attendance_cleanup, get_person_name_spellings
 from utils.sitting_dates import parse_sitting_date
 from utils.speaker_terms import SPEAKER_TERMS
 from utils.write_target import validate_can_write
@@ -91,7 +91,7 @@ def _get_plan(
             )
     resolved_speaker_ids = resolve_attendance_rows(
         attendance_speaker_rows,
-        build_speaker_lookups(speakers),
+        build_speaker_lookups(speakers, get_person_name_spellings()),
         {
             (speaker.name, speaker.parliament_number): speaker.id
             for speaker in speakers

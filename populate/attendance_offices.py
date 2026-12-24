@@ -14,6 +14,7 @@ from enums import AttendanceOfficeSource
 from exceptions import HansardWriteCheckError
 from logs import logger
 from services.attendance import build_speaker_lookups, get_sitting_attendance_offices
+from utils.data_files import get_person_name_spellings
 from utils.office import get_office_class
 from utils.sitting_dates import get_decade, parse_sitting_date
 
@@ -59,7 +60,7 @@ def get_attendance_office_plan(
 ) -> AttendanceOfficePlan:
     extracted_at = datetime.now(timezone.utc)
     speakers = CRUDSpeaker(session).get_all()
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     speaker_id_to_name = {
         speaker.id: speaker.name for speaker in speakers if speaker.id is not None
     }

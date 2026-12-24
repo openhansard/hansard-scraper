@@ -10,10 +10,11 @@ from crud.sitting import SittingAttendanceTextRow
 from database.attendance import Attendance
 from database.sitting import Sitting
 from database.speaker import Speaker
-from enums import AttendanceOfficeSource
-from exceptions import HansardWriteCheckError
+from enums import AttendanceOfficeSource, PersonNameSpellingKind
+from exceptions import HansardDataFileError, HansardWriteCheckError
 from schemas.constituency_names import ConstituencyNames
 from schemas.hansard_report_response import HansardReportAttendanceEntry
+from schemas.person_name_spelling import PersonNameSpellingEntry
 from utils.markdown_parser import BOLD_MARKER, HORIZONTAL_RULE
 from utils.names import (
     CLOSING_PARENTHESIS,
@@ -275,13 +276,126 @@ def _build_surname_fallback_lookup(
     }
 
 
-def build_speaker_lookups(speakers: list[Speaker]) -> SpeakerLookups:
+@dataclass(frozen=True)
+class _NameForm:
+    name: str
+    canonical_name: str
+    parliament_number: int
+
+
+# NOTE: an entry whose member has no row is skipped here, because stage 9 refuses it (build_person_name_spellings).
+def _build_spelling_forms(
+    speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
+) -> list[_NameForm]:
+    key_to_speaker = {
+        (speaker.name, speaker.parliament_number): speaker for speaker in speakers
+    }
+    spelling_forms: list[_NameForm] = []
+    for person_name_spelling in person_name_spellings:
+        if person_name_spelling.kind == PersonNameSpellingKind.OTHER_NAME:
+            continue
+        member = person_name_spelling.member
+        member_speaker = key_to_speaker.get((member.name, member.parliament_number))
+        if member_speaker is None:
+            continue
+        spelling_forms.extend(
+            _NameForm(
+                person_name_spelling.spelling, speaker.name, speaker.parliament_number
+            )
+            for speaker in speakers
+            if speaker is member_speaker
+            or (
+                speaker.person_id is not None
+                and speaker.person_id == member_speaker.person_id
+            )
+        )
+    return spelling_forms
+
+
+def _get_name_word_sets(name: str) -> set[frozenset[str]]:
+    surname, _, _ = name.partition(INVERTED_NAME_SEPARATOR)
+    return {
+        frozenset(period_normalize(strip_bin(name_form)).split())
+        for name_form in (invert_to_natural(name) or name, surname)
+    }
+
+
+# NOTE: the roster lookups drop a key two members share, so a missing key is no proof that a spelling is free.
+def _validate_can_add_spelling_forms(
+    speakers: list[Speaker], spelling_forms: list[_NameForm]
+) -> None:
+    key_to_canonical_names: dict[tuple[frozenset[str], int], set[str]] = {}
+    name_forms = [
+        *(
+            _NameForm(speaker.name, speaker.name, speaker.parliament_number)
+            for speaker in speakers
+        ),
+        *spelling_forms,
+    ]
+    for name_form in name_forms:
+        for word_set in _get_name_word_sets(name_form.name):
+            key_to_canonical_names.setdefault(
+                (word_set, name_form.parliament_number), set()
+            ).add(name_form.canonical_name)
+    for spelling_form in spelling_forms:
+        for word_set in _get_name_word_sets(spelling_form.name):
+            canonical_names = key_to_canonical_names[
+                (word_set, spelling_form.parliament_number)
+            ]
+            if len(canonical_names) > 1:
+                raise HansardDataFileError(
+                    f"data/person_name_spellings.json gives {spelling_form.name!r} to {spelling_form.canonical_name!r} in Parliament {spelling_form.parliament_number}, where it reads as {sorted(canonical_names)}"
+                )
+
+
+def _get_validated_spelling_forms(
+    speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
+) -> list[_NameForm]:
+    spelling_forms = _build_spelling_forms(speakers, person_name_spellings)
+    _validate_can_add_spelling_forms(speakers, spelling_forms)
+    return spelling_forms
+
+
+def _build_name_form_lookups(name_forms: list[_NameForm]) -> SpeakerLookups:
+    direct: dict[tuple[str, int], str] = {}
+    bin_free: dict[tuple[str, int], str] = {}
+    inverted: dict[tuple[str, int], str] = {}
+    wordset: dict[tuple[frozenset, int, int], str] = {}
+    for name_form in name_forms:
+        name = name_form.name
+        canonical_name = name_form.canonical_name
+        parliament_number = name_form.parliament_number
+        words = period_normalize(name).split()
+        direct[(period_normalize(name), parliament_number)] = canonical_name
+        bin_free[(period_normalize(strip_bin(name)), parliament_number)] = (
+            canonical_name
+        )
+        inverted[(normalize_for_lookup(name), parliament_number)] = canonical_name
+        wordset[(frozenset(words), len(words), parliament_number)] = canonical_name
+    return SpeakerLookups(
+        direct=direct,
+        bin_free=bin_free,
+        inverted=inverted,
+        wordset=wordset,
+        wordset_subset={},
+        prefix={},
+        surname_fallback={},
+    )
+
+
+def build_speaker_lookups(
+    speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
+) -> SpeakerLookups:
+    spelling_lookups = _build_name_form_lookups(
+        _get_validated_spelling_forms(speakers, person_name_spellings)
+    )
     direct_key_to_canonical_name = _build_direct_lookup(speakers)
     return SpeakerLookups(
-        direct=direct_key_to_canonical_name,
-        bin_free=_build_bin_free_lookup(speakers, direct_key_to_canonical_name),
-        inverted=_build_inverted_lookup(speakers),
-        wordset=_build_wordset_lookup(speakers),
+        direct=spelling_lookups.direct | direct_key_to_canonical_name,
+        bin_free=spelling_lookups.bin_free
+        | _build_bin_free_lookup(speakers, direct_key_to_canonical_name),
+        inverted=spelling_lookups.inverted | _build_inverted_lookup(speakers),
+        wordset=spelling_lookups.wordset | _build_wordset_lookup(speakers),
         wordset_subset=_build_wordset_subset_lookup(speakers),
         prefix=_build_prefix_lookup(speakers),
         surname_fallback=_build_surname_fallback_lookup(speakers),
@@ -306,7 +420,7 @@ def _get_natural_order_name(name: str) -> Optional[str]:
 
 
 def build_inverted_name_to_canonical(
-    speakers: list[Speaker],
+    speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
 ) -> dict[tuple[str, int], str]:
     key_to_count: dict[tuple[str, int], int] = {}
     entries: list[tuple[tuple[str, int], str]] = []
@@ -317,7 +431,10 @@ def build_inverted_name_to_canonical(
         key = (normalize_for_lookup(natural_name), speaker.parliament_number)
         key_to_count[key] = key_to_count.get(key, 0) + 1
         entries.append((key, speaker.name))
-    return {
+    spelling_lookups = _build_name_form_lookups(
+        _get_validated_spelling_forms(speakers, person_name_spellings)
+    )
+    return spelling_lookups.inverted | {
         key: canonical_name for key, canonical_name in entries if key_to_count[key] == 1
     }
 

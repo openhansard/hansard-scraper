@@ -41,6 +41,7 @@ from services.speaker_link import (
     resolve_speech_speaker_id,
 )
 from utils.data_files import (
+    get_person_name_spellings,
     get_report_id_to_listed_turns,
     get_unlabelled_speech_ranges,
 )
@@ -731,7 +732,7 @@ def populate_speaker_links(session: Session) -> None:
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
 
     resolved_attendance_speaker_ids = resolve_attendance_rows(
         CRUDAttendance(session).get_speaker_rows_by_speaker_id_null(),
@@ -785,7 +786,7 @@ def link_speakers_by_report_ids_and_sitting_ids(
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
 
     resolved_attendance_speaker_ids = resolve_attendance_rows(
         CRUDAttendance(session).get_speaker_rows_by_sitting_ids_and_speaker_id_null(

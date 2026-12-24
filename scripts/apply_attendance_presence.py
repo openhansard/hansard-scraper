@@ -23,14 +23,16 @@ from services.attendance import (
     get_attendance_presence_changes,
 )
 from settings import settings
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.write_target import validate_can_write
 
 
 def get_planned_changes(
     session: Session, sitting_ids: list[int]
 ) -> list[AttendancePresenceChange]:
-    lookups = build_speaker_lookups(CRUDSpeaker(session).get_all())
+    lookups = build_speaker_lookups(
+        CRUDSpeaker(session).get_all(), get_person_name_spellings()
+    )
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     sittings = CRUDSitting(session).get_by_ids(sitting_ids)
     if len(sittings) != len(set(sitting_ids)):

@@ -25,6 +25,7 @@ from settings import settings
 from utils.data_files import (
     get_leave_line_readings,
     get_leave_name_misprints,
+    get_person_name_spellings,
 )
 from utils.leave_entry import get_leave_name_form
 from utils.parliament_numbers import infer_parliament
@@ -206,8 +207,8 @@ def check_leave_readings() -> None:
         speakers = CRUDSpeaker(session).get_all()
         leave_name_lookups = build_leave_name_lookups(
             speakers,
-            build_speaker_lookups(speakers),
-            build_inverted_name_to_canonical(speakers),
+            build_speaker_lookups(speakers, get_person_name_spellings()),
+            build_inverted_name_to_canonical(speakers, get_person_name_spellings()),
             get_leave_name_misprints(),
         )
     case_to_fault_rows = {

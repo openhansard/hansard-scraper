@@ -218,8 +218,8 @@ def test_an_unlinked_name_the_roster_rules_link_is_a_fault() -> None:
     ]
     leave_name_lookups = build_leave_name_lookups(
         speakers,
-        build_speaker_lookups(speakers),
-        build_inverted_name_to_canonical(speakers),
+        build_speaker_lookups(speakers, []),
+        build_inverted_name_to_canonical(speakers, []),
         [],
     )
     stale_row = replace(_PROSE_ROW, printed_name="Mr Lee Yock Suan")

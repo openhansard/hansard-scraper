@@ -128,6 +128,7 @@ from settings import settings
 from utils.data_files import (
     get_constituency_names,
     get_excluded_report_ids,
+    get_person_name_spellings,
     get_report_id_to_listed_turns,
     get_unlabelled_speech_ranges,
 )
@@ -731,7 +732,9 @@ def _write_window_rows(
     CRUDHansardSittingDateResponse(session).add_many(hansard_sitting_date_responses)
     CRUDSitting(session).add_many(sittings)
 
-    lookups = build_speaker_lookups(CRUDSpeaker(session).get_all())
+    lookups = build_speaker_lookups(
+        CRUDSpeaker(session).get_all(), get_person_name_spellings()
+    )
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     attendances = [
         attendance
@@ -803,7 +806,9 @@ def _get_new_row_counts(session: Session, report_ids: list[int]) -> NewRowCounts
             )
     whole_name_labels = get_labels_holding_whole_name(
         label_to_parliament_numbers,
-        build_speaker_lookups(CRUDSpeaker(session).get_all()),
+        build_speaker_lookups(
+            CRUDSpeaker(session).get_all(), get_person_name_spellings()
+        ),
     )
     return NewRowCounts(
         category_to_row_count[AttributionCategory.LINKED],

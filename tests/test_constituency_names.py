@@ -318,7 +318,7 @@ def test_sitting_markdown_attendance_takes_the_mapped_constituency() -> None:
     )
 
     records = build_sitting_attendances_from_markdown(
-        sitting, build_speaker_lookups([]), _build_test_lookups()
+        sitting, build_speaker_lookups([], []), _build_test_lookups()
     )
 
     assert [(record.speaker_name, record.location_name) for record in records] == [
@@ -341,7 +341,7 @@ def test_attendance_list_takes_the_mapped_constituency() -> None:
     )
 
     records = build_sitting_attendances_from_list(
-        sitting, build_speaker_lookups([]), _build_test_lookups()
+        sitting, build_speaker_lookups([], []), _build_test_lookups()
     )
 
     assert [(record.speaker_name, record.location_name) for record in records] == [

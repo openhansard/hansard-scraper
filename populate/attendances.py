@@ -9,11 +9,13 @@ from services.attendance import (
     build_sitting_attendances,
     build_speaker_lookups,
 )
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 
 
 def populate_attendances(session: Session) -> None:
-    lookups = build_speaker_lookups(CRUDSpeaker(session).get_all())
+    lookups = build_speaker_lookups(
+        CRUDSpeaker(session).get_all(), get_person_name_spellings()
+    )
     constituency_lookups = build_constituency_lookups(get_constituency_names())
     sittings = CRUDSitting(session).get_all()
     sitting_ids_done = CRUDAttendance(session).get_distinct_sitting_ids()

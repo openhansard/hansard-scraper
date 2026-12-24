@@ -204,7 +204,7 @@ def test_volumes_of_1955_to_1959_are_parliament_zero() -> None:
 def test_andrew_fong_of_the_1963_assembly_links_to_fong_sip_chee() -> None:
     resolved_speaker_ids = resolve_attendance_rows(
         [AttendanceSpeakerRow(21122, "Andrew Fong", None, 22)],
-        build_speaker_lookups([_build_speaker(19, "Fong Sip Chee", 1)]),
+        build_speaker_lookups([_build_speaker(19, "Fong Sip Chee", 1)], []),
         {("Fong Sip Chee", 1): 19},
     )
 
@@ -222,7 +222,7 @@ def test_the_asker_of_report_41741_printed_with_initials_links_to_mohamed_sidik(
             get_name_to_resolve("Inche Mohamed Sidik Bin H. A. Hamid"),
             0,
             datetime(1955, 6, 29),
-            build_speaker_lookups(speakers),
+            build_speaker_lookups(speakers, []),
             {(speaker_name, 0): _MOHAMED_SIDIK_SPEAKER_ID},
         )
         == _MOHAMED_SIDIK_SPEAKER_ID
@@ -234,7 +234,7 @@ def test_the_chief_minister_of_7_june_1956_is_david_marshall() -> None:
         _build_speaker(1, "David Marshall", 0),
         _build_speaker(2, "Lim Yew Hock", 0),
     ]
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, [])
     name_parliament_number_to_speaker_id = {
         (speaker.name, speaker.parliament_number): speaker.id for speaker in speakers
     }
@@ -255,7 +255,7 @@ def test_a_v_winslow_of_the_colonial_roster_links_in_attendance_and_speech() -> 
         member for member in get_colonial_members() if member.name == "Winslow, A.V."
     )
     speakers = [_build_speaker(7, winslow.name, winslow.parliament_number)]
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, [])
     name_parliament_number_to_speaker_id = {(winslow.name, 0): 7}
 
     assert resolve_attendance_rows(

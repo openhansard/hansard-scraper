@@ -28,7 +28,7 @@ from services.attendance import (
     split_entry_line,
 )
 from services.speaker_link import resolve_attendance_rows
-from utils.data_files import get_constituency_names
+from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.names import normalize_name
 from utils.parliament_numbers import infer_parliament
 from utils.speaker_resolution import SpeakerLookups, resolve_canonical_name
@@ -361,7 +361,7 @@ def attendance_fresh_vs_stored(
 ) -> None:
     with Session(engine) as session:
         speakers = CRUDSpeaker(session).get_all()
-        lookups = build_speaker_lookups(speakers)
+        lookups = build_speaker_lookups(speakers, get_person_name_spellings())
         constituency_lookups = build_constituency_lookups(get_constituency_names())
         name_parliament_number_to_speaker_id = {
             (speaker.name, speaker.parliament_number): speaker.id

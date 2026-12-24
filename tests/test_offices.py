@@ -982,7 +982,8 @@ _ENTRY_OFFICE_LOOKUPS = build_speaker_lookups(
             is_legislative_assembly=False,
             parliament_number=14,
         )
-    ]
+    ],
+    [],
 )
 
 

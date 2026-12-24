@@ -44,6 +44,7 @@ from utils.data_files import (
     get_leave_date_misprints,
     get_leave_heading_years,
     get_leave_line_readings,
+    get_person_name_spellings,
 )
 from utils.database_label import get_database_label
 from utils.leave_entry import YEAR_ORDER_BREAK_GROUP, get_leave_gap_days
@@ -1062,7 +1063,9 @@ def _write_draw_files(
 def _get_sitting_id_to_speaker_id_to_entry_line(
     session: Session, sitting_ids: list[int]
 ) -> dict[int, dict[int, str]]:
-    lookups = build_speaker_lookups(CRUDSpeaker(session).get_all())
+    lookups = build_speaker_lookups(
+        CRUDSpeaker(session).get_all(), get_person_name_spellings()
+    )
     sitting_id_to_speaker_id_to_entry_line: dict[int, dict[int, str]] = defaultdict(
         dict
     )

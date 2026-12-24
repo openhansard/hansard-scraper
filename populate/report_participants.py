@@ -48,6 +48,7 @@ from services.report_participant import (
 )
 from services.speaker_link import resolve_speech_speaker_id
 from utils.asker_candidate import AskerCandidate
+from utils.data_files import get_person_name_spellings
 from utils.office import Office, get_header_entries, get_label_office
 from utils.speaker_resolution import SpeakerLookups
 
@@ -343,7 +344,7 @@ def get_report_participant_plan(
         for speaker in speakers
         if speaker.id is not None
     }
-    lookups = build_speaker_lookups(speakers)
+    lookups = build_speaker_lookups(speakers, get_person_name_spellings())
     office_sources = _OfficeSources()
     plan = ReportParticipantPlan()
     sorted_report_ids = sorted(report_ids)

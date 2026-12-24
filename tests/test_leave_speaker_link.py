@@ -46,8 +46,8 @@ _SPEAKERS = [
     _build_speaker("Tan Wu Meng"),
     _build_speaker("Tan Wu Meng"),
 ]
-_LOOKUPS = build_speaker_lookups(_SPEAKERS)
-_INVERTED_NAME_TO_CANONICAL = build_inverted_name_to_canonical(_SPEAKERS)
+_LOOKUPS = build_speaker_lookups(_SPEAKERS, [])
+_INVERTED_NAME_TO_CANONICAL = build_inverted_name_to_canonical(_SPEAKERS, [])
 _NAME_PARLIAMENT_NUMBER_TO_SPEAKER_ID = {
     ("Lee Hsien Loong", _PARLIAMENT_NUMBER): _LEE_SPEAKER_ID,
     ("S. Iswaran", _PARLIAMENT_NUMBER): _ISWARAN_SPEAKER_ID,
@@ -256,7 +256,7 @@ _JULY_1997_ATTENDANCE = (
 
 
 def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
-    lookups = build_speaker_lookups(_JULY_1997_SPEAKERS)
+    lookups = build_speaker_lookups(_JULY_1997_SPEAKERS, [])
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]] = {}
     sitting_entries = []
     for entry_name in get_sitting_entry_names(
@@ -285,7 +285,7 @@ def _get_july_1997_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
         build_leave_name_lookups(
             _JULY_1997_SPEAKERS,
             lookups,
-            build_inverted_name_to_canonical(_JULY_1997_SPEAKERS),
+            build_inverted_name_to_canonical(_JULY_1997_SPEAKERS, []),
             [],
         ),
         entry_name_key_to_speaker_ids,
@@ -360,8 +360,8 @@ def _get_forms_link(name: str) -> Optional[LeaveEntrySpeakerLink]:
         _FORMS_PARLIAMENT_NUMBER,
         build_leave_name_lookups(
             _FORMS_SPEAKERS,
-            build_speaker_lookups(_FORMS_SPEAKERS),
-            build_inverted_name_to_canonical(_FORMS_SPEAKERS),
+            build_speaker_lookups(_FORMS_SPEAKERS, []),
+            build_inverted_name_to_canonical(_FORMS_SPEAKERS, []),
             [],
         ),
         {},
@@ -429,8 +429,8 @@ def test_a_clean_name_key_that_two_speakers_hold_links_nothing() -> None:
             _FORMS_PARLIAMENT_NUMBER,
             build_leave_name_lookups(
                 speakers,
-                build_speaker_lookups(speakers),
-                build_inverted_name_to_canonical(speakers),
+                build_speaker_lookups(speakers, []),
+                build_inverted_name_to_canonical(speakers, []),
                 [],
             ),
             {},
@@ -462,8 +462,8 @@ def _get_assembly_link(
         0,
         build_leave_name_lookups(
             speakers,
-            build_speaker_lookups(speakers),
-            build_inverted_name_to_canonical(speakers),
+            build_speaker_lookups(speakers, []),
+            build_inverted_name_to_canonical(speakers, []),
             [],
         ),
         {},
@@ -493,8 +493,8 @@ def test_a_listed_misprint_links_the_name_it_reads_as() -> None:
         _FORMS_PARLIAMENT_NUMBER,
         build_leave_name_lookups(
             _FORMS_SPEAKERS,
-            build_speaker_lookups(_FORMS_SPEAKERS),
-            build_inverted_name_to_canonical(_FORMS_SPEAKERS),
+            build_speaker_lookups(_FORMS_SPEAKERS, []),
+            build_inverted_name_to_canonical(_FORMS_SPEAKERS, []),
             [
                 LeaveNameMisprint(
                     printed="Mr Lee Yock Sunn",
@@ -546,8 +546,8 @@ def _get_short_name_link(
         _SHORT_NAME_PARLIAMENT_NUMBER,
         build_leave_name_lookups(
             _SHORT_NAME_SPEAKERS,
-            build_speaker_lookups(_SHORT_NAME_SPEAKERS),
-            build_inverted_name_to_canonical(_SHORT_NAME_SPEAKERS),
+            build_speaker_lookups(_SHORT_NAME_SPEAKERS, []),
+            build_inverted_name_to_canonical(_SHORT_NAME_SPEAKERS, []),
             [],
         ),
         {},
