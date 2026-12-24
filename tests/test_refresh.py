@@ -62,6 +62,7 @@ from exceptions import (
     HansardRefreshRunError,
 )
 from gateway.http import MAX_RETRIES
+from populate.budget_reports import BudgetRefresh
 from populate.report_askers import REPORT_ASKER_REPORT_TYPES
 from schemas.hansard_report_response import (
     HansardReportNewResponse,
@@ -1837,6 +1838,30 @@ def test_unread_division_openings_are_alerted_once_for_the_run(
     ]
     assert len(division_messages) == 1
     assert f"report ids {_UNREAD_REPORT_ID}" in division_messages[0]
+
+
+def test_unread_budget_lines_and_a_failed_budget_step_are_alerted(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    monkeypatch.setattr(
+        refresh_runs,
+        "populate_budget_reports",
+        lambda session, report_ids: BudgetRefresh([_UNREAD_REPORT_ID], "ValueError"),
+    )
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    budget_messages = [message for message in alerts.messages if "Budget" in message]
+    [unread_message, failure_message] = budget_messages
+    assert f"report ids {_UNREAD_REPORT_ID}" in unread_message
+    assert "The Budget step failed (ValueError)" in failure_message
 
 
 def test_a_division_failure_rolls_back_the_month(

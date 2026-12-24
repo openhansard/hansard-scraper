@@ -525,6 +525,20 @@ def build_unread_division_openings_message(report_ids: list[int]) -> str:
     )
 
 
+def build_unread_budget_lines_message(report_ids: list[int]) -> str:
+    return (
+        f"{len(report_ids)} new reports hold a sum line or list of heads the Budget rule could not read (report ids {_get_capped_list_text([str(report_id) for report_id in report_ids])}). "
+        "Compare each with the wordings in services/budget.py."
+    )
+
+
+def build_budget_failure_message(failure_names: list[str]) -> str:
+    return (
+        f"The Budget step failed ({_get_capped_list_text(sorted(set(failure_names)))}) and added nothing for those reports. The run did not fail. "
+        "Read the run log, then run python -m scripts.apply_budget_reports --commit."
+    )
+
+
 def build_minutes_index_skipped_message(reason: str) -> str:
     return f"Minutes index page not read: {reason}. The run did not fail, and the next run reads the page again."
 

@@ -141,6 +141,21 @@ class CRUDBillReport:
         )
         return [BillReadingRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_reading_rows_by_bill_class_and_role_and_report_ids(
+        self, bill_class: BillClass, role: BillReportRole, report_ids: list[int]
+    ) -> list[BillReadingRow]:
+        statement = (
+            select(Report.report_id, Bill.title, Bill.first_sitting_date)
+            .select_from(BillReport)
+            .join(Bill, col(BillReport.bill_id) == col(Bill.id))
+            .join(Report, col(BillReport.report_id) == col(Report.id))
+            .where(Bill.bill_class == bill_class)
+            .where(BillReport.role == role)
+            .where(col(BillReport.report_id).in_(report_ids))
+            .order_by(col(Bill.first_sitting_date), col(Report.report_id))
+        )
+        return [BillReadingRow(*row) for row in self.session.exec(statement).all()]
+
     def delete_by_ids(self, bill_report_ids: list[int]) -> None:
         if not bill_report_ids:
             return

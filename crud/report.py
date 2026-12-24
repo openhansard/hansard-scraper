@@ -404,6 +404,23 @@ class CRUDReport:
         )
         return [ReportSubtitleRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_subtitle_rows_by_report_types_and_sitting_dates(
+        self, report_types: tuple[ReportType, ...], sitting_dates: list[datetime]
+    ) -> list[ReportSubtitleRow]:
+        statement = (
+            select(
+                Report.id,
+                Report.report_id,
+                Report.sitting_date,
+                Report.title,
+                Report.subtitle,
+            )
+            .where(col(Report.report_type).in_(report_types))
+            .where(col(Report.sitting_date).in_(sitting_dates))
+            .order_by(col(Report.sitting_date), col(Report.id))
+        )
+        return [ReportSubtitleRow(*row) for row in self.session.exec(statement).all()]
+
     def get_sitting_date_title_rows_by_report_types_not_in_and_title_regex(
         self, report_types: tuple[ReportType, ...], pattern: str
     ) -> list[ReportSittingDateTitleRow]:

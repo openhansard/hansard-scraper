@@ -47,6 +47,7 @@ from populate.attached_files import populate_attached_files
 from populate.attendance_offices import populate_attendance_offices
 from populate.attribution_figures import get_attribution_figures
 from populate.bill_speakers import populate_bill_speakers
+from populate.budget_reports import populate_budget_reports
 from populate.divisions import populate_divisions
 from populate.leave_periods import populate_leave_periods
 from populate.office_printed_ranges import populate_office_printed_ranges
@@ -91,6 +92,7 @@ from services.hansard_website import (
 from services.printed_place import PlaceableReport, get_printed_places
 from services.refresh import (
     build_attached_file_list_reason,
+    build_budget_failure_message,
     build_error_bodies_reason,
     build_failure_message,
     build_field_mapping_reason,
@@ -105,6 +107,7 @@ from services.refresh import (
     build_unlinked_labels_message,
     build_unlinked_reason,
     build_unplaced_office_titles_message,
+    build_unread_budget_lines_message,
     build_unread_division_openings_message,
     get_alert_error_text,
     get_dates_between,
@@ -223,6 +226,8 @@ class RunResult:
     figures: Optional[dict[str, object]] = None
     held_reports_to_alert: list[HeldReport] = field(default_factory=list)
     report_ids_with_unread_division_openings: list[int] = field(default_factory=list)
+    report_ids_with_unread_budget_lines: list[int] = field(default_factory=list)
+    budget_failure_names: list[str] = field(default_factory=list)
     label_to_row_count: dict[str, int] = field(default_factory=dict)
     whole_name_labels: set[str] = field(default_factory=set)
     late_sitting_dates: list[str] = field(default_factory=list)
@@ -768,6 +773,10 @@ def _write_window_rows(
     )
     populate_recorded_dissents(session, report_ids)
     populate_put_forward(session, report_ids)
+    budget_refresh = populate_budget_reports(session, report_ids)
+    window_result.report_ids_with_unread_budget_lines = budget_refresh.unread_report_ids
+    if budget_refresh.failure_name is not None:
+        window_result.budget_failure_names.append(budget_refresh.failure_name)
 
     window_result.website_responses_added = len(hansard_website_responses)
     window_result.reports_added = len(reports)
@@ -914,6 +923,10 @@ def _add_window_result(run_result: RunResult, window_result: RunResult) -> None:
     run_result.report_ids_with_unread_division_openings.extend(
         window_result.report_ids_with_unread_division_openings
     )
+    run_result.report_ids_with_unread_budget_lines.extend(
+        window_result.report_ids_with_unread_budget_lines
+    )
+    run_result.budget_failure_names.extend(window_result.budget_failure_names)
     for label, row_count in window_result.label_to_row_count.items():
         run_result.label_to_row_count[label] = (
             run_result.label_to_row_count.get(label, 0) + row_count
@@ -940,6 +953,14 @@ def _send_success_alerts(run_result: RunResult) -> None:
                 run_result.report_ids_with_unread_division_openings
             )
         )
+    if run_result.report_ids_with_unread_budget_lines:
+        _send_alert(
+            build_unread_budget_lines_message(
+                run_result.report_ids_with_unread_budget_lines
+            )
+        )
+    if run_result.budget_failure_names:
+        _send_alert(build_budget_failure_message(run_result.budget_failure_names))
     if is_held_report_count_over_limit(run_result.reports_held_without_text):
         _send_alert(
             build_many_held_reports_message(run_result.reports_held_without_text)

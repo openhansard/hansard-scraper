@@ -9,6 +9,7 @@ from services.refresh import (
     MAX_NEW_HITS_WITHOUT_TEXT,
     RECHECK_WINDOW_DAYS,
     build_attached_file_list_reason,
+    build_budget_failure_message,
     build_changed_report_message,
     build_failure_message,
     build_field_mapping_reason,
@@ -22,6 +23,7 @@ from services.refresh import (
     build_summary_message,
     build_unlinked_labels_message,
     build_unlinked_reason,
+    build_unread_budget_lines_message,
     build_unread_division_openings_message,
     get_alert_error_text,
     get_content_hash,
@@ -312,6 +314,14 @@ def test_labels_message_with_chair_forms_only_has_one_line_and_no_advice() -> No
         message
         == "Chair forms, left unlinked on purpose: The Chairman (3 rows); Mr Chairman (1 rows)."
     )
+
+
+def test_the_budget_messages_name_the_reports_and_the_failures_once() -> None:
+    unread_message = build_unread_budget_lines_message([101, 102])
+    failure_message = build_budget_failure_message(["ValueError", "ValueError"])
+
+    assert "report ids 101; 102" in unread_message
+    assert "failed (ValueError)" in failure_message
 
 
 def test_unread_division_openings_message_lists_the_ids_up_to_the_limit() -> None:

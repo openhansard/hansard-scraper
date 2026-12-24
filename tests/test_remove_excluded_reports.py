@@ -16,6 +16,7 @@ from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill_report_speaker import BillReportSpeaker
 from database.bill_stage_line import BillStageLine
+from database.budget import BudgetLine, BudgetReport
 from database.division import Division
 from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
@@ -33,6 +34,8 @@ from database.speech import Speech
 from enums import (
     AttachedFilePointerShape,
     BillStage,
+    BudgetLineKind,
+    BudgetReportKind,
     DivisionCountSource,
     DivisionListStatus,
     DivisionVoteChoice,
@@ -344,6 +347,36 @@ def _get_speech_count(session: Session) -> int:
 def _get_put_to_report_ids(session: Session) -> list[str]:
     session.expire_all()
     return sorted(session.exec(select(ReportPutTo.sprs_report_id)).all())
+
+
+def _add_budget_rows(session: Session, report_id: str) -> None:
+    session.add(
+        BudgetReport(
+            financial_year=2026,
+            kind=BudgetReportKind.HEAD_DEBATE,
+            is_on_account=False,
+            sprs_report_id=report_id,
+        )
+    )
+    session.add(
+        BudgetLine(
+            ordinal=1,
+            position=0,
+            kind=BudgetLineKind.TOTAL,
+            sprs_report_id=report_id,
+        )
+    )
+    session.commit()
+
+
+def _get_budget_sprs_report_ids(session: Session) -> list[str]:
+    session.expire_all()
+    return sorted(
+        [
+            *session.exec(select(BudgetReport.sprs_report_id)).all(),
+            *session.exec(select(BudgetLine.sprs_report_id)).all(),
+        ]
+    )
 
 
 def _get_asker_report_ids(session: Session) -> list[str]:
@@ -886,6 +919,23 @@ def test_commit_deletes_the_removed_reports_put_tos_and_keeps_the_others(
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_put_to_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+
+
+def test_commit_deletes_the_removed_reports_budget_rows_and_keeps_the_others(
+    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _add_budget_rows(scratch_session, _EXCLUDED_REPORT_ID)
+    _add_budget_rows(scratch_session, _KEPT_REPORT_ID)
+
+    remove_excluded_reports_script.remove_excluded_reports(True, None)
+
+    assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
+    assert _get_budget_sprs_report_ids(scratch_session) == [
+        _KEPT_REPORT_ID,
+        _KEPT_REPORT_ID,
+    ]
 
 
 def test_the_plan_counts_the_minutes_division_and_vote_rows(

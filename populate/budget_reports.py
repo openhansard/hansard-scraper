@@ -20,6 +20,7 @@ from enums import (
     ReportType,
 )
 from exceptions import HansardHandKeptEntryError, HansardWriteCheckError
+from logs import logger
 from services.budget import (
     BudgetReportReading,
     build_budget_readings,
@@ -38,6 +39,12 @@ class BudgetPlan:
     budget_lines: list[BudgetLine]
     year_to_report_count: Counter[int]
     unread_report_ids: list[int]
+
+
+@dataclass(frozen=True)
+class BudgetRefresh:
+    unread_report_ids: list[int]
+    failure_name: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -152,6 +159,47 @@ def get_budget_plan(session: Session) -> BudgetPlan:
     )
 
 
+def get_report_budget_plan(session: Session, report_ids: list[int]) -> BudgetPlan:
+    context_rows = CRUDReport(session).get_context_rows_by_ids(report_ids)
+    day_report_rows = CRUDReport(
+        session
+    ).get_subtitle_rows_by_report_types_and_sitting_dates(
+        _BUDGET_REPORT_TYPES,
+        sorted(
+            {
+                context_row.sitting_date
+                for context_row in context_rows
+                if context_row.report_type == ReportType.BUDGET
+            }
+        ),
+    )
+    budget_readings = build_budget_readings(
+        day_report_rows,
+        _get_report_id_to_speech_rows(
+            session, [report_row.id for report_row in day_report_rows]
+        ),
+        _get_hand_kept_kinds(),
+    )
+    sprs_report_ids = {context_row.report_id for context_row in context_rows}
+    supply_bill_readings = build_supply_bill_readings(
+        CRUDBillReport(session).get_reading_rows_by_bill_class_and_role_and_report_ids(
+            BillClass.SUPPLY, BillReportRole.READING, report_ids
+        )
+    )
+    return _build_plan(
+        [
+            *(
+                reading
+                for reading in budget_readings.reports
+                if reading.sprs_report_id in sprs_report_ids
+            ),
+            *supply_bill_readings,
+        ],
+        budget_readings.year_to_report_count,
+        day_report_rows,
+    )
+
+
 def get_budget_counts(
     budget_reports: Sequence[Union[BudgetReport, BudgetReportRow]],
     budget_lines: Sequence[Union[BudgetLine, BudgetLineRow]],
@@ -202,3 +250,45 @@ def write_budget_plan(session: Session, plan: BudgetPlan) -> None:
             CRUDBudgetReport(session).get_rows(), CRUDBudgetLine(session).get_rows()
         ),
     )
+
+
+# NOTE: inserts only, because the refresh role has no DELETE grant, and a report whose row is stored is skipped so a rerun adds nothing
+def _add_report_budget_rows(session: Session, report_ids: list[int]) -> list[int]:
+    plan = get_report_budget_plan(session, report_ids)
+    # NOTE: a day with no Budget report reads neither table, so it does not alert before the migration
+    if not plan.budget_reports:
+        return plan.unread_report_ids
+    stored_sprs_report_ids = {
+        stored_row.sprs_report_id
+        for stored_row in CRUDBudgetReport(session).get_rows_by_sprs_report_ids(
+            [budget_report.sprs_report_id for budget_report in plan.budget_reports]
+        )
+    }
+    new_budget_reports = [
+        budget_report
+        for budget_report in plan.budget_reports
+        if budget_report.sprs_report_id not in stored_sprs_report_ids
+    ]
+    new_budget_lines = [
+        budget_line
+        for budget_line in plan.budget_lines
+        if budget_line.sprs_report_id not in stored_sprs_report_ids
+    ]
+    CRUDBudgetReport(session).add_many(new_budget_reports)
+    CRUDBudgetLine(session).add_many(new_budget_lines)
+    logger.info(
+        f"Budget: added {len(new_budget_reports)} reports and {len(new_budget_lines)} lines"
+    )
+    return plan.unread_report_ids
+
+
+def populate_budget_reports(session: Session, report_ids: list[int]) -> BudgetRefresh:
+    try:
+        with session.begin_nested():
+            return BudgetRefresh(_add_report_budget_rows(session, report_ids), None)
+    except Exception as unexpected_failure:  # noqa: BLE001 apply_budget_reports can rebuild these rows, so a failure here must not cost the day's reports
+        failure_name = type(unexpected_failure).__name__
+        logger.error(
+            f"Budget: the step failed and added nothing: {failure_name}: {unexpected_failure}"
+        )
+        return BudgetRefresh([], failure_name)
