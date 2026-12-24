@@ -1,6 +1,6 @@
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Optional
@@ -21,7 +21,9 @@ from utils.names import (
     INVERTED_NAME_SEPARATOR,
     OPENING_PARENTHESIS,
     TITLE_PREFIXES,
+    fold_mohamed,
     invert_to_natural,
+    is_holding_mohamed,
     normalize_name,
     period_normalize,
     strip_bin,
@@ -30,6 +32,7 @@ from utils.names import (
 from utils.parliament_numbers import infer_parliament
 from utils.sitting_dates import parse_sitting_date
 from utils.speaker_resolution import (
+    NameLookups,
     SpeakerLookups,
     normalize_for_lookup,
     resolve_canonical_name,
@@ -312,40 +315,49 @@ def _build_spelling_forms(
     return spelling_forms
 
 
-def _get_name_word_sets(name: str) -> set[frozenset[str]]:
-    surname, _, _ = name.partition(INVERTED_NAME_SEPARATOR)
-    return {
-        frozenset(period_normalize(strip_bin(name_form)).split())
-        for name_form in (invert_to_natural(name) or name, surname)
-    }
+def _build_roster_forms(speakers: list[Speaker]) -> list[_NameForm]:
+    return [
+        _NameForm(speaker.name, speaker.name, speaker.parliament_number)
+        for speaker in speakers
+    ]
+
+
+def _get_folded_words(name: str) -> frozenset[str]:
+    natural_name = invert_to_natural(name) or name
+    return frozenset(period_normalize(strip_bin(fold_mohamed(natural_name))).split())
+
+
+# NOTE: a surname counts too, because the inverted lookup links a surname of two or more words by itself.
+def _build_folded_words_key_to_canonical_names(
+    name_forms: list[_NameForm],
+) -> dict[tuple[frozenset[str], int], set[str]]:
+    folded_words_key_to_canonical_names: defaultdict[
+        tuple[frozenset[str], int], set[str]
+    ] = defaultdict(set)
+    for name_form in name_forms:
+        surname, _, _ = name_form.name.partition(INVERTED_NAME_SEPARATOR)
+        for name in (name_form.name, surname):
+            folded_words_key_to_canonical_names[
+                (_get_folded_words(name), name_form.parliament_number)
+            ].add(name_form.canonical_name)
+    return folded_words_key_to_canonical_names
 
 
 # NOTE: the roster lookups drop a key two members share, so a missing key is no proof that a spelling is free.
 def _validate_can_add_spelling_forms(
     speakers: list[Speaker], spelling_forms: list[_NameForm]
 ) -> None:
-    key_to_canonical_names: dict[tuple[frozenset[str], int], set[str]] = {}
-    name_forms = [
-        *(
-            _NameForm(speaker.name, speaker.name, speaker.parliament_number)
-            for speaker in speakers
-        ),
-        *spelling_forms,
-    ]
-    for name_form in name_forms:
-        for word_set in _get_name_word_sets(name_form.name):
-            key_to_canonical_names.setdefault(
-                (word_set, name_form.parliament_number), set()
-            ).add(name_form.canonical_name)
+    folded_words_key_to_canonical_names = _build_folded_words_key_to_canonical_names(
+        [*_build_roster_forms(speakers), *spelling_forms]
+    )
     for spelling_form in spelling_forms:
-        for word_set in _get_name_word_sets(spelling_form.name):
-            canonical_names = key_to_canonical_names[
-                (word_set, spelling_form.parliament_number)
-            ]
-            if len(canonical_names) > 1:
-                raise HansardDataFileError(
-                    f"data/person_name_spellings.json gives {spelling_form.name!r} to {spelling_form.canonical_name!r} in Parliament {spelling_form.parliament_number}, where it reads as {sorted(canonical_names)}"
-                )
+        canonical_names = folded_words_key_to_canonical_names[
+            (_get_folded_words(spelling_form.name), spelling_form.parliament_number)
+        ]
+        if len(canonical_names) > 1:
+            raise HansardDataFileError(
+                f"data/person_name_spellings.json gives {spelling_form.name!r} to {spelling_form.canonical_name!r} in Parliament {spelling_form.parliament_number}, where it reads as {sorted(canonical_names)}"
+            )
 
 
 def _get_validated_spelling_forms(
@@ -356,7 +368,7 @@ def _get_validated_spelling_forms(
     return spelling_forms
 
 
-def _build_name_form_lookups(name_forms: list[_NameForm]) -> SpeakerLookups:
+def _build_name_form_lookups(name_forms: list[_NameForm]) -> NameLookups:
     direct: dict[tuple[str, int], str] = {}
     bin_free: dict[tuple[str, int], str] = {}
     inverted: dict[tuple[str, int], str] = {}
@@ -372,7 +384,7 @@ def _build_name_form_lookups(name_forms: list[_NameForm]) -> SpeakerLookups:
         )
         inverted[(normalize_for_lookup(name), parliament_number)] = canonical_name
         wordset[(frozenset(words), len(words), parliament_number)] = canonical_name
-    return SpeakerLookups(
+    return NameLookups(
         direct=direct,
         bin_free=bin_free,
         inverted=inverted,
@@ -383,12 +395,39 @@ def _build_name_form_lookups(name_forms: list[_NameForm]) -> SpeakerLookups:
     )
 
 
+# NOTE: a folded name two members share links no one, and the tiers that match part of a name stay empty, so they cannot link a third member in its place.
+def _build_mohamed_folded_lookups(
+    speakers: list[Speaker], spelling_forms: list[_NameForm]
+) -> NameLookups:
+    roster_key_to_count = Counter(
+        (speaker.name, speaker.parliament_number) for speaker in speakers
+    )
+    name_forms = [*_build_roster_forms(speakers), *spelling_forms]
+    folded_words_key_to_canonical_names = _build_folded_words_key_to_canonical_names(
+        name_forms
+    )
+    folded_forms: list[_NameForm] = []
+    for name_form in name_forms:
+        canonical_name = name_form.canonical_name
+        parliament_number = name_form.parliament_number
+        if roster_key_to_count[(canonical_name, parliament_number)] > 1:
+            continue
+        folded_words_key = (_get_folded_words(name_form.name), parliament_number)
+        if len(folded_words_key_to_canonical_names[folded_words_key]) > 1:
+            continue
+        folded_forms.extend(
+            _NameForm(fold_mohamed(name), canonical_name, parliament_number)
+            for name in (name_form.name, invert_to_natural(name_form.name))
+            if name is not None and is_holding_mohamed(name)
+        )
+    return _build_name_form_lookups(folded_forms)
+
+
 def build_speaker_lookups(
     speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
 ) -> SpeakerLookups:
-    spelling_lookups = _build_name_form_lookups(
-        _get_validated_spelling_forms(speakers, person_name_spellings)
-    )
+    spelling_forms = _get_validated_spelling_forms(speakers, person_name_spellings)
+    spelling_lookups = _build_name_form_lookups(spelling_forms)
     direct_key_to_canonical_name = _build_direct_lookup(speakers)
     return SpeakerLookups(
         direct=spelling_lookups.direct | direct_key_to_canonical_name,
@@ -399,6 +438,7 @@ def build_speaker_lookups(
         wordset_subset=_build_wordset_subset_lookup(speakers),
         prefix=_build_prefix_lookup(speakers),
         surname_fallback=_build_surname_fallback_lookup(speakers),
+        mohamed_folded=_build_mohamed_folded_lookups(speakers, spelling_forms),
     )
 
 

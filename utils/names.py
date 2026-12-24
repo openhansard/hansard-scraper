@@ -94,7 +94,9 @@ _INITIAL_PERIOD_PATTERN = r"([A-Z])\."
 _WHITESPACE_RUN_PATTERN = r"\s+"
 _BIN_PARTICLE_PATTERN = r"\s+bin(?:te)?\s+"
 _MIDDLE_HAJI_PATTERN = r"\s+(?:[Tt]uan\s+)?(?:[Hh]aji|[Hh]j\.?)\s+"
-_MOHAMED_VARIANT_PATTERN = r"\bMohamad\b|\bMohammed\b|\bMohammad\b"
+_MOHAMED_SPELLING_RE = re.compile(
+    r"\b(?:Mohamed|Mohd|Muhammad|Muhamad|Mohamad|Mohammed|Mohammad)\b", re.IGNORECASE
+)
 _SPACED_INITIALS_PATTERN = r"\b([A-Z])((?:\s+[A-Z])+)\b"
 
 
@@ -119,9 +121,16 @@ def strip_middle_haji(name: str) -> str:
     return re.sub(_MIDDLE_HAJI_PATTERN, _SPACE, name).strip()
 
 
+def fold_mohamed(name: str) -> str:
+    return _MOHAMED_SPELLING_RE.sub(_MOHAMED, name)
+
+
+def is_holding_mohamed(name: str) -> bool:
+    return _MOHAMED_SPELLING_RE.search(name) is not None
+
+
 def spelling_normalize(name: str) -> str:
-    normalized = re.sub(_MOHAMED_VARIANT_PATTERN, _MOHAMED, name)
-    normalized = normalized.replace(_HYPHEN, _SPACE)
+    normalized = name.replace(_HYPHEN, _SPACE)
     normalized = re.sub(
         _SPACED_INITIALS_PATTERN,
         lambda initials_match: initials_match.group(1)

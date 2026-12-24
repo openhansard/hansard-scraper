@@ -131,9 +131,9 @@ def test_surname_only_name_does_not_link() -> None:
 
 
 def test_spelling_variant_name_does_not_link() -> None:
-    speakers = [_build_speaker(1, "Abdul Mohamed", _PARLIAMENT_NUMBER)]
+    speakers = [_build_speaker(1, "Abdul-Rahim Hassan", _PARLIAMENT_NUMBER)]
 
-    assert _resolve("Abdul Mohammed", _PARLIAMENT_NUMBER, speakers) is None
+    assert _resolve("Abdul Rahim Hassan", _PARLIAMENT_NUMBER, speakers) is None
 
 
 def test_name_with_a_haji_inserted_does_not_link() -> None:

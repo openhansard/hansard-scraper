@@ -953,7 +953,7 @@ def test_detach_paired_deletes_the_hansard_breakdown(
 _ATTENDANCE_WORDS_REPORT_ID = "report-attendance-words"
 _ATTENDANCE_WORDS_PARLIAMENT_NUMBER = 10
 _ATTENDANCE_WORDS_PRINTED_NAME = "Mohamad Maidin B P M"
-_ATTENDANCE_WORDS_ROSTER_NAME = "Mohamed Maidin BPM"
+_ATTENDANCE_WORDS_ROSTER_NAME = "Mohamed Maidin Noor BPM"
 _ATTENDANCE_WORDS_LINE = "Division taken: Ayes, 58; Noes, 5; Abstention, Nil."
 
 

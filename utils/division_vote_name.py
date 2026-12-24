@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass
 
 from enums import DivisionVoteChoice
-from utils.names import period_normalize
+from utils.names import fold_mohamed, period_normalize
 
 
 @dataclass(frozen=True)
@@ -27,12 +27,8 @@ _GLUED_CAPITAL_PATTERN = re.compile(r"([a-z])([A-Z])")
 _TRAILING_TITLE_PATTERN = re.compile(r",?\s+(?:Madam|Miss|Mdm|Mrs)$")
 _SINGLE_LETTER_RUN_PATTERN = re.compile(r"\b[A-Z](?:\s+[A-Z])+\b")
 _WHITESPACE_PATTERN = re.compile(r"\s+")
-_MOHAMED_SPELLINGS = frozenset(
-    {"mohammed", "mohamad", "mohd", "mohammad", "muhammad", "muhamad"}
-)
 _LEFT_OUT_WORDS = frozenset({"haji", "hj", "al-haj", "mr", "madam", "dato", "bin"})
 _GLUED_PERIOD_PATTERN = re.compile(r"(?<=[a-z]{2})\.(?=[a-z])")
-_MOHAMED = "mohamed"
 _SPACE = " "
 
 
@@ -79,8 +75,10 @@ def get_vote_lookup_keys(name: str) -> list[str]:
 
 def get_name_words(name: str) -> frozenset[str]:
     return frozenset(
-        _MOHAMED if word in _MOHAMED_SPELLINGS else word
-        for word in _GLUED_PERIOD_PATTERN.sub(_SPACE, period_normalize(name))
+        word
+        for word in _GLUED_PERIOD_PATTERN.sub(
+            _SPACE, period_normalize(fold_mohamed(name))
+        )
         .replace(_COMMA, _SPACE)
         .split()
         if word not in _LEFT_OUT_WORDS

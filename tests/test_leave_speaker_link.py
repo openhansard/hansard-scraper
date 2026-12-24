@@ -70,6 +70,7 @@ def _get_link(
             {},
             {},
             {},
+            {},
         ),
         entry_name_key_to_speaker_ids or {},
         [],

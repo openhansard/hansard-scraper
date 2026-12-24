@@ -34,6 +34,7 @@ from utils.names import (
     LABEL_COLON,
     MP_NAME_SEPARATOR,
     OPENING_PARENTHESIS,
+    fold_mohamed,
     normalize_name,
     strip_title,
 )
@@ -47,9 +48,12 @@ from utils.office import (
 )
 from utils.parliament_numbers import infer_parliament
 from utils.speaker_resolution import (
+    NameLookups,
     SpeakerLookups,
-    resolve_canonical_name,
+    build_strict_name_matches,
+    resolve_folded_canonical_name,
     resolve_strict_canonical_name,
+    resolve_unfolded_canonical_name,
     resolve_whole_canonical_name,
 )
 from utils.speaker_resolution_constants import (
@@ -790,17 +794,23 @@ def _resolve_with_parliament_fallback(
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> ResolvedName:
-    canonical_name = resolve_canonical_name(name, parliament_number, lookups)
-    if canonical_name is not None or parliament_number != COLONIAL_PARLIAMENT_NUMBER:
-        return ResolvedName(canonical_name, parliament_number)
-    for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS:
-        candidate = resolve_canonical_name(name, fallback_parliament_number, lookups)
-        if (
-            candidate
-            and (candidate, fallback_parliament_number)
-            in name_parliament_number_to_speaker_id
-        ):
-            return ResolvedName(candidate, fallback_parliament_number)
+    for resolve_name in (
+        resolve_unfolded_canonical_name,
+        resolve_folded_canonical_name,
+    ):
+        canonical_name = resolve_name(name, parliament_number, lookups)
+        if canonical_name is not None:
+            return ResolvedName(canonical_name, parliament_number)
+        if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
+            continue
+        for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS:
+            candidate = resolve_name(name, fallback_parliament_number, lookups)
+            if (
+                candidate
+                and (candidate, fallback_parliament_number)
+                in name_parliament_number_to_speaker_id
+            ):
+                return ResolvedName(candidate, fallback_parliament_number)
     return ResolvedName(None, parliament_number)
 
 
@@ -860,10 +870,25 @@ def resolve_vote_speaker(
             COLONIAL_PARLIAMENT_NUMBER,
             *COLONIAL_PARLIAMENT_FALLBACKS,
         )
+    # NOTE: a name that already reads as two Members stays unlinked, so the fold waits for a name that reads as none.
+    name_to_match = name
+    name_lookups: NameLookups = lookups
+    if not any(
+        build_strict_name_matches(
+            name, candidate_parliament_number, lookups, inverted_name_to_canonical
+        )
+        for candidate_parliament_number in candidate_parliament_numbers
+    ):
+        name_to_match = fold_mohamed(name)
+        name_lookups = lookups.mohamed_folded
+        inverted_name_to_canonical = lookups.mohamed_folded.inverted
     vote_speaker_matches: list[VoteSpeakerMatch] = []
     for candidate_parliament_number in candidate_parliament_numbers:
         strict_match = resolve_strict_canonical_name(
-            name, candidate_parliament_number, lookups, inverted_name_to_canonical
+            name_to_match,
+            candidate_parliament_number,
+            name_lookups,
+            inverted_name_to_canonical,
         )
         if strict_match is None:
             continue

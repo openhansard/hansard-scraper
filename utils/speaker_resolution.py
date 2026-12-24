@@ -5,6 +5,7 @@ from typing import Optional
 from enums import DivisionVoteNameRule
 from utils.division_vote_name import get_vote_lookup_keys
 from utils.names import (
+    fold_mohamed,
     invert_to_natural,
     normalize_name,
     period_normalize,
@@ -12,6 +13,10 @@ from utils.names import (
     strip_bin,
     strip_middle_haji,
     strip_title,
+)
+from utils.speaker_resolution_constants import (
+    COLONIAL_PARLIAMENT_FALLBACKS,
+    COLONIAL_PARLIAMENT_NUMBER,
 )
 
 _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
@@ -338,7 +343,7 @@ def normalize_for_lookup(name: str) -> str:
 
 
 @dataclass(frozen=True)
-class SpeakerLookups:
+class NameLookups:
     inverted: dict[tuple[str, int], str]
     direct: dict[tuple[str, int], str]
     bin_free: dict[tuple[str, int], str]
@@ -348,10 +353,15 @@ class SpeakerLookups:
     surname_fallback: dict[tuple[str, int], str]
 
 
+@dataclass(frozen=True)
+class SpeakerLookups(NameLookups):
+    mohamed_folded: NameLookups
+
+
 def _get_variant_canonical_name(
     name: str,
     parliament_number: int,
-    lookups: SpeakerLookups,
+    lookups: NameLookups,
     is_using_wordset: bool = True,
 ) -> Optional[str]:
     normalized = period_normalize(name)
@@ -381,15 +391,9 @@ def _get_variant_canonical_name(
     return lookups.prefix.get((normalized, parliament_number))
 
 
-def resolve_canonical_name(
-    name: str, parliament_number: int, lookups: SpeakerLookups
+def _resolve_roster_name(
+    name: str, parliament_number: int, lookups: NameLookups
 ) -> Optional[str]:
-    name = _OCR_FORM_TO_CORRECTED_NAME.get(period_normalize(name), name)
-    canonical_name = NAME_PARLIAMENT_TO_CANONICAL_SPEAKER.get(
-        (period_normalize(name), parliament_number)
-    )
-    if canonical_name:
-        return canonical_name
     canonical_name = lookups.inverted.get(
         (normalize_for_lookup(name), parliament_number)
     )
@@ -432,6 +436,43 @@ def resolve_canonical_name(
     return None
 
 
+def resolve_unfolded_canonical_name(
+    name: str, parliament_number: int, lookups: SpeakerLookups
+) -> Optional[str]:
+    name = _OCR_FORM_TO_CORRECTED_NAME.get(period_normalize(name), name)
+    canonical_name = NAME_PARLIAMENT_TO_CANONICAL_SPEAKER.get(
+        (period_normalize(name), parliament_number)
+    )
+    if canonical_name:
+        return canonical_name
+    return _resolve_roster_name(name, parliament_number, lookups)
+
+
+def resolve_folded_canonical_name(
+    name: str, parliament_number: int, lookups: SpeakerLookups
+) -> Optional[str]:
+    corrected_name = _OCR_FORM_TO_CORRECTED_NAME.get(period_normalize(name), name)
+    return _resolve_roster_name(
+        fold_mohamed(corrected_name), parliament_number, lookups.mohamed_folded
+    )
+
+
+# NOTE: the fold never takes a name another tier links, so an Assembly name that a later Parliament's roster holds as printed is left to the colonial fallback.
+def resolve_canonical_name(
+    name: str, parliament_number: int, lookups: SpeakerLookups
+) -> Optional[str]:
+    canonical_name = resolve_unfolded_canonical_name(name, parliament_number, lookups)
+    if canonical_name is not None:
+        return canonical_name
+    if parliament_number == COLONIAL_PARLIAMENT_NUMBER and any(
+        resolve_unfolded_canonical_name(name, fallback_parliament_number, lookups)
+        is not None
+        for fallback_parliament_number in COLONIAL_PARLIAMENT_FALLBACKS
+    ):
+        return None
+    return resolve_folded_canonical_name(name, parliament_number, lookups)
+
+
 # NOTE: only the tiers that need every word of the name; the hand list, the spelling, subset and prefix tiers and the surname fallback can match on part of a name.
 def resolve_whole_canonical_name(
     name: str, parliament_number: int, lookups: SpeakerLookups
@@ -454,7 +495,7 @@ class StrictNameMatch:
 def _build_strict_matches(
     name: str,
     parliament_number: int,
-    lookups: SpeakerLookups,
+    lookups: NameLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
     rule: Optional[DivisionVoteNameRule],
 ) -> list[StrictNameMatch]:
@@ -491,7 +532,7 @@ def _build_strict_matches(
 def _build_name_form_matches(
     name: str,
     parliament_number: int,
-    lookups: SpeakerLookups,
+    lookups: NameLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
 ) -> list[StrictNameMatch]:
     matches: list[StrictNameMatch] = []
@@ -541,20 +582,31 @@ def _build_name_form_matches(
     return matches
 
 
-# NOTE: the printed form's matches come first, so a link it makes keeps its rule; every form must agree on one Member.
-def resolve_strict_canonical_name(
+def build_strict_name_matches(
     name: str,
     parliament_number: int,
-    lookups: SpeakerLookups,
+    lookups: NameLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
-) -> Optional[StrictNameMatch]:
-    matches = [
+) -> list[StrictNameMatch]:
+    return [
         match
         for name_form in dict.fromkeys((name, *get_vote_lookup_keys(name)))
         for match in _build_name_form_matches(
             name_form, parliament_number, lookups, inverted_name_to_canonical
         )
     ]
+
+
+# NOTE: the printed form's matches come first, so a link it makes keeps its rule; every form must agree on one Member.
+def resolve_strict_canonical_name(
+    name: str,
+    parliament_number: int,
+    lookups: NameLookups,
+    inverted_name_to_canonical: dict[tuple[str, int], str],
+) -> Optional[StrictNameMatch]:
+    matches = build_strict_name_matches(
+        name, parliament_number, lookups, inverted_name_to_canonical
+    )
     if len({match.canonical_name for match in matches}) != 1:
         return None
     return matches[0]

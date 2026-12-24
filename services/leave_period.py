@@ -28,7 +28,12 @@ from utils.leave_entry import (
     get_nearest_year_dates,
     get_open_period_candidate_years,
 )
-from utils.names import invert_to_natural, normalize_name, strip_title
+from utils.names import (
+    fold_mohamed,
+    invert_to_natural,
+    normalize_name,
+    strip_title,
+)
 from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
 from utils.speaker_resolution_constants import (
     COLONIAL_PARLIAMENT_FALLBACKS,
@@ -147,6 +152,7 @@ class LeaveNameLookups:
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
     speaker_id_to_person_id: dict[int, Optional[int]]
     clean_name_key_to_speaker_ids: dict[tuple[str, int], list[int]]
+    folded_name_key_to_speaker_ids: dict[tuple[str, int], list[int]]
     printed_name_to_reading: dict[str, str]
     speaker_id_to_name_words: dict[int, frozenset[str]]
 
@@ -172,12 +178,29 @@ def _build_clean_name_key_to_speaker_ids(
     return clean_name_key_to_speaker_ids
 
 
+def _build_folded_name_key_to_speaker_ids(
+    clean_name_key_to_speaker_ids: dict[tuple[str, int], list[int]],
+) -> dict[tuple[str, int], list[int]]:
+    folded_name_key_to_speaker_ids: defaultdict[tuple[str, int], list[int]] = (
+        defaultdict(list)
+    )
+    for (
+        clean_name_key,
+        parliament_number,
+    ), speaker_ids in clean_name_key_to_speaker_ids.items():
+        folded_name_key_to_speaker_ids[
+            (fold_mohamed(clean_name_key), parliament_number)
+        ].extend(speaker_ids)
+    return folded_name_key_to_speaker_ids
+
+
 def build_leave_name_lookups(
     speakers: list[Speaker],
     speaker_lookups: SpeakerLookups,
     inverted_name_to_canonical: dict[tuple[str, int], str],
     leave_name_misprints: list[LeaveNameMisprint],
 ) -> LeaveNameLookups:
+    clean_name_key_to_speaker_ids = _build_clean_name_key_to_speaker_ids(speakers)
     return LeaveNameLookups(
         speaker_lookups,
         inverted_name_to_canonical,
@@ -191,7 +214,8 @@ def build_leave_name_lookups(
             for speaker in speakers
             if speaker.id is not None
         },
-        _build_clean_name_key_to_speaker_ids(speakers),
+        clean_name_key_to_speaker_ids,
+        _build_folded_name_key_to_speaker_ids(clean_name_key_to_speaker_ids),
         {
             leave_name_misprint.printed: leave_name_misprint.reading
             for leave_name_misprint in leave_name_misprints
@@ -249,17 +273,18 @@ def _get_roster_name_form_speaker_ids(
     return speaker_ids
 
 
-def _get_clean_name_speaker_ids(
-    name: str, parliament_number: int, leave_name_lookups: LeaveNameLookups
+def _get_name_key_speaker_ids(
+    name_key: str,
+    parliament_number: int,
+    name_key_to_speaker_ids: dict[tuple[str, int], list[int]],
 ) -> list[int]:
-    clean_name_key = get_leave_clean_name_key(name)
     return [
         speaker_id
         for roster_parliament_number in _get_roster_parliament_numbers(
             parliament_number
         )
-        for speaker_id in leave_name_lookups.clean_name_key_to_speaker_ids.get(
-            (clean_name_key, roster_parliament_number), []
+        for speaker_id in name_key_to_speaker_ids.get(
+            (name_key, roster_parliament_number), []
         )
     ]
 
@@ -327,12 +352,15 @@ def get_leave_entry_speaker_link(
         )
     if parliament_number is None:
         return None
+    clean_name_key = get_leave_clean_name_key(name_to_link)
     speaker_id = _get_one_member_speaker_id(
         _get_roster_name_form_speaker_ids(
             name_to_link, parliament_number, leave_name_lookups
         )
-        or _get_clean_name_speaker_ids(
-            name_to_link, parliament_number, leave_name_lookups
+        or _get_name_key_speaker_ids(
+            clean_name_key,
+            parliament_number,
+            leave_name_lookups.clean_name_key_to_speaker_ids,
         ),
         leave_name_lookups.speaker_id_to_person_id,
     )
@@ -341,8 +369,20 @@ def get_leave_entry_speaker_link(
     short_name_speaker_id = _get_short_name_speaker_id(
         name_to_link, sitting_entries, leave_name_lookups.speaker_id_to_name_words
     )
-    if short_name_speaker_id is None:
+    if short_name_speaker_id is not None:
+        return LeaveEntrySpeakerLink(
+            short_name_speaker_id, LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+        )
+    folded_name_speaker_id = _get_one_member_speaker_id(
+        _get_name_key_speaker_ids(
+            fold_mohamed(clean_name_key),
+            parliament_number,
+            leave_name_lookups.folded_name_key_to_speaker_ids,
+        ),
+        leave_name_lookups.speaker_id_to_person_id,
+    )
+    if folded_name_speaker_id is None:
         return None
     return LeaveEntrySpeakerLink(
-        short_name_speaker_id, LeaveSpeakerLinkSource.SITTING_ATTENDANCE_ENTRY
+        folded_name_speaker_id, LeaveSpeakerLinkSource.ROSTER_NAME
     )
