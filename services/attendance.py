@@ -299,6 +299,13 @@ class _NameForm:
     parliament_number: int
 
 
+# NOTE: stage 7 and stage 8 of a rebuild run before stage 9 sets person ids; until then a shared roster name stands for the person, as stage 9 joins every row of one name.
+def _is_same_person(speaker: Speaker, other_speaker: Speaker) -> bool:
+    if speaker.person_id is None or other_speaker.person_id is None:
+        return speaker.name == other_speaker.name
+    return speaker.person_id == other_speaker.person_id
+
+
 # NOTE: an entry whose member has no row is skipped here, because stage 9 refuses it (build_person_name_spellings).
 def _build_spelling_forms(
     speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
@@ -319,11 +326,7 @@ def _build_spelling_forms(
                 person_name_spelling.spelling, speaker.name, speaker.parliament_number
             )
             for speaker in speakers
-            if speaker is member_speaker
-            or (
-                speaker.person_id is not None
-                and speaker.person_id == member_speaker.person_id
-            )
+            if _is_same_person(speaker, member_speaker)
         )
     return spelling_forms
 

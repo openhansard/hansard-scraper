@@ -387,7 +387,7 @@ One row per individual, grouping the per-parliament `Speaker` rows. Derived and 
 
 ### PersonNameSpelling
 
-One row per person and spelling in a spelling note, loaded by stage 9 from `data/person_name_spellings.json`. The table holds what the file holds. See [ADR 0017](adr/0017-elected-members-take-the-elections-departments-spelling.md). The site reads this table. The name resolver reads the file, not the table: every spelling except an `OTHER_NAME` links to the member like a roster name, in each Parliament the person sat in.
+One row per person and spelling in a spelling note, loaded by stage 9 from `data/person_name_spellings.json`. The table holds what the file holds. See [ADR 0017](adr/0017-elected-members-take-the-elections-departments-spelling.md). The site reads this table. The name resolver reads the file, not the table: every spelling except an `OTHER_NAME` links to the member like a roster name, in each Parliament the person sat in. Before stage 9 sets `person_id`, as in a rebuild from an empty database, the member's rows are those with the same roster name.
 
 | Field | Type | Meaning |
 |---|---|---|

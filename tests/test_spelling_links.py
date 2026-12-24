@@ -170,15 +170,57 @@ def test_a_name_that_is_not_a_spelling_is_not_a_form_of_the_member() -> None:
     assert resolve_canonical_name(_OTHER_SPELLING, 7, lookups) is None
 
 
-def test_a_spelling_reaches_only_its_own_row_before_the_person_ids_are_set() -> None:
+@pytest.mark.parametrize(
+    ("member_person_id", "person_id", "is_reached"),
+    [
+        (None, None, True),
+        (100, None, True),
+        (None, 100, True),
+        (100, 100, True),
+        (100, 200, False),
+    ],
+)
+def test_a_spelling_reaches_a_row_of_the_same_roster_name_until_person_ids_part_them(
+    member_person_id: Optional[int], person_id: Optional[int], is_reached: bool
+) -> None:
     speakers = [
-        _build_speaker(1, _MEMBER_NAME, 7, None),
-        _build_speaker(2, _MEMBER_NAME, 8, None),
+        _build_speaker(1, _MEMBER_NAME, 7, member_person_id),
+        _build_speaker(2, _MEMBER_NAME, 8, person_id),
+        _build_speaker(3, "Lim Ah Seng", 8, None),
     ]
     lookups = build_speaker_lookups(speakers, [_build_spelling()])
 
     assert resolve_canonical_name(_OTHER_SPELLING, 7, lookups) == _MEMBER_NAME
-    assert resolve_canonical_name(_OTHER_SPELLING, 8, lookups) is None
+    assert resolve_canonical_name(_OTHER_SPELLING, 8, lookups) == (
+        _MEMBER_NAME if is_reached else None
+    )
+
+
+@pytest.mark.parametrize(
+    ("label", "roster_name", "parliament_numbers"),
+    [
+        ("Encik Mohamad Maidin", "Mohamed Maidin BPM", (8, 9, 10)),
+        ("Mr Lai Tha Chai", "Lai Tai Chai", (3, 4, 5, 6)),
+    ],
+)
+def test_the_spellings_file_links_a_rebuilds_labels_before_stage_9(
+    label: str, roster_name: str, parliament_numbers: tuple[int, ...]
+) -> None:
+    speakers = [
+        _build_speaker(parliament_number, roster_name, parliament_number, None)
+        for parliament_number in parliament_numbers
+    ]
+
+    assert resolve_speech_rows(
+        [
+            SpeechSpeakerRow(parliament_number, label, parliament_number, _SITTING_DATE)
+            for parliament_number in parliament_numbers
+        ],
+        build_speaker_lookups(speakers, get_person_name_spellings()),
+        _get_name_to_speaker_id(speakers),
+    ).id_to_speaker_id == {
+        parliament_number: parliament_number for parliament_number in parliament_numbers
+    }
 
 
 @pytest.mark.parametrize(
