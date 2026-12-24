@@ -14,6 +14,7 @@ from utils.names import (
     strip_middle_haji,
     strip_title,
 )
+from utils.near_miss_name import NearMissRoster
 from utils.speaker_resolution_constants import (
     COLONIAL_PARLIAMENT_FALLBACKS,
     COLONIAL_PARLIAMENT_NUMBER,
@@ -356,6 +357,7 @@ class NameLookups:
 @dataclass(frozen=True)
 class SpeakerLookups(NameLookups):
     mohamed_folded: NameLookups
+    near_miss_roster: NearMissRoster
 
 
 def _get_variant_canonical_name(

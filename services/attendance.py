@@ -29,7 +29,15 @@ from utils.names import (
     strip_bin,
     strip_title,
 )
-from utils.parliament_numbers import infer_parliament
+from utils.near_miss_name import (
+    NearMissMember,
+    NearMissRoster,
+    get_member_name_forms,
+)
+from utils.parliament_numbers import (
+    get_roster_parliament_numbers,
+    infer_parliament,
+)
 from utils.sitting_dates import parse_sitting_date
 from utils.speaker_resolution import (
     NameLookups,
@@ -37,6 +45,7 @@ from utils.speaker_resolution import (
     normalize_for_lookup,
     resolve_canonical_name,
 )
+from utils.speaker_resolution_constants import COLONIAL_PARLIAMENT_NUMBER
 from utils.speaker_terms import SPEAKER_TERMS
 
 _HONORIFIC_SUFFIX_RE = re.compile(r"(?:,\s*[A-Z][A-Z.]*(?:\s+[A-Z][A-Z.]*)*)+$")
@@ -423,22 +432,103 @@ def _build_mohamed_folded_lookups(
     return _build_name_form_lookups(folded_forms)
 
 
+def _get_person_key(speaker: Speaker) -> str:
+    if speaker.person_id is None:
+        return f"speaker {speaker.id}"
+    return f"person {speaker.person_id}"
+
+
+def _build_speaker_id_to_name_forms(
+    speakers: list[Speaker], name_lookups: list[dict[tuple[str, int], str]]
+) -> dict[int, frozenset[str]]:
+    canonical_key_to_lookup_keys: defaultdict[tuple[str, int], list[str]] = defaultdict(
+        list
+    )
+    for name_lookup in name_lookups:
+        for (lookup_key, parliament_number), canonical_name in name_lookup.items():
+            canonical_key_to_lookup_keys[(canonical_name, parliament_number)].append(
+                lookup_key
+            )
+    return {
+        speaker.id: get_member_name_forms(
+            speaker.name,
+            canonical_key_to_lookup_keys[(speaker.name, speaker.parliament_number)],
+        )
+        for speaker in speakers
+        if speaker.id is not None
+    }
+
+
+# NOTE: the member keeps the speaker id of the first Parliament of the roster that seats the person, as every other tier does.
+def _build_near_miss_members(
+    parliament_number: int,
+    speakers: list[Speaker],
+    speaker_id_to_name_forms: dict[int, frozenset[str]],
+) -> list[NearMissMember]:
+    person_key_to_speaker_ids: defaultdict[str, list[int]] = defaultdict(list)
+    for roster_parliament_number in get_roster_parliament_numbers(parliament_number):
+        for speaker in speakers:
+            if speaker.id is None:
+                continue
+            if speaker.parliament_number == roster_parliament_number:
+                person_key_to_speaker_ids[_get_person_key(speaker)].append(speaker.id)
+    return [
+        NearMissMember(
+            speaker_id=speaker_ids[0],
+            person_key=person_key,
+            name_forms=frozenset().union(
+                *(speaker_id_to_name_forms[speaker_id] for speaker_id in speaker_ids)
+            ),
+        )
+        for person_key, speaker_ids in person_key_to_speaker_ids.items()
+    ]
+
+
+def _build_near_miss_roster(
+    speakers: list[Speaker], name_lookups: list[dict[tuple[str, int], str]]
+) -> NearMissRoster:
+    speaker_id_to_name_forms = _build_speaker_id_to_name_forms(speakers, name_lookups)
+    return NearMissRoster(
+        parliament_number_to_members={
+            parliament_number: _build_near_miss_members(
+                parliament_number, speakers, speaker_id_to_name_forms
+            )
+            for parliament_number in {
+                COLONIAL_PARLIAMENT_NUMBER,
+                *(speaker.parliament_number for speaker in speakers),
+            }
+        },
+        speaker_id_to_person_key={
+            speaker.id: _get_person_key(speaker)
+            for speaker in speakers
+            if speaker.id is not None
+        },
+    )
+
+
 def build_speaker_lookups(
     speakers: list[Speaker], person_name_spellings: list[PersonNameSpellingEntry]
 ) -> SpeakerLookups:
     spelling_forms = _get_validated_spelling_forms(speakers, person_name_spellings)
     spelling_lookups = _build_name_form_lookups(spelling_forms)
     direct_key_to_canonical_name = _build_direct_lookup(speakers)
+    direct = spelling_lookups.direct | direct_key_to_canonical_name
+    bin_free = spelling_lookups.bin_free | _build_bin_free_lookup(
+        speakers, direct_key_to_canonical_name
+    )
+    inverted = spelling_lookups.inverted | _build_inverted_lookup(speakers)
     return SpeakerLookups(
-        direct=spelling_lookups.direct | direct_key_to_canonical_name,
-        bin_free=spelling_lookups.bin_free
-        | _build_bin_free_lookup(speakers, direct_key_to_canonical_name),
-        inverted=spelling_lookups.inverted | _build_inverted_lookup(speakers),
+        direct=direct,
+        bin_free=bin_free,
+        inverted=inverted,
         wordset=spelling_lookups.wordset | _build_wordset_lookup(speakers),
         wordset_subset=_build_wordset_subset_lookup(speakers),
         prefix=_build_prefix_lookup(speakers),
         surname_fallback=_build_surname_fallback_lookup(speakers),
         mohamed_folded=_build_mohamed_folded_lookups(speakers, spelling_forms),
+        near_miss_roster=_build_near_miss_roster(
+            speakers, [direct, inverted, bin_free]
+        ),
     )
 
 

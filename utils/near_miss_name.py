@@ -1,0 +1,205 @@
+import re
+from dataclasses import dataclass
+from datetime import date
+from typing import Optional
+
+from utils.names import (
+    fold_mohamed,
+    invert_to_natural,
+    normalize_name,
+    strip_bin,
+    strip_middle_haji,
+    strip_title,
+)
+
+# NOTE: the older system's last sitting. The rule reads that system's misprints; a later name that links to no one is left for a person to read.
+NEAR_MISS_LAST_SITTING_DATE = date(2012, 8, 13)
+
+_MAX_COUNTED_SLIPS = 3
+_OVER_MAX_COUNTED_SLIPS = _MAX_COUNTED_SLIPS + 1
+# NOTE: the shorter the name, the more easily a slip turns it into another member's name, so each slip needs a longer one.
+_SLIP_COUNT_TO_MIN_LETTER_COUNT = {0: 0, 1: 7, 2: 9}
+# NOTE: every other member is two slips further off, or the one meant is in doubt; at 0 slips only a second member with the same letters is.
+_SLIP_COUNT_TO_MIN_RUNNER_UP_SLIP_COUNT = {0: 1, 1: 3, 2: 4}
+# NOTE: an entry of the list linked to no one, this close to the name, may be the member meant, whom the roster lacks.
+_MAX_UNLINKED_NAME_SLIP_COUNT = 2
+
+_NOT_LETTER_OR_DIGIT_RE = re.compile(r"[^a-z0-9]")
+
+
+@dataclass(frozen=True)
+class NearMissMember:
+    speaker_id: int
+    person_key: str
+    name_forms: frozenset[str]
+
+
+# NOTE: a person with a row in more than one Parliament of a roster is one member here, holding the forms of every row.
+@dataclass(frozen=True)
+class NearMissRoster:
+    parliament_number_to_members: dict[int, list[NearMissMember]]
+    speaker_id_to_person_key: dict[int, str]
+
+
+@dataclass(frozen=True)
+class SittingAttendees:
+    sitting_date: date
+    speaker_ids: frozenset[int]
+    unlinked_names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    speaker_id: int
+    slip_count: int
+    letter_count: int
+
+
+def _get_letters(name: str) -> str:
+    return _NOT_LETTER_OR_DIGIT_RE.sub("", name.lower())
+
+
+def _get_letter_forms(names: list[str]) -> frozenset[str]:
+    return frozenset(
+        letters for name in names if (letters := _get_letters(fold_mohamed(name)))
+    )
+
+
+def get_member_name_forms(name: str, lookup_keys: list[str]) -> frozenset[str]:
+    natural_name = invert_to_natural(name) or name
+    untitled_name = strip_title(natural_name)
+    return _get_letter_forms(
+        [name, natural_name, untitled_name, strip_bin(untitled_name), *lookup_keys]
+    )
+
+
+def get_printed_name_forms(name: str) -> frozenset[str]:
+    untitled_name = strip_title(normalize_name(name))
+    name_without_haji = strip_middle_haji(untitled_name)
+    return _get_letter_forms(
+        [
+            untitled_name,
+            strip_bin(untitled_name),
+            name_without_haji,
+            strip_bin(name_without_haji),
+        ]
+    )
+
+
+def get_slip_count(first: str, second: str) -> int:
+    if abs(len(first) - len(second)) > _MAX_COUNTED_SLIPS:
+        return _OVER_MAX_COUNTED_SLIPS
+    row_before_previous: list[int] = []
+    previous_row = list(range(len(second) + 1))
+    for first_index, first_letter in enumerate(first, start=1):
+        row = [first_index]
+        for second_index, second_letter in enumerate(second, start=1):
+            slip_count = min(
+                previous_row[second_index] + 1,
+                row[second_index - 1] + 1,
+                previous_row[second_index - 1] + (first_letter != second_letter),
+            )
+            if (
+                first_index > 1
+                and second_index > 1
+                and first_letter == second[second_index - 2]
+                and first[first_index - 2] == second_letter
+            ):
+                slip_count = min(slip_count, row_before_previous[second_index - 2] + 1)
+            row.append(slip_count)
+        if min(row) > _MAX_COUNTED_SLIPS:
+            return _OVER_MAX_COUNTED_SLIPS
+        row_before_previous, previous_row = previous_row, row
+    return min(previous_row[-1], _OVER_MAX_COUNTED_SLIPS)
+
+
+def _get_nearest_form_candidate(
+    member: NearMissMember, printed_name_forms: frozenset[str]
+) -> _Candidate:
+    slip_count, negative_letter_count = min(
+        (
+            get_slip_count(printed_name_form, member_name_form),
+            -min(len(printed_name_form), len(member_name_form)),
+        )
+        for printed_name_form in printed_name_forms
+        for member_name_form in member.name_forms
+    )
+    return _Candidate(member.speaker_id, slip_count, -negative_letter_count)
+
+
+def _get_candidate_members(
+    parliament_number: int,
+    roster: NearMissRoster,
+    listed_speaker_ids: frozenset[int],
+    linked_speaker_ids: frozenset[int],
+) -> list[NearMissMember]:
+    listed_person_keys = {
+        roster.speaker_id_to_person_key[speaker_id] for speaker_id in listed_speaker_ids
+    }
+    linked_person_keys = {
+        roster.speaker_id_to_person_key[speaker_id] for speaker_id in linked_speaker_ids
+    }
+    return [
+        member
+        for member in roster.parliament_number_to_members.get(parliament_number, [])
+        if (not listed_person_keys or member.person_key in listed_person_keys)
+        and member.person_key not in linked_person_keys
+    ]
+
+
+def _get_member_in_reach_speaker_id(candidates: list[_Candidate]) -> Optional[int]:
+    if not candidates:
+        return None
+    nearest, *others = sorted(candidates, key=lambda candidate: candidate.slip_count)
+    if nearest.slip_count not in _SLIP_COUNT_TO_MIN_LETTER_COUNT:
+        return None
+    if nearest.letter_count < _SLIP_COUNT_TO_MIN_LETTER_COUNT[nearest.slip_count]:
+        return None
+    min_runner_up_slip_count = _SLIP_COUNT_TO_MIN_RUNNER_UP_SLIP_COUNT[
+        nearest.slip_count
+    ]
+    if any(candidate.slip_count < min_runner_up_slip_count for candidate in others):
+        return None
+    return nearest.speaker_id
+
+
+def _is_near_unlinked_name(
+    printed_name_forms: frozenset[str], unlinked_names: tuple[str, ...]
+) -> bool:
+    return any(
+        get_slip_count(printed_name_form, unlinked_name_form)
+        <= _MAX_UNLINKED_NAME_SLIP_COUNT
+        for unlinked_name in unlinked_names
+        for unlinked_name_form in get_printed_name_forms(unlinked_name)
+        for printed_name_form in printed_name_forms
+    )
+
+
+def get_near_miss_speaker_id(
+    name: str,
+    parliament_number: int,
+    roster: NearMissRoster,
+    sitting_attendees: SittingAttendees,
+    linked_speaker_ids: frozenset[int],
+) -> Optional[int]:
+    if sitting_attendees.sitting_date > NEAR_MISS_LAST_SITTING_DATE:
+        return None
+    printed_name_forms = get_printed_name_forms(name)
+    if not printed_name_forms:
+        return None
+    speaker_id = _get_member_in_reach_speaker_id(
+        [
+            _get_nearest_form_candidate(member, printed_name_forms)
+            for member in _get_candidate_members(
+                parliament_number,
+                roster,
+                sitting_attendees.speaker_ids,
+                linked_speaker_ids,
+            )
+        ]
+    )
+    if speaker_id is None:
+        return None
+    if _is_near_unlinked_name(printed_name_forms, sitting_attendees.unlinked_names):
+        return None
+    return speaker_id

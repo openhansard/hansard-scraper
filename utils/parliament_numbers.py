@@ -1,5 +1,10 @@
 from typing import Optional
 
+from utils.speaker_resolution_constants import (
+    COLONIAL_PARLIAMENT_FALLBACKS,
+    COLONIAL_PARLIAMENT_NUMBER,
+)
+
 # NOTE: volumes 1 to 11 print Parliament No 1 in the sitting header, but their reports carry Parliament 0, so they map to 0.
 VOLUME_TO_PARLIAMENT: dict[int, int] = {
     1: 0,
@@ -98,3 +103,9 @@ def infer_parliament(
     if parliament_number is not None:
         return parliament_number
     return VOLUME_TO_PARLIAMENT.get(volume_number)  # type: ignore[arg-type]
+
+
+def get_roster_parliament_numbers(parliament_number: int) -> tuple[int, ...]:
+    if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
+        return (parliament_number,)
+    return (COLONIAL_PARLIAMENT_NUMBER, *COLONIAL_PARLIAMENT_FALLBACKS)

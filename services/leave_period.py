@@ -35,11 +35,8 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
+from utils.parliament_numbers import get_roster_parliament_numbers
 from utils.speaker_resolution import SpeakerLookups, resolve_strict_canonical_name
-from utils.speaker_resolution_constants import (
-    COLONIAL_PARLIAMENT_FALLBACKS,
-    COLONIAL_PARLIAMENT_NUMBER,
-)
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
 _SHORT_NAME_MIN_WORD_COUNT = 2
@@ -290,12 +287,6 @@ def build_leave_name_lookups(
     )
 
 
-def _get_roster_parliament_numbers(parliament_number: int) -> tuple[int, ...]:
-    if parliament_number != COLONIAL_PARLIAMENT_NUMBER:
-        return (parliament_number,)
-    return (COLONIAL_PARLIAMENT_NUMBER, *COLONIAL_PARLIAMENT_FALLBACKS)
-
-
 def _get_one_member_speaker_id(
     speaker_ids: list[int], speaker_id_to_person_id: dict[int, Optional[int]]
 ) -> Optional[int]:
@@ -316,7 +307,7 @@ def _get_roster_name_form_speaker_ids(
 ) -> list[int]:
     name_to_resolve = strip_title(normalize_name(get_leave_name_form(name)))
     speaker_ids = []
-    for roster_parliament_number in _get_roster_parliament_numbers(parliament_number):
+    for roster_parliament_number in get_roster_parliament_numbers(parliament_number):
         strict_match = resolve_strict_canonical_name(
             name_to_resolve,
             roster_parliament_number,
@@ -342,9 +333,7 @@ def _get_name_key_speaker_ids(
 ) -> list[int]:
     return [
         speaker_id
-        for roster_parliament_number in _get_roster_parliament_numbers(
-            parliament_number
-        )
+        for roster_parliament_number in get_roster_parliament_numbers(parliament_number)
         for speaker_id in name_key_to_speaker_ids.get(
             (name_key, roster_parliament_number), []
         )
