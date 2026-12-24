@@ -38,6 +38,7 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
+from utils.near_miss_name import SittingAttendees, get_near_miss_speaker_id
 from utils.office import (
     Bracket,
     fold_office,
@@ -1046,15 +1047,18 @@ def _get_role_key(
     return None
 
 
+def _separate_label_title(label_name: str) -> str:
+    label_name = _GLUED_TITLE_RE.sub(r"\1 \2", label_name)
+    return _TITLE_DOT_PREFIX_RE.sub(r"\1 ", label_name)
+
+
 def _get_label_name_speaker_id(
     label_name: str,
     parliament_number: int,
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> Optional[int]:
-    label_name = _GLUED_TITLE_RE.sub(r"\1 \2", label_name)
-    label_name = _TITLE_DOT_PREFIX_RE.sub(r"\1 ", label_name)
-    name = normalize_name(strip_title(label_name))
+    name = normalize_name(strip_title(_separate_label_title(label_name)))
     if not name:
         return None
     return _get_speaker_id(
@@ -1119,6 +1123,30 @@ def get_labels_holding_whole_name(
     }
 
 
+def _is_non_speaker(speaker: str) -> bool:
+    return (
+        speaker in NON_SPEAKERS
+        or speaker.startswith(OPENING_PARENTHESIS)
+        or speaker.startswith(EMPHASIS_MARK)
+    )
+
+
+def _get_title_bracket(brackets: list[Bracket]) -> Optional[Bracket]:
+    return next(
+        (bracket for bracket in reversed(brackets) if is_name_bracket(bracket)),
+        None,
+    )
+
+
+def _get_label_name(speaker_label: str, brackets: list[Bracket]) -> str:
+    title_bracket = _get_title_bracket(brackets)
+    if title_bracket is not None:
+        return _get_bracket_name(title_bracket)
+    if not brackets:
+        return speaker_label
+    return speaker_label[: brackets[0].start].strip()
+
+
 def resolve_speech_speaker_id(
     speaker: str,
     parliament_number: int,
@@ -1126,11 +1154,7 @@ def resolve_speech_speaker_id(
     lookups: SpeakerLookups,
     name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
 ) -> Optional[int]:
-    if (
-        speaker in NON_SPEAKERS
-        or speaker.startswith(OPENING_PARENTHESIS)
-        or speaker.startswith(EMPHASIS_MARK)
-    ):
+    if _is_non_speaker(speaker):
         return None
 
     speaker_label = _clean_speaker_label(speaker.rstrip(LABEL_COLON).strip())
@@ -1168,37 +1192,16 @@ def resolve_speech_speaker_id(
             )
 
     brackets = parse_brackets(speaker_label)
-    title_bracket = next(
-        (bracket for bracket in reversed(brackets) if is_name_bracket(bracket)),
-        None,
-    )
-    if title_bracket is not None:
-        return _get_label_name_speaker_id(
-            _get_bracket_name(title_bracket),
-            parliament_number,
-            lookups,
-            name_parliament_number_to_speaker_id,
-        )
-    if not brackets:
-        return _get_label_name_speaker_id(
-            speaker_label,
-            parliament_number,
-            lookups,
-            name_parliament_number_to_speaker_id,
-        )
-    text_before_brackets = speaker_label[: brackets[0].start].strip()
+    label_name = _get_label_name(speaker_label, brackets)
     speaker_id = _get_label_name_speaker_id(
-        text_before_brackets,
-        parliament_number,
-        lookups,
-        name_parliament_number_to_speaker_id,
+        label_name, parliament_number, lookups, name_parliament_number_to_speaker_id
     )
     if speaker_id is not None:
         return speaker_id
+    if not brackets or _get_title_bracket(brackets) is not None:
+        return None
     # NOTE: a bracket with no title is a constituency after a member's name; only after an office that prints no name can it hold the holder's name
-    if get_label_office(text_before_brackets) is None or _is_title_after_first_word(
-        text_before_brackets
-    ):
+    if get_label_office(label_name) is None or _is_title_after_first_word(label_name):
         return None
     return _get_untitled_bracket_speaker_id(
         brackets, parliament_number, lookups, name_parliament_number_to_speaker_id
@@ -1270,6 +1273,48 @@ def resolve_speech_rows(
         if key_to_speaker_id[key] is not None:
             speech_id_to_speaker_id[speech_row.id] = key_to_speaker_id[key]
     return ResolvedSpeakerIds(speech_id_to_speaker_id, total)
+
+
+def _get_near_miss_label_name(speaker: str) -> Optional[str]:
+    if _is_non_speaker(speaker):
+        return None
+    speaker_label = _clean_speaker_label(speaker.rstrip(LABEL_COLON).strip())
+    if speaker_label in _SPEAKER_LABELS:
+        return None
+    if speaker_label.startswith(_DEPUTY_SPEAKER_LABELS):
+        named_match = _PARENTHESIS_RE.search(speaker_label)
+        return None if named_match is None else named_match.group(1).strip()
+    return _separate_label_title(
+        _get_label_name(speaker_label, parse_brackets(speaker_label))
+    )
+
+
+def resolve_near_miss_speech_rows(
+    speech_rows: list[SpeechSpeakerRow],
+    sitting_date_to_attendees: dict[date, SittingAttendees],
+    lookups: SpeakerLookups,
+) -> dict[int, int]:
+    key_to_speaker_id: dict[tuple[str, int, datetime], Optional[int]] = {}
+    speech_id_to_speaker_id: dict[int, int] = {}
+    for speech_row in speech_rows:
+        if not speech_row.speaker:
+            continue
+        name = _get_near_miss_label_name(speech_row.speaker)
+        if name is None:
+            continue
+        key = (name, speech_row.parliament_number, speech_row.sitting_date)
+        if key not in key_to_speaker_id:
+            key_to_speaker_id[key] = get_near_miss_speaker_id(
+                name,
+                speech_row.parliament_number,
+                lookups.near_miss_roster,
+                sitting_date_to_attendees[speech_row.sitting_date.date()],
+                frozenset(),
+            )
+        speaker_id = key_to_speaker_id[key]
+        if speaker_id is not None:
+            speech_id_to_speaker_id[speech_row.id] = speaker_id
+    return speech_id_to_speaker_id
 
 
 # NOTE: a bare head-of-state string is the holder only in the Address itself; the same strings in addenda and adjournment reports are parser errors and stay unlinked.

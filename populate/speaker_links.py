@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable, Optional, Union
+from typing import Callable, Iterable, Optional, Union
 
 from sqlmodel import Session
 
@@ -9,12 +9,13 @@ from crud.attendance import CRUDAttendance
 from crud.report import CRUDReport
 from crud.sitting import CRUDSitting
 from crud.speaker import CRUDSpeaker
-from crud.speech import CRUDSpeech, SpeechRow
+from crud.speech import CRUDSpeech, SpeechRow, SpeechSpeakerRow
 from database.report import Report
 from enums import SpeechKind
 from exceptions import HansardListedTurnError, HansardUnlabelledSpeechError
 from logs import logger
 from populate.sitting_attendance import get_sitting_date_to_attendance
+from populate.sitting_attendees import get_sitting_date_to_attendees
 from services.attendance import build_speaker_lookups
 from services.speaker_link import (
     BARE_DEPUTY_RE,
@@ -37,6 +38,7 @@ from services.speaker_link import (
     get_speaker_ids_for_names,
     get_unlabelled_range_speaker_ids,
     resolve_attendance_rows,
+    resolve_near_miss_speech_rows,
     resolve_speech_rows,
     resolve_speech_speaker_id,
 )
@@ -45,6 +47,7 @@ from utils.data_files import (
     get_report_id_to_listed_turns,
     get_unlabelled_speech_ranges,
 )
+from utils.near_miss_name import NEAR_MISS_LAST_SITTING_DATE
 from utils.sitting_dates import get_sitting_date_key
 from utils.speaker_resolution import SpeakerLookups
 from utils.speaker_resolution_constants import (
@@ -634,6 +637,64 @@ def _populate_listed_turn_links(
     session.commit()
 
 
+def _get_near_miss_speaker_ids_for_speech_rows(
+    session: Session,
+    speech_rows: Iterable[SpeechSpeakerRow],
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    older_speech_rows = [
+        speech_row
+        for speech_row in speech_rows
+        if speech_row.sitting_date.date() <= NEAR_MISS_LAST_SITTING_DATE
+    ]
+    resolved_speech_speaker_ids = resolve_speech_rows(
+        older_speech_rows, lookups, name_parliament_number_to_speaker_id
+    )
+    unlinked_speech_rows = [
+        speech_row
+        for speech_row in older_speech_rows
+        if speech_row.id not in resolved_speech_speaker_ids.id_to_speaker_id
+    ]
+    speech_id_to_speaker_id = resolve_near_miss_speech_rows(
+        unlinked_speech_rows,
+        get_sitting_date_to_attendees(
+            session,
+            {speech_row.sitting_date.date() for speech_row in unlinked_speech_rows},
+        ),
+        lookups,
+    )
+    logger.info(
+        f"Speech: set speaker_id on {len(speech_id_to_speaker_id)}/{len(unlinked_speech_rows)} near-miss records"
+    )
+    return speech_id_to_speaker_id
+
+
+def get_near_miss_speaker_ids(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> dict[int, int]:
+    return _get_near_miss_speaker_ids_for_speech_rows(
+        session,
+        CRUDSpeech(session).get_speaker_rows_by_speaker_id_null(),
+        lookups,
+        name_parliament_number_to_speaker_id,
+    )
+
+
+def _populate_near_miss_links(
+    session: Session,
+    lookups: SpeakerLookups,
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int],
+) -> None:
+    speech_id_to_speaker_id = get_near_miss_speaker_ids(
+        session, lookups, name_parliament_number_to_speaker_id
+    )
+    _write_in_batches(CRUDSpeech(session).set_speaker_ids_bulk, speech_id_to_speaker_id)
+    session.commit()
+
+
 def _get_office_holder_speaker_ids_for_report_ids(
     session: Session,
     report_ids: list[int],
@@ -772,6 +833,7 @@ def populate_speaker_links(session: Session) -> None:
         session, lookups, name_parliament_number_to_speaker_id
     )
     _populate_listed_turn_links(session, lookups, name_parliament_number_to_speaker_id)
+    _populate_near_miss_links(session, lookups, name_parliament_number_to_speaker_id)
     _populate_office_holder_links(
         session, lookups, name_parliament_number_to_speaker_id
     )
@@ -848,6 +910,18 @@ def link_speakers_by_report_ids_and_sitting_ids(
         CRUDSpeech(session).set_speaker_ids_bulk,
         _get_listed_turn_speaker_ids_for_report_ids(
             session, report_ids, lookups, name_parliament_number_to_speaker_id
+        ),
+    )
+    session.flush()
+    _write_in_batches(
+        CRUDSpeech(session).set_speaker_ids_bulk,
+        _get_near_miss_speaker_ids_for_speech_rows(
+            session,
+            CRUDSpeech(session).get_speaker_rows_by_report_ids_and_speaker_id_null(
+                report_ids
+            ),
+            lookups,
+            name_parliament_number_to_speaker_id,
         ),
     )
     session.flush()
