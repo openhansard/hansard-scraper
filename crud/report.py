@@ -51,6 +51,15 @@ class ReportContextRow:
 
 
 @dataclass(frozen=True)
+class ReportSubtitleRow:
+    id: int
+    report_id: str
+    sitting_date: datetime
+    title: str
+    subtitle: Optional[str]
+
+
+@dataclass(frozen=True)
 class ReportFrameRow:
     id: int
     report_id: int

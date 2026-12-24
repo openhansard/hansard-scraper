@@ -17,6 +17,13 @@ class BillReportRow:
 
 
 @dataclass(frozen=True)
+class BillReadingRow:
+    sprs_report_id: str
+    bill_title: str
+    first_sitting_date: datetime
+
+
+@dataclass(frozen=True)
 class BillReportSittingDateReportTypeRow:
     bill_id: int
     report_id: int
