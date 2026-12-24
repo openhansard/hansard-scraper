@@ -8,9 +8,10 @@ from sqlmodel import Session
 
 from crud.report import CRUDReport
 from crud.speaker import CRUDSpeaker
-from crud.speech import CRUDSpeech
+from crud.speech import CRUDSpeech, SpeechSpeakerRow
 from database.init import engine
 from logs import logger
+from populate.sitting_attendees import get_sitting_date_to_attendees
 from populate.speaker_links import REPORT_BATCH
 from services.attendance import build_speaker_lookups
 from services.attribution import HEADLINE_MAX_PARLIAMENT
@@ -19,6 +20,7 @@ from services.speaker_link import (
     CARRIED_ROLES,
     CHAIRMAN_RE,
     DATE_DEPENDENT_ROLES,
+    resolve_near_miss_speech_rows,
     resolve_speech_speaker_id,
 )
 from utils.data_files import get_person_name_spellings
@@ -38,6 +40,13 @@ def _is_context_linked(speaker: str) -> bool:
         or speaker in OFFICE_TO_HEAD_OF_STATE_TERMS
         or BARE_DEPUTY_RE.match(speaker.strip())
     )
+
+
+@dataclass(frozen=True)
+class _UnresolvedLink:
+    key: _SpeakerLinkKey
+    speech_row: SpeechSpeakerRow
+    speaker_id: int
 
 
 @dataclass(frozen=True)
@@ -68,6 +77,8 @@ def trace_speaker_links() -> None:
         lookups = build_speaker_lookups(speakers, get_person_name_spellings())
 
         key_to_speaker_id_to_count: dict[_SpeakerLinkKey, Counter[int]] = {}
+        key_to_resolved_speaker_id: dict[_SpeakerLinkKey, Optional[int]] = {}
+        unresolved_links: list[_UnresolvedLink] = []
         for start in range(0, len(reports), REPORT_BATCH):
             batch = reports[start : start + REPORT_BATCH]
             report_id_to_parliament_number_and_sitting_date = {
@@ -89,9 +100,62 @@ def trace_speaker_links() -> None:
                     if speech_row.speaker.startswith(DATE_DEPENDENT_ROLES)
                     else None
                 )
-                key_to_speaker_id_to_count.setdefault(
-                    (speech_row.speaker, parliament_number, date_key), Counter()
-                )[speech_row.speaker_id] += 1
+                key = (speech_row.speaker, parliament_number, date_key)
+                if key not in key_to_resolved_speaker_id:
+                    key_to_resolved_speaker_id[key] = resolve_speech_speaker_id(
+                        speech_row.speaker,
+                        parliament_number,
+                        date_key,
+                        lookups,
+                        name_parliament_number_to_speaker_id,
+                    )
+                if key_to_resolved_speaker_id[key] is None and not _is_context_linked(
+                    speech_row.speaker
+                ):
+                    unresolved_links.append(
+                        _UnresolvedLink(
+                            key,
+                            SpeechSpeakerRow(
+                                speech_row.id,
+                                speech_row.speaker,
+                                parliament_number,
+                                sitting_date,
+                            ),
+                            speech_row.speaker_id,
+                        )
+                    )
+                    continue
+                key_to_speaker_id_to_count.setdefault(key, Counter())[
+                    speech_row.speaker_id
+                ] += 1
+
+        speech_id_to_near_miss_speaker_id = resolve_near_miss_speech_rows(
+            [unresolved_link.speech_row for unresolved_link in unresolved_links],
+            get_sitting_date_to_attendees(
+                session,
+                {
+                    unresolved_link.speech_row.sitting_date.date()
+                    for unresolved_link in unresolved_links
+                },
+            ),
+            lookups,
+        )
+        for unresolved_link in unresolved_links:
+            key = unresolved_link.key
+            near_miss_speaker_id = speech_id_to_near_miss_speaker_id.get(
+                unresolved_link.speech_row.id
+            )
+            if near_miss_speaker_id is not None:
+                speaker, parliament_number, _ = key
+                key = (
+                    speaker,
+                    parliament_number,
+                    unresolved_link.speech_row.sitting_date,
+                )
+                key_to_resolved_speaker_id[key] = near_miss_speaker_id
+            key_to_speaker_id_to_count.setdefault(key, Counter())[
+                unresolved_link.speaker_id
+            ] += 1
 
     total_rows = sum(
         sum(speaker_id_to_row_count.values())
@@ -102,19 +166,10 @@ def trace_speaker_links() -> None:
     context_key_count = 0
     context_row_count = 0
     stale: list[StaleLink] = []
-    for (
-        speaker,
-        parliament_number,
-        sitting_date,
-    ), speaker_id_to_row_count in key_to_speaker_id_to_count.items():
+    for key, speaker_id_to_row_count in key_to_speaker_id_to_count.items():
+        speaker, parliament_number, sitting_date = key
         key_row_count = sum(speaker_id_to_row_count.values())
-        resolved = resolve_speech_speaker_id(
-            speaker,
-            parliament_number,
-            sitting_date,
-            lookups,
-            name_parliament_number_to_speaker_id,
-        )
+        resolved = key_to_resolved_speaker_id[key]
         if resolved is None and _is_context_linked(speaker):
             context_key_count += 1
             context_row_count += key_row_count
