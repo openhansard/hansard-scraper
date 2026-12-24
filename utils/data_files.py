@@ -20,6 +20,7 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLink, HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBill, HandKeptBills
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebate, HandKeptBudgetDebates
+from schemas.hand_kept_budget_kind import HandKeptBudgetKind, HandKeptBudgetKinds
 from schemas.hand_kept_lapsed_bill import HandKeptLapsedBill, HandKeptLapsedBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
 from schemas.hand_kept_passed_bill import HandKeptPassedBill, HandKeptPassedBills
@@ -96,6 +97,7 @@ _SKIPPED_SCRAPED_SPEAKERS_FILE = _DATA_DIRECTORY / "skipped_scraped_speakers.jso
 _HAND_KEPT_ACT_LINKS_FILE = _DATA_DIRECTORY / "hand_kept_act_links.json"
 _HAND_KEPT_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_bills.json"
 _HAND_KEPT_BUDGET_DEBATES_FILE = _DATA_DIRECTORY / "hand_kept_budget_debates.json"
+_HAND_KEPT_BUDGET_KINDS_FILE = _DATA_DIRECTORY / "hand_kept_budget_kinds.json"
 _HAND_KEPT_LAPSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_lapsed_bills.json"
 _HAND_KEPT_PASSED_BILLS_FILE = _DATA_DIRECTORY / "hand_kept_passed_bills.json"
 _HAND_KEPT_PUT_FORWARD_FILE = _DATA_DIRECTORY / "hand_kept_put_forward.json"
@@ -223,6 +225,10 @@ def get_hand_kept_bills() -> list[HandKeptBill]:
 
 def get_hand_kept_budget_debates() -> list[HandKeptBudgetDebate]:
     return _read_data_file(_HAND_KEPT_BUDGET_DEBATES_FILE, HandKeptBudgetDebates).root
+
+
+def get_hand_kept_budget_kinds() -> list[HandKeptBudgetKind]:
+    return _read_data_file(_HAND_KEPT_BUDGET_KINDS_FILE, HandKeptBudgetKinds).root
 
 
 def get_hand_kept_lapsed_bills() -> list[HandKeptLapsedBill]:

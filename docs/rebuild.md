@@ -24,7 +24,7 @@ unset FROM_DATE TO_DATE
 bash rebuild.sh
 ```
 
-The script has 83 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`83 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
+The script has 88 numbered steps. `bash rebuild.sh N` resumes at step N; `bash rebuild.sh N M` runs steps N to M, inclusive. `bash rebuild.sh --list` prints each step number and name on its own line, followed by the total (`88 steps`), without running steps, connecting to a database or creating folders. It ignores the input variables and `FROM_DATE`/`TO_DATE` and shows the full numbering for a whole-record run, with separate numbers for plan and commit steps. Each executed step writes its own file under `LOG_DIR`. A failed step stops the run and prints the log path. Keep the same target, inputs, and plan directory when resuming. If a commit step needs a missing plan, resume at its dry run.
 
 Scripts that write a plan run their dry run first, then `--commit` against that plan. The wrapper does not pause for review between them. A step whose external input is unset is skipped and logged, so a completed run may still lack tables.
 
@@ -86,7 +86,7 @@ unset PICTURES_PLAN
 bash rebuild.sh
 ```
 
-Range mode skips eight scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `apply_restored_acts`, `apply_bill_fixes`, `apply_hand_kept_lapsed_bills`, `refresh_select_committee_reports`, and `apply_report_links`. It also skips `apply_repealed_act_commencements`, which checks its dates against the Acts `apply_act_links` stores. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
+Range mode skips nine scripts whose hand-kept files cite reports from across the record: `clean_attendance`, `apply_act_links`, `apply_hand_kept_act_links`, `apply_restored_acts`, `apply_bill_fixes`, `apply_hand_kept_lapsed_bills`, `refresh_select_committee_reports`, `apply_report_links`, and `apply_budget_reports`. It also skips `apply_repealed_act_commencements`, which checks its dates against the Acts `apply_act_links` stores. The log says "skipped, needs the whole record" when their inputs are set; an unset input is logged as missing instead.
 
 The range database has no Bills, Acts, Legislative History entries, select committee reports, or report links. `apply_bill_speakers` and `apply_bill_assents` find no Bills and write nothing. Pictures also stay absent unless a plan is built for the range database.
 

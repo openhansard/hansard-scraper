@@ -1,0 +1,27 @@
+[
+  {
+    "sprs_report_id": "00069550-ZZ.00060902-ZZ_1#id013_19880304_S0003_T00083-budget#",
+    "kind": "STATEMENT",
+    "reason": "The Budget speech of 4 March 1988, titled THE PATH TO ECONOMIC RECOVERY. The title names no Budget statement, so the title rule gives it no kind."
+  },
+  {
+    "sprs_report_id": "00068947-ZZ.00049255-ZZ_1#id034_19581218_S0002_T00041-budget#",
+    "kind": null,
+    "reason": "A supplementary vote of 18 December 1958 filed as main Budget: it votes the Schedule of Paper Cmd. 47 of 1958, the supplementary provision paper of that day."
+  },
+  {
+    "sprs_report_id": "00069119-ZZ.00051887-ZZ_1#id022_19641102_S0005_T00141-budget#",
+    "kind": null,
+    "reason": "The First Supplementary Development Estimates for 1964, titled BUDGET. Its total names the supplementary paper."
+  },
+  {
+    "sprs_report_id": "00069007-ZZ.00050249-ZZ_1#id016_19601215_S0002_T00132-budget#",
+    "kind": "HEAD_DEBATE",
+    "reason": "The debate of 15 December 1960 on Head D57, titled PUBLIC WORKS, NON-RECURRENT (GENERAL) without \"BUDGET,\"."
+  },
+  {
+    "sprs_report_id": "00069256-ZZ.00055015-ZZ_1#id007_19720321_S0003_T00101-budget#",
+    "kind": "HEAD_DEBATE",
+    "reason": "The debate of 21 March 1972 on Head 1303, titled CONTRIBUTIONS AND CHARITABLE ALLOWANCES without \"BUDGET,\"."
+  }
+]

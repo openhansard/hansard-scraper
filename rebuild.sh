@@ -17,7 +17,8 @@
 #   the ISO time its checks ran, as the 9 November 2026 sample needs)
 # With FROM_DATE or TO_DATE set, the steps whose hand-kept files cite reports from across the record
 # (clean_attendance, apply_act_links, apply_hand_kept_act_links, apply_restored_acts, apply_bill_fixes,
-# apply_hand_kept_lapsed_bills, refresh_select_committee_reports, apply_report_links) are skipped and logged, with
+# apply_hand_kept_lapsed_bills, refresh_select_committee_reports, apply_report_links, apply_budget_reports)
+# are skipped and logged, with
 # apply_repealed_act_commencements, which checks its dates against the stored Acts, so a range rebuild holds no Bills, Acts or report links.
 set -uo pipefail
 
@@ -197,6 +198,7 @@ planned apply_minutes_attendance_offices apply_minutes_attendance_offices
 planned apply_division_party_counts apply_division_party_counts
 step apply_ministries $PYTHON -m scripts.apply_ministries --commit
 step apply_put_forward $PYTHON -m scripts.apply_put_forward --commit
+whole_record step apply_budget_reports $PYTHON -m scripts.apply_budget_reports --commit
 
 # Leave and seats
 step apply_seat_holdings $PYTHON -m scripts.apply_seat_holdings --commit

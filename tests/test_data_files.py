@@ -21,6 +21,7 @@ from schemas.hand_check_office_holder import (
 from schemas.hand_kept_act_link import HandKeptActLinks
 from schemas.hand_kept_bill import HandKeptBills
 from schemas.hand_kept_budget_debate import HandKeptBudgetDebates
+from schemas.hand_kept_budget_kind import HandKeptBudgetKinds
 from schemas.hand_kept_lapsed_bill import HandKeptLapsedBills
 from schemas.hand_kept_member import HandKeptMember, HandKeptMembers
 from schemas.hand_kept_put_forward import HandKeptPutForwards
@@ -54,6 +55,7 @@ from utils.data_files import (
     get_hand_kept_act_links,
     get_hand_kept_bills,
     get_hand_kept_budget_debates,
+    get_hand_kept_budget_kinds,
     get_hand_kept_lapsed_bills,
     get_hand_kept_put_forwards,
     get_hand_kept_question_repeats,
@@ -91,6 +93,7 @@ _DATA_FILE_SCHEMAS = (
     ("hand_kept_act_links.json", HandKeptActLinks),
     ("hand_kept_bills.json", HandKeptBills),
     ("hand_kept_budget_debates.json", HandKeptBudgetDebates),
+    ("hand_kept_budget_kinds.json", HandKeptBudgetKinds),
     ("hand_kept_lapsed_bills.json", HandKeptLapsedBills),
     ("hand_kept_put_forward.json", HandKeptPutForwards),
     ("hand_kept_repealed_act_names.json", HandKeptRepealedActNames),
@@ -125,6 +128,7 @@ _DATA_FILE_GETTERS = (
     get_hand_kept_act_links,
     get_hand_kept_bills,
     get_hand_kept_budget_debates,
+    get_hand_kept_budget_kinds,
     get_hand_kept_lapsed_bills,
     get_hand_kept_put_forwards,
     get_hand_kept_question_repeats,

@@ -3,9 +3,9 @@ from datetime import datetime
 
 from sqlmodel import Session, col, delete, func, select
 
-from database.bill import BillReport
+from database.bill import Bill, BillReport
 from database.report import Report
-from enums import BillReportRole
+from enums import BillClass, BillReportRole
 
 
 @dataclass(frozen=True)
@@ -126,6 +126,20 @@ class CRUDBillReport:
             BillReportSittingDateReportTypeRow(*row)
             for row in self.session.exec(statement).all()
         ]
+
+    def get_reading_rows_by_bill_class_and_role(
+        self, bill_class: BillClass, role: BillReportRole
+    ) -> list[BillReadingRow]:
+        statement = (
+            select(Report.report_id, Bill.title, Bill.first_sitting_date)
+            .select_from(BillReport)
+            .join(Bill, col(BillReport.bill_id) == col(Bill.id))
+            .join(Report, col(BillReport.report_id) == col(Report.id))
+            .where(Bill.bill_class == bill_class)
+            .where(BillReport.role == role)
+            .order_by(col(Bill.first_sitting_date), col(Report.report_id))
+        )
+        return [BillReadingRow(*row) for row in self.session.exec(statement).all()]
 
     def delete_by_ids(self, bill_report_ids: list[int]) -> None:
         if not bill_report_ids:
