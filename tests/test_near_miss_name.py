@@ -8,6 +8,7 @@ from services.attendance import build_speaker_lookups
 from utils.near_miss_name import (
     SittingAttendees,
     get_near_miss_speaker_id,
+    get_near_miss_vote_speaker_id,
     get_slip_count,
 )
 
@@ -366,3 +367,88 @@ def test_the_name_is_read_in_each_form_the_exact_tiers_use(
 
 def test_a_name_with_no_letters_links_no_one() -> None:
     assert _get_speaker_id("...", [_build_speaker(1, "Lim Choon Mong")]) is None
+
+
+def _get_vote_speaker_id(
+    name: str,
+    speakers: list[Speaker],
+    attendee_speaker_ids: frozenset[int],
+    parliament_attendee_speaker_ids: frozenset[int] = frozenset(),
+) -> Optional[int]:
+    return get_near_miss_vote_speaker_id(
+        name,
+        _PARLIAMENT_NUMBER,
+        build_speaker_lookups(speakers, []).near_miss_roster,
+        SittingAttendees(
+            _SITTING_DATE,
+            attendee_speaker_ids,
+            (),
+            attendee_speaker_ids | parliament_attendee_speaker_ids,
+        ),
+        frozenset(),
+    )
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "roster_name"),
+    [
+        ("Kandaswamy, G", "G. Kandasamy"),
+        ("Shanmugan, K", "K Shanmugam"),
+        ("Joyakumar, S", "S Jayakumar"),
+        ("Marhsall, David", "David Marshall"),
+        ("Rajab, A. P", "A.P. Rajah"),
+        ("Maminen, John", "John Mammen"),
+    ],
+)
+def test_only_a_vote_name_is_turned_from_surname_first(
+    printed_name: str, roster_name: str
+) -> None:
+    speakers = [_build_speaker(1, roster_name)]
+
+    assert _get_vote_speaker_id(printed_name, speakers, frozenset({1})) == 1
+    assert _get_speaker_id(printed_name, speakers) is None
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "roster_name"),
+    [
+        ("Marhsall David", "David Marshall"),
+        ("Kian Lam, Arthor", "Arthur Kian Lam"),
+        ("Zoohri, Wan Husain", "Wan Hussin Zoohri"),
+        ("Rajab, A. P, J. P", "A.P. Rajah"),
+        ("Rajab, a. p", "A.P. Rajah"),
+    ],
+)
+def test_only_one_surname_before_initials_or_one_given_name_is_turned(
+    printed_name: str, roster_name: str
+) -> None:
+    assert (
+        _get_vote_speaker_id(
+            printed_name, [_build_speaker(1, roster_name)], frozenset({1})
+        )
+        is None
+    )
+
+
+def test_a_turned_vote_name_near_two_members_refuses() -> None:
+    speakers = [
+        _build_speaker(1, "G. Kandasamy"),
+        _build_speaker(2, "G. Kandaswami"),
+    ]
+
+    assert _get_vote_speaker_id("Kandaswamy, G", speakers, frozenset({1})) == 1
+    assert _get_vote_speaker_id("Kandaswamy, G", speakers, frozenset({1, 2})) is None
+    assert (
+        _get_vote_speaker_id("Kandaswamy, G", speakers, frozenset({1}), frozenset({2}))
+        is None
+    )
+
+
+def test_a_member_near_the_printed_order_refuses_a_turned_vote_name() -> None:
+    speakers = [
+        _build_speaker(1, "David Marshall"),
+        _build_speaker(2, "Marshal David"),
+    ]
+
+    assert _get_vote_speaker_id("Marhsall, David", speakers, frozenset({1})) == 1
+    assert _get_vote_speaker_id("Marhsall, David", speakers, frozenset({1, 2})) is None

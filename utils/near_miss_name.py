@@ -25,6 +25,10 @@ _SLIP_COUNT_TO_MIN_RUNNER_UP_SLIP_COUNT = {0: 1, 1: 3, 2: 4}
 _MAX_UNLINKED_NAME_SLIP_COUNT = 2
 
 _NOT_LETTER_OR_DIGIT_RE = re.compile(r"[^a-z0-9]")
+# NOTE: "Rajab, A. P" or "Marhsall, David": a surname of one word, then only initials or one given name.
+_SURNAME_FIRST_NAME_RE = re.compile(
+    r"^([A-Za-z'-]+), ([A-Z](?:[. ]*[A-Z])*|[A-Z][a-z]+)$"
+)
 
 
 @dataclass(frozen=True)
@@ -85,6 +89,15 @@ def get_printed_name_forms(name: str) -> frozenset[str]:
             strip_bin(name_without_haji),
         ]
     )
+
+
+def _get_printed_vote_name_forms(name: str) -> frozenset[str]:
+    printed_name_forms = get_printed_name_forms(name)
+    surname_first_name = _SURNAME_FIRST_NAME_RE.match(name)
+    if surname_first_name is None:
+        return printed_name_forms
+    surname, given_name = surname_first_name.groups()
+    return printed_name_forms | get_printed_name_forms(f"{given_name} {surname}")
 
 
 def get_slip_count(first: str, second: str) -> int:
@@ -203,8 +216,8 @@ def _is_near_unlisted_member(
     )
 
 
-def get_near_miss_speaker_id(
-    name: str,
+def _get_speaker_id_for_name_forms(
+    printed_name_forms: frozenset[str],
     parliament_number: int,
     roster: NearMissRoster,
     sitting_attendees: SittingAttendees,
@@ -212,7 +225,6 @@ def get_near_miss_speaker_id(
 ) -> Optional[int]:
     if sitting_attendees.sitting_date > NEAR_MISS_LAST_SITTING_DATE:
         return None
-    printed_name_forms = get_printed_name_forms(name)
     if not printed_name_forms:
         return None
     candidate = _get_candidate_in_reach(
@@ -240,3 +252,36 @@ def get_near_miss_speaker_id(
     ):
         return None
     return candidate.speaker_id
+
+
+def get_near_miss_speaker_id(
+    name: str,
+    parliament_number: int,
+    roster: NearMissRoster,
+    sitting_attendees: SittingAttendees,
+    linked_speaker_ids: frozenset[int],
+) -> Optional[int]:
+    return _get_speaker_id_for_name_forms(
+        get_printed_name_forms(name),
+        parliament_number,
+        roster,
+        sitting_attendees,
+        linked_speaker_ids,
+    )
+
+
+# NOTE: a vote list prints the surname first, and the roster holds some members only in natural order. Both orders are read together, so a second member near either one refuses the name.
+def get_near_miss_vote_speaker_id(
+    name: str,
+    parliament_number: int,
+    roster: NearMissRoster,
+    sitting_attendees: SittingAttendees,
+    linked_speaker_ids: frozenset[int],
+) -> Optional[int]:
+    return _get_speaker_id_for_name_forms(
+        _get_printed_vote_name_forms(name),
+        parliament_number,
+        roster,
+        sitting_attendees,
+        linked_speaker_ids,
+    )

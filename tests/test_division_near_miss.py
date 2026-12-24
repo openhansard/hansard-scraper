@@ -27,6 +27,7 @@ _SPEAKER_ID_TO_NAME = {
     2: "Lim Choon Mong",
     3: "Tan Soo Khoon",
     4: "Jessica Tan Soon Neo",
+    5: "David Marshall",
 }
 
 
@@ -102,6 +103,14 @@ def _near_miss_match(speaker_id: int) -> VoteSpeakerMatch:
 def test_a_misspelt_vote_name_links_to_the_member_it_nearly_names() -> None:
     assert _resolve({"Tan Soo Khocn.": None}) == [_near_miss_match(3)]
     assert _resolve({"Tan Soo Khocn (absent).": None}) == [_near_miss_match(3)]
+
+
+def test_a_misspelt_vote_name_printed_surname_first_links() -> None:
+    assert _resolve({"Marhsall, David.": None}) == [_near_miss_match(5)]
+    assert _resolve({"Marshall, David": 5, "Marhsall, David.": None}) == [
+        VoteSpeakerMatch(5, DivisionVoteNameRule.EXACT),
+        None,
+    ]
 
 
 def test_a_member_linked_in_the_vote_list_leaves_the_name_to_the_other() -> None:

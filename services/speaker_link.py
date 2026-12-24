@@ -42,6 +42,7 @@ from utils.near_miss_name import (
     NearMissRoster,
     SittingAttendees,
     get_near_miss_speaker_id,
+    get_near_miss_vote_speaker_id,
 )
 from utils.office import (
     Bracket,
@@ -945,7 +946,7 @@ def resolve_by_near_miss(
         if resolved_name.vote_speaker_match is not None:
             continue
         lookup_key, *_ = get_vote_lookup_keys(resolved_name.name_to_resolve)
-        speaker_id = get_near_miss_speaker_id(
+        speaker_id = get_near_miss_vote_speaker_id(
             lookup_key,
             parliament_number,
             near_miss_roster,
