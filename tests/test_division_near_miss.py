@@ -67,6 +67,7 @@ def _build_name_lookups() -> VoteNameLookups:
 def _resolve(
     printed_name_to_strict_speaker_id: dict[str, Optional[int]],
     sitting_date: date = _SITTING_DATE,
+    attendee_speaker_ids: frozenset[int] = frozenset(_SPEAKER_ID_TO_NAME),
 ) -> list[Optional[VoteSpeakerMatch]]:
     return [
         resolved_name.vote_speaker_match
@@ -86,7 +87,9 @@ def _resolve(
                 )
             ],
             _PARLIAMENT_NUMBER,
-            SittingAttendees(sitting_date, frozenset(_SPEAKER_ID_TO_NAME), ()),
+            SittingAttendees(
+                sitting_date, attendee_speaker_ids, (), frozenset(_SPEAKER_ID_TO_NAME)
+            ),
             _build_name_lookups(),
         )
     ]
@@ -104,6 +107,21 @@ def test_a_misspelt_vote_name_links_to_the_member_it_nearly_names() -> None:
 def test_a_member_linked_in_the_vote_list_leaves_the_name_to_the_other() -> None:
     assert _resolve({"Lee Choon Mong": None}) == [None]
     assert _resolve({"Lee Choon Eng": 1, "Lee Choon Mong": None}) == [
+        VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT),
+        _near_miss_match(2),
+    ]
+
+
+def test_a_member_the_attendance_list_lacks_leaves_the_name_unlinked() -> None:
+    attendee_speaker_ids = frozenset({2, 3, 4})
+
+    assert _resolve(
+        {"Lee Choon Mong": None}, attendee_speaker_ids=attendee_speaker_ids
+    ) == [None]
+    assert _resolve(
+        {"Lee Choon Eng": 1, "Lee Choon Mong": None},
+        attendee_speaker_ids=attendee_speaker_ids,
+    ) == [
         VoteSpeakerMatch(1, DivisionVoteNameRule.EXACT),
         _near_miss_match(2),
     ]
@@ -147,11 +165,12 @@ def test_a_misspelt_dissent_name_links_by_near_miss(scratch_session: Session) ->
         speaker.name: speaker.id for speaker in speakers if speaker.id is not None
     }
 
+    attendee_speaker_ids = frozenset(name_to_speaker_id.values())
     (planned_member,) = build_planned_members(
         ["Mr Tan Soo Khocn"],
         RecordedDissentChoice.DISSENT,
         _PARLIAMENT_NUMBER,
-        SittingAttendees(_SITTING_DATE, frozenset(name_to_speaker_id.values()), ()),
+        SittingAttendees(_SITTING_DATE, attendee_speaker_ids, (), attendee_speaker_ids),
         build_vote_name_lookups(scratch_session),
     )
 

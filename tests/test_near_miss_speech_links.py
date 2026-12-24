@@ -171,6 +171,28 @@ def test_an_unlinked_list_entry_near_the_label_leaves_it_unlinked(
     assert _link_report(scratch_session, report) == [None]
 
 
+def test_a_member_only_another_list_of_the_parliament_holds_leaves_it_unlinked(
+    scratch_session: Session,
+) -> None:
+    report, name_to_speaker_id = _seed_report(
+        scratch_session, [_MISSPELT_LABEL], [_MEMBER]
+    )
+    other_sitting = Sitting(sitting_date="26-8-1986", parlement_no=_PARLIAMENT_NUMBER)
+    scratch_session.add(other_sitting)
+    scratch_session.flush()
+    assert other_sitting.id is not None
+    scratch_session.add(
+        Attendance(
+            sitting_id=other_sitting.id,
+            speaker_name=_TWIN,
+            speaker_id=name_to_speaker_id[_TWIN],
+        )
+    )
+    scratch_session.commit()
+
+    assert _link_report(scratch_session, report) == [None]
+
+
 @pytest.mark.parametrize(
     ("sitting_date", "is_linked"),
     [(_LAST_SITTING_DATE, True), (_FIRST_LATER_DATE, False)],
@@ -257,7 +279,7 @@ def test_a_misprint_the_record_holds_links(
         [SpeechSpeakerRow(1, label, parliament_number, sitting_date)],
         {
             sitting_date.date(): SittingAttendees(
-                sitting_date.date(), frozenset({1, 2}), ()
+                sitting_date.date(), frozenset({1, 2}), (), frozenset({1, 2})
             )
         },
         build_speaker_lookups(speakers, []),

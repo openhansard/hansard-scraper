@@ -42,12 +42,18 @@ def _get_speaker_id(
     attendee_speaker_ids: frozenset[int] = frozenset(),
     unlinked_names: tuple[str, ...] = (),
     linked_speaker_ids: frozenset[int] = frozenset(),
+    parliament_attendee_speaker_ids: frozenset[int] = frozenset(),
 ) -> Optional[int]:
     return get_near_miss_speaker_id(
         name,
         parliament_number,
         build_speaker_lookups(speakers, []).near_miss_roster,
-        SittingAttendees(sitting_date, attendee_speaker_ids, unlinked_names),
+        SittingAttendees(
+            sitting_date,
+            attendee_speaker_ids,
+            unlinked_names,
+            attendee_speaker_ids | parliament_attendee_speaker_ids,
+        ),
         linked_speaker_ids,
     )
 
@@ -193,6 +199,102 @@ def test_an_unlinked_list_entry_near_the_name_refuses() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("printed_name", "listed_name", "is_linked"),
+    [
+        ("Tang See Chimm", "Chiam See Tong", False),
+        ("Tang See Chimm", "Tang See Chim", True),
+        ("Cham See Tong", "Tang See Chim", False),
+        ("Cham See Tong", "Chiam See Tong", True),
+        ("Chim See Tong", "Chiam See Tong", False),
+        ("Chim See Tong", "Tang See Chim", False),
+    ],
+)
+def test_a_member_the_sitting_list_lacks_refuses_when_as_near_as_the_one_listed(
+    printed_name: str, listed_name: str, is_linked: bool
+) -> None:
+    speakers = [
+        _build_speaker(1, "Chiam See Tong"),
+        _build_speaker(2, "Tang See Chim"),
+    ]
+    listed_speaker = next(
+        speaker for speaker in speakers if speaker.name == listed_name
+    )
+    assert listed_speaker.id is not None
+
+    assert (
+        _get_speaker_id(
+            printed_name,
+            speakers,
+            attendee_speaker_ids=frozenset({listed_speaker.id}),
+        )
+        == listed_speaker.id
+    )
+    assert _get_speaker_id(
+        printed_name,
+        speakers,
+        attendee_speaker_ids=frozenset({listed_speaker.id}),
+        parliament_attendee_speaker_ids=frozenset({1, 2}),
+    ) == (listed_speaker.id if is_linked else None)
+
+
+def test_a_member_on_no_list_of_the_parliament_refuses_nothing() -> None:
+    speakers = [
+        _build_speaker(1, "Govindaswamy, P.", parliament_number=1),
+        _build_speaker(2, "Govindasamy, N.", parliament_number=2),
+    ]
+
+    for parliament_attendee_speaker_ids, speaker_id in (
+        (frozenset({1}), 1),
+        (frozenset({1, 2}), None),
+    ):
+        assert (
+            _get_speaker_id(
+                "Govindasamy, P",
+                speakers,
+                parliament_number=0,
+                sitting_date=date(1963, 12, 18),
+                attendee_speaker_ids=frozenset({1}),
+                parliament_attendee_speaker_ids=parliament_attendee_speaker_ids,
+            )
+            == speaker_id
+        )
+
+
+def test_a_sitting_with_no_list_reads_no_other_list_of_the_parliament() -> None:
+    speakers = [
+        _build_speaker(1, "Lim Choon Mong"),
+        _build_speaker(2, "Tan Soo Khoon"),
+    ]
+
+    assert (
+        _get_speaker_id(
+            "Lim Choon Mang",
+            speakers,
+            parliament_attendee_speaker_ids=frozenset({1, 2}),
+        )
+        == 1
+    )
+
+
+def test_a_person_listed_under_another_parliaments_row_is_not_missing() -> None:
+    speakers = [
+        _build_speaker(1, "Lim Choon Mong", parliament_number=0, person_id=9),
+        _build_speaker(2, "Lim Choon Mong", parliament_number=1, person_id=9),
+    ]
+
+    assert (
+        _get_speaker_id(
+            "Lim Choon Mang",
+            speakers,
+            parliament_number=0,
+            attendee_speaker_ids=frozenset({2}),
+            parliament_attendee_speaker_ids=frozenset({1, 2}),
+        )
+        == 1
+    )
+
+
 def test_the_rule_stops_at_the_older_systems_last_sitting() -> None:
     speakers = [_build_speaker(1, "Lim Choon Mong")]
 
@@ -227,6 +329,20 @@ def test_a_member_linked_in_the_same_list_clears_the_nearer_twin() -> None:
         )
         == member.id
     )
+    for linked_speaker_ids, speaker_id in (
+        (frozenset(), None),
+        (frozenset({1}), member.id),
+    ):
+        assert (
+            _get_speaker_id(
+                "Lee Choon Mong",
+                speakers,
+                attendee_speaker_ids=frozenset({2}),
+                linked_speaker_ids=linked_speaker_ids,
+                parliament_attendee_speaker_ids=attendee_speaker_ids,
+            )
+            == speaker_id
+        )
 
 
 @pytest.mark.parametrize(

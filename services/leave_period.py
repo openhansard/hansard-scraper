@@ -445,6 +445,7 @@ def _build_sitting_attendees(
     sitting_date: date,
     sitting_entries: list[LeaveSittingEntry],
     other_unlinked_leave_names: set[str],
+    parliament_attendee_speaker_ids: frozenset[int],
 ) -> SittingAttendees:
     return SittingAttendees(
         sitting_date,
@@ -461,6 +462,7 @@ def _build_sitting_attendees(
             ),
             *other_unlinked_leave_names,
         ),
+        parliament_attendee_speaker_ids,
     )
 
 
@@ -471,13 +473,17 @@ def _get_near_miss_speaker_link(
     leave_name_lookups: LeaveNameLookups,
     sitting_entries: list[LeaveSittingEntry],
     unlinked_leave_names: set[str],
+    parliament_attendee_speaker_ids: frozenset[int],
 ) -> Optional[LeaveEntrySpeakerLink]:
     speaker_id = get_near_miss_speaker_id(
         get_leave_name_form(leave_name_lookups.printed_name_to_reading.get(name, name)),
         parliament_number,
         leave_name_lookups.speaker_lookups.near_miss_roster,
         _build_sitting_attendees(
-            sitting_date, sitting_entries, unlinked_leave_names - {name}
+            sitting_date,
+            sitting_entries,
+            unlinked_leave_names - {name},
+            parliament_attendee_speaker_ids,
         ),
         frozenset(),
     )
@@ -493,6 +499,7 @@ def get_name_to_speaker_link(
     leave_name_lookups: LeaveNameLookups,
     entry_name_key_to_speaker_ids: dict[str, list[Optional[int]]],
     sitting_entries: list[LeaveSittingEntry],
+    parliament_attendee_speaker_ids: frozenset[int],
 ) -> dict[str, Optional[LeaveEntrySpeakerLink]]:
     name_to_speaker_link = {
         name: get_leave_entry_speaker_link(
@@ -519,6 +526,7 @@ def get_name_to_speaker_link(
             leave_name_lookups,
             sitting_entries,
             unlinked_leave_names,
+            parliament_attendee_speaker_ids,
         )
         for name in unlinked_leave_names
     }

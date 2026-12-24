@@ -14,6 +14,7 @@ from database.leave_period import LeavePeriod, LeavePeriodPrinting
 from enums import LeaveOfficeSource
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.sitting_attendees import get_parliament_number_to_attendee_speaker_ids
 from schemas.leave_date_misprint import LeaveDateMisprint
 from schemas.leave_heading_year import LeaveHeadingYear
 from schemas.leave_line_reading import LeaveLineReading
@@ -197,6 +198,7 @@ def _build_sitting_printings(
     leave_date_misprints: list[LeaveDateMisprint],
     leave_heading_years: list[LeaveHeadingYear],
     leave_line_readings: list[LeaveLineReading],
+    parliament_number_to_attendee_speaker_ids: dict[Optional[int], frozenset[int]],
 ) -> list[PlannedLeavePrinting]:
     sitting_date = parse_sitting_date(sitting_leave_text_row.sitting_date).date()
     leave_entries = _build_leave_entries(
@@ -233,6 +235,7 @@ def _build_sitting_printings(
         leave_name_lookups,
         entry_name_key_to_speaker_ids,
         sitting_entries,
+        parliament_number_to_attendee_speaker_ids[parliament_number],
     )
     planned_printings = []
     for leave_entry in leave_entries:
@@ -283,6 +286,9 @@ def get_planned_leave_printings(
     leave_date_misprints = get_leave_date_misprints()
     leave_heading_years = get_leave_heading_years()
     leave_line_readings = get_leave_line_readings()
+    parliament_number_to_attendee_speaker_ids = (
+        get_parliament_number_to_attendee_speaker_ids(session, sitting_ids)
+    )
     planned_printings = []
     sorted_sitting_ids = sorted(sitting_ids)
     for start in range(0, len(sorted_sitting_ids), _SITTING_BATCH):
@@ -307,6 +313,7 @@ def get_planned_leave_printings(
                     leave_date_misprints,
                     leave_heading_years,
                     leave_line_readings,
+                    parliament_number_to_attendee_speaker_ids,
                 )
             )
     return sorted(

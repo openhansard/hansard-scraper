@@ -46,6 +46,7 @@ class SittingAttendees:
     sitting_date: date
     speaker_ids: frozenset[int]
     unlinked_names: tuple[str, ...]
+    parliament_attendee_speaker_ids: frozenset[int]
 
 
 @dataclass(frozen=True)
@@ -127,27 +128,31 @@ def _get_nearest_form_candidate(
     return _Candidate(member.speaker_id, slip_count, -negative_letter_count)
 
 
+def _get_person_keys(
+    speaker_ids: frozenset[int], roster: NearMissRoster
+) -> frozenset[str]:
+    return frozenset(
+        roster.speaker_id_to_person_key[speaker_id] for speaker_id in speaker_ids
+    )
+
+
 def _get_candidate_members(
     parliament_number: int,
     roster: NearMissRoster,
-    listed_speaker_ids: frozenset[int],
-    linked_speaker_ids: frozenset[int],
+    offered_speaker_ids: frozenset[int],
+    excluded_speaker_ids: frozenset[int],
 ) -> list[NearMissMember]:
-    listed_person_keys = {
-        roster.speaker_id_to_person_key[speaker_id] for speaker_id in listed_speaker_ids
-    }
-    linked_person_keys = {
-        roster.speaker_id_to_person_key[speaker_id] for speaker_id in linked_speaker_ids
-    }
+    offered_person_keys = _get_person_keys(offered_speaker_ids, roster)
+    excluded_person_keys = _get_person_keys(excluded_speaker_ids, roster)
     return [
         member
         for member in roster.parliament_number_to_members.get(parliament_number, [])
-        if (not listed_person_keys or member.person_key in listed_person_keys)
-        and member.person_key not in linked_person_keys
+        if (not offered_person_keys or member.person_key in offered_person_keys)
+        and member.person_key not in excluded_person_keys
     ]
 
 
-def _get_member_in_reach_speaker_id(candidates: list[_Candidate]) -> Optional[int]:
+def _get_candidate_in_reach(candidates: list[_Candidate]) -> Optional[_Candidate]:
     if not candidates:
         return None
     nearest, *others = sorted(candidates, key=lambda candidate: candidate.slip_count)
@@ -160,7 +165,7 @@ def _get_member_in_reach_speaker_id(candidates: list[_Candidate]) -> Optional[in
     ]
     if any(candidate.slip_count < min_runner_up_slip_count for candidate in others):
         return None
-    return nearest.speaker_id
+    return nearest
 
 
 def _is_near_unlinked_name(
@@ -172,6 +177,29 @@ def _is_near_unlinked_name(
         for unlinked_name in unlinked_names
         for unlinked_name_form in get_printed_name_forms(unlinked_name)
         for printed_name_form in printed_name_forms
+    )
+
+
+# NOTE: a list can leave out a member who was there, so a person whom only the Parliament's other lists hold may be the one meant. The roster is not read for this, because the Assembly's also holds members of later Parliaments.
+def _is_near_unlisted_member(
+    printed_name_forms: frozenset[str],
+    candidate: _Candidate,
+    parliament_number: int,
+    roster: NearMissRoster,
+    sitting_attendees: SittingAttendees,
+    linked_speaker_ids: frozenset[int],
+) -> bool:
+    if not sitting_attendees.speaker_ids:
+        return False
+    return any(
+        _get_nearest_form_candidate(member, printed_name_forms).slip_count
+        <= candidate.slip_count
+        for member in _get_candidate_members(
+            parliament_number,
+            roster,
+            sitting_attendees.parliament_attendee_speaker_ids,
+            sitting_attendees.speaker_ids | linked_speaker_ids,
+        )
     )
 
 
@@ -187,7 +215,7 @@ def get_near_miss_speaker_id(
     printed_name_forms = get_printed_name_forms(name)
     if not printed_name_forms:
         return None
-    speaker_id = _get_member_in_reach_speaker_id(
+    candidate = _get_candidate_in_reach(
         [
             _get_nearest_form_candidate(member, printed_name_forms)
             for member in _get_candidate_members(
@@ -198,8 +226,17 @@ def get_near_miss_speaker_id(
             )
         ]
     )
-    if speaker_id is None:
+    if candidate is None:
         return None
     if _is_near_unlinked_name(printed_name_forms, sitting_attendees.unlinked_names):
         return None
-    return speaker_id
+    if _is_near_unlisted_member(
+        printed_name_forms,
+        candidate,
+        parliament_number,
+        roster,
+        sitting_attendees,
+        linked_speaker_ids,
+    ):
+        return None
+    return candidate.speaker_id

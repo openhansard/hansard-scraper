@@ -1012,7 +1012,12 @@ def _get_name_to_near_miss_speaker_id(
             name,
             parliament_number,
             near_miss_roster,
-            SittingAttendees(sitting_date, frozenset(), tuple(unlinked_names - {name})),
+            SittingAttendees(
+                sitting_date,
+                frozenset(),
+                tuple(unlinked_names - {name}),
+                frozenset(),
+            ),
             linked_speaker_ids,
         )
         for name in unlinked_names

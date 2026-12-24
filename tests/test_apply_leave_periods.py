@@ -816,3 +816,62 @@ def test_a_misspelt_name_printed_twice_in_an_older_sitting_links_by_near_miss(
         (printing.printed_name, printing.speaker_id, printing.speaker_link_source)
         for printing in printings
     ] == [("Mr Lee Hsein Loong", lee.id, LeaveSpeakerLinkSource.NEAR_MISS)] * 2
+
+
+@pytest.mark.parametrize(
+    ("is_twin_on_another_list", "is_linked"), [(False, True), (True, False)]
+)
+def test_a_member_only_another_list_of_the_parliament_holds_leaves_the_name_unlinked(
+    scratch_session: Session,
+    log_recorder: _LogRecorder,
+    is_twin_on_another_list: bool,
+    is_linked: bool,
+) -> None:
+    lee, twin = [
+        Speaker(
+            name=name,
+            party="PAP",
+            is_legislative_assembly=False,
+            parliament_number=_PARLIAMENT_NUMBER,
+        )
+        for name in ("Lee Hsien Loong", "Lee Hsien Leong")
+    ]
+    scratch_session.add_all(
+        [
+            lee,
+            twin,
+            Sitting(
+                id=_OLDER_SITTING_ID,
+                sitting_date="6-3-1970",
+                parlement_no=_PARLIAMENT_NUMBER,
+                markdown_content="\n".join(
+                    [
+                        "PRESENT:",
+                        "Mr Lee Hsien Loong (Ang Mo Kio).",
+                        "## Permission to Members to be Absent",
+                        "Mr Lee Hsien Luong (Ang Mo Kio) - from 5th to 7th March, 1970.",
+                    ]
+                ),
+            ),
+            Sitting(id=3, sitting_date="7-3-1970", parlement_no=_PARLIAMENT_NUMBER),
+        ]
+    )
+    scratch_session.flush()
+    scratch_session.add(
+        Attendance(
+            sitting_id=_OLDER_SITTING_ID,
+            speaker_name="Lee Hsien Loong",
+            speaker_id=lee.id,
+        )
+    )
+    if is_twin_on_another_list:
+        scratch_session.add(
+            Attendance(sitting_id=3, speaker_name=twin.name, speaker_id=twin.id)
+        )
+    scratch_session.commit()
+
+    apply_leave_periods(is_commit=True)
+
+    printing = scratch_session.exec(select(LeavePeriodPrinting)).one()
+    assert printing.printed_name == "Mr Lee Hsien Luong"
+    assert printing.speaker_id == (lee.id if is_linked else None)
