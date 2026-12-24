@@ -1,11 +1,26 @@
 from dataclasses import replace
 from datetime import date
+from typing import Optional
 
+import pytest
+from sqlalchemy.engine import Engine
+from sqlmodel import Session
+
+import scripts.check_leave_readings as check_script
 from crud.leave_period_printing import LeavePeriodPrintingCheckRow
+from database.sitting import Sitting
 from database.speaker import Speaker
-from enums import LeaveEntryFormat, LeaveNameSource, LeaveYearSource
+from enums import (
+    LeaveEntryFormat,
+    LeaveNameSource,
+    LeaveSpeakerLinkSource,
+    LeaveYearSource,
+)
+from exceptions import HansardLeaveReadingCheckError
+from populate.leave_periods import PlannedLeavePrinting, populate_leave_periods
 from schemas.leave_line_reading import LeaveLineReading
 from scripts.check_leave_readings import (
+    check_leave_readings,
     get_cut_copy_rows,
     get_glued_entry_rows,
     get_nameless_unread_rows,
@@ -16,8 +31,8 @@ from scripts.check_leave_readings import (
     get_unread_month_phrase_rows,
     get_unread_open_ended_rows,
 )
-from services.attendance import build_inverted_name_to_canonical, build_speaker_lookups
-from services.leave_period import build_leave_name_lookups
+from services.leave_period import LeaveEntrySpeakerLink
+from utils.leave_entry import LeaveEntry
 
 _FULL_LINE = "Mr Lee (Tanglin) -- from 27th January to 8th February, 1986."
 _PROSE_ROW = LeavePeriodPrintingCheckRow(
@@ -206,25 +221,96 @@ def test_an_unread_line_with_a_hand_reading_is_a_fault() -> None:
     ]
 
 
-def test_an_unlinked_name_the_roster_rules_link_is_a_fault() -> None:
-    speakers = [
+def _build_planned_printing(
+    sitting_id: int, printed_name: str, speaker_id: Optional[int]
+) -> PlannedLeavePrinting:
+    return PlannedLeavePrinting(
+        sitting_id=sitting_id,
+        sitting_date=_PROSE_ROW.sitting_date,
+        period_key="",
+        leave_entry=LeaveEntry(
+            ordinal=1,
+            printed_name=printed_name,
+            carried_name=None,
+            printed_from=None,
+            printed_to=None,
+            printed_line=None,
+            printed_heading_from=None,
+            printed_heading_to=None,
+            office_printed=None,
+            leave_dates=None,
+            end_text=None,
+            entry_format=LeaveEntryFormat.PROSE_RANGE,
+            name_source=LeaveNameSource.PRINTED,
+            year_source=None,
+        ),
+        speaker_link=(
+            None
+            if speaker_id is None
+            else LeaveEntrySpeakerLink(speaker_id, LeaveSpeakerLinkSource.NEAR_MISS)
+        ),
+        is_covering_sitting=None,
+        leave_office=None,
+    )
+
+
+def test_an_unlinked_name_the_plan_links_at_its_sitting_is_a_fault() -> None:
+    stale_row = replace(_PROSE_ROW, printed_name="Mr Lee Yock Saun")
+    carried_row = replace(
+        _PROSE_ROW, id=2, printed_name=None, carried_name="Mr Lee Yock Saun"
+    )
+    linked_row = replace(stale_row, id=3, speaker_id=7)
+    unlinked_row = replace(_PROSE_ROW, id=4)
+    other_sitting_row = replace(stale_row, id=5, sitting_id=2)
+
+    assert get_stale_unlinked_rows(
+        [stale_row, carried_row, linked_row, unlinked_row, other_sitting_row],
+        [
+            _build_planned_printing(1, "Mr Lee Yock Saun", 7),
+            _build_planned_printing(1, "Mr Lee", None),
+            _build_planned_printing(2, "Mr Lee Yock Saun", None),
+        ],
+    ) == [stale_row, carried_row]
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "is_fault"),
+    [("Mr Lee Yock Saun", True), ("Mr Chew Heng Ching", False)],
+)
+def test_the_check_reads_an_unlinked_name_with_the_near_miss_rule(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    printed_name: str,
+    is_fault: bool,
+) -> None:
+    monkeypatch.setattr(
+        check_script,
+        "build_repeatable_read_engine",
+        lambda database_url: scratch_engine,
+    )
+    scratch_session.add(
+        Sitting(
+            id=1,
+            sitting_date="10-1-1986",
+            parlement_no=6,
+            markdown_content=f"## Permission to Members to be Absent\n{printed_name} (Tanglin) - from 5th to 7th March, 1986.",
+        )
+    )
+    scratch_session.commit()
+    populate_leave_periods(scratch_session, [1])
+    scratch_session.add(
         Speaker(
-            id=7,
             name="Lee Yock Suan",
             party="PAP",
             is_legislative_assembly=False,
             parliament_number=6,
         )
-    ]
-    leave_name_lookups = build_leave_name_lookups(
-        speakers,
-        build_speaker_lookups(speakers, []),
-        build_inverted_name_to_canonical(speakers, []),
-        [],
     )
-    stale_row = replace(_PROSE_ROW, printed_name="Mr Lee Yock Suan")
-    unknown_row = replace(_PROSE_ROW, id=2)
+    scratch_session.commit()
 
-    assert get_stale_unlinked_rows(
-        [stale_row, unknown_row], {1: 6}, leave_name_lookups
-    ) == [stale_row]
+    if not is_fault:
+        check_leave_readings()
+        return
+    with pytest.raises(HansardLeaveReadingCheckError, match="^1 leave period"):
+        check_leave_readings()
