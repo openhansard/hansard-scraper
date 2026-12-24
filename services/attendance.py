@@ -2,6 +2,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 from typing import Optional
 
@@ -32,7 +33,9 @@ from utils.names import (
 from utils.near_miss_name import (
     NearMissMember,
     NearMissRoster,
+    SittingAttendees,
     get_member_name_forms,
+    get_near_miss_speaker_id,
 )
 from utils.parliament_numbers import (
     get_roster_parliament_numbers,
@@ -42,6 +45,7 @@ from utils.sitting_dates import parse_sitting_date
 from utils.speaker_resolution import (
     NameLookups,
     SpeakerLookups,
+    get_attendance_speaker_id,
     normalize_for_lookup,
     resolve_canonical_name,
 )
@@ -529,6 +533,14 @@ def build_speaker_lookups(
         near_miss_roster=_build_near_miss_roster(
             speakers, [direct, inverted, bin_free]
         ),
+        name_parliament_number_to_speaker_id={
+            (speaker.name, speaker.parliament_number): speaker.id
+            for speaker in speakers
+            if speaker.id is not None
+        },
+        speaker_id_to_name={
+            speaker.id: speaker.name for speaker in speakers if speaker.id is not None
+        },
     )
 
 
@@ -794,7 +806,6 @@ _SECTION_TO_IS_PRESENT = {
     AttendanceSection.PRESENT: True,
     AttendanceSection.ABSENT: False,
 }
-_SECTIONS = (AttendanceSection.PRESENT, AttendanceSection.ABSENT)
 
 
 def _is_glued_section_label(line: str, section: AttendanceSection) -> bool:
@@ -979,47 +990,178 @@ def _drop_repeated_attendees(attendances: list[Attendance]) -> list[Attendance]:
     return list(speaker_name_to_attendance.values())
 
 
+# NOTE: a member another entry of the list links to is never a candidate, and two names that take one member both stay unlinked, because one of them may name a member the roster lacks.
+def _get_name_to_near_miss_speaker_id(
+    name_to_linked_speaker_id: dict[str, Optional[int]],
+    parliament_number: int,
+    sitting_date: date,
+    near_miss_roster: NearMissRoster,
+) -> dict[str, int]:
+    unlinked_names = {
+        name
+        for name, speaker_id in name_to_linked_speaker_id.items()
+        if speaker_id is None
+    }
+    linked_speaker_ids = frozenset(
+        speaker_id
+        for speaker_id in name_to_linked_speaker_id.values()
+        if speaker_id is not None
+    )
+    name_to_near_miss_speaker_id = {
+        name: get_near_miss_speaker_id(
+            name,
+            parliament_number,
+            near_miss_roster,
+            SittingAttendees(sitting_date, frozenset(), tuple(unlinked_names - {name})),
+            linked_speaker_ids,
+        )
+        for name in unlinked_names
+    }
+    speaker_id_to_name_count = Counter(name_to_near_miss_speaker_id.values())
+    return {
+        name: speaker_id
+        for name, speaker_id in name_to_near_miss_speaker_id.items()
+        if speaker_id is not None and speaker_id_to_name_count[speaker_id] == 1
+    }
+
+
+# NOTE: an Assembly name that only a later Parliament's roster holds is left as printed, because stage 8 links it as printed; the near-miss rule stores the roster name, because stage 8 cannot read a misprint.
+def get_name_to_speaker_name(
+    names: list[str],
+    parliament_number: Optional[int],
+    sitting_date: str,
+    lookups: SpeakerLookups,
+) -> dict[str, str]:
+    if parliament_number is None:
+        return {name: name for name in names}
+    name_to_speaker_name = {
+        name: resolve_canonical_name(name, parliament_number, lookups) or name
+        for name in names
+    }
+    name_to_near_miss_speaker_id = _get_name_to_near_miss_speaker_id(
+        {
+            name: get_attendance_speaker_id(
+                speaker_name,
+                parliament_number,
+                lookups,
+                lookups.name_parliament_number_to_speaker_id,
+            )
+            for name, speaker_name in name_to_speaker_name.items()
+        },
+        parliament_number,
+        parse_sitting_date(sitting_date).date(),
+        lookups.near_miss_roster,
+    )
+    return name_to_speaker_name | {
+        name: lookups.speaker_id_to_name[speaker_id]
+        for name, speaker_id in name_to_near_miss_speaker_id.items()
+    }
+
+
+@dataclass(frozen=True)
+class _PrintedEntry:
+    entry_line: str
+    is_present: Optional[bool]
+
+
+@dataclass(frozen=True)
+class _ResolvedEntry:
+    entry_line: str
+    is_present: Optional[bool]
+    attendee: ParsedAttendee
+    speaker_name: str
+
+
+def _extract_markdown_entries(markdown_content: str) -> list[_PrintedEntry]:
+    return [
+        _PrintedEntry(entry_line, is_present)
+        for section, is_present in _SECTION_TO_IS_PRESENT.items()
+        for line in extract_section_lines(markdown_content, section)
+        for entry_line in split_entry_line(line)
+    ]
+
+
+def _parse_list_entries(attendance_list: str) -> list[_PrintedEntry]:
+    printed_entries = []
+    for raw_entry in json.loads(attendance_list):
+        entry = HansardReportAttendanceEntry.model_validate(raw_entry)
+        if entry.mp_name is None:
+            continue
+        if entry.mp_name.startswith(_LEAVE_NOTE_PREFIX):
+            continue
+        printed_entries.append(_PrintedEntry(entry.mp_name, entry.attendance))
+    return printed_entries
+
+
+def _build_resolved_entries(
+    printed_entries: list[_PrintedEntry],
+    parliament_number: Optional[int],
+    sitting_date: str,
+    lookups: SpeakerLookups,
+) -> list[_ResolvedEntry]:
+    entry_and_attendees = [
+        (printed_entry, attendee)
+        for printed_entry in printed_entries
+        if (attendee := parse_entry_line(printed_entry.entry_line, sitting_date))
+        is not None
+        and attendee.name
+    ]
+    name_to_speaker_name = get_name_to_speaker_name(
+        [normalize_name(attendee.name) for _, attendee in entry_and_attendees],
+        parliament_number,
+        sitting_date,
+        lookups,
+    )
+    return [
+        _ResolvedEntry(
+            printed_entry.entry_line,
+            printed_entry.is_present,
+            attendee,
+            name_to_speaker_name[normalize_name(attendee.name)],
+        )
+        for printed_entry, attendee in entry_and_attendees
+    ]
+
+
+def _build_attendances(
+    sitting: Sitting,
+    printed_entries: list[_PrintedEntry],
+    lookups: SpeakerLookups,
+    constituency_lookups: ConstituencyLookups,
+) -> list[Attendance]:
+    parliament_number = infer_parliament(sitting.parlement_no, sitting.volume_no)
+    return _drop_repeated_attendees(
+        [
+            Attendance(
+                sitting_id=sitting.id,
+                speaker_name=resolved_entry.speaker_name,
+                is_present=resolved_entry.is_present,
+                location_name=get_constituency_name(
+                    resolved_entry.attendee.constituency,
+                    parliament_number,
+                    sitting.sitting_date,
+                    resolved_entry.speaker_name,
+                    constituency_lookups,
+                ),
+            )
+            for resolved_entry in _build_resolved_entries(
+                printed_entries, parliament_number, sitting.sitting_date, lookups
+            )
+        ]
+    )
+
+
 def build_sitting_attendances_from_markdown(
     sitting: Sitting, lookups: SpeakerLookups, constituency_lookups: ConstituencyLookups
 ) -> list[Attendance]:
     if not sitting.markdown_content:
         return []
-
-    parliament_number = infer_parliament(sitting.parlement_no, sitting.volume_no)
-    content = sitting.markdown_content
-    attendances = []
-
-    for section, is_present in _SECTION_TO_IS_PRESENT.items():
-        for line in extract_section_lines(content, section):
-            for entry_line in split_entry_line(line):
-                parsed = parse_entry_line(entry_line, sitting.sitting_date)
-                if parsed is None:
-                    continue
-                if not parsed.name:
-                    continue
-                name = normalize_name(parsed.name)
-                canonical_name = (
-                    None
-                    if parliament_number is None
-                    else resolve_canonical_name(name, parliament_number, lookups)
-                )
-                speaker_name = canonical_name or name
-                attendances.append(
-                    Attendance(
-                        sitting_id=sitting.id,
-                        speaker_name=speaker_name,
-                        is_present=is_present,
-                        location_name=get_constituency_name(
-                            parsed.constituency,
-                            parliament_number,
-                            sitting.sitting_date,
-                            speaker_name,
-                            constituency_lookups,
-                        ),
-                    )
-                )
-
-    return _drop_repeated_attendees(attendances)
+    return _build_attendances(
+        sitting,
+        _extract_markdown_entries(sitting.markdown_content),
+        lookups,
+        constituency_lookups,
+    )
 
 
 def build_sitting_attendances_from_list(
@@ -1027,44 +1169,12 @@ def build_sitting_attendances_from_list(
 ) -> list[Attendance]:
     if sitting.attendance_list is None:
         return []
-
-    parliament_number = infer_parliament(sitting.parlement_no, sitting.volume_no)
-    attendances = []
-
-    for raw_entry in json.loads(sitting.attendance_list):
-        entry = HansardReportAttendanceEntry.model_validate(raw_entry)
-        if entry.mp_name is None:
-            continue
-        if entry.mp_name.startswith(_LEAVE_NOTE_PREFIX):
-            continue
-        parsed = parse_entry_line(entry.mp_name, sitting.sitting_date)
-        if parsed is None:
-            continue
-        if not parsed.name:
-            continue
-        name = normalize_name(parsed.name)
-        canonical_name = (
-            None
-            if parliament_number is None
-            else resolve_canonical_name(name, parliament_number, lookups)
-        )
-        speaker_name = canonical_name or name
-        attendances.append(
-            Attendance(
-                sitting_id=sitting.id,
-                speaker_name=speaker_name,
-                is_present=entry.attendance,
-                location_name=get_constituency_name(
-                    parsed.constituency,
-                    parliament_number,
-                    sitting.sitting_date,
-                    speaker_name,
-                    constituency_lookups,
-                ),
-            )
-        )
-
-    return _drop_repeated_attendees(attendances)
+    return _build_attendances(
+        sitting,
+        _parse_list_entries(sitting.attendance_list),
+        lookups,
+        constituency_lookups,
+    )
 
 
 def build_sitting_attendances(
@@ -1083,35 +1193,28 @@ class EntryOffice:
     office_printed: str
 
 
-def _get_markdown_entry_lines(markdown_content: str) -> list[str]:
-    return [
-        entry_line
-        for section in _SECTIONS
-        for line in extract_section_lines(markdown_content, section)
-        for entry_line in split_entry_line(line)
-    ]
-
-
-def _parse_list_entry_lines(attendance_list: str) -> list[str]:
-    entry_lines = []
-    for raw_entry in json.loads(attendance_list):
-        entry = HansardReportAttendanceEntry.model_validate(raw_entry)
-        if entry.mp_name is None:
-            continue
-        if entry.mp_name.startswith(_LEAVE_NOTE_PREFIX):
-            continue
-        entry_lines.append(entry.mp_name)
-    return entry_lines
-
-
-def _get_entry_lines(
+def _get_printed_entries(
     sitting_attendance_text_row: SittingAttendanceTextRow,
-) -> list[str]:
+) -> list[_PrintedEntry]:
     if sitting_attendance_text_row.markdown_content is not None:
-        return _get_markdown_entry_lines(sitting_attendance_text_row.markdown_content)
+        return _extract_markdown_entries(sitting_attendance_text_row.markdown_content)
     if sitting_attendance_text_row.attendance_list is None:
         return []
-    return _parse_list_entry_lines(sitting_attendance_text_row.attendance_list)
+    return _parse_list_entries(sitting_attendance_text_row.attendance_list)
+
+
+def _get_sitting_resolved_entries(
+    sitting_attendance_text_row: SittingAttendanceTextRow, lookups: SpeakerLookups
+) -> list[_ResolvedEntry]:
+    return _build_resolved_entries(
+        _get_printed_entries(sitting_attendance_text_row),
+        infer_parliament(
+            sitting_attendance_text_row.parlement_no,
+            sitting_attendance_text_row.volume_no,
+        ),
+        sitting_attendance_text_row.sitting_date,
+        lookups,
+    )
 
 
 @dataclass(frozen=True)
@@ -1125,30 +1228,18 @@ class SittingAttendanceOffice:
 def get_sitting_attendance_offices(
     sitting_attendance_text_row: SittingAttendanceTextRow, lookups: SpeakerLookups
 ) -> list[SittingAttendanceOffice]:
-    parliament_number = infer_parliament(
-        sitting_attendance_text_row.parlement_no, sitting_attendance_text_row.volume_no
-    )
     sitting_attendance_offices = []
-    for entry_line in _get_entry_lines(sitting_attendance_text_row):
-        entry_office_parts = get_entry_office_parts(entry_line)
+    for resolved_entry in _get_sitting_resolved_entries(
+        sitting_attendance_text_row, lookups
+    ):
+        entry_office_parts = get_entry_office_parts(resolved_entry.entry_line)
         if entry_office_parts is None:
             continue
-        parsed = parse_entry_line(entry_line, sitting_attendance_text_row.sitting_date)
-        if parsed is None:
-            continue
-        if not parsed.name:
-            continue
-        name = normalize_name(parsed.name)
-        canonical_name = (
-            None
-            if parliament_number is None
-            else resolve_canonical_name(name, parliament_number, lookups)
-        )
         sitting_attendance_offices.append(
             SittingAttendanceOffice(
-                speaker_name=canonical_name or name,
+                speaker_name=resolved_entry.speaker_name,
                 office_printed=entry_office_parts.office_printed,
-                entry_line_printed=entry_line,
+                entry_line_printed=resolved_entry.entry_line,
                 source=entry_office_parts.source,
             )
         )
@@ -1178,24 +1269,12 @@ class EntryName:
 def get_sitting_entry_names(
     sitting_attendance_text_row: SittingAttendanceTextRow, lookups: SpeakerLookups
 ) -> list[EntryName]:
-    parliament_number = infer_parliament(
-        sitting_attendance_text_row.parlement_no, sitting_attendance_text_row.volume_no
-    )
-    entry_names = []
-    for entry_line in _get_entry_lines(sitting_attendance_text_row):
-        parsed = parse_entry_line(entry_line, sitting_attendance_text_row.sitting_date)
-        if parsed is None:
-            continue
-        if not parsed.name:
-            continue
-        name = normalize_name(parsed.name)
-        canonical_name = (
-            None
-            if parliament_number is None
-            else resolve_canonical_name(name, parliament_number, lookups)
+    return [
+        EntryName(resolved_entry.attendee.name, resolved_entry.speaker_name)
+        for resolved_entry in _get_sitting_resolved_entries(
+            sitting_attendance_text_row, lookups
         )
-        entry_names.append(EntryName(parsed.name, canonical_name or name))
-    return entry_names
+    ]
 
 
 @dataclass(frozen=True)
@@ -1207,24 +1286,12 @@ class EntryLine:
 def get_sitting_entry_lines(
     sitting_attendance_text_row: SittingAttendanceTextRow, lookups: SpeakerLookups
 ) -> list[EntryLine]:
-    parliament_number = infer_parliament(
-        sitting_attendance_text_row.parlement_no, sitting_attendance_text_row.volume_no
-    )
-    entry_lines = []
-    for entry_line in _get_entry_lines(sitting_attendance_text_row):
-        parsed = parse_entry_line(entry_line, sitting_attendance_text_row.sitting_date)
-        if parsed is None:
-            continue
-        if not parsed.name:
-            continue
-        name = normalize_name(parsed.name)
-        canonical_name = (
-            None
-            if parliament_number is None
-            else resolve_canonical_name(name, parliament_number, lookups)
+    return [
+        EntryLine(resolved_entry.entry_line, resolved_entry.speaker_name)
+        for resolved_entry in _get_sitting_resolved_entries(
+            sitting_attendance_text_row, lookups
         )
-        entry_lines.append(EntryLine(entry_line, canonical_name or name))
-    return entry_lines
+    ]
 
 
 def _drop_equal_attendances(

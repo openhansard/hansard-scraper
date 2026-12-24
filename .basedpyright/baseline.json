@@ -5108,14 +5108,6 @@
             {
                 "code": "reportCallIssue",
                 "range": {
-                    "startColumn": 24,
-                    "endColumn": 34,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportCallIssue",
-                "range": {
                     "startColumn": 16,
                     "endColumn": 26,
                     "lineCount": 1

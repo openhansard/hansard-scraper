@@ -24,6 +24,7 @@ from services.attendance import (
     build_sitting_attendances,
     build_speaker_lookups,
     extract_section_lines,
+    get_name_to_speaker_name,
     parse_entry_line,
     split_entry_line,
 )
@@ -31,7 +32,7 @@ from services.speaker_link import resolve_attendance_rows
 from utils.data_files import get_constituency_names, get_person_name_spellings
 from utils.names import normalize_name
 from utils.parliament_numbers import infer_parliament
-from utils.speaker_resolution import SpeakerLookups, resolve_canonical_name
+from utils.speaker_resolution import SpeakerLookups
 
 _MAX_BATCH_ROWS = 150
 _ACTING_LOCATION = "Acting"
@@ -269,22 +270,31 @@ def _get_source_lines(
         )
         if name
     }
-    parliament_number = infer_parliament(sitting.parlement_no, sitting.volume_no)
+    entry_and_attendees = [
+        (entry, parse_entry_line(entry.line, sitting.sitting_date))
+        for entry in _iter_source_entries(sitting)
+    ]
+    name_to_speaker_name = get_name_to_speaker_name(
+        [
+            normalize_name(attendee.name)
+            for _, attendee in entry_and_attendees
+            if attendee is not None and attendee.name
+        ],
+        infer_parliament(sitting.parlement_no, sitting.volume_no),
+        sitting.sitting_date,
+        lookups,
+    )
     exact_lines = []
     token_lines = []
     tokens = {name.split()[-1].lower() for name in names if name.split()}
-    for entry in _iter_source_entries(sitting):
-        parsed = parse_entry_line(entry.line, sitting.sitting_date)
-        if parsed is not None and parsed.name:
-            name = normalize_name(parsed.name)
-            canonical_name = (
-                None
-                if parliament_number is None
-                else resolve_canonical_name(name, parliament_number, lookups)
-            )
-            if (canonical_name or name) in names:
-                exact_lines.append(f"{entry.section}: {entry.line}")
-                continue
+    for entry, attendee in entry_and_attendees:
+        if (
+            attendee is not None
+            and attendee.name
+            and name_to_speaker_name[normalize_name(attendee.name)] in names
+        ):
+            exact_lines.append(f"{entry.section}: {entry.line}")
+            continue
         if any(token in entry.line.lower() for token in tokens):
             token_lines.append(f"{entry.section}: {entry.line}")
     return exact_lines or token_lines

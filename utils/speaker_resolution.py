@@ -358,6 +358,8 @@ class NameLookups:
 class SpeakerLookups(NameLookups):
     mohamed_folded: NameLookups
     near_miss_roster: NearMissRoster
+    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
+    speaker_id_to_name: dict[int, str]
 
 
 def _get_variant_canonical_name(
