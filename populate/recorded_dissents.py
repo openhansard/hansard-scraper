@@ -22,7 +22,7 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
-from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
+from populate.sitting_attendees import get_sitting_date_to_attendees
 from schemas.recorded_dissent_plan import (
     PlannedRecordedDissent,
     PlannedRecordedDissentMember,
@@ -39,7 +39,7 @@ from services.recorded_dissent import (
 from services.speaker_link import (
     ResolvedVoteName,
     VoteNameLookups,
-    resolve_by_attendance_words,
+    resolve_by_attendance_list,
     resolve_vote_speaker,
 )
 from utils.data_files import get_person_name_spellings
@@ -49,6 +49,7 @@ from utils.division_vote_name import (
     get_name_words,
 )
 from utils.names import strip_title
+from utils.near_miss_name import SittingAttendees
 from utils.recorded_dissent_update import RecordedDissentUpdate
 
 _REPORT_BATCH = 500
@@ -113,10 +114,10 @@ def build_planned_members(
     printed_names: list[str],
     choice: RecordedDissentChoice,
     parliament_number: int,
-    attendee_speaker_ids: frozenset[int],
+    sitting_attendees: SittingAttendees,
     name_lookups: VoteNameLookups,
 ) -> list[PlannedRecordedDissentMember]:
-    resolved_names = resolve_by_attendance_words(
+    resolved_names = resolve_by_attendance_list(
         [
             ResolvedVoteName(
                 name=ParsedVoteName(
@@ -134,8 +135,9 @@ def build_planned_members(
             )
             for ordinal, printed_name in enumerate(printed_names, start=1)
         ],
-        attendee_speaker_ids,
-        name_lookups.speaker_id_to_name_words,
+        parliament_number,
+        sitting_attendees,
+        name_lookups,
     )
     return [
         PlannedRecordedDissentMember(
@@ -193,7 +195,7 @@ def _plan_report(
     line_rows: list[SpeechOrdinalTranscriptRow],
     speech_parse_rows: list[SpeechParseRow],
     division_ordinals: list[int],
-    attendee_speaker_ids: frozenset[int],
+    sitting_attendees: SittingAttendees,
     name_lookups: VoteNameLookups,
 ) -> tuple[list[PlannedRecordedDissent], list[PlannedUnreadDissentRow]]:
     recorded_dissents: list[PlannedRecordedDissent] = []
@@ -249,7 +251,7 @@ def _plan_report(
                     recorded_dissent_line.printed_names,
                     choice,
                     report_row.parliament_number,
-                    attendee_speaker_ids,
+                    sitting_attendees,
                     name_lookups,
                 ),
             )
@@ -291,7 +293,7 @@ def _plan_report_batch(
             sprs_report_id_to_division_ordinals[division.sprs_report_id].append(
                 division.speech_ordinal
             )
-    sitting_date_to_attendee_speaker_ids = get_sitting_date_to_attendee_speaker_ids(
+    sitting_date_to_attendees = get_sitting_date_to_attendees(
         session, [report_row.sitting_date.date() for report_row in report_rows]
     )
     recorded_dissents: list[PlannedRecordedDissent] = []
@@ -302,9 +304,7 @@ def _plan_report_batch(
             report_id_to_line_rows[report_row.id],
             report_id_to_speech_parse_rows[report_row.id],
             sprs_report_id_to_division_ordinals[report_row.report_id],
-            sitting_date_to_attendee_speaker_ids.get(
-                report_row.sitting_date.date(), frozenset()
-            ),
+            sitting_date_to_attendees[report_row.sitting_date.date()],
             name_lookups,
         )
         recorded_dissents.extend(report_recorded_dissents)

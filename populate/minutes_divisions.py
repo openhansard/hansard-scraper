@@ -28,7 +28,7 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
-from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
+from populate.sitting_attendees import get_sitting_date_to_attendees
 from schemas.minutes_division_plan import (
     MinutesDivisionPlan,
     PlannedDivisionVote,
@@ -49,11 +49,12 @@ from services.party_affiliation import get_party_on_date
 from services.speaker_link import (
     ResolvedVoteName,
     VoteNameLookups,
-    resolve_by_attendance_words,
+    resolve_by_attendance_list,
     resolve_vote_speaker,
 )
 from utils.data_files import get_person_name_spellings
 from utils.division_vote_name import ParsedVoteName, get_name_words
+from utils.near_miss_name import SittingAttendees
 
 MINUTES_DIVISION_FIRST_DATE = date(2008, 10, 1)
 _MINUTES_BATCH = 50
@@ -133,10 +134,10 @@ def _build_name_lookups(session: Session) -> VoteNameLookups:
 def _resolve_names(
     names: list[ParsedVoteName],
     parliament_number: int,
-    attendee_speaker_ids: frozenset[int],
+    sitting_attendees: SittingAttendees,
     name_lookups: VoteNameLookups,
 ) -> list[ResolvedVoteName]:
-    return resolve_by_attendance_words(
+    return resolve_by_attendance_list(
         [
             ResolvedVoteName(
                 name=name,
@@ -152,8 +153,9 @@ def _resolve_names(
             )
             for name in names
         ],
-        attendee_speaker_ids,
-        name_lookups.speaker_id_to_name_words,
+        parliament_number,
+        sitting_attendees,
+        name_lookups,
     )
 
 
@@ -296,7 +298,7 @@ def _plan_minutes_batch(
         sitting_date_to_parliament_numbers[report.sitting_date.date()].add(
             report.parliament_number
         )
-    sitting_date_to_attendee_speaker_ids = get_sitting_date_to_attendee_speaker_ids(
+    sitting_date_to_attendees = get_sitting_date_to_attendees(
         session, [minutes.sitting_date for minutes in batch_minutes]
     )
     minutes_ids: list[int] = []
@@ -348,9 +350,7 @@ def _plan_minutes_batch(
                     parsed_division.ordinal: _resolve_names(
                         parsed_division.names,
                         parliament_number,
-                        sitting_date_to_attendee_speaker_ids.get(
-                            minutes.sitting_date, frozenset()
-                        ),
+                        sitting_date_to_attendees[minutes.sitting_date],
                         name_lookups,
                     )
                     for parsed_division in minutes_text_divisions.divisions

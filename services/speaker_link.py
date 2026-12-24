@@ -38,7 +38,11 @@ from utils.names import (
     normalize_name,
     strip_title,
 )
-from utils.near_miss_name import SittingAttendees, get_near_miss_speaker_id
+from utils.near_miss_name import (
+    NearMissRoster,
+    SittingAttendees,
+    get_near_miss_speaker_id,
+)
 from utils.office import (
     Bracket,
     fold_office,
@@ -928,17 +932,41 @@ def _get_attendance_word_speaker_id(
     return next(iter(matching_speaker_ids))
 
 
-# NOTE: tried only after the strict tiers. Candidates are the sitting's attendance Memberships not linked in this list; a name links only when one candidate's roster name holds all its words, and two names that take the same candidate both stay unlinked.
+def _get_linked_speaker_ids(resolved_names: list[ResolvedVoteName]) -> frozenset[int]:
+    return frozenset(
+        resolved_name.vote_speaker_match.speaker_id
+        for resolved_name in resolved_names
+        if resolved_name.vote_speaker_match is not None
+    )
+
+
+def _link_unshared_speaker_ids(
+    resolved_names: list[ResolvedVoteName],
+    index_to_speaker_id: dict[int, int],
+    name_rule: DivisionVoteNameRule,
+) -> list[ResolvedVoteName]:
+    speaker_id_to_name_count = Counter(index_to_speaker_id.values())
+    return [
+        ResolvedVoteName(
+            name=resolved_name.name,
+            name_to_resolve=resolved_name.name_to_resolve,
+            vote_speaker_match=VoteSpeakerMatch(index_to_speaker_id[index], name_rule),
+        )
+        if index in index_to_speaker_id
+        and speaker_id_to_name_count[index_to_speaker_id[index]] == 1
+        else resolved_name
+        for index, resolved_name in enumerate(resolved_names)
+    ]
+
+
 def resolve_by_attendance_words(
     resolved_names: list[ResolvedVoteName],
     attendee_speaker_ids: frozenset[int],
     speaker_id_to_name_words: dict[int, frozenset[str]],
 ) -> list[ResolvedVoteName]:
-    candidate_speaker_ids = attendee_speaker_ids - {
-        resolved_name.vote_speaker_match.speaker_id
-        for resolved_name in resolved_names
-        if resolved_name.vote_speaker_match is not None
-    }
+    candidate_speaker_ids = attendee_speaker_ids - _get_linked_speaker_ids(
+        resolved_names
+    )
     index_to_speaker_id: dict[int, int] = {}
     for index, resolved_name in enumerate(resolved_names):
         if resolved_name.vote_speaker_match is not None:
@@ -950,20 +978,54 @@ def resolve_by_attendance_words(
         )
         if speaker_id is not None:
             index_to_speaker_id[index] = speaker_id
-    speaker_id_to_name_count = Counter(index_to_speaker_id.values())
-    return [
-        ResolvedVoteName(
-            name=resolved_name.name,
-            name_to_resolve=resolved_name.name_to_resolve,
-            vote_speaker_match=VoteSpeakerMatch(
-                index_to_speaker_id[index], DivisionVoteNameRule.ATTENDANCE_WORDS
-            ),
+    return _link_unshared_speaker_ids(
+        resolved_names, index_to_speaker_id, DivisionVoteNameRule.ATTENDANCE_WORDS
+    )
+
+
+def resolve_by_near_miss(
+    resolved_names: list[ResolvedVoteName],
+    parliament_number: int,
+    sitting_attendees: SittingAttendees,
+    near_miss_roster: NearMissRoster,
+) -> list[ResolvedVoteName]:
+    linked_speaker_ids = _get_linked_speaker_ids(resolved_names)
+    index_to_speaker_id: dict[int, int] = {}
+    for index, resolved_name in enumerate(resolved_names):
+        if resolved_name.vote_speaker_match is not None:
+            continue
+        lookup_key, *_ = get_vote_lookup_keys(resolved_name.name_to_resolve)
+        speaker_id = get_near_miss_speaker_id(
+            lookup_key,
+            parliament_number,
+            near_miss_roster,
+            sitting_attendees,
+            linked_speaker_ids,
         )
-        if index in index_to_speaker_id
-        and speaker_id_to_name_count[index_to_speaker_id[index]] == 1
-        else resolved_name
-        for index, resolved_name in enumerate(resolved_names)
-    ]
+        if speaker_id is not None:
+            index_to_speaker_id[index] = speaker_id
+    return _link_unshared_speaker_ids(
+        resolved_names, index_to_speaker_id, DivisionVoteNameRule.NEAR_MISS
+    )
+
+
+# NOTE: tried only after the strict tiers, by whole words and then by near miss. A Member linked in this list is never a candidate, and two names that take the same candidate both stay unlinked.
+def resolve_by_attendance_list(
+    resolved_names: list[ResolvedVoteName],
+    parliament_number: int,
+    sitting_attendees: SittingAttendees,
+    name_lookups: VoteNameLookups,
+) -> list[ResolvedVoteName]:
+    return resolve_by_near_miss(
+        resolve_by_attendance_words(
+            resolved_names,
+            sitting_attendees.speaker_ids,
+            name_lookups.speaker_id_to_name_words,
+        ),
+        parliament_number,
+        sitting_attendees,
+        name_lookups.speaker_lookups.near_miss_roster,
+    )
 
 
 def _get_presiding_officer_id(

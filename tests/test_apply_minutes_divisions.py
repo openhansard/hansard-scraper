@@ -1,6 +1,6 @@
 import json
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
@@ -36,7 +36,7 @@ from populate.minutes_divisions import (
     get_minutes_division_plan,
     populate_minutes_divisions,
 )
-from schemas.minutes_division_plan import MinutesDivisionPlan
+from schemas.minutes_division_plan import MinutesDivisionPlan, PlannedDivisionVote
 from scripts.apply_minutes_divisions import apply_minutes_divisions
 from tests.division_seed import add_division_report
 
@@ -816,26 +816,30 @@ Lee Hsien Loong
 """
 
 
-def test_a_minutes_name_one_attendee_holds_every_word_of_links_by_attendance_words(
-    scratch_session: Session,
-) -> None:
+def _get_attendance_list_vote(
+    scratch_session: Session, roster_name: str, sitting_date: date
+) -> tuple[Optional[int], PlannedDivisionVote]:
     _add_speakers(scratch_session)
     speaker = Speaker(
-        name=_ATTENDANCE_WORDS_ROSTER_NAME,
+        name=roster_name,
         party="PAP",
         is_legislative_assembly=False,
         parliament_number=_PARLIAMENT_NUMBER,
     )
     scratch_session.add(speaker)
     scratch_session.add(
-        Sitting(id=1, parlement_no=_PARLIAMENT_NUMBER, sitting_date="04-10-2021")
+        Sitting(
+            id=1,
+            parlement_no=_PARLIAMENT_NUMBER,
+            sitting_date=f"{sitting_date:%d-%m-%Y}",
+        )
     )
     scratch_session.flush()
     assert speaker.id is not None
     scratch_session.add(
         Attendance(
             sitting_id=1,
-            speaker_name="Ms Jessica Tan Soon Neo",
+            speaker_name=roster_name,
             attendance=True,
             speaker_id=speaker.id,
         )
@@ -843,11 +847,11 @@ def test_a_minutes_name_one_attendee_holds_every_word_of_links_by_attendance_wor
     add_division_report(
         scratch_session,
         _REPORT_ID,
-        datetime(2021, 10, 4),
+        datetime.combine(sitting_date, time.min),
         parliament_number=_PARLIAMENT_NUMBER,
     )
     minutes_id = _add_minutes(
-        scratch_session, _SITTING_DATE, _ATTENDANCE_WORDS_MINUTES_TEXT
+        scratch_session, sitting_date, _ATTENDANCE_WORDS_MINUTES_TEXT
     )
     scratch_session.commit()
 
@@ -858,5 +862,30 @@ def test_a_minutes_name_one_attendee_holds_every_word_of_links_by_attendance_wor
         for vote in plan.minutes_divisions[0].votes
         if vote.printed_name == _ATTENDANCE_WORDS_PRINTED_NAME
     ]
-    assert vote.speaker_id == speaker.id
+    return speaker.id, vote
+
+
+def test_a_minutes_name_one_attendee_holds_every_word_of_links_by_attendance_words(
+    scratch_session: Session,
+) -> None:
+    speaker_id, vote = _get_attendance_list_vote(
+        scratch_session, _ATTENDANCE_WORDS_ROSTER_NAME, _SITTING_DATE
+    )
+
+    assert vote.speaker_id == speaker_id
     assert vote.name_rule == DivisionVoteNameRule.ATTENDANCE_WORDS
+
+
+@pytest.mark.parametrize(
+    ("sitting_date", "is_linked"),
+    [(date(2012, 8, 13), True), (date(2012, 8, 14), False)],
+)
+def test_a_misspelt_minutes_name_links_by_near_miss_until_the_older_systems_last_sitting(
+    scratch_session: Session, sitting_date: date, is_linked: bool
+) -> None:
+    speaker_id, vote = _get_attendance_list_vote(
+        scratch_session, "Tan, Jesseca", sitting_date
+    )
+
+    assert vote.speaker_id == (speaker_id if is_linked else None)
+    assert vote.name_rule == (DivisionVoteNameRule.NEAR_MISS if is_linked else None)

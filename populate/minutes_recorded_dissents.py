@@ -23,7 +23,6 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
-from populate.division_attendees import get_sitting_date_to_attendee_speaker_ids
 from populate.minutes_divisions import MinutesStatusNote
 from populate.recorded_dissents import (
     build_members,
@@ -31,6 +30,7 @@ from populate.recorded_dissents import (
     build_vote_name_lookups,
     get_validated_recorded_dissent_id,
 )
+from populate.sitting_attendees import get_sitting_date_to_attendees
 from schemas.minutes_recorded_dissent_plan import (
     MinutesRecordedDissentPlan,
     PlannedMinutesRecordedDissent,
@@ -125,7 +125,7 @@ def _plan_minutes_batch(
         sitting_date_to_parliament_numbers[report.sitting_date.date()].add(
             report.parliament_number
         )
-    sitting_date_to_attendee_speaker_ids = get_sitting_date_to_attendee_speaker_ids(
+    sitting_date_to_attendees = get_sitting_date_to_attendees(
         session, [minutes.sitting_date for minutes in batch_minutes]
     )
     minutes_ids: list[int] = []
@@ -206,9 +206,7 @@ def _plan_minutes_batch(
                     parsed_dissent.printed_names,
                     parsed_dissent.choice,
                     parsed_minutes.parliament_number,
-                    sitting_date_to_attendee_speaker_ids.get(
-                        parsed_minutes.sitting_date, frozenset()
-                    ),
+                    sitting_date_to_attendees[parsed_minutes.sitting_date],
                     name_lookups,
                 ),
             )

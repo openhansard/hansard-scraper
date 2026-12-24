@@ -954,14 +954,15 @@ _ATTENDANCE_WORDS_REPORT_ID = "report-attendance-words"
 _ATTENDANCE_WORDS_PARLIAMENT_NUMBER = 10
 _ATTENDANCE_WORDS_PRINTED_NAME = "Mohamad Maidin B P M"
 _ATTENDANCE_WORDS_ROSTER_NAME = "Mohamed Maidin Noor BPM"
+_NEAR_MISS_ROSTER_NAME = "Mohamed Maidan BPM"
 _ATTENDANCE_WORDS_LINE = "Division taken: Ayes, 58; Noes, 5; Abstention, Nil."
 
 
-def _get_attendance_words_vote(
-    session: Session, is_attending: bool
+def _get_attendance_list_vote(
+    session: Session, roster_name: str, is_attending: bool
 ) -> tuple[int, PlannedDivisionVote]:
     speaker = Speaker(
-        name=_ATTENDANCE_WORDS_ROSTER_NAME,
+        name=roster_name,
         party="PAP",
         is_legislative_assembly=False,
         parliament_number=_ATTENDANCE_WORDS_PARLIAMENT_NUMBER,
@@ -1011,17 +1012,31 @@ def _get_attendance_words_vote(
 def test_a_name_one_attendee_holds_every_word_of_links_by_attendance_words(
     scratch_session: Session,
 ) -> None:
-    speaker_id, vote = _get_attendance_words_vote(scratch_session, is_attending=True)
+    speaker_id, vote = _get_attendance_list_vote(
+        scratch_session, _ATTENDANCE_WORDS_ROSTER_NAME, is_attending=True
+    )
 
     assert vote.speaker_id == speaker_id
     assert vote.name_rule == DivisionVoteNameRule.ATTENDANCE_WORDS
     assert vote.party == "PAP"
 
 
+def test_a_misspelt_name_links_by_near_miss(scratch_session: Session) -> None:
+    speaker_id, vote = _get_attendance_list_vote(
+        scratch_session, _NEAR_MISS_ROSTER_NAME, is_attending=True
+    )
+
+    assert vote.speaker_id == speaker_id
+    assert vote.name_rule == DivisionVoteNameRule.NEAR_MISS
+    assert vote.printed_name == _ATTENDANCE_WORDS_PRINTED_NAME
+
+
 def test_a_name_whose_member_is_off_the_attendance_list_stays_unlinked(
     scratch_session: Session,
 ) -> None:
-    _, vote = _get_attendance_words_vote(scratch_session, is_attending=False)
+    _, vote = _get_attendance_list_vote(
+        scratch_session, _ATTENDANCE_WORDS_ROSTER_NAME, is_attending=False
+    )
 
     assert vote.speaker_id is None
     assert vote.name_rule is None
