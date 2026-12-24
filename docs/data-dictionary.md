@@ -43,7 +43,7 @@ The sitting API returns five nested lists: permissions to be absent (PTBA), deba
 
 ## Tables
 
-The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, and recorded votes, then the four report search views. Every table also has an integer primary key `id`, which the field tables leave out. The four views have no `id` column.
+The tables below describe parliamentary items, sittings, people, party affiliations, bills, Acts, supplements and listings, parliamentary questions, offices and ministries, report links, attached files, leave, seats, recorded votes, and the Budget, then the four report search views. Every table also has an integer primary key `id`, which the field tables leave out. The four views have no `id` column.
 
 ### Report
 
@@ -906,6 +906,38 @@ One row for each Member credited with putting something forward in Parliament, u
 | `ordinal` | int | The `speech.ordinal` of the row the credit was read from. |
 | `sprs_report_id` | str | Indexed FK → `Report.report_id`. |
 | `speaker_id` | int | Indexed FK → `Speaker.id`. NULL when no single Member could be named: an office with no holder on the date or with two, a title the attendance list prints differently, or a printed name no registry entry matches. |
+
+### BudgetReport
+
+One row for each report of a Budget that a year's page lists, unique on `sprs_report_id`. It holds the `budget` reports of a main Budget whose title says what they are, and the readings of each main Supply Bill. A report of a supplementary vote has no row, and neither does a progress report, an appendix, or a report whose title gives no kind.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `financial_year` | int | The year the financial year starts in: the Budget of 2026 is 2026. It is the year the report prints, else the one year the other reports of its sitting day print, else the sitting date, counting October onward as the next year. |
+| `kind` | BudgetReportKind | `STATEMENT` (the Budget statement), `STATEMENT_DEBATE` (the debate on it), `HEAD_DEBATE` (the Committee of Supply on one head), `HEADS_TOGETHER` (several heads in one report), `ESTIMATES` (totals, resolutions and votes on account), or `SUPPLY_BILL` (a reading of the main Supply Bill). Postgres type `budgetreportkind`. |
+| `body_printed` | str | The ministry or department as the title or subtitle prints it, without "BUDGET, " or brackets. NULL when neither names one. |
+| `head_code` | str | For `HEAD_DEBATE`, the number or letter of the head debated, a leading D dropped: from the title, else the heading of a report that opens on one and prints no other, else the heading and cut motions, else the only head voted. The backfill also takes the one number another report of the year prints for the same body. NULL when none of these gives one head. |
+| `is_on_account` | bool | The report is of a sitting day that took a vote on account. It has no `head_code`, and its only lines are totals. |
+| `sprs_report_id` | str | Unique FK → `Report.report_id`. |
+
+### BudgetLine
+
+One row for each head vote, each head listed in a block vote, and each printing of a total in a report of a main Budget, unique on `sprs_report_id`, `ordinal`, and `position`. Figures are stored as printed and never added up.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ordinal` | int | The `speech.ordinal` of the row the line was read from. For a list of heads, the row that prints the numbers. |
+| `position` | int | The line's place among the lines of that paragraph, from 0, because one paragraph can list many heads. |
+| `kind` | BudgetLineKind | `HEAD_VOTE` (a sum voted for one head, including a sum printed beside its head in a list or table), `HEAD_IN_BLOCK` (a head listed among heads voted together, with no figure of its own; a range such as "14 to 18 inclusive" has a row for each number), or `TOTAL` (the whole sum of an Estimates, with a row each time it is printed, so a total printed when the question is put and again when the resolution is reported has two). A head that the record lists and then votes with its sum has a row of each kind, as Development heads H and I of FY1977 do. Postgres type `budgetlinekind`. |
+| `side` | BudgetSide | `MAIN` or `DEVELOPMENT`. NULL when the record names neither, as most main votes of 1965 to 1972 do. Postgres type `budgetside`. |
+| `head_printed` | str | The head's number or letter as printed ("V", "0601", "D 43", "0"). For a printed range, the words that print it ("14 to 18 inclusive"), the same on the row for each number in the range. NULL for a total. |
+| `head_code` | str | `head_printed` without a leading D. On a row of a printed range, that row's own number. Where the printed number cannot be one, or a report votes one head that is not the one it debates, the report's own `head_code`, which may be NULL. |
+| `amount_printed` | str | The figure's characters as printed, never converted ("$158,962,520,000"). NULL for `HEAD_IN_BLOCK`. |
+| `flag` | BudgetLineFlag | Why the figure or head number is doubtful: `NO_FIGURE_PRINTED`, `NO_DOLLAR_SIGN`, `DOUBLED_DOLLAR_SIGN`, `FIGURE_MISPRINTED`, `HEAD_NUMBER_MISPRINTED`, or `WRONG_HEAD`. Postgres type `budgetlineflag`. |
+| `paper_printed` | str | On a total, the Command paper as printed ("Cmd 4 of 2026"). |
+| `period_printed` | str | On a total, the period as printed ("1 April 2026 to 31 March 2027"). |
+| `wording_printed` | str | On a total, "on account" or "to complete the sum necessary" where the record says so. |
+| `sprs_report_id` | str | FK → `Report.report_id`. |
 
 ### report_search
 
