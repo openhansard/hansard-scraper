@@ -28,7 +28,7 @@ from utils.speaker_resolution_constants import COLONIAL_PARLIAMENT_NUMBER
 
 _ASSEMBLY_ONLY_ROW_COUNT = 72
 _DUAL_COLONIAL_NAMES = frozenset({"Devan Nair, Mrs", "Lim Huan Boon"})
-_REKEYED_NAME_COUNT = 13
+_REKEYED_NAME_COUNT = 4
 _LAST_ASSEMBLY_VOLUME = 23
 _MOHAMED_SIDIK_SPEAKER_ID = 1401
 
