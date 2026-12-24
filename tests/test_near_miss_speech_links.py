@@ -224,6 +224,19 @@ def test_the_link_plan_holds_the_row(
     [
         ("Mr Wong Kan Song", "Wong Kan Seng", 6, datetime(1985, 3, 5)),
         ("Mr Teh Cheang Won", "Teh Cheang Wan", 6, datetime(1985, 3, 6)),
+        (
+            "Mr R. Sinnakarupan (Kreta Ayer-Tanglin)",
+            "Sinnakaruppan, R",
+            9,
+            datetime(1997, 7, 24),
+        ),
+        ("Mr Gerald Ee (Nominated Member)", "Ee, Gerard", 9, datetime(2000, 3, 7)),
+        (
+            "Mr Kenneth Chen Khoon Lap",
+            "Chen Koon Lap, Kenneth",
+            9,
+            datetime(2001, 3, 16),
+        ),
     ],
 )
 def test_a_misprint_the_record_holds_links(
