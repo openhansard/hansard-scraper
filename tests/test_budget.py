@@ -369,6 +369,50 @@ def test_a_vote_on_account_taken_a_year_early_is_for_that_later_year() -> None:
     assert readings[1].head_code is None
 
 
+def test_an_on_account_days_development_debate_keeps_its_head_but_no_vote() -> None:
+    sitting_date = datetime(1961, 12, 19)
+
+    readings = _build_readings(
+        [
+            (
+                "budget-1#",
+                sitting_date,
+                "ESTIMATES CONTAINING VOTE ON ACCOUNT FOR PART OF YEAR 1963",
+                [],
+            ),
+            ("budget-2#", sitting_date, "BUDGET, CIVIL AVIATION", ["Head D13 -"]),
+            (
+                "budget-3#",
+                sitting_date,
+                "BUDGET, LAND OFFICE",
+                [
+                    "Order read for resumed consideration in Committee of Supply.",
+                    "Head D8 -",
+                    "The sum of $100 for Head D8 ordered to stand part of the Development Estimates.",
+                ],
+            ),
+            (
+                "budget-4#",
+                sitting_date,
+                "BUDGET, MINISTRY OF EDUCATION",
+                [
+                    "Head 57 -",
+                    "The sum of $100 for Head 57 ordered to stand part of the Estimates.",
+                ],
+            ),
+        ]
+    )
+
+    assert [
+        (
+            reading.is_on_account,
+            reading.head_code,
+            [line.head_code for line in reading.lines],
+        )
+        for reading in readings
+    ] == [(True, None, []), (False, "13", []), (False, "8", []), (True, None, [])]
+
+
 @pytest.mark.parametrize(
     ("sitting_date", "title", "named_head", "voted_head"),
     [

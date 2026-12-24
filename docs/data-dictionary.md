@@ -917,7 +917,7 @@ One row for each report of a Budget that a year's page lists, unique on `sprs_re
 | `kind` | BudgetReportKind | `STATEMENT` (the Budget statement), `STATEMENT_DEBATE` (the debate on it), `HEAD_DEBATE` (the Committee of Supply on one head, including a report under a general Estimates title whose lines all vote that one head), `HEADS_TOGETHER` (several heads in one report), `ESTIMATES` (totals, resolutions and votes on account), or `SUPPLY_BILL` (a reading of the main Supply Bill). Postgres type `budgetreportkind`. |
 | `body_printed` | str | The ministry or department as the title or subtitle prints it, without "BUDGET, " or brackets. NULL when neither names one. |
 | `head_code` | str | For `HEAD_DEBATE`, the number or letter of the head debated, a leading D dropped: from the title, else the opening heading of a report that prints no other head's heading or whose first head vote is for that head, else the heading and cut motions, else the only head voted. The backfill also takes the one number another report of the year prints for the same body. NULL when none of these gives one head. |
-| `is_on_account` | bool | The report is of a sitting day that took a vote on account. It has no `head_code`, and its only lines are totals. |
+| `is_on_account` | bool | The report takes a vote on account, or is of a sitting day that did and prints no Development head's heading. It has no `head_code`, and its only lines are totals. |
 | `sprs_report_id` | str | Unique FK → `Report.report_id`. |
 
 ### BudgetLine

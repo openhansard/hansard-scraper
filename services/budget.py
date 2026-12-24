@@ -273,6 +273,7 @@ class _ParsedReport:
     body_printed: Optional[str]
     title_head_code: Optional[str]
     heading_head_code: Optional[str]
+    has_development_heading: bool
     named_head_codes: frozenset[str]
     entries: list[BudgetEntry]
     has_unread_line: bool
@@ -718,6 +719,14 @@ def get_heading_head_code(
     return None
 
 
+def _has_development_heading(lines: list[PrintedLine]) -> bool:
+    return any(
+        _DEVELOPMENT_HEAD_RE.match(match[1])
+        for match in (_HEADING_RE.match(line.text) for line in lines)
+        if match is not None
+    )
+
+
 def get_named_head_codes(lines: list[PrintedLine]) -> frozenset[str]:
     return frozenset(
         match[1] or match[2]
@@ -803,6 +812,7 @@ def _parse_report(
         _get_report_body_printed(report_row, hand_kept_kinds),
         None if title_head_match is None else title_head_match.group(1),
         get_heading_head_code(lines, entries),
+        _has_development_heading(lines),
         get_named_head_codes(lines),
         entries,
         any(is_unread_sum_line(line) for line in lines) or has_unread_list(lines),
@@ -913,7 +923,7 @@ def _get_line_flag(
 
 
 def _build_lines(
-    parsed_report: _ParsedReport, head_code: Optional[str], *, is_on_account: bool
+    parsed_report: _ParsedReport, head_code: Optional[str], *, is_on_account_day: bool
 ) -> list[BudgetLineReading]:
     voted_codes = _get_vote_head_codes(
         [entry for entry in parsed_report.entries if not entry.is_proposed]
@@ -928,7 +938,7 @@ def _build_lines(
     for entry in parsed_report.entries:
         if entry.is_supplementary or entry.is_proposed:
             continue
-        if is_on_account and entry.kind != BudgetLineKind.TOTAL:
+        if is_on_account_day and entry.kind != BudgetLineKind.TOTAL:
             continue
         line_head_code = _get_line_head_code(
             entry, head_code, is_vote_misprinted=is_vote_misprinted
@@ -1006,7 +1016,11 @@ def build_budget_readings(
         year_to_report_count[financial_year] += 1
         if parsed_report.kind is None:
             continue
-        is_on_account = parsed_report.sitting_date in on_account_dates
+        # NOTE: the vote on account of December 1961 took the ordinary Estimates alone, and Development heads were debated the next day
+        is_on_account = _is_vote_on_account(parsed_report) or (
+            parsed_report.sitting_date in on_account_dates
+            and not parsed_report.has_development_heading
+        )
         head_code = (
             _get_head_code(parsed_report)
             if parsed_report.kind == BudgetReportKind.HEAD_DEBATE and not is_on_account
@@ -1019,7 +1033,12 @@ def build_budget_readings(
             parsed_report.body_printed,
             head_code,
             is_on_account,
-            _build_lines(parsed_report, head_code, is_on_account=is_on_account),
+            # NOTE: by the day and not the report's mark, because Paper Cmd. 38 of 1961, which a Development head was voted from on 19 December 1961, was withdrawn that day
+            _build_lines(
+                parsed_report,
+                head_code,
+                is_on_account_day=parsed_report.sitting_date in on_account_dates,
+            ),
             parsed_report.has_unread_line,
         )
         readings.append(_build_reading_by_votes(reading))
