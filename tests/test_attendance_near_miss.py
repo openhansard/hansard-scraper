@@ -80,6 +80,34 @@ def test_a_misspelt_entry_takes_the_roster_name_and_stage_8_links_it() -> None:
     assert _get_linked_speaker_ids(names, [_TEONG, _TAN]) == [_TEONG.id, _TAN.id]
 
 
+_MISPRINT_CASES = (
+    ("Tay Bon Too", "Tay Boon Too", 1, "13-3-1967"),
+    ("Wong Lm Ken", "Wong Lin Ken", 2, "10-5-1968"),
+    ("Tan Soc Khoon", "Tan Soo Khoon", 4, "24-2-1977"),
+    ("Tan Cheng Sen", "Tan Cheng San", 4, "12-1-1979"),
+    ("Sha'ari bib Tadin", "Sha'ari Bin Tadin", 4, "30-3-1979"),
+    ("Too Chong Tee", "Teo Chong Tee", 4, "21-3-1980"),
+)
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "name", "parliament_number", "sitting_date"), _MISPRINT_CASES
+)
+def test_a_misprint_the_record_holds_takes_the_roster_name(
+    printed_name: str, name: str, parliament_number: int, sitting_date: str
+) -> None:
+    speakers = [
+        _build_speaker(index, roster_name, roster_parliament_number)
+        for index, (_, roster_name, roster_parliament_number, _) in enumerate(
+            _MISPRINT_CASES, start=1
+        )
+    ]
+
+    assert _get_stored_names(
+        [printed_name], speakers, parliament_number, sitting_date
+    ) == [name]
+
+
 def test_a_member_another_entry_links_to_is_never_offered() -> None:
     names = ["Teong Eng Siang", "Teong Eng Siong"]
 

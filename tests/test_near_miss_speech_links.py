@@ -8,6 +8,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
 import scripts.apply_speaker_links as apply_speaker_links_script
+from crud.speech import SpeechSpeakerRow
 from database.attendance import Attendance
 from database.report import Report
 from database.sitting import Sitting
@@ -18,6 +19,9 @@ from populate.speaker_links import (
     link_speakers_by_report_ids_and_sitting_ids,
     populate_speaker_links,
 )
+from services.attendance import build_speaker_lookups
+from services.speaker_link import resolve_near_miss_speech_rows
+from utils.near_miss_name import SittingAttendees
 
 _PARLIAMENT_NUMBER = 6
 _SITTING_DATE = datetime(1986, 8, 25)
@@ -213,3 +217,35 @@ def test_the_link_plan_holds_the_row(
         json.loads(plan_path.read_text())["speech_id_to_speaker_id"].values()
     ) == [name_to_speaker_id[_MEMBER]]
     assert _get_stored_speaker_ids(scratch_session, report) == [None]
+
+
+@pytest.mark.parametrize(
+    ("label", "speaker_name", "parliament_number", "sitting_date"),
+    [
+        ("Mr Wong Kan Song", "Wong Kan Seng", 6, datetime(1985, 3, 5)),
+        ("Mr Teh Cheang Won", "Teh Cheang Wan", 6, datetime(1985, 3, 6)),
+    ],
+)
+def test_a_misprint_the_record_holds_links(
+    label: str, speaker_name: str, parliament_number: int, sitting_date: datetime
+) -> None:
+    speakers = [
+        Speaker(
+            id=speaker_id,
+            name=name,
+            party="PAP",
+            is_legislative_assembly=False,
+            parliament_number=parliament_number,
+        )
+        for speaker_id, name in ((1, speaker_name), (2, _MEMBER))
+    ]
+
+    assert resolve_near_miss_speech_rows(
+        [SpeechSpeakerRow(1, label, parliament_number, sitting_date)],
+        {
+            sitting_date.date(): SittingAttendees(
+                sitting_date.date(), frozenset({1, 2}), ()
+            )
+        },
+        build_speaker_lookups(speakers, []),
+    ) == {1: 1}

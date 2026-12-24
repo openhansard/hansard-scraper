@@ -21,106 +21,40 @@ from utils.speaker_resolution_constants import (
 )
 
 _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
-    "lai tha chia": "Lai Tai Chai",
-    "chin ham tong": "Chin Harn Tong",
-    "lbrahim othman": "Ibrahim Othman",
-    "sha'ari bib tadin": "Sha'ari Bin Tadin",
-    "tan soc khoon": "Tan Soo Khoon",
     "yong nyuk lm": "Yong Nyuk Lin",
-    "leong keng sung": "Leong Keng Seng",
     "gob keng swee": "Goh Keng Swee",
-    "gob chew chua": "Goh Chew Chua",
-    "a rahim lshak": "A. Rahim Ishak",
-    "jek youn thong": "Jek Yeun Thong",
-    "wee loon boon": "Wee Toon Boon",
-    "wee toon. boon": "Wee Toon Boon",
     "yaacoh bin mohamed": "Yaacob Bin Mohamed",
-    "toh chih chye": "Toh Chin Chye",
     "ng kah tins": "Ng Kah Ting",
-    "ho chong choon": "Ho Cheng Choon",
-    "ho kah loong": "Ho Kah Leong",
     "lob miaw gong": "Loh Miaw Gong",
-    "sia kat hui": "Sia Kah Hui",
-    "buang bin omar junied": "Buang Bin Omar Junid",
-    "wang soon fong": "Wong Soon Fong",
     "urn cheng lock": "Lim Cheng Lock",
-    "sahorah binte ahmad": "Sahorah Binte Ahmat",
-    "he puay choc.": "Hoe Puay Choo",
-    "scow peck leng": "Seow Peck Leng",
     "tan kb gan": "Tan Kia Gan",
-    "ahmed bin ibrahim": "Ahmad Bin Ibrahim",
-    "sob ghee soon": "Soh Ghee Soon",
-    "low for tuck": "Low Por Tuck",
-    "lim yew yock": "Lim Yew Hock",
     "rahmat bin kenap a1-haj": "Rahmat Bin Kenap",
     "haii rahmat bin kenap": "Rahmat Bin Kenap",
-    "rahmat bin kensp": "Rahmat Bin Kenap",
     "s rajaratnarn": "S. Rajaratnam",
     "s rajaratam": "S. Rajaratnam",
-    "s raiaratnam": "S. Rajaratnam",
     "yaacob bin mohamed al-haj": "Yaacob Bin Mohamed",
     "inche. ahmad jabri bin mohammad akib": "Ahmad Jabri Bin Mohammad Akib",
     "lim kim san. d u t": "Lim Kim San",
     "ho see beng. b b m": "Ho See Beng",
     "lim yew hock. s m n": "Lim Yew Hock",
-    "thio chan bee. j p": "Thio Chan Bee",
-    "thio chan bee, .j p": "Thio Chan Bee",
     "thio chan bee, j p": "Thio Chan Bee",
-    "thio chan bee, j.p.": "Thio Chan Bee",
     "r jumabhoy. c b e": "Jumabhoy, R.",
     "abdul hamid bin haji jumat. p m n": "Abdul Hamid Bin Haji Jumat",
     "ong piah teng. o b e": "Ong Piah Teng",
     "tan eng liang. b b m": "Tan Eng Liang",
-    "yeo choc kok": "Yeo Choo Kok",
-    "yoo choo kok": "Yeo Choo Kok",
-    "chai chong vii": "Chai Chong Yii",
-    "ivan batist": "Ivan Baptist",
-    "lee yiok song": "Lee Yiok Seng",
-    "lee chiaw memg": "Lee Chiaw Meng",
-    "mg nam piau": "Ang Nam Piau",
-    "lou teik soon": "Lau Teik Soon",  # vol 39, parl 4
-    "eugune yap giau cheng": "Eugene Yap Giau Cheng",
-    "yeo n ing hong": "Yeo Ning Hong",  # vol 45, parl 6
-    "koh kam son": "Koh Lam Son",  # vol 50, parl 6
-    "rohan'bin kamis": "Rohan Bin Kamis",  # vols 38-44, parl 4-5
     "p govindasamy": "P. Govindaswamy",  # parl 1-4
-    "p govindaswarny": "P. Govindaswamy",
-    "n govindaswamy": "N. Govindasamy",  # parl 2-4
     "wong kwei cheong, p bm.": "Wong Kwei Cheong",
     "tay eng soon, p bm.": "Tay Eng Soon",
-    "mohd ali bin aiwi": "Mohd Ali Bin Alwi",  # parl 1
-    "chiang hal ding": "Chiang Hai Ding",  # vols 30-32, parl 2-3
-    "yeo loon chia": "Yeo Toon Chia",  # vols 34-36, parl 3-4
-    "scab mui kok": "Seah Mui Kok",  # vols 32-33, parl 3
-    "mg kok peng": "Ang Kok Peng",  # vol 33, parl 3
-    "sidek bin sa niff": "Sidek Bin Saniff",  # vols 42-45, parl 5-6
-    "yeo ni ng hong": "Yeo Ning Hong",
-    "francis thomas.": "Francis Thomas",
-    "john mammen.": "John Mammen",
     "lnche ahmad jabri bin mohammad akib": "Ahmad Jabri Bin Mohammad Akib",
     "inche, ahmad jabri bin mohammad akib": "Ahmad Jabri Bin Mohammad Akib",
     "oon khye kiang. financial secretary": "Oon Khye Kiang",
     "t m hart, c m g financial secretary": "T.M. Hart",
-    "sidek bin siniff": "Sidek Bin Saniff",
-    "yea choo kok": "Yeo Choo Kok",
-    "goh ghok tong": "Goh Chok Tong",
-    "hwang soo tin": "Hwang Soo Jin",
-    "othmah bin haron eusofe": "Othman Bin Haron Eusofe",
-    "s joyakumar": "S Jayakumar",
-    "tsy eng soon": "Tay Eng Soon",
-    "lea kuan yew": "Lee Kuan Yew",
-    "lau telk soon": "Lau Teik Soon",
     "ho see beng, b bm.": "Ho See Beng",
     "r jumabhoy)": "Jumabhoy, R.",  # parl 1
     "yeoh ghim seng. b b m": "Yeoh Ghim Seng",
     "yeoh ghim seng, b b m, .j p": "Yeoh Ghim Seng",
     "yeoh ghim seng, b b m,. j p": "Yeoh Ghim Seng",
-    "p selvedurai": "P. Selvadurai",
     "mold. ariff bin suradi": "Mohd Ariff Bin Suradi, Haji",
-    "ow chin. hock": "Ow Chin Hock",  # parl 4-9
-    "m k a jabba.r": "M K A Jabbar",  # parl 5
-    "mah bow t2an": "Mah Bow Tan",  # parl 7-8
-    "said! haji shariff": "Saidi Haji Shariff",
     "saidi haii shariff": "Saidi Haji Shariff",
     "jek yeun thong minister for culture": "Jek Yeun Thong",
     "goh keng swee minister of defence": "Goh Keng Swee",
@@ -129,61 +63,27 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "george oehlers. o b e": "George Oehlers",
     "george oehlers, (o b e": "George Oehlers",
     "w a c goode. c m g": "W.A.C. Goode",
-    "sha'ari bin tedin": "Sha'ari Bin Tadin",
-    "sh'ari bin tadin": "Sha'ari Bin Tadin",
-    "s1ia'ari bin tadin": "Sha'ari Bin Tadin",
-    "ahmad, bin ibrahim": "Ahmad Bin Ibrahim",
-    "j, f conceicao": "J.F. Conceicao",
     "hon sui sen. d u b c": "Hon Sui Sen",
     "chau sik ting, p bm.": "Chau Sik Ting",
     "ho see beng, a.bm.": "Ho See Beng",
-    "mohd ghazali bin ismail'": "Mohd Ghazali Bin Ismail",
-    "hwang. soo jin": "Hwang Soo Jin",
-    "fong. sip chee": "Fong Sip Chee",
-    "p seivadurai": "P. Selvadurai",
     "inche. buang bin omar junid": "Buang Bin Omar Junid",
-    "j,f conceicao": "J.F. Conceicao",
     "ong piah teng, o b e": "Ong Piah Teng",
-    "ang nam piau.": "Ang Nam Piau",
-    "yeoh ghim seng)": "Yeoh Ghim Seng",
-    "p selvadural": "P. Selvadurai",
     "yaacob bin mohamed ai-haj": "Yaacob Bin Mohamed",
-    "hwang soo un": "Hwang Soo Jin",  # parl 2, vol 27
-    "lau teik sobn": "Lau Teik Soon",  # parl 5, vol 45
-    "mohd mi bin alwi": "Mohd Ali Bin Alwi",  # parl 0, vol 20
-    "othman bin haron elisofe": "Othman Bin Haron Eusofe",  # parl 5, vol 45
-    "adbul hamid bin haji jumat": "Abdul Hamid Bin Haji Jumat",  # parl 1, vol 14
-    "dl chiang hai ding": "Chiang Hai Ding",  # parl 2, vol 32
-    "dr yeoh ghim seng": "Yeoh Ghim Seng",  # parl 6, vol 50
     "mr tan soo khoon": "Tan Soo Khoon",  # parl 6, vol 50
-    "cha,u sik ting": "Chau Sik Ting",  # parl 5, vol 42
     "lee tee long": "Lee Tee Tong",  # parl 0 to 1, vol 23
-    "ch'ng lit koon": "Ch'ng Jit Koon",  # parl 3, vol 32
-    "ong tang cheong": "Ong Teng Cheong",  # parl 4, vol 39
-    "ong tong cheong": "Ong Teng Cheong",  # parl 5, vol 43
-    "lee yock suen": "Lee Yock Suan",  # parl 5, vol 40
-    "sia khoon soong": "Sia Khoon Seong",  # parl 4, vol 38
-    "lirn choon mong": "Lim Choon Mong",  # parl 1, vol 9
-    "lim you eng": "Lin You Eng",  # parl 1, vol 15
-    "mt. lin you eng": "Lin You Eng",  # parl 1, vol 14
-    "phue bah lee": "Phua Bah Lee",  # parl 5, vol 43
-    "phua bali lee": "Phua Bah Lee",  # parl 3, vol 31
     "ang kok peng, b bm.": "Ang Kok Peng",  # parl 5, vol 44
     "ang kok peng. b b m": "Ang Kok Peng",  # parl 3, vol 36
     "seah mui kok, b bm.": "Seah Mui Kok",  # parl 5, vol 43
     "seah mui kok, e.bm.": "Seah Mui Kok",  # parl 5, vol 43
     "seah mui kok, ba.m.": "Seah Mui Kok",  # parl 5, vol 44
     "thio chan bee, j p tanglin)": "Thio Chan Bee",  # parl 1, vol 15
-    "c h butterfield. q c": "C.H. Butterfield",  # parl 1, vol 2
     "e p shanks, q c attorney-general": "E.P. Shanks",  # parl 1, vol 6
     "goh keng swee kreta ayer) minister for finance": "Goh Keng Swee",  # parl 0 to 1, vol 23
     "lim kim san cairnhill), minister for national development": "Lim Kim San",  # parl 0 to 1, vol 23
     "chor yeok eng bukit timah), parliamentary secretary to the minister for health": "Chor Yeok Eng",  # parl 3, vol 31
     "ngeow pack hua aboon lay)": "Ngeow Pack Hua",  # parl 4, vol 38
     "ya'acob bin mohamed kampong ubi), minister of state, prime minister's office": "Yaacob Bin Mohamed",  # parl 2, vol 27
-    "wong foo nam.": "Wong Foo Nam",  # parl 1, vol 2
     "s v lingam.": "S.V. Lingam",  # parl 1, vol 11
-    "c h koh.": "C.H. Koh",  # parl 1, vol 15
     "urn kim san": "Lim Kim San",  # parl 2, vol 30
     "punch coomaraswamy, deputy speaker": "P. Coomaraswamy",  # parl 1, vol 25
     "p coomaraswamy, deputy speaker": "P. Coomaraswamy",  # parl 1, vol 25
@@ -197,43 +97,16 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "baharuddin": "Baharuddin Bin Mohamed Ariff",
     "mansor haii sukaimi": "Mansor Haji Sukaimi",
     "ho see bong": "Ho See Beng",
-    "hon sui son": "Hon Sui Sen",
-    "hon sui san": "Hon Sui Sen",
-    "chin tet yuing": "Chin Tet Yung",
-    "ling how dong": "Ling How Doong",
-    "yu-foo yee soon": "Yu-Foo Yee Shoon",
     "yu-fu yee shoon": "Yu-Foo Yee Shoon",
-    "wan soo bee": "Wan Soon Bee",
-    "lau ping sun": "Lau Ping Sum",
-    "chew heng chin": "Chew Heng Ching",
-    "lim hng hiang": "Lim Hng Kiang",
-    "matthias yao chi": "Matthias Yao Chih",
-    "wong kang seng": "Wong Kan Seng",
-    "tan cheng bok": "Tan Cheng Bock",
-    "sin boon an": "Sin Boon Ann",
     "chiam seng tong": "Chiam See Tong",
     "seng han tong": "Seng Han Thong",
     "chan chee song": "Chan Chee Seng",
-    "arthur beng kin lam": "Arthur Beng Kian Lam",
-    "tony tan kong yam": "Tony Tan Keng Yam",
     "ang kok pong": "Ang Kok Peng",
     "tan eng hang": "Tan Eng Liang",
     "ellen lee geck hoon": "Ellen Lee",
-    "wong lm ken": "Wong Lin Ken",  # parl 2, vol 27
     "phek hoong": "Irene Ng Phek Hoong",  # parl 12, vol 88
     "the hounourable mr a j braga": "Braga, A.J.",  # parl 0, vol 9
-    "too chong tee": "Teo Chong Tee",  # parl 4, vol 39
-    "tan cheng sen": "Tan Cheng San",  # parl 4, vol 38
-    "tay bon too": "Tay Boon Too",  # parl 1, vol 25
-    "teh cheang won": "Teh Cheang Wan",
-    "wong kan song": "Wong Kan Seng",
-    "hon sui sea": "Hon Sui Sen",
-    "tang see chum": "Tang See Chim",
-    "tan cheng sock": "Tan Cheng Bock",
-    "ngeow pack hue": "Ngeow Pack Hua",
     "ong teng choong": "Ong Teng Cheong",
-    "lim boon hong": "Lim Boon Heng",
-    "yeo ning yong": "Yeo Ning Hong",
     "chiam see chiam": "Chiam See Tong",
     "jeyaretenam": "J B Jeyaretnam",  # report 31735
 }

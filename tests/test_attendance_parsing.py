@@ -204,24 +204,17 @@ def test_an_attendance_list_keeps_one_row_per_member_too() -> None:
     ]
 
 
-def test_three_ocr_forms_resolve_to_their_speakers() -> None:
+def test_two_forms_too_far_from_the_name_resolve_to_their_speakers() -> None:
     speakers = [
         Speaker(
             id=1,
-            name="Wong Lin Ken",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=2,
-        ),
-        Speaker(
-            id=2,
             name="Irene Ng Phek Hoong",
             party="People's Action Party",
             is_legislative_assembly=False,
             parliament_number=12,
         ),
         Speaker(
-            id=3,
+            id=2,
             name="Braga, A.J.",
             party="Singapore Progressive Party",
             is_legislative_assembly=True,
@@ -230,43 +223,11 @@ def test_three_ocr_forms_resolve_to_their_speakers() -> None:
     ]
     lookups = build_speaker_lookups(speakers, [])
 
-    assert resolve_canonical_name("Wong Lm Ken", 2, lookups) == "Wong Lin Ken"
     assert resolve_canonical_name("Phek Hoong", 12, lookups) == "Irene Ng Phek Hoong"
     assert (
         resolve_canonical_name("The Hounourable Mr A.J. Braga", 0, lookups)
         == "Braga, A.J."
     )
-
-
-def test_three_more_ocr_forms_resolve_to_their_speakers() -> None:
-    speakers = [
-        Speaker(
-            id=1,
-            name="Teo Chong Tee",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=4,
-        ),
-        Speaker(
-            id=2,
-            name="Tan Cheng San",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=4,
-        ),
-        Speaker(
-            id=3,
-            name="Tay Boon Too",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=1,
-        ),
-    ]
-    lookups = build_speaker_lookups(speakers, [])
-
-    assert resolve_canonical_name("Too Chong Tee", 4, lookups) == "Teo Chong Tee"
-    assert resolve_canonical_name("Tan Cheng Sen", 4, lookups) == "Tan Cheng San"
-    assert resolve_canonical_name("Tay Bon Too", 1, lookups) == "Tay Boon Too"
 
 
 def test_a_procession_line_ends_the_list_and_gives_no_row() -> None:
@@ -366,31 +327,6 @@ def test_a_masthead_with_no_entry_after_it_still_ends_the_list() -> None:
     markdown = "PRESENT:\nMr Lim Cher Kheng (Changi).\n## PARLIAMENTARY DEBATES\n## SINGAPORE\n**ORAL ANSWERS TO QUESTIONS**\nThe Minister replied at length.\n"
 
     assert _get_attendance_fields(markdown) == [("Lim Cher Kheng", True, "Changi")]
-
-
-def test_two_ocr_forms_from_lines_with_two_members_resolve_to_their_speakers() -> None:
-    speakers = [
-        Speaker(
-            id=1,
-            name="Sha'ari Bin Tadin",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=4,
-        ),
-        Speaker(
-            id=2,
-            name="Tan Soo Khoon",
-            party="People's Action Party",
-            is_legislative_assembly=False,
-            parliament_number=4,
-        ),
-    ]
-    lookups = build_speaker_lookups(speakers, [])
-
-    assert (
-        resolve_canonical_name("Sha'ari bib Tadin", 4, lookups) == "Sha'ari Bin Tadin"
-    )
-    assert resolve_canonical_name("Tan Soc Khoon", 4, lookups) == "Tan Soo Khoon"
 
 
 def test_the_14_may_1985_line_with_an_ocr_name_after_the_office_gives_each_member_a_row() -> (

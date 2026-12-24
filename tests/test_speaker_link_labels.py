@@ -28,13 +28,6 @@ _SPEAKERS = (
         parliament_number=9,
     ),
     Speaker(
-        id=3,
-        name="Teh Cheang Wan",
-        party=_PARTY,
-        is_legislative_assembly=False,
-        parliament_number=5,
-    ),
-    Speaker(
         id=4,
         name="Desmond Choo",
         party=_PARTY,
@@ -162,7 +155,6 @@ _NAME_AND_PARLIAMENT_TO_SPEAKER_ID = {
         ("Ms Foo Mee Har West Coast)", 12, 13),
         ("Dr Yeoh Ghim Seng (Mr Speaker)", 6, 1),
         ("MR TEO CHEE HEAN", 9, 2),
-        ("Mr Teh Cheang Won", 5, 3),
         ("Mr Desmond Choo –", 13, 4),
         ('"Mr David Marshall', 0, 5),
         ("Dr Ng Eng Hen.", 10, 6),
