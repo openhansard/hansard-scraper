@@ -763,6 +763,39 @@ def test_the_only_heading_of_a_debate_outranks_a_stray_cut_motion(
     assert reading.head_code == head_code
 
 
+@pytest.mark.parametrize("opening_heading", ["Head E -", "Head E"])
+def test_a_debate_with_later_headings_takes_the_opening_head_only_if_it_is_voted_first(
+    opening_heading: str,
+) -> None:
+    readings = _build_readings(
+        [
+            (
+                "opening-head-voted-first",
+                datetime(1989, 3, 15),
+                "BUDGET, JUDICATURE",
+                [
+                    opening_heading,
+                    "The sum of $100 for Head E ordered to stand part of the Main Estimates.",
+                    "Head F -",
+                    "The sum of $200 for Head F ordered to stand part of the Main Estimates.",
+                ],
+            ),
+            (
+                "opens-on-the-debate-before",
+                datetime(1965, 12, 28),
+                "BUDGET, MINISTRY OF CULTURE",
+                [
+                    "Head 0901 -",
+                    "Head 1001 -",
+                    "The sum of $300 for Head 1001 ordered to stand part of the Estimates.",
+                ],
+            ),
+        ]
+    )
+
+    assert [reading.head_code for reading in readings] == ["E", "1001"]
+
+
 def test_a_finished_sentence_is_not_joined_to_the_next_row() -> None:
     lines = build_printed_lines(
         _get_speech_rows(

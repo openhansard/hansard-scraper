@@ -101,7 +101,7 @@ _HEAD_NAMED_RE = re.compile(
     r"(?i:allocated (?:for|to) Head|^\W*that the (?:total )?sum (?:to be )?(?:allotted|allocated) (?:for|to) Head)\s*((?:D ?)?\d{1,4}|[IO] ?\d{3}|[A-Z]{1,2})\b(?!!)"
     r"|^Head ((?:D ?)?\d{1,4}|[IO] ?\d{3}|[A-Z]{1,2})\s*[-–]"
 )
-_HEADING_RE = re.compile(r"^Head ((?:D ?)?\d{1,4}|[IO] ?\d{3}|[A-Z]{1,2})\s*[-–]")
+_HEADING_RE = re.compile(r"^Head ((?:D ?)?\d{1,4}|[IO] ?\d{3}|[A-Z]{1,2})\s*(?:[-–]|$)")
 
 _SUMS_STATED_RE = re.compile(
     r"sums? stated for (?:the )?Heads? (?P<codes>(?:[A-Z]{1,2}(?:,? and |, )?)+)\b(?P<rest>.*)stand part of (?:the )?(?P<target>.*)"
@@ -689,16 +689,33 @@ def parse_vote_tables(lines: list[PrintedLine]) -> list[BudgetEntry]:
     return entries
 
 
-# NOTE: a debate that opens on a head's heading and prints no other is on that head, whatever a stray cut motion says
-def get_heading_head_code(lines: list[PrintedLine]) -> Optional[str]:
-    if not lines or _HEADING_RE.match(lines[0].text) is None:
+def _get_first_vote_head_code(entries: list[BudgetEntry]) -> Optional[str]:
+    return next(
+        (
+            _get_head_key(entry.head_printed)
+            for entry in entries
+            if entry.kind == BudgetLineKind.HEAD_VOTE and entry.head_printed is not None
+        ),
+        None,
+    )
+
+
+# NOTE: a report that opens on a head's heading is on that head if it prints no other heading, whatever a stray cut motion says, or if it votes that head first. The heading alone is not enough, as a report can open on the end of the debate before. A report that opened on the heading and the vote of the head before would be read as that head, and no stored report does
+def get_heading_head_code(
+    lines: list[PrintedLine], entries: list[BudgetEntry]
+) -> Optional[str]:
+    opening_match = _HEADING_RE.match(lines[0].text) if lines else None
+    if opening_match is None:
         return None
+    opening_code = _get_head_key(opening_match[1])
     heading_codes = {
         _get_head_key(match[1])
         for match in (_HEADING_RE.match(line.text) for line in lines)
         if match is not None
     }
-    return next(iter(heading_codes)) if len(heading_codes) == 1 else None
+    if len(heading_codes) == 1 or _get_first_vote_head_code(entries) == opening_code:
+        return opening_code
+    return None
 
 
 def get_named_head_codes(lines: list[PrintedLine]) -> frozenset[str]:
@@ -785,7 +802,7 @@ def _parse_report(
         _is_supplementary_report(report_row, entries, hand_kept_kinds),
         _get_report_body_printed(report_row, hand_kept_kinds),
         None if title_head_match is None else title_head_match.group(1),
-        get_heading_head_code(lines),
+        get_heading_head_code(lines, entries),
         get_named_head_codes(lines),
         entries,
         any(is_unread_sum_line(line) for line in lines) or has_unread_list(lines),
