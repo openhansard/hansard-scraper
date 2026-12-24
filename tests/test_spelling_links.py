@@ -20,6 +20,7 @@ from services.speaker_link import (
     resolve_speech_rows,
     resolve_vote_speaker,
 )
+from utils.data_files import get_person_name_spellings
 from utils.speaker_resolution import resolve_canonical_name
 
 _MEMBER_NAME = "Tan Wei Meng"
@@ -120,6 +121,45 @@ def test_a_listed_spelling_links_speech_and_attendance_in_every_parliament_of_th
         lookups,
         name_to_speaker_id,
     ).id_to_speaker_id == {1: speaker_id}
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "member_name", "member_parliament_number", "parliament_number"),
+    [
+        ("Lai Tha Chai", "Lai Tai Chai", 3, 6),
+        ("Ya'acob Bin Mohamed", "Yaacob Bin Mohamed", 1, 4),
+        ("Rahamat Bin Kenap", "Rahmat Bin Kenap", 1, 1),
+        ("Ahmad Khalis Bin Abdul Ghani", "Ahmad Khalis bin Abdul Gahni", 10, 10),
+        ("Seet Ai Mee", "Seet Ai Mei, Dr", 7, 7),
+    ],
+)
+def test_the_spellings_file_alone_links_a_name_the_record_prints(
+    printed_name: str,
+    member_name: str,
+    member_parliament_number: int,
+    parliament_number: int,
+) -> None:
+    speakers = [
+        _build_speaker(speaker_id, member_name, sat_in_parliament_number, 100)
+        for speaker_id, sat_in_parliament_number in enumerate(
+            sorted({member_parliament_number, parliament_number}), start=1
+        )
+    ]
+
+    assert (
+        resolve_canonical_name(
+            printed_name,
+            parliament_number,
+            build_speaker_lookups(speakers, get_person_name_spellings()),
+        )
+        == member_name
+    )
+    assert (
+        resolve_canonical_name(
+            printed_name, parliament_number, build_speaker_lookups(speakers, [])
+        )
+        is None
+    )
 
 
 def test_a_name_that_is_not_a_spelling_is_not_a_form_of_the_member() -> None:

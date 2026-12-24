@@ -30,7 +30,10 @@ from services.speaker_link import (
     resolve_vote_speaker,
 )
 from utils.names import fold_mohamed
-from utils.speaker_resolution import resolve_canonical_name
+from utils.speaker_resolution import (
+    resolve_canonical_name,
+    resolve_unfolded_canonical_name,
+)
 
 _SITTING_DATE = datetime(1990, 1, 18)
 _PARLIAMENT_NUMBER = 7
@@ -139,6 +142,30 @@ def test_each_spelling_reads_as_mohamed_on_every_path(
     )
     assert _get_leave_link(printed_name, speakers) == LeaveEntrySpeakerLink(
         1, LeaveSpeakerLinkSource.ROSTER_NAME
+    )
+
+
+@pytest.mark.parametrize(
+    ("printed_name", "speaker_name"),
+    [
+        ("Mohamed Maliki Bin Osman", "Mohamad Maliki Bin Osman"),
+        (
+            "Mohd Sidik Bin Haji Abdul Hamid",
+            "Mohamed Sidik Bin Haji Abdul Hamid",
+        ),
+        ("Ahmad Jabri Bin Mohamad Akib", "Ahmad Jabri Bin Mohammad Akib"),
+    ],
+)
+def test_the_fold_alone_links_a_name_the_record_prints(
+    printed_name: str, speaker_name: str
+) -> None:
+    speakers = [_build_speaker(1, speaker_name)]
+    lookups = build_speaker_lookups(speakers, [])
+
+    assert _get_attendance_speaker_id(printed_name, speakers) == 1
+    assert (
+        resolve_unfolded_canonical_name(printed_name, _PARLIAMENT_NUMBER, lookups)
+        is None
     )
 
 

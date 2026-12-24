@@ -21,7 +21,6 @@ from utils.speaker_resolution_constants import (
 )
 
 _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
-    "lai tha chai": "Lai Tai Chai",  # vols 32-51, parl 3-6
     "lai tha chia": "Lai Tai Chai",
     "chin ham tong": "Chin Harn Tong",
     "lbrahim othman": "Ibrahim Othman",
@@ -33,7 +32,6 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "gob chew chua": "Goh Chew Chua",
     "a rahim lshak": "A. Rahim Ishak",
     "jek youn thong": "Jek Yeun Thong",
-    "jek yuen thong": "Jek Yeun Thong",
     "wee loon boon": "Wee Toon Boon",
     "wee toon. boon": "Wee Toon Boon",
     "yaacoh bin mohamed": "Yaacob Bin Mohamed",
@@ -192,15 +190,11 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "p coomaraswam": "P. Coomaraswamy",  # 1968 header, parl 2
     "fang kim heng": "Fong Kim Heng",  # 1964 bracket, parl 0
     "wan hussin bin hj zoohri": "Wan Hussin Zoohri",
-    "mohamed maliki bin osman": "Mohamad Maliki Bin Osman",
     "rahmat bin kenap al-haj": "Rahmat Bin Kenap",
     "yaacob bin ibrahim": "Yaacob Bin Mohamed",
-    "mohd sidik bin haji abdul hamid": "Mohamed Sidik Bin Haji Abdul Hamid",
     "mohdsidik bin haji abdul hamid": "Mohamed Sidik Bin Haji Abdul Hamid",
     "the assistant minister for education inche mohamed sidik bin haji abdul hamid": "Mohamed Sidik Bin Haji Abdul Hamid",
-    "baharuddin bin mohd ariff": "Baharuddin Bin Mohamed Ariff",
     "baharuddin": "Baharuddin Bin Mohamed Ariff",
-    "mohamed ali bin alwi": "Mohd Ali Bin Alwi",
     "mansor haii sukaimi": "Mansor Haji Sukaimi",
     "ho see bong": "Ho See Beng",
     "hon sui son": "Hon Sui Sen",
@@ -222,7 +216,6 @@ _OCR_FORM_TO_CORRECTED_NAME: dict[str, str] = {
     "chan chee song": "Chan Chee Seng",
     "arthur beng kin lam": "Arthur Beng Kian Lam",
     "tony tan kong yam": "Tony Tan Keng Yam",
-    "ahmad jabri bin mohamad akib": "Ahmad Jabri Bin Mohammad Akib",
     "ang kok pong": "Ang Kok Peng",
     "tan eng hang": "Tan Eng Liang",
     "ellen lee geck hoon": "Ellen Lee",
@@ -251,12 +244,9 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("c v devan nair", 1): "Devan Nair, Mrs",
     ("william goode, k c m g", 0): "William Goode",
     ("g e n oehlers", 0): "George Oehlers",
-    ("rahamat bin kenap", 1): "Rahmat Bin Kenap",
     ("rahamat", 1): "Rahmat Bin Kenap",
     # NOTE: report 38239 prints "Inche Othman" for Othman Bin Wok; no other Othman sat in the Legislative Assembly
     ("othman", 1): "Othman Bin Wok",
-    ("koo young", 1): "Koo Yong",
-    ("chew chin han", 1): "Chew Chin Harn",
     # Wikipedia: Andrew Fong Sip Chee, Stamford from 1963
     ("andrew fong", 1): "Fong Sip Chee",
     # NOTE: report 41741 prints the initials H. A. for Haji Abdul
@@ -270,8 +260,6 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("stewart", 0): "Stewart, S.T.",
     ("davies", 0): "Davies, E.J.",
     ("higham", 0): "Higham, J.D.",
-    # NOTE: the Speaker table spells it Gahni
-    ("ahmad khalis bin abdul ghani", 10): "Ahmad Khalis bin Abdul Gahni",
     ("masagos zulkifli b m m", 11): "Masagos Zulkifli Bin Masagos Mohamad",
     ("masagos zulkifli b m m", 12): "Masagos Zulkifli Bin Masagos Mohamad",
     ("masagos zulkifli b m m", 13): "Masagos Zulkifli Bin Masagos Mohamad",
@@ -283,8 +271,6 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("lim chun leng, michael", 8): "Lim Chun Leng, Michael, Dr",
     ("lim chun leng, michael", 9): "Lim Chun Leng, Michael, Dr",
     ("lim chun leng, michael", 10): "Lim Chun Leng, Michael, Dr",
-    ("abdul nasser bin kamaruddin", 7): "Abdul Nasser Bin Kamarudin",
-    ("seet ai mee", 7): "Seet Ai Mei, Dr",
     ("jeyaretnam", 5): "J B Jeyaretnam",
     ("jeyaretnam", 6): "J B Jeyaretnam",
     ("jeyaretnam", 9): "J B Jeyaretnam",
@@ -310,9 +296,6 @@ NAME_PARLIAMENT_TO_CANONICAL_SPEAKER: dict[tuple[str, int], str] = {
     ("joshua benjamin jeyaretnam", 5): "J B Jeyaretnam",
     ("joshua benjamin jeyaretnam", 6): "J B Jeyaretnam",
     ("ya'acob bin mohamed", 1): "Yaacob Bin Mohamed",
-    ("ya'acob bin mohamed", 2): "Yaacob Bin Mohamed",
-    ("ya'acob bin mohamed", 3): "Yaacob Bin Mohamed",
-    ("ya'acob bin mohamed", 4): "Yaacob Bin Mohamed",
     # NOTE: the prefix lookup drops these as ambiguous.
     ("mohd ariff", 1): "Mohd Ariff Bin Suradi, Haji",
     ("mohd ariff", 2): "Mohd Ariff Bin Suradi, Haji",
