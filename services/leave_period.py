@@ -3,6 +3,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 from typing import Optional
 
 from database.speaker import Speaker
@@ -42,6 +43,24 @@ from utils.speaker_resolution_constants import (
 
 _PRINTED_DAY_AND_MONTH_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\.?$")
 _SHORT_NAME_MIN_WORD_COUNT = 2
+# NOTE: Haji and Hj are left out, because they also stand inside a name ("Encik Wan Hussin bin Hj Zoohri").
+_NAME_OPENING_TITLES = (
+    "Assoc Prof",
+    "Asst Prof",
+    "Prof",
+    "Dr",
+    "Mr",
+    "Mrs",
+    "Miss",
+    "Ms",
+    "Mdm",
+    "Madam",
+    "Encik",
+    "Inche",
+)
+_NAME_OPENING_TITLE_RE = re.compile(
+    rf"(?<!\S)(?:{'|'.join(_NAME_OPENING_TITLES)})\s+(?=\S)"
+)
 
 
 def _get_stored_text(printed_text: Optional[str]) -> Optional[str]:
@@ -85,51 +104,94 @@ def _get_list_entry_dates(
     )
 
 
+@dataclass(frozen=True)
+class _EntryName:
+    printed_name: Optional[str]
+    carried_name: Optional[str]
+    name_source: LeaveNameSource
+
+
+# NOTE: a title right after another title opens no second name ("Assoc Prof Dr Muhammad Faishal Ibrahim").
+def _split_printed_names(printed_text: str) -> list[str]:
+    later_name_starts = [
+        title.start()
+        for previous_title, title in pairwise(
+            _NAME_OPENING_TITLE_RE.finditer(printed_text)
+        )
+        if previous_title.end() < title.start()
+    ]
+    if not later_name_starts:
+        return [printed_text]
+    return [
+        printed_text[start:end].strip()
+        for start, end in pairwise([0, *later_name_starts, len(printed_text)])
+    ]
+
+
+def _get_printed_names(member_name: Optional[str]) -> list[str]:
+    printed_text = _get_stored_text(member_name)
+    if printed_text is None:
+        return []
+    return _split_printed_names(printed_text)
+
+
+def _build_entry_names(
+    printed_names: list[str], names_above: list[str]
+) -> list[_EntryName]:
+    if printed_names:
+        return [
+            _EntryName(printed_name, None, LeaveNameSource.PRINTED)
+            for printed_name in printed_names
+        ]
+    if names_above:
+        return [
+            _EntryName(None, name_above, LeaveNameSource.CARRIED_FROM_ROW_ABOVE)
+            for name_above in names_above
+        ]
+    return [_EntryName(None, None, LeaveNameSource.NONE)]
+
+
 def build_leave_entries_from_list(
     permission_list: str,
     heading_from: Optional[str],
     heading_to: Optional[str],
     sitting_date: date,
 ) -> list[LeaveEntry]:
-    leave_entries = []
-    last_printed_name: Optional[str] = None
-    for ordinal, raw_entry in enumerate(json.loads(permission_list), start=1):
+    leave_entries: list[LeaveEntry] = []
+    last_printed_names: list[str] = []
+    for raw_entry in json.loads(permission_list):
         permission_entry = HansardReportPermissionEntry.model_validate(raw_entry)
-        printed_name = _get_stored_text(permission_entry.mp_name)
-        carried_name = None if printed_name is not None else last_printed_name
-        if printed_name is not None:
-            name_source = LeaveNameSource.PRINTED
-        elif carried_name is not None:
-            name_source = LeaveNameSource.CARRIED_FROM_ROW_ABOVE
-        else:
-            name_source = LeaveNameSource.NONE
+        printed_names = _get_printed_names(permission_entry.mp_name)
         leave_dates = _get_list_entry_dates(permission_entry, sitting_date)
-        leave_entries.append(
-            LeaveEntry(
-                ordinal=ordinal,
-                printed_name=printed_name,
-                carried_name=carried_name,
-                printed_from=_get_stored_text(permission_entry.printed_from),
-                printed_to=_get_stored_text(permission_entry.printed_to),
-                printed_line=None,
-                printed_heading_from=_get_stored_text(heading_from),
-                printed_heading_to=_get_stored_text(heading_to),
-                office_printed=None,
-                leave_dates=leave_dates,
-                end_text=(
-                    _get_stored_text(permission_entry.end_dt_text)
-                    if permission_entry.end_dt_flag is True
-                    else None
-                ),
-                entry_format=LeaveEntryFormat.STRUCTURED_LIST,
-                name_source=name_source,
-                year_source=(
-                    None if leave_dates is None else LeaveYearSource.NEAREST_TO_SITTING
-                ),
+        for entry_name in _build_entry_names(printed_names, last_printed_names):
+            leave_entries.append(
+                LeaveEntry(
+                    ordinal=len(leave_entries) + 1,
+                    printed_name=entry_name.printed_name,
+                    carried_name=entry_name.carried_name,
+                    printed_from=_get_stored_text(permission_entry.printed_from),
+                    printed_to=_get_stored_text(permission_entry.printed_to),
+                    printed_line=None,
+                    printed_heading_from=_get_stored_text(heading_from),
+                    printed_heading_to=_get_stored_text(heading_to),
+                    office_printed=None,
+                    leave_dates=leave_dates,
+                    end_text=(
+                        _get_stored_text(permission_entry.end_dt_text)
+                        if permission_entry.end_dt_flag is True
+                        else None
+                    ),
+                    entry_format=LeaveEntryFormat.STRUCTURED_LIST,
+                    name_source=entry_name.name_source,
+                    year_source=(
+                        None
+                        if leave_dates is None
+                        else LeaveYearSource.NEAREST_TO_SITTING
+                    ),
+                )
             )
-        )
-        if printed_name is not None:
-            last_printed_name = printed_name
+        if printed_names:
+            last_printed_names = printed_names
     return leave_entries
 
 

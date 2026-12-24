@@ -77,6 +77,89 @@ def test_a_blank_name_carries_the_row_above(blank_name: Optional[str]) -> None:
     assert leave_entries[1].name_source == LeaveNameSource.CARRIED_FROM_ROW_ABOVE
 
 
+def test_a_cell_with_two_titled_names_makes_one_entry_per_name() -> None:
+    permission_list = _build_permission_list(
+        _build_entry("Mr Tan Wei Meng Ms Lim Ah Lian", "17 Jan", "21 Jan"),
+        _build_entry("Mr Lee", "22 Jan", "23 Jan"),
+    )
+
+    leave_entries = build_leave_entries_from_list(
+        permission_list, None, None, date(2018, 1, 8)
+    )
+
+    assert [
+        (
+            leave_entry.ordinal,
+            leave_entry.printed_name,
+            leave_entry.name_source,
+            leave_entry.leave_dates,
+        )
+        for leave_entry in leave_entries
+    ] == [
+        (
+            1,
+            "Mr Tan Wei Meng",
+            LeaveNameSource.PRINTED,
+            LeaveDates(date(2018, 1, 17), date(2018, 1, 21)),
+        ),
+        (
+            2,
+            "Ms Lim Ah Lian",
+            LeaveNameSource.PRINTED,
+            LeaveDates(date(2018, 1, 17), date(2018, 1, 21)),
+        ),
+        (
+            3,
+            "Mr Lee",
+            LeaveNameSource.PRINTED,
+            LeaveDates(date(2018, 1, 22), date(2018, 1, 23)),
+        ),
+    ]
+
+
+def test_a_blank_name_under_two_names_carries_both() -> None:
+    permission_list = _build_permission_list(
+        _build_entry("Mr Tan Wei Meng Ms Lim Ah Lian", "17 Jan", "21 Jan"),
+        _build_entry(None, "24 Jan", "25 Jan"),
+    )
+
+    leave_entries = build_leave_entries_from_list(
+        permission_list, None, None, date(2018, 1, 8)
+    )
+
+    assert [
+        (leave_entry.printed_name, leave_entry.carried_name, leave_entry.name_source)
+        for leave_entry in leave_entries[2:]
+    ] == [
+        (None, "Mr Tan Wei Meng", LeaveNameSource.CARRIED_FROM_ROW_ABOVE),
+        (None, "Ms Lim Ah Lian", LeaveNameSource.CARRIED_FROM_ROW_ABOVE),
+    ]
+
+
+@pytest.mark.parametrize(
+    "printed_name",
+    [
+        "Encik Wan Hussin bin Hj Zoohri",
+        "Encik Ahmad bin Haji Noor",
+        "Assoc Prof Dr Muhammad Faishal Ibrahim",
+        "Asst Prof Mahdev Mohan",
+        "Er Dr Lee Bee Wah",
+        "Mr Lim Chun Leng, Michael, Dr",
+        " Mr  Lee ",
+    ],
+)
+def test_a_cell_with_one_member_stays_as_printed(printed_name: str) -> None:
+    permission_list = _build_permission_list(
+        _build_entry(printed_name, "17 Jan", "21 Jan")
+    )
+
+    leave_entries = build_leave_entries_from_list(
+        permission_list, None, None, date(2018, 1, 8)
+    )
+
+    assert [leave_entry.printed_name for leave_entry in leave_entries] == [printed_name]
+
+
 def test_a_blank_first_row_has_no_name() -> None:
     permission_list = _build_permission_list(_build_entry(None, "5 Mar", "7 Mar"))
 
