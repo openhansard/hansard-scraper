@@ -53,6 +53,7 @@ _ARTIFACT_MARK_CHARACTERS = "* _|"
 _IMAGE_MARKER = "!["
 _POSSESSIVE_SUFFIX = "'s"
 _TABLE_PIPE = "|"
+_OPENING_SQUARE_BRACKET = "["
 _ALTERNATION_SEPARATOR = "|"
 _SPACE = " "
 _LINE_SEPARATOR = "\n"
@@ -471,6 +472,7 @@ _TIME_MARKER_RE = re.compile(
 )
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 _QUOTED_TEXT_RE = re.compile(r"^[\"“][^\"“”]+[\"”]$")
+_HEAD_CONTINUATION_RE = re.compile(r"^Head [A-Z]{1,2}\b.{0,4}\(cont")
 _TRAILING_AT_RE = re.compile(r"\bat$")
 _BOLD_FRAGMENT_START_RE = re.compile(r"^[a-z0-9]")
 _RUNNING_SENTENCE_END_RE = re.compile(r"[a-z0-9,]$")
@@ -1003,6 +1005,20 @@ def _classify_no_speaker_kind(line: str) -> SpeechKind:
     if _SUPPLY_HEAD_RE.match(line) or _CLAUSE_CAPTION_RE.match(line):
         return SpeechKind.HEADING
     return SpeechKind.UNCLASSIFIED
+
+
+def _is_subject_heading(heading_text: str) -> bool:
+    if EMPHASIS_MARK not in heading_text or BOLD_MARKER in heading_text:
+        return False
+    if len(heading_text) > _MAX_ITALIC_TITLE_LENGTH:
+        return False
+    unmarked_text = _strip_markdown_marks(heading_text).strip()
+    return not (
+        unmarked_text.startswith(_OPENING_SQUARE_BRACKET)
+        or _QUOTED_TEXT_RE.match(heading_text)
+        or _HEAD_CONTINUATION_RE.match(unmarked_text)
+        or _TIME_MARKER_RE.match(unmarked_text)
+    )
 
 
 def _build_current_speaker_speech(
@@ -1582,6 +1598,20 @@ def _parse_speeches(
         ):
             if _MARKDOWN_HEADING_RE.match(parsed_line):
                 heading_text = _MARKDOWN_HEADING_RE.sub("", parsed_line).strip()
+                # NOTE: the newer system prints a subject heading of a Budget debate as an italic heading line, and the member carries on after it.
+                if (
+                    report_type == ReportType.BUDGET
+                    and report_version == ReportVersion.SPRS3
+                    and _is_subject_heading(heading_text)
+                ):
+                    (preamble_speeches if is_in_preamble else speeches).append(
+                        ParsedSpeech(
+                            speaker=None,
+                            transcript=heading_text,
+                            kind=SpeechKind.HEADING,
+                        )
+                    )
+                    continue
                 # NOTE: a headline a member reads out is printed as a heading in quote marks, and it is the member's words.
                 if current_speaker is None or not _QUOTED_TEXT_RE.match(heading_text):
                     continue

@@ -1,0 +1,77 @@
+{
+  "why": "The newer system prints a Committee of Supply subject heading as an italic h6, which the parse dropped as a markdown heading. It is a HEADING row with no speaker, before the first speaker too, and the member carries on after it.",
+  "source_report_id": 17270,
+  "report_version": "sprs3",
+  "report_type": "budget",
+  "title": "Committee of Supply – Head O",
+  "subtitle": "(Ministry of Health)",
+  "original_title": "Committee of Supply – Head O (Ministry of Health)",
+  "html": "<h6><em>Healthcare Beyond 2020</em></h6><p><strong>Dr Chia Shi-Lu (Tanjong Pagar)</strong>:&nbsp;Madam, I beg to move.</p><p>Primary healthcare flexibility and financing have been significantly improved.</p><h6>3.00 pm</h6><p>Infrastructure as well has been improved.</p><h6><em>Capacity Building</em></h6><p>I would like to ask about capacity.</p><h6> <em>ASEAN</em></h6><p>Sir, the region matters.</p><h6><em>Endearing Homes </em>–<em>&nbsp;Can We Do More?</em></h6><p>Will rental flats benefit from these upgrades as well?</p><p>[(proc text) Question proposed. (proc text)]</p><h6><em>Head O</em> – <em>Ministry of Health</em></h6><p><strong>The Chairman</strong>:&nbsp;Dr Chia.</p>",
+  "expected_rows": [
+    [
+      null,
+      "_Healthcare Beyond 2020_",
+      "HEADING"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Madam, I beg to move.",
+      "SPEECH"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Primary healthcare flexibility and financing have been significantly improved.",
+      "SPEECH"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Infrastructure as well has been improved.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "_Capacity Building_",
+      "HEADING"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "I would like to ask about capacity.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "_ASEAN_",
+      "HEADING"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Sir, the region matters.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "_Endearing Homes_ – _Can We Do More?_",
+      "HEADING"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Will rental flats benefit from these upgrades as well?",
+      "SPEECH"
+    ],
+    [
+      null,
+      "Question proposed.",
+      "PROCEDURAL"
+    ],
+    [
+      null,
+      "_Head O_ – _Ministry of Health_",
+      "HEADING"
+    ],
+    [
+      "The Chairman",
+      "Dr Chia.",
+      "SPEECH"
+    ]
+  ]
+}

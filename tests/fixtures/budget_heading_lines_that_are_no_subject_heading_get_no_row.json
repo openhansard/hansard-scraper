@@ -1,0 +1,37 @@
+{
+  "why": "Time stamps, 'Head X (cont)' markers, bracketed notes, a heading with no italic mark and an italic line over 150 characters are no subject heading and get no row; a quoted headline stays the member's words and a bold chair label stays a turn.",
+  "source_report_id": 10065,
+  "report_version": "sprs3",
+  "report_type": "budget",
+  "title": "Committee of Supply – Head O",
+  "subtitle": "(Ministry of Health)",
+  "original_title": "Committee of Supply – Head O (Ministry of Health)",
+  "html": "<p><strong>Dr Chia Shi-Lu (Tanjong Pagar)</strong>:&nbsp;Madam, I beg to move.</p><h6>3.00 pm</h6><h6><em>4.15 pm</em></h6><h6><em>Head X (cont)</em> –</h6><h6><em>Head X – (cont)</em></h6><h6>[(proc text) <em>Resumption of Debate on Question.</em> (proc text)]</h6><h6>[<em>Deputy Speaker in the Chair</em>]</h6><h6>Maintaining Liveable HDB Estates</h6><h6><em>If I may be so bold, I would like to first ask the Minister to share with this House his vision for healthcare in Singapore beyond 2020 and beyond the Healthcare Vision 2020 Master Plan.</em></h6><h6>\"The <em>Straits Times</em> says costs are up.\"</h6><p>That was the headline.</p><h6><strong>The Chairman</strong>: <em>Order.</em> Dr Chia.</h6><p>Please carry on.</p>",
+  "expected_rows": [
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Madam, I beg to move.",
+      "SPEECH"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "\"The _Straits Times_ says costs are up.\"",
+      "SPEECH"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "That was the headline.",
+      "SPEECH"
+    ],
+    [
+      "The Chairman",
+      "_Order._ Dr Chia.",
+      "SPEECH"
+    ],
+    [
+      "The Chairman",
+      "Please carry on.",
+      "SPEECH"
+    ]
+  ]
+}

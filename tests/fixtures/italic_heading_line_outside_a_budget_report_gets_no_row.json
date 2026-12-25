@@ -1,0 +1,22 @@
+{
+  "why": "The subject heading rule is for budget reports only: the same italic heading line in a motion gets no row.",
+  "source_report_id": 17270,
+  "report_version": "sprs3",
+  "report_type": "motion",
+  "title": "Committee of Supply – Head O",
+  "subtitle": "(Ministry of Health)",
+  "original_title": "Committee of Supply – Head O (Ministry of Health)",
+  "html": "<p><strong>Dr Chia Shi-Lu (Tanjong Pagar)</strong>:&nbsp;Madam, I beg to move.</p><h6><em>Capacity Building</em></h6><p>I would like to ask about capacity.</p>",
+  "expected_rows": [
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "Madam, I beg to move.",
+      "SPEECH"
+    ],
+    [
+      "Dr Chia Shi-Lu (Tanjong Pagar)",
+      "I would like to ask about capacity.",
+      "SPEECH"
+    ]
+  ]
+}
