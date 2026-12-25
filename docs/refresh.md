@@ -671,9 +671,20 @@ The workflow runs by hand from the Actions tab, on `master`. Its inputs are:
 - `command`: the write, as `scripts.apply_x arguments`. The command must start with a `scripts.apply_` module. A plan file goes under `write-chain/`, for example `scripts.apply_speaker_links write-chain/plan.json`.
 - `follow_ons`: the passes the write needs, separated by `;`, in the same form. `CLAUDE.md` says which ones a write needs.
 
-The `plan` job logs in with the read-only role, runs the dry run, takes the figures before the write, and uploads `write-chain/`. The `apply` job waits on the `production` environment's required reviewer. It then downloads the plan, checks that no `refresh_run` is `RUNNING`, commits the write, runs each follow-on as a dry run and then a commit, refreshes `report_search`, `report_search_fact`, `report_search_word` and `report_search_wildcard_word` in that order, and stops at the first failure. The refresh runs after every committed chain, because the chain cannot tell a write that changes a report's text, title or existence from one that does not, and `hansard_apply` holds `MAINTAIN` on all four views (`REVOKE` leaves it). It uploads the figures after the write. The figures file is committed afterwards, as `CLAUDE.md` asks.
+The `plan` job logs in with the read-only role, runs the dry run, takes the figures before the write, and uploads `write-chain/`. The `apply` job waits for approval on the `production` environment, whose one reviewer is Royce's GitHub account. It then downloads the plan, checks that no `refresh_run` is `RUNNING`, commits the write, runs each follow-on as a dry run and then a commit, refreshes `report_search`, `report_search_fact`, `report_search_word` and `report_search_wildcard_word` in that order, and stops at the first failure. The refresh runs after every committed chain, because the chain cannot tell a write that changes a report's text, title or existence from one that does not, and `hansard_apply` holds `MAINTAIN` on all four views (`REVOKE` leaves it). It uploads the figures after the write. The figures file is committed afterwards, as `CLAUDE.md` asks.
 
-A follow-on's plan reads the rows the write leaves, so a follow-on has no dry run in the `plan` job. The reviewer approves the write's plan, and the log of each follow-on's dry run is in the `apply` job.
+A follow-on's plan reads the rows the write leaves, so a follow-on has no dry run in the `plan` job. The approval covers the write's plan only, and the log of each follow-on's dry run is in the `apply` job.
+
+The session that started the run approves it with Royce's login when Royce said go in chat to that specific write and the dry run matches the rehearsal, or the counts Royce was shown before the go. Otherwise the run waits while the session asks Royce in chat. The reviewer stays because GitHub gives `HANSARD_APPLY_DATABASE_URL` only to an approved run, so nobody else with write access to the repository can start a write alone. The comment records what matched:
+
+```bash
+R=openhansard/hansard-scraper
+RUN=<run id>
+ENVIRONMENT_ID=$(gh api repos/$R/actions/runs/$RUN/pending_deployments --jq '.[0].environment.id')
+gh api -X POST repos/$R/actions/runs/$RUN/pending_deployments \
+  -F "environment_ids[]=$ENVIRONMENT_ID" -f state=approved \
+  -f comment="<Royce's go, and the counts or plan hash that matched>"
+```
 
 The `apply` job logs in as `hansard_apply`. It can write every table except the raw responses, the run logs and the captures of outside pages, and it holds no DDL. A migration, a new table's grants and the speaker loads stay with the owner role. The maintainers run this SQL, and the build never does. Run it again after a migration adds or replaces a table or materialized view (including `report_search_word` if a migration drops and recreates it without copying its grants).
 
