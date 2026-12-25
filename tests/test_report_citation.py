@@ -14,6 +14,7 @@ from utils.printed_citation import PrintedCitation, ResumptionHeading
 
 _REPORT_ID = 7
 _ORDINAL = 3
+_SITTING_DAY = date(2026, 10, 7)
 _TAIL_A = "Official Report, 3 March 2020, Volume 94, Issue No 12"
 _TAIL_B = "Official Report, 4 March 2020, Volume 94, Issue No 13"
 
@@ -41,7 +42,7 @@ def _build_citation(
 
 
 def _build_heading(
-    transcript: str, printed_citation: str, printed_date: date
+    transcript: str, printed_citation: str, printed_date: Optional[date]
 ) -> ResumptionHeading:
     return ResumptionHeading(
         report_id=_REPORT_ID,
@@ -266,7 +267,7 @@ def test_heading_with_order_read_for() -> None:
     transcript = "Order read for Resumption of Debate on Question [6 October 2026]"
 
     assert get_resumption_heading(
-        _build_speech_citation_row(transcript)
+        _build_speech_citation_row(transcript), _SITTING_DAY
     ) == _build_heading(transcript, transcript, date(2026, 10, 6))
 
 
@@ -274,7 +275,7 @@ def test_heading_with_parenthesised_date() -> None:
     transcript = "Resumption of Debate on Question (25th February, 2000)"
 
     assert get_resumption_heading(
-        _build_speech_citation_row(transcript)
+        _build_speech_citation_row(transcript), _SITTING_DAY
     ) == _build_heading(transcript, transcript, date(2000, 2, 25))
 
 
@@ -282,7 +283,7 @@ def test_heading_with_two_dates_reads_the_first() -> None:
     transcript = "Resumption of Debate on Amendments [28th March, 1979] to Question [27th March, 1979]"
 
     assert get_resumption_heading(
-        _build_speech_citation_row(transcript)
+        _build_speech_citation_row(transcript), _SITTING_DAY
     ) == _build_heading(
         transcript,
         "Resumption of Debate on Amendments [28th March, 1979]",
@@ -294,14 +295,14 @@ def test_heading_on_the_prime_ministers_statement() -> None:
     transcript = "Resumption of Debate on the Prime Minister's Statement [3 March 2020]"
 
     assert get_resumption_heading(
-        _build_speech_citation_row(transcript)
+        _build_speech_citation_row(transcript), _SITTING_DAY
     ) == _build_heading(transcript, transcript, date(2020, 3, 3))
 
 
 def test_a_resumption_line_with_no_date_gives_none() -> None:
     assert (
         get_resumption_heading(
-            _build_speech_citation_row("Resumption of debate, what day?")
+            _build_speech_citation_row("Resumption of debate, what day?"), _SITTING_DAY
         )
         is None
     )
@@ -310,7 +311,130 @@ def test_a_resumption_line_with_no_date_gives_none() -> None:
 def test_a_date_beyond_the_longest_gap_gives_none() -> None:
     transcript = f"Resumption of Debate on {'x' * 121}[3 March 2020]"
 
-    assert get_resumption_heading(_build_speech_citation_row(transcript)) is None
+    assert (
+        get_resumption_heading(_build_speech_citation_row(transcript), _SITTING_DAY)
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("transcript", "printed_citation", "printed_date"),
+    (
+        (
+            "Order read for resuming adjourned debate on Question [21st November, 1961]",
+            "Order read for resuming adjourned debate on Question [21st November, 1961]",
+            date(1961, 11, 21),
+        ),
+        (
+            "Order read for resumption of adjourned debate on Question [3rd August, 1960],",
+            "Order read for resumption of adjourned debate on Question [3rd August, 1960]",
+            date(1960, 8, 3),
+        ),
+        (
+            "Order read for resuming adjourned debate [21st September, 1955] on Question,",
+            "Order read for resuming adjourned debate [21st September, 1955]",
+            date(1955, 9, 21),
+        ),
+        (
+            "Order read for resuming adjourned consideration of Amendment [6th June, 1956]",
+            "Order read for resuming adjourned consideration of Amendment [6th June, 1956]",
+            date(1956, 6, 6),
+        ),
+        (
+            "Order read for resumption of discussion on motion [5th December, 1956]",
+            "Order read for resumption of discussion on motion [5th December, 1956]",
+            date(1956, 12, 5),
+        ),
+        (
+            "Order read for Resumption of Motion [30th August, 1985]",
+            "Order read for Resumption of Motion [30th August, 1985]",
+            date(1985, 8, 30),
+        ),
+        (
+            "Order read for resumption of proceedings [8th February, 1956]",
+            "Order read for resumption of proceedings [8th February, 1956]",
+            date(1956, 2, 8),
+        ),
+        (
+            "Order read for resuming adjourned debate on Amendment [21st November, 1961] to Question [20th November, 1961]",
+            "Order read for resuming adjourned debate on Amendment [21st November, 1961]",
+            date(1961, 11, 21),
+        ),
+    ),
+)
+def test_heading_in_an_older_wording(
+    transcript: str, printed_citation: str, printed_date: date
+) -> None:
+    assert get_resumption_heading(
+        _build_speech_citation_row(transcript), _SITTING_DAY
+    ) == _build_heading(transcript, printed_citation, printed_date)
+
+
+@pytest.mark.parametrize(
+    ("printed_day", "sitting_day", "printed_date"),
+    (
+        ("4th April", date(1956, 4, 5), date(1956, 4, 4)),
+        ("30th December", date(1957, 1, 5), date(1956, 12, 30)),
+        ("5th April", date(1956, 4, 5), None),
+        ("6th April", date(1956, 4, 5), None),
+        ("5th April", date(1956, 6, 4), date(1956, 4, 5)),
+        ("4th April", date(1956, 6, 4), None),
+        ("4th April, 1955", date(1956, 4, 5), date(1955, 4, 4)),
+        ("31st February", date(1957, 3, 1), None),
+    ),
+    ids=(
+        "same_year",
+        "across_new_year",
+        "the_sitting_day_itself",
+        "the_day_after_the_sitting",
+        "sixty_days_before",
+        "sixty_one_days_before",
+        "a_printed_year_wins",
+        "no_such_day",
+    ),
+)
+def test_a_date_with_no_year_is_that_day_in_the_sixty_days_before_the_sitting(
+    printed_day: str, sitting_day: date, printed_date: Optional[date]
+) -> None:
+    transcript = f"Order read for resuming adjourned debate on Question [{printed_day}]"
+
+    assert get_resumption_heading(
+        _build_speech_citation_row(transcript), sitting_day
+    ) == _build_heading(transcript, transcript, printed_date)
+
+
+@pytest.mark.parametrize(
+    "transcript",
+    (
+        "I said on resuming adjourned debate on [4th April] that the talks had failed.",
+        "Resuming the debate on the Bill [4th April, 1956], I shall be brief.",
+        "Resuming adjourned debate on Question [4th April, 1956]",
+        "Debate resumed.",
+        "Order read for resuming adjourned debate.",
+        "Order read for resumption of debate on motion.",
+        "Order read for resumption of adjourned debate on Question [5th August, l960],",
+        "Order read for resumption of debate on Question [8th March, 19851.",
+        "Order read for resumed consideration in Committee of Supply [2nd Allotted Day]:",
+        f"Order read for resuming adjourned debate {'x' * 120}[3rd March, 1960]",
+    ),
+    ids=(
+        "words_in_mid_speech",
+        "words_opening_a_speech",
+        "older_wording_with_no_order_read",
+        "debate_resumed",
+        "no_date",
+        "no_date_in_mid_report",
+        "letter_in_the_year",
+        "bracket_read_as_a_digit",
+        "allotted_day",
+        "date_beyond_the_longest_gap",
+    ),
+)
+def test_a_line_that_names_no_resumed_day_gives_none(transcript: str) -> None:
+    assert (
+        get_resumption_heading(_build_speech_citation_row(transcript), _SITTING_DAY)
+        is None
+    )
 
 
 def test_a_repeat_heading_call_gives_equal_output() -> None:
@@ -318,9 +442,9 @@ def test_a_repeat_heading_call_gives_equal_output() -> None:
         "Resumption of Debate on Question [6 October 2026]"
     )
 
-    assert get_resumption_heading(speech_citation_row) == get_resumption_heading(
-        speech_citation_row
-    )
+    assert get_resumption_heading(
+        speech_citation_row, _SITTING_DAY
+    ) == get_resumption_heading(speech_citation_row, _SITTING_DAY)
 
 
 @dataclass(frozen=True)

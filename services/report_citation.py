@@ -34,11 +34,16 @@ _TITLE_SEPARATOR_RE = re.compile(
 )
 _LEADING_JOINER_RE = re.compile(r"^[;,\s]*(?:and\s+)?(?:\([a-z]\)\s*)?", re.IGNORECASE)
 _MAX_HEADING_GAP = 120
+# NOTE: the two openings are the ones populate/report_links.py reads speech rows for
 _HEADING_RE = re.compile(
-    r"^\W*(?P<heading>(?:Order\s+read\s+for\s+)?(?:the\s+)?Resumption\s+of\s+Debate\s+on\s+"
-    rf".{{0,{_MAX_HEADING_GAP}}}?[\[\(]\s*(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>[A-Za-z]+)[,.\s]+(?P<year>\d{{4}})\s*[\]\)])",
+    r"^\W*(?P<heading>(?:(?:Order\s+read\s+for\s+)?(?:the\s+)?Resumption\s+of\s+Debate\s+on"
+    r"|Order\s+read\s+for\s+(?:Resumption\s+of|Resuming)\s+(?:adjourned\s+)?"
+    r"(?:Debate|Consideration|Discussion|Motion|Proceedings))\b"
+    rf".{{0,{_MAX_HEADING_GAP}}}?[\[\(]\s*(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>[A-Za-z]+)(?:[,.\s]+(?P<year>\d{{4}}))?\s*[\]\)])",
     re.IGNORECASE,
 )
+# NOTE: longer than a year-end break and far short of a year, so last year's debate of the same title is never read
+_MAX_DAYS_TO_RESUMED_DAY = 60
 _MONTH_NAME_TO_NUMBER = {
     "january": 1,
     "february": 2,
@@ -134,6 +139,17 @@ def _get_printed_date(day: str, month: str, year: str) -> Optional[date]:
         return None
 
 
+def _get_resumed_date(day: str, month: str, sitting_day: date) -> Optional[date]:
+    for year in (sitting_day.year, sitting_day.year - 1):
+        printed_date = _get_printed_date(day, month, str(year))
+        if (
+            printed_date is not None
+            and 0 < (sitting_day - printed_date).days <= _MAX_DAYS_TO_RESUMED_DAY
+        ):
+            return printed_date
+    return None
+
+
 def _get_printed_titles(title_text: str) -> list[str]:
     quote_positions = [
         quote_match.start() for quote_match in _QUOTE_RE.finditer(title_text)
@@ -208,22 +224,21 @@ def get_printed_citations(
 
 
 def get_resumption_heading(
-    speech_citation_row: SpeechCitationRow,
+    speech_citation_row: SpeechCitationRow, sitting_day: date
 ) -> Optional[ResumptionHeading]:
     heading_match = _HEADING_RE.match(
         _remove_parser_marks(speech_citation_row.transcript)
     )
     if heading_match is None:
         return None
+    day, month, year = heading_match.group("day", "month", "year")
     return ResumptionHeading(
         report_id=speech_citation_row.report_id,
         ordinal=speech_citation_row.ordinal,
         printed_citation=heading_match.group("heading"),
-        printed_date=_get_printed_date(
-            heading_match.group("day"),
-            heading_match.group("month"),
-            heading_match.group("year"),
-        ),
+        printed_date=_get_resumed_date(day, month, sitting_day)
+        if year is None
+        else _get_printed_date(day, month, year),
         paragraph=speech_citation_row.transcript,
     )
 

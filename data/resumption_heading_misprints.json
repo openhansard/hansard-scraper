@@ -34,5 +34,59 @@
     "printed_heading": "Order read for Resumption of Debate on Question [8th March, 19851.",
     "corrected_date": "1985-03-08",
     "reason": "The closing bracket is printed as a 1, so 1985] reads 19851."
+  },
+  {
+    "report_id": "00068993-ZZ.00049998-ZZ_1#id004_19600808_S0004_T00042-yang-di-message#",
+    "printed_heading": "Order read for resumption of adjourned debate on Question [5th August, l960],",
+    "corrected_date": "1960-08-05",
+    "reason": "The 1 of 1960 is printed as the letter l."
+  },
+  {
+    "report_id": "00069051-ZZ.00050859-ZZ_1#id005_19611221_S0006_T00071-yang-di-message#",
+    "printed_heading": "Order read for resumption of adjourn ed debate on Question [19th December 1961],",
+    "corrected_date": "1961-12-19",
+    "reason": "The word adjourned is printed with a gap in it."
+  },
+  {
+    "report_id": "00069054-ZZ.00050917-ZZ_1#id004_19620117_S0003_T00041-motion#",
+    "printed_heading": "Order read for resumption of motion,",
+    "corrected_date": "1962-01-16",
+    "reason": "The heading prints no date. The mover carries on with \"when the House rose yesterday\", and moved the motion on 16 January 1962."
+  },
+  {
+    "report_id": "00069059-ZZ.00050962-ZZ_1#id007_19620125_S0004_T00042-motion#",
+    "printed_heading": "Order read for resuming adjourned debate.",
+    "corrected_date": "1962-01-24",
+    "reason": "The heading prints no date. The House debated this motion on 24, 25, 26, 29 and 30 January 1962, which were consecutive sitting days, and the Question printed below the heading is the motion moved on 24 January."
+  },
+  {
+    "report_id": "00069060-ZZ.00050967-ZZ_1#id003_19620126_S0002_T00022-motion#",
+    "printed_heading": "Order read for resuming adjourned debate.",
+    "corrected_date": "1962-01-24",
+    "reason": "The heading prints no date. The House debated this motion on 24, 25, 26, 29 and 30 January 1962, which were consecutive sitting days, and the Question printed below the heading is the motion moved on 24 January."
+  },
+  {
+    "report_id": "00069061-ZZ.00050976-ZZ_1#id007_19620129_S0003_T00041-motion#",
+    "printed_heading": "Order read for resuming adjourned debate.",
+    "corrected_date": "1962-01-24",
+    "reason": "The heading prints no date. The House debated this motion on 24, 25, 26, 29 and 30 January 1962, which were consecutive sitting days, and the Question printed below the heading is the motion moved on 24 January."
+  },
+  {
+    "report_id": "00069062-ZZ.00050981-ZZ_1#id003_19620130_S0002_T00021-motion#",
+    "printed_heading": "Order read for resuming adjourned debate.",
+    "corrected_date": "1962-01-24",
+    "reason": "The heading prints no date. The House debated this motion on 24, 25, 26, 29 and 30 January 1962, which were consecutive sitting days, and the Question printed below the heading is the motion moved on 24 January."
+  },
+  {
+    "report_id": "00069081-ZZ.00051256-ZZ_1#id004_19620710_S0003_T00041-motion#",
+    "printed_heading": "Order read for resumption of debate.",
+    "corrected_date": "1962-07-09",
+    "reason": "The heading prints no date. The next day's heading prints Original Question [9th July, 1962] as amended [10th July, 1962], and the sittings of 9 and 10 July are consecutive."
+  },
+  {
+    "report_id": "00069151-ZZ.00052645-ZZ_1#id021_19661212_S0003_T00051-bill#",
+    "printed_heading": "Order read for resumption of on Question [5th December,",
+    "corrected_date": "1966-12-05",
+    "reason": "The word debate, the year and the closing bracket are missing."
   }
 ]

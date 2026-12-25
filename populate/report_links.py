@@ -28,7 +28,11 @@ from utils.data_files import (
     get_resumption_heading_misprints,
 )
 
-_REPORT_LINK_TRANSCRIPT_PATTERNS = ("%please refer to%", "%resumption of debate on%")
+_REPORT_LINK_TRANSCRIPT_PATTERNS = (
+    "%please refer to%",
+    "%resumption of debate on%",
+    "%order read for resum%",
+)
 # NOTE: Postgres syntax, where \m marks the start of a word
 _COLUMN_TRANSCRIPT_PATTERN = r"\m(cols?|columns?)\.?\s*[0-9]"
 
@@ -55,14 +59,20 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
     citation_rows = CRUDSpeech(session).get_citation_rows_by_transcript_ilike_patterns(
         _REPORT_LINK_TRANSCRIPT_PATTERNS
     )
+    report_rows = CRUDReport(session).get_link_report_rows()
+    id_to_sitting_day = {
+        report_row.id: report_row.sitting_date.date() for report_row in report_rows
+    }
     resumption_headings = [
         resumption_heading
         for resumption_heading in (
-            get_resumption_heading(citation_row) for citation_row in citation_rows
+            get_resumption_heading(
+                citation_row, id_to_sitting_day[citation_row.report_id]
+            )
+            for citation_row in citation_rows
         )
         if resumption_heading is not None
     ]
-    report_rows = CRUDReport(session).get_link_report_rows()
     resumption_headings += get_misprinted_resumption_headings(
         get_resumption_heading_misprints(),
         {report_row.report_id: report_row for report_row in report_rows},

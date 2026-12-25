@@ -347,11 +347,13 @@ def _seed_resumed_debate(session: Session, transcript: str) -> None:
 
 
 def _stub_misprint(
-    monkeypatch: pytest.MonkeyPatch, report_id: str = _SOURCE_REPORT_ID
+    monkeypatch: pytest.MonkeyPatch,
+    report_id: str = _SOURCE_REPORT_ID,
+    printed_heading: str = _MISPRINTED_HEADING,
 ) -> None:
     misprint = ResumptionHeadingMisprint(
         report_id=report_id,
-        printed_heading=_MISPRINTED_HEADING,
+        printed_heading=printed_heading,
         corrected_date=date(1985, 3, 8),
         reason="The closing bracket is printed as a 1.",
     )
@@ -360,12 +362,21 @@ def _stub_misprint(
     )
 
 
+@pytest.mark.parametrize(
+    "printed_heading",
+    (
+        _MISPRINTED_HEADING,
+        "Order read for resuming adjourned debate.",
+        "Order read for resumption of on Question [5th December,",
+    ),
+    ids=("bracket_read_as_a_digit", "no_date", "missing_word_and_bracket"),
+)
 def test_a_misprinted_heading_links_only_through_its_entry_and_stays_as_printed(
-    scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+    scratch_session: Session, monkeypatch: pytest.MonkeyPatch, printed_heading: str
 ) -> None:
-    _seed_resumed_debate(scratch_session, _MISPRINTED_HEADING)
+    _seed_resumed_debate(scratch_session, printed_heading)
     links_without_entry = get_report_link_plan(scratch_session).planned_links
-    _stub_misprint(monkeypatch)
+    _stub_misprint(monkeypatch, printed_heading=printed_heading)
 
     links_with_entry = get_report_link_plan(scratch_session).planned_links
 
@@ -383,7 +394,7 @@ def test_a_misprinted_heading_links_only_through_its_entry_and_stays_as_printed(
             ReportLinkType.CONTINUATION,
             _SOURCE_REPORT_ID,
             _TARGET_REPORT_ID,
-            _MISPRINTED_HEADING,
+            printed_heading,
         )
     ]
 
@@ -523,3 +534,72 @@ def test_a_hand_kept_pair_whose_words_the_source_does_not_print_stops_the_plan(
 
     with pytest.raises(HansardHandKeptEntryError, match="does not print"):
         get_report_link_plan(scratch_session)
+
+
+@pytest.mark.parametrize(
+    ("transcript", "resumed_count"),
+    (
+        ("Order read for resuming adjourned debate on Question [4th April].", 1),
+        ("Order read for resuming adjourned debate on Question [5th April].", 0),
+        ("Order read for resuming adjourned debate on Question [6th April].", 0),
+        ("Order read for resuming adjourned debate.", 0),
+        ("Order read for resumption of debate on motion.", 0),
+    ),
+    ids=(
+        "earlier_day",
+        "the_sitting_day_itself",
+        "the_day_after_the_sitting",
+        "no_date",
+        "no_date_in_mid_report",
+    ),
+)
+def test_an_older_heading_links_to_the_day_it_resumes(
+    scratch_session: Session, transcript: str, resumed_count: int
+) -> None:
+    title = "CONSTITUTIONAL TALKS IN LONDON"
+    source = _add_report(
+        scratch_session,
+        _SOURCE_REPORT_ID,
+        ReportType.MOTION,
+        datetime(1956, 4, 5),
+        title,
+    )
+    for report_id, sitting_date in (
+        (_TARGET_REPORT_ID, datetime(1956, 4, 4)),
+        ("LAST_YEAR#1", datetime(1955, 4, 5)),
+        ("LAST_YEAR#2", datetime(1955, 4, 6)),
+    ):
+        _add_report(scratch_session, report_id, ReportType.MOTION, sitting_date, title)
+    assert source.id is not None
+    scratch_session.add(
+        Speech(
+            ordinal=1,
+            speaker="",
+            transcript=transcript,
+            sitting_date=source.sitting_date,
+            report_type=source.report_type,
+            report_id=source.id,
+        )
+    )
+    scratch_session.commit()
+
+    planned_links = get_report_link_plan(scratch_session).planned_links
+
+    assert [
+        (
+            planned_link.link_type,
+            planned_link.rule,
+            planned_link.source_report_id,
+            planned_link.target_report_id,
+            planned_link.printed_citation,
+        )
+        for planned_link in planned_links
+    ] == [
+        (
+            ReportLinkType.CONTINUATION,
+            ReportLinkRule.SAME_TITLE_ON_PRINTED_DATE,
+            _SOURCE_REPORT_ID,
+            _TARGET_REPORT_ID,
+            transcript.rstrip("."),
+        )
+    ] * resumed_count
