@@ -1,5 +1,5 @@
 {
-  "why": "Mr Teo Siong Seng's label is printed in plain type with a language note after it. The parser left the turn, a heading in it and the rows after it under Ms Jessica Tan. The heading follows the member who held the floor before it.",
+  "why": "Mr Teo Siong Seng's label is printed in plain type with a language note after it. The parser left the turn, a heading in it and the rows after it under Ms Jessica Tan. The heading the page marks by class has no speaker.",
   "source_report_id": 20416,
   "report_version": "sprs2",
   "report_type": "budget",
@@ -44,9 +44,9 @@
       "SPEECH"
     ],
     [
-      "Mr Teo Siong Seng (Nominated Member)",
+      null,
       "Elderly Workers, Retirees and Homemakers",
-      "SPEECH"
+      "HEADING"
     ],
     [
       "Mr Low Thia Khiang",

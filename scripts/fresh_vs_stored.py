@@ -29,6 +29,7 @@ from schemas.fresh_vs_stored_report import (
 from schemas.listed_turn import ListedTurn
 from schemas.unlabelled_speech import UnlabelledSpeechRange
 from services.speech import (
+    apply_class_headings,
     apply_unlabelled_speech_range,
     get_speeches,
     get_start_of_speech_line,
@@ -154,6 +155,7 @@ def _build_fresh_compared_rows(
     )
     if unlabelled_range is not None:
         speeches = apply_unlabelled_speech_range(speeches, unlabelled_range)
+    speeches = apply_class_headings(speeches, report.report_type, report.content)
     return [
         ComparedSpeechRow(
             speaker=speech.speaker, transcript=speech.transcript, kind=speech.kind

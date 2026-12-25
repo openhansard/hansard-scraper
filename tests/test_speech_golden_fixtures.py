@@ -6,6 +6,7 @@ import pytest
 
 from schemas.listed_turn import ListedTurn
 from services.speech import (
+    apply_class_headings,
     drop_repeated_question_headers,
     get_speeches,
     get_start_of_speech_line,
@@ -39,6 +40,7 @@ def _parse_fixture(fixture: dict, listed_turns: list[ListedTurn]) -> list:
         fixture["report_version"],
         listed_turns,
     )
+    speeches = apply_class_headings(speeches, fixture["report_type"], fixture["html"])
     if "sitting_date" not in fixture:
         return speeches
     return drop_repeated_question_headers(

@@ -1,4 +1,6 @@
+import html
 import re
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
@@ -28,7 +30,7 @@ from utils.names import (
     MP_NAME_SEPARATOR,
     OPENING_PARENTHESIS,
 )
-from utils.text import fix_mojibake
+from utils.text import HTML_TAG_PATTERN, fix_mojibake
 
 
 @dataclass
@@ -472,6 +474,9 @@ _TIME_MARKER_RE = re.compile(
 )
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 _QUOTED_TEXT_RE = re.compile(r"^[\"“][^\"“”]+[\"”]$")
+_CLASS_HEADING_RE = re.compile(
+    r'<p\b[^>]*\bclass="p hcHeading"[^>]*>(.*?)</p>', re.DOTALL
+)
 _HEAD_CONTINUATION_RE = re.compile(r"^Head [A-Z]{1,2}\b.{0,4}\(cont")
 _TRAILING_AT_RE = re.compile(r"\bat$")
 _BOLD_FRAGMENT_START_RE = re.compile(r"^[a-z0-9]")
@@ -2455,6 +2460,41 @@ def _get_letters_and_digits(text: str) -> str:
     return _NOT_LETTER_OR_DIGIT_RE.sub("", text.lower())
 
 
+def _get_class_heading_key_to_count(report_content: str) -> Counter[str]:
+    heading_texts = [
+        " ".join(html.unescape(re.sub(HTML_TAG_PATTERN, "", paragraph)).split())
+        for paragraph in _CLASS_HEADING_RE.findall(report_content)
+    ]
+    return Counter(
+        _get_letters_and_digits(heading_text)
+        for heading_text in heading_texts
+        if len(heading_text) <= _MAX_ITALIC_TITLE_LENGTH
+        and not _HEAD_CONTINUATION_RE.match(heading_text)
+    )
+
+
+# NOTE: the markdown drops the paragraph class, so the older pages of 2012 mark a subject heading only in the raw page.
+def apply_class_headings(
+    speeches: list[ParsedSpeech], report_type: str, report_content: Optional[str]
+) -> list[ParsedSpeech]:
+    if report_type != ReportType.BUDGET or report_content is None:
+        return speeches
+    heading_key_to_count = _get_class_heading_key_to_count(report_content)
+    headed_speeches = []
+    for speech in speeches:
+        key = _get_letters_and_digits(speech.transcript)
+        if not heading_key_to_count[key]:
+            headed_speeches.append(speech)
+            continue
+        heading_key_to_count[key] -= 1
+        headed_speeches.append(
+            ParsedSpeech(
+                speaker=None, transcript=speech.transcript, kind=SpeechKind.HEADING
+            )
+        )
+    return headed_speeches
+
+
 def _is_repeated_question_header(
     speech: ParsedSpeech, titles: set[str], printed_date: str
 ) -> bool:
@@ -2522,9 +2562,9 @@ def get_parsed_speeches(
         report.subtitle,
         report.sitting_date,
     )
-    if unlabelled_range is None:
-        return speeches
-    return apply_unlabelled_speech_range(speeches, unlabelled_range)
+    if unlabelled_range is not None:
+        speeches = apply_unlabelled_speech_range(speeches, unlabelled_range)
+    return apply_class_headings(speeches, report.report_type, report.content)
 
 
 def build_speeches(report: Report, parsed_speeches: list[ParsedSpeech]) -> list[Speech]:
@@ -2584,4 +2624,10 @@ def build_report_speeches(
         if unlabelled_range is None
         else apply_unlabelled_speech_range(speeches, unlabelled_range)
     )
-    return ReportSpeeches(build_speeches(report, speeches_to_store), None)
+    return ReportSpeeches(
+        build_speeches(
+            report,
+            apply_class_headings(speeches_to_store, report.report_type, report.content),
+        ),
+        None,
+    )

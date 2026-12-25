@@ -1,0 +1,57 @@
+{
+  "why": "The 2012 pages mark a subject heading only by the paragraph class 'p hcHeading', which the markdown drops, so it was stored as the current member's words. It is a HEADING row with no speaker. A time class, an over-long paragraph, a 'Head X (cont)' marker and words without the class are left as they are.",
+  "source_report_id": 20393,
+  "report_version": "sprs2",
+  "report_type": "budget",
+  "title": "Committee of Supply – Head O",
+  "subtitle": "(Ministry of Health)",
+  "original_title": "Committee of Supply – Head O (Ministry of Health)",
+  "html": "<html><head></head><body><div class=\"hansardContent\"><p class=\"p hcHeading\">Head O (cont) −</p>\r\n<p class=\"p hcParagraph\"><span class=\"ph hcInline hcMember\"><strong class=\"ph b\">Mr David Ong (Jurong)</strong></span>: Mr Chairman, Sir, I would like an update on the take-up rate.</p>\r\n<p class=\"p hcHeading\">MediShield for the Elderly</p>\r\n<p class=\"p hcParagraph\"><span class=\"ph hcInline hcMember\"><strong class=\"ph b\">Mr David Ong (Jurong)</strong></span>: Sir, many elderly are not covered.</p>\r\n<p class=\"p hcHeading\">Healthcare &amp; Eldercare</p>\r\n<p class=\"p hcParagraph\">Can the Minister say more?</p>\r\n<p class=\"p hcHeading\">Head O (cont) −</p>\r\n<p class=\"p hcHeading hcTime\">Resumption of Debate</p>\r\n<p class=\"p hcHeading\">From the statistics published on the caseload, it appears that, overall, the number of new cases and new creditors has been rising over the last three years, and I would like to ask the Minister why.</p>\r\n<p class=\"p hcParagraph\">Home Care Subsidies</p>\r\n</div></body></html>",
+  "expected_rows": [
+    [
+      "Mr David Ong (Jurong)",
+      "Mr Chairman, Sir, I would like an update on the take-up rate.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "MediShield for the Elderly",
+      "HEADING"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "Sir, many elderly are not covered.",
+      "SPEECH"
+    ],
+    [
+      null,
+      "Healthcare & Eldercare",
+      "HEADING"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "Can the Minister say more?",
+      "SPEECH"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "Head O (cont) −",
+      "SPEECH"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "Resumption of Debate",
+      "SPEECH"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "From the statistics published on the caseload, it appears that, overall, the number of new cases and new creditors has been rising over the last three years, and I would like to ask the Minister why.",
+      "SPEECH"
+    ],
+    [
+      "Mr David Ong (Jurong)",
+      "Home Care Subsidies",
+      "SPEECH"
+    ]
+  ]
+}

@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 import scripts.apply_fresh_parse as apply_fresh_parse_script
 from database.attached_file_pointer import AttachedFilePointer
 from database.report import Report
+from database.speaker import Speaker
 from database.speech import Speech
 from enums import (
     AttachedFilePointerShape,
@@ -17,6 +18,7 @@ from enums import (
     SpeechKind,
 )
 from exceptions import HansardWriteCheckError
+from services.speech import build_report_speeches
 from utils.markdown_parser import get_cleaned_report_markdown
 
 _FIXTURE_PATH = (
@@ -31,6 +33,11 @@ _STORED_SPEECH_ORDINAL = 1
 _HEADING_FIXTURE_PATH = (
     _FIXTURE_PATH.parent / "italic_heading_after_the_order_of_the_day_keeps_a_row.json"
 )
+_CLASS_HEADING_FIXTURE_PATH = (
+    _FIXTURE_PATH.parent
+    / "heading_class_of_a_2012_budget_page_makes_a_heading_row.json"
+)
+_CREDITED_MEMBER = "Mr David Ong (Jurong)"
 
 
 def _add_report(
@@ -488,3 +495,65 @@ def test_report_ids_limit_the_plan_and_the_write(
         fixture["expected_rows"]
     )
     assert _get_stored_rows(scratch_session, other_report) == other_stored_rows
+
+
+def test_commit_takes_the_speaker_off_a_line_the_page_marks_as_a_heading(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(apply_fresh_parse_script, "engine", scratch_engine)
+    fixture = json.loads(_CLASS_HEADING_FIXTURE_PATH.read_text())
+    report = _add_report(scratch_session, fixture)
+    assert report.id is not None
+    assert [
+        [speech.speaker, speech.transcript, speech.kind]
+        for speech in build_report_speeches(report, {}, {}).speeches
+    ] == fixture["expected_rows"]
+    member = Speaker(
+        name="David Ong",
+        party="PAP",
+        parliament_number=report.parliament_number,
+        is_legislative_assembly=False,
+    )
+    scratch_session.add(member)
+    scratch_session.flush()
+    for ordinal, (speaker, transcript, kind) in enumerate(
+        fixture["expected_rows"], start=1
+    ):
+        is_heading = SpeechKind(kind) == SpeechKind.HEADING
+        scratch_session.add(
+            Speech(
+                ordinal=ordinal,
+                speaker=_CREDITED_MEMBER if is_heading else speaker,
+                speaker_id=member.id if is_heading else None,
+                transcript=transcript,
+                kind=SpeechKind.SPEECH if is_heading else SpeechKind(kind),
+                sitting_date=_SITTING_DATE,
+                report_type=report.report_type,
+                report_id=report.id,
+            )
+        )
+    scratch_session.commit()
+    plan_path = tmp_path / "plan.json"
+    held_path = _write_held(tmp_path, [])
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [report.id], is_commit=False
+    )
+
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [report.id], is_commit=True
+    )
+
+    assert _get_stored_rows(scratch_session, report) == [
+        [ordinal, speaker, transcript, SpeechKind(kind)]
+        for ordinal, (speaker, transcript, kind) in enumerate(
+            fixture["expected_rows"], start=1
+        )
+    ]
+    assert set(
+        scratch_session.exec(
+            select(Speech.speaker_id).where(Speech.kind == SpeechKind.HEADING)
+        ).all()
+    ) == {None}

@@ -1,5 +1,11 @@
 from schemas.fresh_vs_stored_report import ComparedSpeechRow, FreshVsStoredStatus
-from scripts.fresh_vs_stored import compare_rows, get_row_differences, tokenize
+from scripts.fresh_vs_stored import (
+    _build_fresh_compared_rows,  # pyright: ignore[reportPrivateUsage]
+    compare_rows,
+    get_row_differences,
+    tokenize,
+)
+from tests.class_heading_report import build_class_heading_report
 
 
 def test_equal_rows_with_gapless_ordinals_are_same() -> None:
@@ -39,3 +45,16 @@ def test_a_changed_transcript_is_content_and_counts_the_words_lost() -> None:
 
 def test_tokens_are_lowercase_ascii_letters_and_digits() -> None:
     assert tokenize("Hello, hello 2nd-time") == {"hello": 2, "2nd": 1, "time": 1}
+
+
+def test_compared_fresh_rows_read_the_2012_heading_class() -> None:
+    report, expected_rows = build_class_heading_report()
+
+    compared_rows = _build_fresh_compared_rows(
+        report, report.markdown_content or "", None, []
+    )
+
+    assert compared_rows is not None
+    assert [[row.speaker, row.transcript, row.kind] for row in compared_rows] == (
+        expected_rows
+    )

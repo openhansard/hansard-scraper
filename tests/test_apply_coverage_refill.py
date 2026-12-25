@@ -16,6 +16,7 @@ from exceptions import HansardWriteCheckError, HansardWriteTargetError
 from schemas.hansard_search_result import HansardSearchResult
 from services.hansard_website import build_hansard_website_response
 from services.report import build_report
+from tests.class_heading_report import build_class_heading_report
 
 _REPORT_ID = "coverage-refill-report"
 _TOPIC_CONTENT = "<p><strong>Mr Speaker:</strong> Order.</p><p><strong>Mr Tan:</strong> Sir, I agree.</p>"
@@ -173,3 +174,15 @@ def test_commit_refuses_the_protected_local_port_and_writes_nothing(
         )
 
     assert _get_row_counts(scratch_session) == (0, 0, 0)
+
+
+def test_refilled_rows_read_the_2012_heading_class() -> None:
+    report, expected_rows = build_class_heading_report()
+
+    speeches = apply_coverage_refill_script._build_speeches(  # pyright: ignore[reportPrivateUsage]
+        report, report.markdown_content or ""
+    )
+
+    assert [
+        [speech.speaker, speech.transcript, speech.kind] for speech in speeches
+    ] == expected_rows
