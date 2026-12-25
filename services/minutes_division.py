@@ -120,6 +120,22 @@ def _is_header(line: str) -> bool:
     )
 
 
+def _get_positive_sides(counts: _PrintedCounts) -> set[DivisionVoteChoice]:
+    side_to_count = {
+        DivisionVoteChoice.AYE: counts.ayes,
+        DivisionVoteChoice.NO: counts.noes,
+        DivisionVoteChoice.ABSTAIN: counts.abstentions or 0,
+    }
+    return {side for side, count in side_to_count.items() if count > 0}
+
+
+def _is_only_side_heading(line: str, counts: _PrintedCounts) -> bool:
+    label_match = _LABEL_PATTERN.fullmatch(line.strip())
+    return label_match is not None and _get_positive_sides(counts) == {
+        _classify_vote_choice(label_match.group())
+    }
+
+
 def _build_tokens(line: str) -> list[_Token]:
     return [
         _Token(match.start(), match.group())
@@ -207,14 +223,8 @@ def _get_side_to_start(
         return {
             side: token.start for side, token in zip(header_sides, tokens, strict=True)
         }
-    side_to_count = {
-        DivisionVoteChoice.AYE: counts.ayes,
-        DivisionVoteChoice.NO: counts.noes,
-        DivisionVoteChoice.ABSTAIN: counts.abstentions or 0,
-    }
-    positive_sides = {side for side, count in side_to_count.items() if count > 0}
     leftmost_sides = header_sides[: len(tokens)]
-    if positive_sides != set(leftmost_sides):
+    if _get_positive_sides(counts) != set(leftmost_sides):
         return None
     return {
         side: token.start for side, token in zip(leftmost_sides, tokens, strict=True)
@@ -326,7 +336,10 @@ def _parse_names(
 
 def _parse_list(lines: list[str], counts: _PrintedCounts) -> _ReadList:
     header_index = _get_next_line_index(lines, counts.last_line_index)
-    if header_index is None or not _is_header(lines[header_index]):
+    if header_index is None or not (
+        _is_header(lines[header_index])
+        or _is_only_side_heading(lines[header_index], counts)
+    ):
         return _ReadList(
             DivisionListStatus.NOT_PRINTED, None, [], counts.last_line_index + 1
         )

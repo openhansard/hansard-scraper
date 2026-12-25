@@ -22,6 +22,7 @@ _SHORT_OF_POSITIVE_SIDES_OPENING = (
 )
 _TWO_TOKEN_ROWS = ("     Aa Bb          Cc Dd", "     Ee Ff")
 _ONE_TOKEN_ROWS = ("     Aa Bb", "     Ee Ff")
+_ONE_SIDE_OPENING = "On Question put, a division was taken: Ayes 2, No 0, Absention 0."
 _WORD_ROW_WITH_TWO_NAMES = "Magad\tLow Thia Khiang"
 _WORD_AYES_INDENT = 17
 _DIVISION_COUNT = 2
@@ -380,6 +381,50 @@ def test_a_division_without_a_list_is_not_printed() -> None:
     assert division.printed_list is None
     assert division.names == []
     assert (division.ayes, division.noes, division.abstentions) == (2, 1, 0)
+
+
+def test_2015_07_13_reads_both_lists_headed_by_the_only_side_with_votes() -> None:
+    minutes_text_divisions = get_minutes_divisions(
+        _read_fixture("minutes_2015_07_13.txt")
+    )
+
+    assert len(minutes_text_divisions.divisions) == _DIVISION_COUNT
+    for division in minutes_text_divisions.divisions:
+        assert division.list_status == DivisionListStatus.STORED
+        assert (division.ayes, division.noes, division.abstentions) == (73, 0, 0)
+        assert _get_counts_by_side(division) == (73, 0, 0)
+        ayes = _get_names(division, DivisionVoteChoice.AYE)
+        assert (ayes[0], ayes[-1]) == ("Ang Wei Neng", "Zaqy Mohamad")
+        assert "Masagos Zulkifli B M M" in ayes
+
+
+@pytest.mark.parametrize(
+    ("opening", "heading"),
+    [
+        (_ONE_SIDE_OPENING, "     Noes"),
+        (_TWO_COLUMN_OPENING, "     Ayes"),
+    ],
+)
+def test_one_heading_that_is_not_the_only_side_with_votes_is_no_list(
+    opening: str, heading: str
+) -> None:
+    division = _get_single_division(
+        "\n".join([opening, "", heading, "", *_ONE_TOKEN_ROWS])
+    )
+
+    assert division.list_status == DivisionListStatus.NOT_PRINTED
+    assert division.names == []
+
+
+def test_one_heading_whose_names_fall_short_of_the_count_gives_counts_disagree() -> (
+    None
+):
+    division = _get_single_division(
+        "\n".join([_ONE_SIDE_OPENING, "", "     Ayes", "", "     Aa Bb"])
+    )
+
+    assert division.list_status == DivisionListStatus.COUNTS_DISAGREE
+    assert division.names == []
 
 
 def test_2018_03_01_drops_a_page_header_printed_without_its_spaces() -> None:
