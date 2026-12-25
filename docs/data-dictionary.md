@@ -923,7 +923,7 @@ One row for each report of a Budget that a year's page lists, unique on `sprs_re
 
 ### BudgetLine
 
-One row for each head vote, each head listed in a block vote, and each printing of a total in a report of a main Budget, unique on `sprs_report_id`, `ordinal`, and `position`. Figures are stored as printed and never added up.
+One row for each head vote, each head listed in a block vote, and each printing of a total in a report of a main Budget, and one for each head vote that a reading of a main Supply Bill prints, unique on `sprs_report_id`, `ordinal`, and `position`. Figures are stored as printed and never added up.
 
 | Field | Type | Meaning |
 |---|---|---|

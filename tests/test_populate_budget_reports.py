@@ -160,6 +160,33 @@ def test_a_new_supply_bill_reading_gets_a_row(scratch_session: Session) -> None:
     ] == [("bill-1#", BudgetReportKind.SUPPLY_BILL)]
 
 
+def test_the_daily_step_stores_the_head_sum_a_supply_bill_reading_prints(
+    scratch_session: Session,
+) -> None:
+    report_id = seed_report(
+        scratch_session,
+        "bill-1#",
+        ReportType.BILL,
+        datetime(2026, 3, 6),
+        "SUPPLY BILL",
+        [(_VOTE_LINE, SpeechKind.SPEECH, None)],
+    )
+    bill_id = seed_bill(
+        scratch_session, "SUPPLY BILL", {report_id: BillReportRole.READING}
+    )
+    bill = scratch_session.get_one(Bill, bill_id)
+    bill.bill_class = BillClass.SUPPLY
+    scratch_session.add(bill)
+    scratch_session.flush()
+
+    populate_budget_reports(scratch_session, [report_id])
+
+    assert [
+        (row.sprs_report_id, row.head_code)
+        for row in CRUDBudgetLine(scratch_session).get_rows()
+    ] == [("bill-1#", "O")]
+
+
 def test_a_day_with_no_budget_report_reads_neither_table(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch, report_ids: list[int]
 ) -> None:

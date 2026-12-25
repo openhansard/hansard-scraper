@@ -791,15 +791,16 @@ def test_a_debate_with_no_number_joins_the_one_head_of_its_body(
 def test_only_a_main_supply_bill_reading_gets_a_row_for_the_next_budget() -> None:
     readings = build_supply_bill_readings(
         [
-            BillReadingRow("bill-1#", "APPROPRIATION BILL", datetime(1959, 12, 10)),
-            BillReadingRow("bill-2#", "SUPPLY BILL", datetime(1997, 7, 11)),
+            BillReadingRow("bill-1#", "APPROPRIATION BILL", datetime(1959, 12, 10), 1),
+            BillReadingRow("bill-2#", "SUPPLY BILL", datetime(1997, 7, 11), 2),
             BillReadingRow(
-                "bill-3#", "SUPPLEMENTARY SUPPLY BILL", datetime(1997, 7, 11)
+                "bill-3#", "SUPPLEMENTARY SUPPLY BILL", datetime(1997, 7, 11), 3
             ),
             BillReadingRow(
-                "bill-4#", "SUPPLY (NO. 2) (1960) BILL", datetime(1960, 3, 1)
+                "bill-4#", "SUPPLY (NO. 2) (1960) BILL", datetime(1960, 3, 1), 4
             ),
-        ]
+        ],
+        {},
     )
 
     assert [
@@ -809,6 +810,27 @@ def test_only_a_main_supply_bill_reading_gets_a_row_for_the_next_budget() -> Non
         ("bill-1#", 1960, BudgetReportKind.SUPPLY_BILL),
         ("bill-2#", 1997, BudgetReportKind.SUPPLY_BILL),
     ]
+
+
+def test_a_supply_bill_reading_gives_the_head_sum_it_prints_as_ordered() -> None:
+    [reading] = build_supply_bill_readings(
+        [BillReadingRow("bill-1#", "APPROPRIATION BILL", datetime(1956, 11, 22), 1)],
+        {
+            1: _get_speech_rows(
+                [
+                    '"That the sum of $100 for Head 49 stand part of the Schedule."',
+                    "Question put, and agreed to.",
+                    "The sum of $100 for Head 49 ordered to stand part of the Schedule.",
+                    "That the sum of $500 shall be supplied to the Government.",
+                ]
+            )
+        },
+    )
+
+    assert [
+        (line.ordinal, line.kind, line.head_code, line.amount_printed)
+        for line in reading.lines
+    ] == [(3, BudgetLineKind.HEAD_VOTE, "49", "$100")]
 
 
 def _build_one_reading(
@@ -1217,7 +1239,7 @@ def test_a_budget_debated_from_october_is_for_the_next_year(
     sitting_date: datetime, financial_year: int
 ) -> None:
     [reading] = build_supply_bill_readings(
-        [BillReadingRow("bill-1#", "SUPPLY BILL", sitting_date)]
+        [BillReadingRow("bill-1#", "SUPPLY BILL", sitting_date, 1)], {}
     )
 
     assert reading.financial_year == financial_year

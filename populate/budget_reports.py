@@ -5,7 +5,7 @@ from typing import Optional, Union
 
 from sqlmodel import Session
 
-from crud.bill_report import CRUDBillReport
+from crud.bill_report import BillReadingRow, CRUDBillReport
 from crud.budget_line import BudgetLineRow, CRUDBudgetLine
 from crud.budget_report import BudgetReportRow, CRUDBudgetReport
 from crud.report import CRUDReport, ReportSubtitleRow
@@ -65,6 +65,17 @@ def _get_report_id_to_speech_rows(
         ):
             report_id_to_speech_rows[speech_row.report_id].append(speech_row)
     return dict(report_id_to_speech_rows)
+
+
+def _build_supply_bill_readings(
+    session: Session, bill_reading_rows: list[BillReadingRow]
+) -> list[BudgetReportReading]:
+    return build_supply_bill_readings(
+        bill_reading_rows,
+        _get_report_id_to_speech_rows(
+            session, sorted({row.report_id for row in bill_reading_rows})
+        ),
+    )
 
 
 def _get_hand_kept_kinds() -> dict[str, Optional[BudgetReportKind]]:
@@ -148,10 +159,11 @@ def get_budget_plan(session: Session) -> BudgetPlan:
         ),
         hand_kept_kinds,
     )
-    supply_bill_readings = build_supply_bill_readings(
+    supply_bill_readings = _build_supply_bill_readings(
+        session,
         CRUDBillReport(session).get_reading_rows_by_bill_class_and_role(
             BillClass.SUPPLY, BillReportRole.READING
-        )
+        ),
     )
     return _build_plan(
         [*join_head_codes_by_body(budget_readings.reports), *supply_bill_readings],
@@ -182,10 +194,11 @@ def get_report_budget_plan(session: Session, report_ids: list[int]) -> BudgetPla
         _get_hand_kept_kinds(),
     )
     sprs_report_ids = {context_row.report_id for context_row in context_rows}
-    supply_bill_readings = build_supply_bill_readings(
+    supply_bill_readings = _build_supply_bill_readings(
+        session,
         CRUDBillReport(session).get_reading_rows_by_bill_class_and_role_and_report_ids(
             BillClass.SUPPLY, BillReportRole.READING, report_ids
-        )
+        ),
     )
     return _build_plan(
         [

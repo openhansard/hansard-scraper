@@ -1192,8 +1192,21 @@ def join_head_codes_by_body(
     return joined_readings
 
 
+# NOTE: the Assembly of 1956 agreed one head's sum the next day, in a report titled as the Appropriation Bill
+def _build_supply_bill_lines(
+    speech_rows: list[SpeechOrdinalKindRow],
+) -> list[BudgetLineReading]:
+    head_votes = [
+        entry
+        for entry in map(parse_head_vote, build_printed_lines(speech_rows))
+        if entry is not None and entry.head_printed is not None
+    ]
+    return _build_lines(head_votes, head_code=None, is_on_account_day=False)
+
+
 def build_supply_bill_readings(
     bill_reading_rows: list[BillReadingRow],
+    report_id_to_speech_rows: dict[int, list[SpeechOrdinalKindRow]],
 ) -> list[BudgetReportReading]:
     sprs_report_id_to_reading = {
         bill_reading_row.sprs_report_id: BudgetReportReading(
@@ -1204,7 +1217,9 @@ def build_supply_bill_readings(
             None,
             False,
             None,
-            [],
+            _build_supply_bill_lines(
+                report_id_to_speech_rows.get(bill_reading_row.report_id, [])
+            ),
             False,
         )
         for bill_reading_row in bill_reading_rows
