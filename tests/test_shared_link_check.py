@@ -1,5 +1,11 @@
 import re
+import sys
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Optional
+
+import pytest
 
 from crud.speech import SpeechParseRow
 from enums import SpeechKind
@@ -8,8 +14,14 @@ from schemas.fresh_parse_plan import (
     SpeechRowInsert,
     SpeechRowUpdate,
 )
+from schemas.shared_link_rows import (
+    PlannedLinkRow,
+    ReportLinkRows,
+    SharedLinkRows,
+    StoredLinkRow,
+)
 from scripts.build_shared_link_rows import get_report_link_rows
-from scripts.count_shared_links import get_outcome
+from scripts.count_shared_links import count_shared_links, get_outcome
 
 _REPORT_ID = 7
 _WORD_PATTERN = r"\w+"
@@ -64,7 +76,7 @@ def test_link_rows_keep_the_id_of_an_updated_row_and_place_an_insert() -> None:
                 ordinal=2,
                 speaker="Mr A",
                 transcript="Second paragraph it here.",
-                kind=SpeechKind.SPEECH,
+                kind=SpeechKind.HEADING,
                 language_note=None,
                 is_speaker_changed=False,
                 is_transcript_changed=True,
@@ -85,7 +97,12 @@ def test_link_rows_keep_the_id_of_an_updated_row_and_place_an_insert() -> None:
     )
 
     report_link_rows = get_report_link_rows(
-        _REPORT_ID, "oral-answer-1#", fresh_parse_plan, speech_parse_rows
+        _REPORT_ID,
+        "budget-1#",
+        "budget",
+        date(2015, 3, 5),
+        fresh_parse_plan,
+        speech_parse_rows,
     )
 
     assert [stored_row.kept_id for stored_row in report_link_rows.stored_rows] == [
@@ -94,13 +111,17 @@ def test_link_rows_keep_the_id_of_an_updated_row_and_place_an_insert() -> None:
         None,
     ]
     assert [
-        (planned_row.id, planned_row.transcript)
+        (planned_row.id, planned_row.transcript, planned_row.kind)
         for planned_row in report_link_rows.planned_rows
     ] == [
-        (11, "First paragraph."),
-        (12, "Second paragraph it here."),
-        (None, "Please refer to the correction."),
+        (11, "First paragraph.", SpeechKind.SPEECH),
+        (12, "Second paragraph it here.", SpeechKind.HEADING),
+        (None, "Please refer to the correction.", SpeechKind.UNCLASSIFIED),
     ]
+    assert (report_link_rows.report_type, report_link_rows.sitting_date) == (
+        "budget",
+        date(2015, 3, 5),
+    )
 
 
 _BETA_OPENING = "Beta words one two three four five six"
@@ -158,3 +179,75 @@ def test_outcome_separates_a_revised_row_from_a_link_that_lands_elsewhere() -> N
         )
         == "no paragraph"
     )
+
+
+def test_the_counter_gives_the_sites_lookup_the_heading_rows(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    looked_up_heading_ordinals = []
+
+    def _get_uncounted_heading_ordinals(
+        report_type: str, sitting_date: date, ordinal_to_kind: dict[int, str]
+    ) -> frozenset[int]:
+        assert (report_type, sitting_date) == ("budget", date(2015, 3, 5))
+        return frozenset(
+            ordinal
+            for ordinal, kind in ordinal_to_kind.items()
+            if kind == SpeechKind.HEADING
+        )
+
+    def _get_site_linked_ordinal(
+        ordinal_to_anchor: dict[int, str],
+        ordinal_to_anchor_after_note: dict[int, str],
+        uncounted_heading_ordinals: frozenset[int],
+        speech_ordinal: int,
+        speech_anchor: str,
+    ) -> int:
+        looked_up_heading_ordinals.append(uncounted_heading_ordinals)
+        return speech_ordinal
+
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(
+        sys.modules,
+        "utils.speech_link",
+        SimpleNamespace(
+            get_speech_anchor=_get_anchor,
+            get_ordinal_to_anchor_after_note=lambda ordinal_to_transcript: {},
+            get_uncounted_heading_ordinals=_get_uncounted_heading_ordinals,
+            get_linked_speech_ordinal=_get_site_linked_ordinal,
+        ),
+    )
+    link_rows_path = tmp_path / "links.json"
+    link_rows_path.write_text(
+        SharedLinkRows(
+            [
+                ReportLinkRows(
+                    report_id=_REPORT_ID,
+                    sprs_report_id="budget-1#",
+                    report_type="budget",
+                    sitting_date=date(2015, 3, 5),
+                    stored_rows=(
+                        StoredLinkRow(
+                            id=11,
+                            ordinal=1,
+                            speaker=None,
+                            transcript="A heading",
+                            kept_id=11,
+                        ),
+                    ),
+                    planned_rows=(
+                        PlannedLinkRow(
+                            id=11,
+                            ordinal=1,
+                            speaker=None,
+                            transcript="A heading",
+                            kind=SpeechKind.HEADING,
+                        ),
+                    ),
+                )
+            ]
+        ).model_dump_json()
+    )
+    count_shared_links(tmp_path, link_rows_path, tmp_path / "counts.json")
+
+    assert looked_up_heading_ordinals == [frozenset({1})]

@@ -1,5 +1,6 @@
 import argparse
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 
 from sqlmodel import Session
@@ -25,6 +26,8 @@ from settings import settings
 def get_report_link_rows(
     report_id: int,
     sprs_report_id: str,
+    report_type: str,
+    sitting_date: date,
     fresh_parse_plan: ReportFreshParsePlan,
     speech_parse_rows: list[SpeechParseRow],
 ) -> ReportLinkRows:
@@ -54,6 +57,7 @@ def get_report_link_rows(
                 transcript=speech_parse_row.transcript
                 if update is None
                 else update.transcript,
+                kind=speech_parse_row.kind if update is None else update.kind,
             )
         )
     planned_rows.extend(
@@ -62,6 +66,7 @@ def get_report_link_rows(
             ordinal=insert.ordinal,
             speaker=insert.speaker,
             transcript=insert.transcript,
+            kind=insert.kind,
         )
         for insert in fresh_parse_plan.inserts
     )
@@ -75,6 +80,8 @@ def get_report_link_rows(
     return ReportLinkRows(
         report_id=report_id,
         sprs_report_id=sprs_report_id,
+        report_type=report_type,
+        sitting_date=sitting_date,
         stored_rows=tuple(stored_rows),
         planned_rows=tuple(planned_rows),
     )
@@ -84,9 +91,8 @@ def build_shared_link_rows(plan_path: Path, link_rows_path: Path) -> None:
     plan = ReportRevisionPlan.model_validate_json(plan_path.read_text())
     report_ids = [revision.report_id for revision in plan.revisions]
     with Session(build_read_only_engine(settings.database_url)) as session:
-        report_id_to_markdown_content = {
-            report.id: report.markdown_content
-            for report in CRUDReport(session).get_by_ids(report_ids)
+        report_id_to_report = {
+            report.id: report for report in CRUDReport(session).get_by_ids(report_ids)
         }
         report_id_to_speech_parse_rows = defaultdict(list)
         for speech_parse_row in CRUDSpeech(session).get_parse_rows_by_report_ids(
@@ -98,10 +104,9 @@ def build_shared_link_rows(plan_path: Path, link_rows_path: Path) -> None:
     report_link_rows = []
     for revision in plan.revisions:
         speech_parse_rows = report_id_to_speech_parse_rows[revision.report_id]
+        report = report_id_to_report[revision.report_id]
         if (
-            get_stored_digest(
-                report_id_to_markdown_content[revision.report_id], speech_parse_rows
-            )
+            get_stored_digest(report.markdown_content, speech_parse_rows)
             != revision.fresh_parse_plan.stored_digest
         ):
             raise HansardWriteCheckError(
@@ -111,6 +116,8 @@ def build_shared_link_rows(plan_path: Path, link_rows_path: Path) -> None:
             get_report_link_rows(
                 revision.report_id,
                 revision.sprs_report_id,
+                report.report_type,
+                report.sitting_date,
                 revision.fresh_parse_plan,
                 speech_parse_rows,
             )

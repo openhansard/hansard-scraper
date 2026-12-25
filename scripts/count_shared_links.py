@@ -13,6 +13,7 @@ import json
 import logging
 import sys
 from collections import Counter, defaultdict
+from datetime import date
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
@@ -80,15 +81,20 @@ def get_outcome(
 
 def _get_linked_ordinal_after_note(
     get_linked_speech_ordinal: Callable[
-        [dict[int, str], dict[int, str], int, str], Optional[int]
+        [dict[int, str], dict[int, str], frozenset[int], int, str], Optional[int]
     ],
     ordinal_to_anchor_after_note: dict[int, str],
+    uncounted_heading_ordinals: frozenset[int],
     ordinal_to_anchor: dict[int, str],
     speech_ordinal: int,
     speech_anchor: str,
 ) -> Optional[int]:
     return get_linked_speech_ordinal(
-        ordinal_to_anchor, ordinal_to_anchor_after_note, speech_ordinal, speech_anchor
+        ordinal_to_anchor,
+        ordinal_to_anchor_after_note,
+        uncounted_heading_ordinals,
+        speech_ordinal,
+        speech_anchor,
     )
 
 
@@ -114,6 +120,14 @@ def count_shared_links(site_api: Path, link_rows_path: Path, output_path: Path) 
                     ordinal: planned_row["transcript"]
                     for ordinal, planned_row in ordinal_to_planned_row.items()
                 }
+            ),
+            speech_link.get_uncounted_heading_ordinals(
+                report_link_rows["report_type"],
+                date.fromisoformat(report_link_rows["sitting_date"]),
+                {
+                    ordinal: planned_row["kind"]
+                    for ordinal, planned_row in ordinal_to_planned_row.items()
+                },
             ),
         )
         for stored_row in report_link_rows["stored_rows"]:

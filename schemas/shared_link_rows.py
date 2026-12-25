@@ -1,6 +1,9 @@
+from datetime import date
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, RootModel
+
+from enums import SpeechKind
 
 
 class StoredLinkRow(BaseModel):
@@ -20,6 +23,7 @@ class PlannedLinkRow(BaseModel):
     ordinal: int
     speaker: Optional[str]
     transcript: str
+    kind: Optional[SpeechKind]
 
 
 class ReportLinkRows(BaseModel):
@@ -27,6 +31,8 @@ class ReportLinkRows(BaseModel):
 
     report_id: int
     sprs_report_id: str
+    report_type: str
+    sitting_date: date
     stored_rows: tuple[StoredLinkRow, ...]
     planned_rows: tuple[PlannedLinkRow, ...]
 
