@@ -458,7 +458,9 @@ def get_misprinted_resumption_headings(
     resumption_headings: list[ResumptionHeading],
 ) -> list[ResumptionHeading]:
     read_report_ids = {
-        resumption_heading.report_id for resumption_heading in resumption_headings
+        resumption_heading.report_id
+        for resumption_heading in resumption_headings
+        if resumption_heading.printed_date is not None
     }
     misprinted_headings: list[ResumptionHeading] = []
     for misprint in resumption_heading_misprints:

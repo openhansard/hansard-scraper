@@ -368,8 +368,14 @@ def _stub_misprint(
         _MISPRINTED_HEADING,
         "Order read for resuming adjourned debate.",
         "Order read for resumption of on Question [5th December,",
+        "Order read for resumption of debate on Question [18th March].",
     ),
-    ids=("bracket_read_as_a_digit", "no_date", "missing_word_and_bracket"),
+    ids=(
+        "bracket_read_as_a_digit",
+        "no_date",
+        "missing_word_and_bracket",
+        "its_own_sitting_day",
+    ),
 )
 def test_a_misprinted_heading_links_only_through_its_entry_and_stays_as_printed(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch, printed_heading: str

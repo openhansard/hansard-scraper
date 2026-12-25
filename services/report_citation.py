@@ -34,15 +34,7 @@ _TITLE_SEPARATOR_RE = re.compile(
 )
 _LEADING_JOINER_RE = re.compile(r"^[;,\s]*(?:and\s+)?(?:\([a-z]\)\s*)?", re.IGNORECASE)
 _MAX_HEADING_GAP = 120
-# NOTE: the two openings are the ones populate/report_links.py reads speech rows for
-_HEADING_RE = re.compile(
-    r"^\W*(?P<heading>(?:(?:Order\s+read\s+for\s+)?(?:the\s+)?Resumption\s+of\s+Debate\s+on"
-    r"|Order\s+read\s+for\s+(?:Resumption\s+of|Resuming)\s+(?:adjourned\s+)?"
-    r"(?:Debate|Consideration|Discussion|Motion|Proceedings))\b"
-    rf".{{0,{_MAX_HEADING_GAP}}}?[\[\(]\s*(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>[A-Za-z]+)(?:[,.\s]+(?P<year>\d{{4}}))?\s*[\]\)])",
-    re.IGNORECASE,
-)
-# NOTE: longer than a year-end break and far short of a year, so last year's debate of the same title is never read
+# NOTE: the longest gap in the record is 28 days, and last year's debate of the same title is about a year back
 _MAX_DAYS_TO_RESUMED_DAY = 60
 _MONTH_NAME_TO_NUMBER = {
     "january": 1,
@@ -59,6 +51,14 @@ _MONTH_NAME_TO_NUMBER = {
     "december": 12,
 }
 _MONTH_PATTERN = "|".join(_MONTH_NAME_TO_NUMBER)
+# NOTE: the two openings are the ones populate/report_links.py reads speech rows for
+_HEADING_RE = re.compile(
+    r"^\W*(?P<heading>(?:(?:Order\s+read\s+for\s+)?(?:the\s+)?Resumption\s+of\s+Debate\s+on"
+    r"|Order\s+read\s+for\s+(?:Resumption\s+of|Resuming)\s+(?:adjourned\s+)?"
+    r"(?:Debate|Consideration|Discussion|Motion|Proceedings))\b"
+    rf".{{0,{_MAX_HEADING_GAP}}}?[\[\(]\s*(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>{_MONTH_PATTERN})(?:[,.\s]+(?P<year>\d{{4}}))?\s*[\]\)])",
+    re.IGNORECASE,
+)
 _WRITTEN_DATE_PATTERN = (
     rf"(?<![\d.])(?P<day>\d{{1,2}})\s*(?:st|nd|rd|th)?\s+(?:of\s+)?"
     rf"(?P<month>{_MONTH_PATTERN})\b[,.]?\s*(?P<year>\d{{4}})"

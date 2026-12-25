@@ -360,6 +360,11 @@ def test_a_date_beyond_the_longest_gap_gives_none() -> None:
             "Order read for resuming adjourned debate on Amendment [21st November, 1961]",
             date(1961, 11, 21),
         ),
+        (
+            "Order read for resumption of debate on Question (3rd Day) [19th December, 1961]",
+            "Order read for resumption of debate on Question (3rd Day) [19th December, 1961]",
+            date(1961, 12, 19),
+        ),
     ),
 )
 def test_heading_in_an_older_wording(
@@ -415,6 +420,7 @@ def test_a_date_with_no_year_is_that_day_in_the_sixty_days_before_the_sitting(
         "Order read for resumption of adjourned debate on Question [5th August, l960],",
         "Order read for resumption of debate on Question [8th March, 19851.",
         "Order read for resumed consideration in Committee of Supply [2nd Allotted Day]:",
+        "Order read for resumption of debate on Question [3rd Day].",
         f"Order read for resuming adjourned debate {'x' * 120}[3rd March, 1960]",
     ),
     ids=(
@@ -427,6 +433,7 @@ def test_a_date_with_no_year_is_that_day_in_the_sixty_days_before_the_sitting(
         "letter_in_the_year",
         "bracket_read_as_a_digit",
         "allotted_day",
+        "day_of_the_debate",
         "date_beyond_the_longest_gap",
     ),
 )
