@@ -918,6 +918,7 @@ One row for each report of a Budget that a year's page lists, unique on `sprs_re
 | `body_printed` | str | The ministry or department as the title or subtitle prints it, without "BUDGET, " or brackets. NULL when neither names one. |
 | `head_code` | str | For `HEAD_DEBATE`, the number or letter of the head debated, a leading D dropped: from the title, else the opening heading of a report that prints no other head's heading or whose first head vote is for that head, else the heading and cut motions, else the only head voted. The backfill also takes the one number another report of the year prints for the same body. NULL when none of these gives one head. |
 | `is_on_account` | bool | The report takes a vote on account, or is of a sitting day that did and prints no Development head's heading. It has no `head_code`, and its only lines are totals. |
+| `period_printed` | str | On an `ESTIMATES` report, the first period one of its speech rows prints in the form "1st April, 2006 to 31st March, 2007", as printed. NULL on every other kind, and where none prints it. |
 | `sprs_report_id` | str | Unique FK → `Report.report_id`. |
 
 ### BudgetLine

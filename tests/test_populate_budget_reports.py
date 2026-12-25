@@ -66,6 +66,31 @@ def test_a_second_run_adds_nothing(
     assert len(CRUDBudgetLine(scratch_session).get_rows()) == 1
 
 
+def test_the_daily_step_stores_the_period_of_an_estimates_report(
+    scratch_session: Session,
+) -> None:
+    report_id = seed_report(
+        scratch_session,
+        "budget-1#",
+        ReportType.BUDGET,
+        datetime(2006, 3, 8),
+        "Estimates",
+        [
+            (
+                "The Estimates for the financial year 1st April, 2006 to 31st March, 2007.",
+                SpeechKind.SPEECH,
+                None,
+            )
+        ],
+    )
+
+    populate_budget_reports(scratch_session, [report_id])
+
+    assert [
+        row.period_printed for row in CRUDBudgetReport(scratch_session).get_rows()
+    ] == ["1st April, 2006 to 31st March, 2007"]
+
+
 def test_a_failure_adds_no_budget_row_and_leaves_the_transaction_usable(
     scratch_session: Session, monkeypatch: pytest.MonkeyPatch, report_ids: list[int]
 ) -> None:

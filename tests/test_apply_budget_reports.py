@@ -3,13 +3,14 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.engine import Engine
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 import populate.budget_reports as populate_budget_reports_module
 import scripts.apply_budget_reports as apply_budget_reports_script
 from crud.budget_line import CRUDBudgetLine
 from crud.budget_report import CRUDBudgetReport
 from database.bill import Bill
+from database.budget import BudgetReport
 from enums import (
     BillClass,
     BillReportRole,
@@ -118,6 +119,40 @@ def test_commit_writes_both_tables_and_a_dry_run_after_it_shows_no_difference(
             f"{label}: 0 to add, 0 to remove, 0 to change; involved: none"
             in log_recorder.messages
         )
+
+
+def test_a_dry_run_shows_a_stored_report_that_lacks_its_period(
+    scratch_session: Session, log_recorder: _LogRecorder
+) -> None:
+    seed_report(
+        scratch_session,
+        "budget-1#",
+        ReportType.BUDGET,
+        datetime(2006, 3, 8),
+        "Estimates",
+        [
+            (
+                "The Estimates for the financial year 1st April, 2006 to 31st March, 2007.",
+                SpeechKind.SPEECH,
+                None,
+            )
+        ],
+    )
+    scratch_session.commit()
+    apply_budget_reports(is_commit=True)
+    stored_report = scratch_session.exec(select(BudgetReport)).one()
+    assert stored_report.period_printed == "1st April, 2006 to 31st March, 2007"
+    stored_report.period_printed = None
+    scratch_session.add(stored_report)
+    scratch_session.commit()
+    log_recorder.messages.clear()
+
+    apply_budget_reports(is_commit=False)
+
+    assert (
+        "Budget reports: 0 to add, 0 to remove, 1 to change; involved: budget-1#"
+        in log_recorder.messages
+    )
 
 
 def test_a_hand_kept_id_with_no_stored_report_stops_the_plan(

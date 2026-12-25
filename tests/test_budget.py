@@ -35,6 +35,7 @@ _REMAINING = "The remaining heads of expenditure in respect of which no amendmen
 _LIST_QUESTION = 'Question, "That the sums stated for those Heads stand part of the Estimates", put, and agreed to.'
 _MAIN_VOTE = "The sum of $100 for Head O ordered to stand part of the Main Estimates."
 _PRINTED_YEAR = 1975
+_PERIOD_LINE = "The Estimates of Expenditure for the financial year 1st April, 2006 to 31st March, 2007 are before the House."
 
 
 def _get_speech_rows(transcripts: list[str]) -> list[SpeechOrdinalKindRow]:
@@ -214,6 +215,30 @@ def test_a_total_that_names_its_year_as_fy_keeps_the_two_years() -> None:
 
     assert total is not None
     assert total.period_printed == "1994/1995"
+
+
+@pytest.mark.parametrize(
+    "title, transcripts, expected_period_printed",
+    [
+        (
+            "Estimates",
+            ["I move the estimates.", _PERIOD_LINE],
+            "1st April, 2006 to 31st March, 2007",
+        ),
+        ("Annual Budget Statement", [_PERIOD_LINE], None),
+        ("Debate on Annual Budget Statement", [_PERIOD_LINE], None),
+        (_HEAD_O_TITLE, [_PERIOD_LINE], None),
+        ("Estimates", [_PERIOD_LINE, _MAIN_VOTE], None),
+    ],
+)
+def test_only_an_estimates_report_keeps_the_period_it_prints(
+    title: str, transcripts: list[str], expected_period_printed: Optional[str]
+) -> None:
+    [reading] = _build_readings(
+        [("budget-1#", datetime(2006, 3, 8), title, transcripts)]
+    )
+
+    assert reading.period_printed == expected_period_printed
 
 
 def test_a_sum_line_cut_over_two_rows_reads_as_one() -> None:

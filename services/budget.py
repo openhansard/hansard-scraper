@@ -255,6 +255,7 @@ class BudgetReportReading:
     body_printed: Optional[str]
     head_code: Optional[str]
     is_on_account: bool
+    period_printed: Optional[str]
     lines: list[BudgetLineReading]
     has_unread_line: bool
 
@@ -280,6 +281,7 @@ class _ParsedReport:
     entries: list[BudgetEntry]
     has_unread_line: bool
     part_of_year_years: frozenset[int]
+    period_printed: Optional[str]
 
 
 def _get_collapsed(text: str) -> str:
@@ -804,6 +806,13 @@ def _get_report_body_printed(
     return body_printed
 
 
+def _get_first_period_printed(lines: list[PrintedLine]) -> Optional[str]:
+    return next(
+        (match.group(0) for line in lines if (match := _PERIOD_RE.search(line.text))),
+        None,
+    )
+
+
 def _parse_report(
     report_row: ReportSubtitleRow,
     speech_rows: list[SpeechOrdinalKindRow],
@@ -830,6 +839,7 @@ def _parse_report(
             for text in (report_row.title, *(line.text for line in lines))
             for match in _PART_OF_YEAR_RE.finditer(text)
         ),
+        _get_first_period_printed(lines),
     )
 
 
@@ -989,6 +999,7 @@ def _build_reading_by_votes(reading: BudgetReportReading) -> BudgetReportReading
         reading,
         kind=BudgetReportKind.HEAD_DEBATE,
         head_code=next(iter(head_codes)),
+        period_printed=None,
     )
 
 
@@ -1042,6 +1053,10 @@ def build_budget_readings(
             parsed_report.body_printed,
             head_code,
             is_on_account,
+            # NOTE: an Estimates alone, because a statement or its debate prints the periods of other years
+            parsed_report.period_printed
+            if parsed_report.kind == BudgetReportKind.ESTIMATES
+            else None,
             # NOTE: by the day and not the report's mark, because Paper Cmd. 38 of 1961, which a Development head was voted from on 19 December 1961, was withdrawn that day
             _build_lines(
                 parsed_report,
@@ -1100,6 +1115,7 @@ def build_supply_bill_readings(
             None,
             None,
             False,
+            None,
             [],
             False,
         )

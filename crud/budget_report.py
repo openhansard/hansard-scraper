@@ -14,6 +14,7 @@ class BudgetReportRow:
     body_printed: Optional[str]
     head_code: Optional[str]
     is_on_account: bool
+    period_printed: Optional[str]
     sprs_report_id: str
 
 
@@ -32,6 +33,7 @@ class CRUDBudgetReport:
             BudgetReport.body_printed,
             BudgetReport.head_code,
             BudgetReport.is_on_account,
+            BudgetReport.period_printed,
             BudgetReport.sprs_report_id,
         ).order_by(BudgetReport.sprs_report_id)
         return [BudgetReportRow(*row) for row in self.session.exec(statement).all()]
@@ -46,6 +48,7 @@ class CRUDBudgetReport:
                 BudgetReport.body_printed,
                 BudgetReport.head_code,
                 BudgetReport.is_on_account,
+                BudgetReport.period_printed,
                 BudgetReport.sprs_report_id,
             )
             .where(col(BudgetReport.sprs_report_id).in_(sprs_report_ids))

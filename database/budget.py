@@ -17,6 +17,7 @@ class BudgetReport(SQLModel, table=True):
     body_printed: Optional[str] = None
     head_code: Optional[str] = None
     is_on_account: bool
+    period_printed: Optional[str] = None
 
     sprs_report_id: str = Field(foreign_key="report.report_id", unique=True)
 

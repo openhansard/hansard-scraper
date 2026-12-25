@@ -43,6 +43,7 @@ class _BudgetReportValue:
     body_printed: Optional[str]
     head_code: Optional[str]
     is_on_account: bool
+    period_printed: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,7 @@ def _get_budget_report_map(
             budget_report.body_printed,
             budget_report.head_code,
             budget_report.is_on_account,
+            budget_report.period_printed,
         )
         for budget_report in budget_reports
     }

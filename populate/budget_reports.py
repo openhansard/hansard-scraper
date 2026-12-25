@@ -103,6 +103,7 @@ def _build_plan(
                 body_printed=reading.body_printed,
                 head_code=reading.head_code,
                 is_on_account=reading.is_on_account,
+                period_printed=reading.period_printed,
                 sprs_report_id=reading.sprs_report_id,
             )
             for reading in readings
