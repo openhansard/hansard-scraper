@@ -107,7 +107,20 @@ def _get_verdict(line: str) -> str:
         (_GOOD_LINE.replace("$", ""), BudgetLineFlag.NO_DOLLAR_SIGN),
         ('"That the sum of $5,000 for Head O stand part."', "proposed"),
         ("Sir, the sum of $5,000 for Head O is too small.", "not a sum line"),
-        (_GOOD_LINE.replace("The sum of", "The slim of"), "wording not read"),
+        (_GOOD_LINE.replace("The sum of", "The slim of"), "accept"),
+        (_GOOD_LINE.replace("The sum of", "The sum"), "accept"),
+        (_GOOD_LINE.replace("for Head", "for' Head"), "accept"),
+        (_GOOD_LINE.replace("Head O", "Hood O"), "accept"),
+        (
+            _GOOD_LINE.replace("Head O", "Head l00l"),
+            BudgetLineFlag.HEAD_NUMBER_MISPRINTED,
+        ),
+        (_GOOD_LINE.replace("The sum of", "The sum ot"), "wording not read"),
+        ("The sum for Head O ordered to stand part.", "wording not read"),
+        (
+            "That the sum to be allocated for Head O be reduced by $100.",
+            "not a sum line",
+        ),
         (
             _GOOD_LINE.replace("Head O", "Head I 303"),
             BudgetLineFlag.HEAD_NUMBER_MISPRINTED,
@@ -160,6 +173,19 @@ def test_a_vote_for_another_head_than_the_title_is_flagged(
         head_code,
         flag,
     )
+
+
+def test_a_head_number_printed_with_l_for_one_takes_the_debates_own() -> None:
+    reading = _build_one_reading(
+        [
+            "Head 1001 -",
+            "The sum of $100 for Head l00l ordered to stand part of the Estimates",
+        ]
+    )
+
+    assert [
+        (line.head_printed, line.head_code, line.flag) for line in reading.lines
+    ] == [("l00l", "1001", BudgetLineFlag.HEAD_NUMBER_MISPRINTED)]
 
 
 def test_head_d_is_a_letter_and_not_a_development_head_number() -> None:

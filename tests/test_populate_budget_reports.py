@@ -22,9 +22,7 @@ from tests.put_forward_seed import seed_report
 _VOTE_LINE = (
     "The sum of $20,035,377,700 for Head O ordered to stand part of the Main Estimates."
 )
-_UNREAD_LINE = (
-    "The slim of $100 for Head O ordered to stand part of the Main Estimates."
-)
+_UNREAD_LINE = "The sum ot $100 for Head O ordered to stand part of the Main Estimates."
 
 
 @pytest.fixture

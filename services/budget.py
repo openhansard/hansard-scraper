@@ -50,13 +50,19 @@ _SUM_END_RE = re.compile(
 )
 _SENTENCE_STOPS = (".", "?", "!")
 
-_CODE = r"(?:D ?\d{1,4}|[A-Z]{1,2}(?:\. ?\d{1,2}| ?\d{2,4})?|\d{1,4}(?:\.\d+)?|[a-z]#?[a-z]?)"
+# NOTE: a number can print "l" for "1", as "l00l" does
+_NUMBER_WITH_L = r"(?=l*\d)(?=\d*l)[\dl]{2,4}\b"
+_CODE = (
+    r"(?:"
+    + _NUMBER_WITH_L
+    + r"|D ?\d{1,4}|[A-Z]{1,2}(?:\. ?\d{1,2}| ?\d{2,4})?|\d{1,4}(?:\.\d+)?|[a-z]#?[a-z]?)"
+)
 _VOTE_LEAD_RE = re.compile(
     r"^(?:(?:Question(?: put)?,? and agreed to\.|Amendment[^.]{0,60}\.|Question,|Question is,|Question proposed,)\s*)?"
-    r"(?P<quote>[\"“]?)(?P<that>That )?[Tt]he (?:increased |reduced |amended |revised |supplementary )?sum of\s*"
+    r"(?P<quote>[\"“]?)(?P<that>That )?[Tt]he (?:increased |reduced |amended |revised |supplementary )?(?:sum|slim)(?: of|(?= \$))\s*"
 )
 _VOTE_RE = re.compile(
-    r"^(?P<amount>\$*\s*[\d,. lO]*?)\s*(?:for (?:the )?)?[Hh]ead\s*(?P<code>"
+    r"^(?P<amount>\$*\s*[\d,. lO]*?)\s*(?:for['’]? (?:the )?)?[Hh](?:ea|oo)d\s*(?P<code>"
     + _CODE
     + r")(?:, as amended)?\s*[#~,*]*\s*"
     r"(?P<verb>(?:(?:[Oo]rdered|orderd|order)\b)?\s*(?:(?:to|w)?\s*(?:stand|#and)s?\b)?\s*(?:for )?(?:part|pan|art)?\s*(?:of|or)?)\s*"
