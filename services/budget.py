@@ -87,6 +87,12 @@ _JOINT_VOTE_RE = re.compile(
 _ONE_JOINT_VOTE_RE = re.compile(
     r"(?P<amount>" + _PRINTED_SUM + r"),? for Head (?P<code>" + _CODE + r")"
 )
+_AGREED_LINE_RE = re.compile(r"^Question put,? and agreed to\.$")
+# NOTE: after one of these, an "agreed to" is for another question, or the motion was dropped
+_MOTION_LEFT_RE = re.compile(
+    r"(?i)^(?:question(?:,| put| proposed| on)|the question|amendment|resolved|thereupon|adjourned)"
+    r"|^[\"“]?that (?:the sum|this)\b|\bbeg to move\b|\bleave,? (?:to )?withdr"
+)
 _SUPPLEMENTARY_TARGET_RE = re.compile(r"suppl[a-z]*\s?[a-z]*tary|excess")
 _SUM_YEAR_RE = re.compile(
     r"(?i)Estimates of Expenditure for (?:the financial year )?(.*)$"
@@ -768,12 +774,36 @@ def _get_entry_ordinal(entry: BudgetEntry) -> int:
     return entry.ordinal
 
 
+def _is_question_agreed(lines: list[PrintedLine], index: int) -> bool:
+    for line in lines[index + 1 :]:
+        if _AGREED_LINE_RE.match(line.text):
+            return True
+        if _MOTION_LEFT_RE.search(line.text) or parse_head_vote(line) is not None:
+            return False
+    return False
+
+
+def _is_voted_by_another_line(motion: BudgetEntry, entries: list[BudgetEntry]) -> bool:
+    return any(
+        entry.kind == BudgetLineKind.HEAD_VOTE
+        and not entry.is_proposed
+        and (
+            entry.head_printed == motion.head_printed
+            or entry.amount_printed == motion.amount_printed
+        )
+        for entry in entries
+    )
+
+
 def _parse_entries(lines: list[PrintedLine]) -> list[BudgetEntry]:
     entries: list[BudgetEntry] = []
+    agreed_motions: list[BudgetEntry] = []
     for index, line in enumerate(lines):
         head_vote = parse_head_vote(line)
         if head_vote is not None:
             entries.append(head_vote)
+            if head_vote.is_proposed and _is_question_agreed(lines, index):
+                agreed_motions.append(head_vote)
         entries.extend(parse_joint_votes(line))
         total = parse_total(line)
         if total is not None:
@@ -781,6 +811,10 @@ def _parse_entries(lines: list[PrintedLine]) -> list[BudgetEntry]:
         entries.extend(parse_block_lists(lines, index))
         entries.extend(_parse_sums_stated(line))
     entries.extend(parse_vote_tables(lines))
+    # NOTE: a motion shown agreed to is the vote only where the report prints no voted line for it
+    for motion in agreed_motions:
+        if not _is_voted_by_another_line(motion, entries):
+            entries[entries.index(motion)] = replace(motion, is_proposed=False)
     return sorted(entries, key=_get_entry_ordinal)
 
 

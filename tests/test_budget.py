@@ -245,6 +245,77 @@ def test_a_sum_with_no_head_printed_is_not_given_to_a_head_outside_its_debate(
     assert reading.has_unread_line
 
 
+_PUT_MOTION = '"That the sum of $250,000 for Head D 42 stand part of the Schedule."'
+_AGREED = "Question put, and agreed to."
+_ORDERED_AFTER_MOTION = (
+    "The sum of $250,000 for Head D 42 ordered to stand part of the Schedule."
+)
+
+
+def test_a_put_motion_shown_agreed_to_is_a_vote() -> None:
+    reading = _build_one_reading(
+        [
+            "Head D 42 -",
+            "Question proposed,",
+            _PUT_MOTION,
+            "Sir, I congratulate the Minister.",
+            _AGREED,
+            "Order, order.",
+        ]
+    )
+
+    assert [
+        (line.ordinal, line.head_code, line.amount_printed) for line in reading.lines
+    ] == [(3, "42", "$250,000")]
+
+
+def test_a_put_motion_that_is_also_printed_as_ordered_is_one_vote() -> None:
+    reading = _build_one_reading(
+        ["Head D 42 -", _PUT_MOTION, _AGREED, _ORDERED_AFTER_MOTION]
+    )
+
+    assert [line.ordinal for line in reading.lines] == [4]
+
+
+@pytest.mark.parametrize(
+    "rows_after_motion",
+    [
+        [],
+        ["Question put, and negatived."],
+        ["Motion, by leave, withdrawn.", _AGREED],
+        ["Sir, I beg leave to withdraw.", _AGREED],
+        ["Sir, I beg to move,", _AGREED],
+        [
+            "That the sum to be allotted for Head D 42 be reduced by $100.",
+            _AGREED,
+        ],
+        [
+            "Thereupon Mr Speaker left the Chair of the Committee.",
+            "That this Assembly do now adjourn.",
+            _AGREED,
+        ],
+    ],
+)
+def test_a_put_motion_not_shown_agreed_to_is_no_vote(
+    rows_after_motion: list[str],
+) -> None:
+    reading = _build_one_reading(["Head D 42 -", _PUT_MOTION, *rows_after_motion])
+
+    assert reading.lines == []
+
+
+def test_a_proposed_cut_that_is_agreed_to_is_no_sum_voted() -> None:
+    reading = _build_one_reading(
+        [
+            "Head D 42 -",
+            "That the sum to be allocated for Head D 42 be reduced by $100.",
+            _AGREED,
+        ]
+    )
+
+    assert reading.lines == []
+
+
 def test_head_d_is_a_letter_and_not_a_development_head_number() -> None:
     head_vote = parse_head_vote(PrintedLine(1, _GOOD_LINE.replace("Head O", "Head D")))
 
