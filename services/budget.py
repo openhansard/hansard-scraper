@@ -70,6 +70,12 @@ _VOTE_RE = re.compile(
 )
 _VOTE_VERB_RE = re.compile(r"stand|#and|ordered")
 _PRINTED_SUM = r"\$[\d,]*\d"
+# NOTE: the "I" is a stray mark, as in "ordered Ito stand"
+_UNNUMBERED_VOTE_RE = re.compile(
+    r"^(?P<amount>"
+    + _PRINTED_SUM
+    + r")(?: for Head)? (?P<verb>ordered I?to stand part of) (?:the )?(?P<target>.*\b(?:Estimates|Schedule)\b.*)$"
+)
 _HEAD_AND_SUM = _PRINTED_SUM + r",? for Head " + _CODE
 _JOINT_VOTE_RE = re.compile(
     r"(?P<votes>"
@@ -416,14 +422,20 @@ def parse_head_vote(line: PrintedLine) -> Optional[BudgetEntry]:
     lead = _VOTE_LEAD_RE.match(line.text)
     if lead is None:
         return None
-    match = _VOTE_RE.match(line.text[lead.end() :])
+    vote_text = line.text[lead.end() :]
+    match = _UNNUMBERED_VOTE_RE.match(vote_text) or _VOTE_RE.match(vote_text)
     if match is None or not _VOTE_VERB_RE.search(match["verb"]):
         return None
     target = match["target"]
-    head_printed = _get_collapsed(match["code"])
+    code = match.groupdict().get("code")
+    head_printed = None if code is None else _get_collapsed(code)
     amount_printed = match["amount"].strip()
     flag = _classify_amount_flag(amount_printed)
-    if flag is None and _is_head_number_misprinted(head_printed):
+    if (
+        flag is None
+        and head_printed is not None
+        and _is_head_number_misprinted(head_printed)
+    ):
         flag = BudgetLineFlag.HEAD_NUMBER_MISPRINTED
     year_match = _SUM_YEAR_RE.search(target)
     # NOTE: quoted words, or a "That ...", with no "ordered" are the question put and vote nothing yet
@@ -903,6 +915,14 @@ def _get_vote_head_codes(entries: list[BudgetEntry]) -> frozenset[str]:
     )
 
 
+def _get_usable_named_head_codes(parsed_report: _ParsedReport) -> frozenset[str]:
+    return frozenset(
+        _get_head_key(head_printed)
+        for head_printed in parsed_report.named_head_codes
+        if not _is_head_number_misprinted(head_printed)
+    )
+
+
 # NOTE: the heading and cut motions come before the vote line, which the record misprints more often
 def _get_head_code(parsed_report: _ParsedReport) -> Optional[str]:
     if parsed_report.title_head_code is not None:
@@ -910,11 +930,7 @@ def _get_head_code(parsed_report: _ParsedReport) -> Optional[str]:
     heading_code = parsed_report.heading_head_code
     if heading_code is not None and not _is_head_number_misprinted(heading_code):
         return heading_code
-    named_codes = frozenset(
-        _get_head_key(head_printed)
-        for head_printed in parsed_report.named_head_codes
-        if not _is_head_number_misprinted(head_printed)
-    )
+    named_codes = _get_usable_named_head_codes(parsed_report)
     if len(named_codes) == 1:
         return next(iter(named_codes))
     voted_codes = _get_vote_head_codes(parsed_report.entries)
@@ -927,7 +943,8 @@ def _get_line_head_code(
     entry: BudgetEntry, head_code: Optional[str], *, is_vote_misprinted: bool
 ) -> Optional[str]:
     if entry.head_printed is None:
-        return None
+        # NOTE: a vote with no head printed is kept only in one head's debate, so it is that head's
+        return head_code if entry.kind == BudgetLineKind.HEAD_VOTE else None
     if entry.range_head_number is not None:
         return _get_head_key(entry.range_head_number)
     if entry.kind == BudgetLineKind.HEAD_VOTE and (
@@ -947,11 +964,31 @@ def _get_line_flag(
     return None
 
 
+def _is_unnumbered_vote(entry: BudgetEntry) -> bool:
+    return (
+        entry.kind == BudgetLineKind.HEAD_VOTE
+        and entry.head_printed is None
+        and not entry.is_supplementary
+        and not entry.is_proposed
+    )
+
+
+def _is_one_heads_debate(
+    parsed_report: _ParsedReport, head_code: Optional[str]
+) -> bool:
+    if head_code is None:
+        return False
+    printed_codes = _get_usable_named_head_codes(parsed_report) | _get_vote_head_codes(
+        parsed_report.entries
+    )
+    return printed_codes <= {head_code}
+
+
 def _build_lines(
-    parsed_report: _ParsedReport, head_code: Optional[str], *, is_on_account_day: bool
+    entries: list[BudgetEntry], head_code: Optional[str], *, is_on_account_day: bool
 ) -> list[BudgetLineReading]:
     voted_codes = _get_vote_head_codes(
-        [entry for entry in parsed_report.entries if not entry.is_proposed]
+        [entry for entry in entries if not entry.is_proposed]
     )
     # NOTE: one head voted and it is not the debate's own head means the vote line misprints it
     is_vote_misprinted = (
@@ -960,7 +997,7 @@ def _build_lines(
     lines: list[BudgetLineReading] = []
     ordinal_to_line_count: Counter[int] = Counter()
     listed_blocks: set[tuple[Optional[BudgetSide], Optional[str]]] = set()
-    for entry in parsed_report.entries:
+    for entry in entries:
         if entry.is_supplementary or entry.is_proposed:
             continue
         if is_on_account_day and entry.kind != BudgetLineKind.TOTAL:
@@ -1052,6 +1089,13 @@ def build_budget_readings(
             if parsed_report.kind == BudgetReportKind.HEAD_DEBATE and not is_on_account
             else None
         )
+        unplaced_votes = (
+            []
+            if _is_one_heads_debate(parsed_report, head_code)
+            else [
+                entry for entry in parsed_report.entries if _is_unnumbered_vote(entry)
+            ]
+        )
         reading = BudgetReportReading(
             parsed_report.sprs_report_id,
             financial_year,
@@ -1065,11 +1109,15 @@ def build_budget_readings(
             else None,
             # NOTE: by the day and not the report's mark, because Paper Cmd. 38 of 1961, which a Development head was voted from on 19 December 1961, was withdrawn that day
             _build_lines(
-                parsed_report,
+                [
+                    entry
+                    for entry in parsed_report.entries
+                    if entry not in unplaced_votes
+                ],
                 head_code,
                 is_on_account_day=parsed_report.sitting_date in on_account_dates,
             ),
-            parsed_report.has_unread_line,
+            parsed_report.has_unread_line or bool(unplaced_votes),
         )
         readings.append(_build_reading_by_votes(reading))
     return BudgetReadings(readings, year_to_report_count)

@@ -188,6 +188,63 @@ def test_a_head_number_printed_with_l_for_one_takes_the_debates_own() -> None:
     ] == [("l00l", "1001", BudgetLineFlag.HEAD_NUMBER_MISPRINTED)]
 
 
+@pytest.mark.parametrize(
+    ("heading", "line"),
+    [
+        (
+            "Head 61 -",
+            "The sum of $1,014,610 ordered to stand part of the Development Estimates.",
+        ),
+        (
+            "Head 1 -",
+            "The sum of $392,230 for Head ordered Ito stand part of the Estimates.",
+        ),
+        (
+            "Head 56 -",
+            "The sum of $100,000 for Head ordered to stand part of the Development Estimates.",
+        ),
+    ],
+)
+def test_a_sum_with_no_head_printed_takes_the_one_head_debated(
+    heading: str, line: str
+) -> None:
+    reading = _build_one_reading([heading, line])
+
+    assert [
+        (vote.head_printed, vote.head_code, vote.flag) for vote in reading.lines
+    ] == [(None, heading.split()[1], None)]
+    assert not reading.has_unread_line
+
+
+@pytest.mark.parametrize(
+    ("title", "other_rows"),
+    [
+        ("ESTIMATES OF EXPENDITURE", []),
+        ("BUDGET, MINISTRY OF EDUCATION", []),
+        (
+            "BUDGET, MINISTRY OF EDUCATION",
+            [
+                "Head 61 -",
+                "That the sum to be allocated for Head 62 be reduced by $100.",
+            ],
+        ),
+    ],
+)
+def test_a_sum_with_no_head_printed_is_not_given_to_a_head_outside_its_debate(
+    title: str, other_rows: list[str]
+) -> None:
+    reading = _build_one_reading(
+        [
+            *other_rows,
+            "The sum of $1,014,610 ordered to stand part of the Development Estimates.",
+        ],
+        title=title,
+    )
+
+    assert reading.lines == []
+    assert reading.has_unread_line
+
+
 def test_head_d_is_a_letter_and_not_a_development_head_number() -> None:
     head_vote = parse_head_vote(PrintedLine(1, _GOOD_LINE.replace("Head O", "Head D")))
 
