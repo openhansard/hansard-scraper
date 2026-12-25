@@ -369,12 +369,14 @@ def _stub_misprint(
         "Order read for resuming adjourned debate.",
         "Order read for resumption of on Question [5th December,",
         "Order read for resumption of debate on Question [18th March].",
+        "Debate resumed.",
     ),
     ids=(
         "bracket_read_as_a_digit",
         "no_date",
         "missing_word_and_bracket",
         "its_own_sitting_day",
+        "no_order_read",
     ),
 )
 def test_a_misprinted_heading_links_only_through_its_entry_and_stays_as_printed(

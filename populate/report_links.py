@@ -10,6 +10,7 @@ from enums import ReportLinkType
 from exceptions import HansardWriteCheckError
 from logs import logger
 from services.report_citation import (
+    ResumptionHeading,
     get_column_citations,
     get_printed_citations,
     get_resumption_heading,
@@ -55,6 +56,26 @@ def _get_hand_kept_pair_links(
     )
 
 
+def _get_misprinted_resumption_headings(
+    session: Session,
+    report_rows: list[ReportLinkReportRow],
+    resumption_headings: list[ResumptionHeading],
+) -> list[ResumptionHeading]:
+    resumption_heading_misprints = get_resumption_heading_misprints()
+    report_id_to_row = {report_row.report_id: report_row for report_row in report_rows}
+    source_ids = [
+        report_id_to_row[misprint.report_id].id
+        for misprint in resumption_heading_misprints
+        if misprint.report_id in report_id_to_row
+    ]
+    return get_misprinted_resumption_headings(
+        resumption_heading_misprints,
+        report_id_to_row,
+        CRUDSpeech(session).get_citation_rows_by_report_ids(source_ids),
+        resumption_headings,
+    )
+
+
 def get_report_link_plan(session: Session) -> ReportLinkPlan:
     citation_rows = CRUDSpeech(session).get_citation_rows_by_transcript_ilike_patterns(
         _REPORT_LINK_TRANSCRIPT_PATTERNS
@@ -73,11 +94,8 @@ def get_report_link_plan(session: Session) -> ReportLinkPlan:
         )
         if resumption_heading is not None
     ]
-    resumption_headings += get_misprinted_resumption_headings(
-        get_resumption_heading_misprints(),
-        {report_row.report_id: report_row for report_row in report_rows},
-        citation_rows,
-        resumption_headings,
+    resumption_headings += _get_misprinted_resumption_headings(
+        session, report_rows, resumption_headings
     )
     return build_report_link_plan(
         [
