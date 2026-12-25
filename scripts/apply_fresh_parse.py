@@ -129,7 +129,9 @@ def _validate_can_commit_fresh_parse(session: Session, report_ids: list[int]) ->
         )
 
 
-def apply_fresh_parse(plan_path: Path, held_path: Path, is_commit: bool) -> None:
+def apply_fresh_parse(
+    plan_path: Path, held_path: Path, report_ids: list[int], is_commit: bool
+) -> None:
     held_report_ids = frozenset(
         held_report.report_id
         for held_report in HeldReports.model_validate_json(held_path.read_text()).root
@@ -138,7 +140,8 @@ def apply_fresh_parse(plan_path: Path, held_path: Path, is_commit: bool) -> None
         with Session(engine) as session:
             plan = _get_plan(
                 session,
-                CRUDReport(session).get_ids_by_markdown_content_not_null(),
+                report_ids
+                or CRUDReport(session).get_ids_by_markdown_content_not_null(),
                 held_report_ids,
             )
         plan_path.write_text(plan.model_dump_json(indent=1))
@@ -148,27 +151,29 @@ def apply_fresh_parse(plan_path: Path, held_path: Path, is_commit: bool) -> None
 
     validate_can_write(settings.database_url)
     reviewed_plan = FreshParsePlan.model_validate_json(plan_path.read_text())
-    report_ids = [report_plan.report_id for report_plan in reviewed_plan.report_plans]
+    planned_report_ids = [
+        report_plan.report_id for report_plan in reviewed_plan.report_plans
+    ]
     with Session(engine) as session:
-        CRUDReport(session).get_by_ids_for_update(report_ids)
+        CRUDReport(session).get_by_ids_for_update(planned_report_ids)
         plan = _get_plan(
             session,
-            CRUDReport(session).get_ids_by_markdown_content_not_null(),
+            report_ids or CRUDReport(session).get_ids_by_markdown_content_not_null(),
             held_report_ids,
         )
         if plan != reviewed_plan:
             raise HansardWriteCheckError("The plan differs from the reviewed plan")
         _log_plan(plan)
         write_report_plans(session, plan)
-        _validate_can_commit_fresh_parse(session, report_ids)
-        link_speakers_by_report_ids_and_sitting_ids(session, report_ids, [])
-        column_number_plan = get_column_number_plan(session, report_ids)
+        _validate_can_commit_fresh_parse(session, planned_report_ids)
+        link_speakers_by_report_ids_and_sitting_ids(session, planned_report_ids, [])
+        column_number_plan = get_column_number_plan(session, planned_report_ids)
         write_column_number_plan(session, column_number_plan)
-        attached_file_plan = get_attached_file_plan(session, report_ids, [])
+        attached_file_plan = get_attached_file_plan(session, planned_report_ids, [])
         write_attached_file_plan(session, attached_file_plan, is_every_sitting=False)
         session.commit()
         logger.info(
-            f"Committed: {len(report_ids):,} reports. Column pass over them: {len(column_number_plan.report_column_ranges):,} report column ranges,"
+            f"Committed: {len(planned_report_ids):,} reports. Column pass over them: {len(column_number_plan.report_column_ranges):,} report column ranges,"
             f" {len(column_number_plan.speech_id_to_column_start):,} speech start columns and {len(column_number_plan.speech_column_notes):,} speech column notes rewritten."
             f" Attached file pointers: {len(attached_file_plan.attached_file_pointers):,} planned"
         )
@@ -197,9 +202,19 @@ if __name__ == "__main__":
         help="a JSON list of {report_id, reason}: reports the write leaves as stored",
     )
     parser.add_argument(
+        "--report-id",
+        type=int,
+        nargs="+",
+        action="extend",
+        default=[],
+        help="only these reports (report.id), given again to --commit; without it every report",
+    )
+    parser.add_argument(
         "--commit",
         action="store_true",
         help="lock the planned reports, check the plan is unchanged, write it, link and set column numbers",
     )
     arguments = parser.parse_args()
-    apply_fresh_parse(arguments.plan, arguments.held, arguments.commit)
+    apply_fresh_parse(
+        arguments.plan, arguments.held, arguments.report_id, arguments.commit
+    )

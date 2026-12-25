@@ -10,6 +10,7 @@ from crud.report import CRUDReport
 from crud.speech import CRUDSpeech, SpeechParseRow
 from database.report import Report
 from database.speech import Speech
+from enums import SpeechKind
 from exceptions import HansardWriteCheckError
 from schemas.fresh_parse_plan import (
     FreshParsePlan,
@@ -82,8 +83,13 @@ def build_report_fresh_parse_plan(
             is_language_note_changed = (
                 speech_parse_row.language_note != parsed_speech.language_note
             )
+            is_newly_heading = (
+                parsed_speech.kind == SpeechKind.HEADING
+                and speech_parse_row.kind != SpeechKind.HEADING
+            )
             if (
-                not is_speaker_changed
+                not is_newly_heading
+                and not is_speaker_changed
                 and not is_transcript_changed
                 and not is_ordinal_changed
                 and not is_language_note_changed
@@ -96,7 +102,7 @@ def build_report_fresh_parse_plan(
                     speaker=parsed_speech.speaker,
                     transcript=parsed_speech.transcript,
                     kind=parsed_speech.kind
-                    if is_speaker_changed or is_transcript_changed
+                    if is_speaker_changed or is_transcript_changed or is_newly_heading
                     else speech_parse_row.kind,
                     language_note=parsed_speech.language_note,
                     is_speaker_changed=is_speaker_changed,

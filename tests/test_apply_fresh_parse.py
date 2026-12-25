@@ -28,9 +28,14 @@ _POINTER_WORDS = "Shariah Court"
 _POINTER_VALUE = "PDFs/Shariah Court Rules.pdf"
 _POINTER_HREF = f"/search/search/download?value={_POINTER_VALUE}"
 _STORED_SPEECH_ORDINAL = 1
+_HEADING_FIXTURE_PATH = (
+    _FIXTURE_PATH.parent / "italic_heading_after_the_order_of_the_day_keeps_a_row.json"
+)
 
 
-def _add_report(scratch_session: Session, fixture: dict) -> Report:
+def _add_report(
+    scratch_session: Session, fixture: dict, report_id: str = "fixture"
+) -> Report:
     report = Report(
         volumeNo=24,
         parlNo=1,
@@ -39,7 +44,7 @@ def _add_report(scratch_session: Session, fixture: dict) -> Report:
         sno=1,
         original_title=fixture["original_title"],
         title=fixture["title"],
-        reportId="fixture",
+        reportId=report_id,
         reportType=fixture["report_type"],
         content=fixture["html"],
         htmlFileName=None,
@@ -107,7 +112,7 @@ def test_dry_run_writes_the_plan_and_changes_no_row(
     plan_path = tmp_path / "plan.json"
 
     apply_fresh_parse_script.apply_fresh_parse(
-        plan_path, _write_held(tmp_path, []), is_commit=False
+        plan_path, _write_held(tmp_path, []), [], is_commit=False
     )
 
     plan = json.loads(plan_path.read_text())
@@ -129,9 +134,11 @@ def test_commit_writes_the_parse_and_a_second_dry_run_plans_nothing(
     report, fixture = _seed_report(scratch_session)
     plan_path = tmp_path / "plan.json"
     held_path = _write_held(tmp_path, [])
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
 
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
 
     expected_rows = [
         [ordinal, speaker, transcript, SpeechKind(kind)]
@@ -147,7 +154,7 @@ def test_commit_writes_the_parse_and_a_second_dry_run_plans_nothing(
     ) == {report.report_type}
     second_plan_path = tmp_path / "second_plan.json"
     apply_fresh_parse_script.apply_fresh_parse(
-        second_plan_path, held_path, is_commit=False
+        second_plan_path, held_path, [], is_commit=False
     )
     assert json.loads(second_plan_path.read_text())["report_plans"] == []
 
@@ -193,9 +200,11 @@ def test_commit_re_ties_a_pointer_to_the_renumbered_row(
     scratch_session.commit()
     plan_path = tmp_path / "plan.json"
     held_path = _write_held(tmp_path, [])
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
 
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
 
     expected_rows = [
         [ordinal, speaker, transcript, SpeechKind(kind)]
@@ -227,7 +236,9 @@ def test_commit_refuses_after_a_stored_row_changes(
     report, _ = _seed_report(scratch_session)
     plan_path = tmp_path / "plan.json"
     held_path = _write_held(tmp_path, [])
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
     scratch_session.exec(
         select(Speech).where(Speech.report_id == report.id)
     ).one().speaker = "Mr Speaker"
@@ -235,7 +246,9 @@ def test_commit_refuses_after_a_stored_row_changes(
     stored_rows = _get_stored_rows(scratch_session, report)
 
     with pytest.raises(HansardWriteCheckError, match="differs from the reviewed plan"):
-        apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+        apply_fresh_parse_script.apply_fresh_parse(
+            plan_path, held_path, [], is_commit=True
+        )
 
     assert _get_stored_rows(scratch_session, report) == stored_rows
 
@@ -251,7 +264,7 @@ def test_dry_run_leaves_a_held_report(
     plan_path = tmp_path / "plan.json"
 
     apply_fresh_parse_script.apply_fresh_parse(
-        plan_path, _write_held(tmp_path, [report.id]), is_commit=False
+        plan_path, _write_held(tmp_path, [report.id]), [], is_commit=False
     )
 
     plan = json.loads(plan_path.read_text())
@@ -299,9 +312,11 @@ def test_commit_keeps_the_stored_kind_of_a_paired_row_whose_speaker_and_text_are
     scratch_session.commit()
     plan_path = tmp_path / "plan.json"
     held_path = _write_held(tmp_path, [])
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
 
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
 
     expected_rows = [
         [ordinal, speaker, transcript, stored_kind]
@@ -312,7 +327,7 @@ def test_commit_keeps_the_stored_kind_of_a_paired_row_whose_speaker_and_text_are
     assert _get_stored_rows(scratch_session, report) == expected_rows
     second_plan_path = tmp_path / "second_plan.json"
     apply_fresh_parse_script.apply_fresh_parse(
-        second_plan_path, held_path, is_commit=False
+        second_plan_path, held_path, [], is_commit=False
     )
     second_plan = json.loads(second_plan_path.read_text())
     assert second_plan["report_plans"] == []
@@ -351,7 +366,9 @@ def test_commit_writes_the_language_note_of_a_row_whose_speaker_and_text_are_unc
     stored_rows = _get_stored_rows(scratch_session, report)
     plan_path = tmp_path / "plan.json"
     held_path = _write_held(tmp_path, [])
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
 
     updates = json.loads(plan_path.read_text())["report_plans"][0]["updates"]
     assert [
@@ -359,7 +376,7 @@ def test_commit_writes_the_language_note_of_a_row_whose_speaker_and_text_are_unc
         for update in updates
     ] == [("In Mandarin", True), ("In Mandarin", True)]
 
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
 
     assert _get_stored_rows(scratch_session, report) == stored_rows
     assert (
@@ -372,6 +389,102 @@ def test_commit_writes_the_language_note_of_a_row_whose_speaker_and_text_are_unc
     )
     second_plan_path = tmp_path / "second_plan.json"
     apply_fresh_parse_script.apply_fresh_parse(
-        second_plan_path, held_path, is_commit=False
+        second_plan_path, held_path, [], is_commit=False
     )
     assert json.loads(second_plan_path.read_text())["report_plans"] == []
+
+
+def test_commit_gives_the_heading_kind_to_an_unchanged_row(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(apply_fresh_parse_script, "engine", scratch_engine)
+    fixture = json.loads(_HEADING_FIXTURE_PATH.read_text())
+    report = _add_report(scratch_session, fixture)
+    assert report.id is not None
+    for ordinal, (speaker, transcript, kind) in enumerate(
+        fixture["expected_rows"], start=1
+    ):
+        scratch_session.add(
+            Speech(
+                ordinal=ordinal,
+                speaker=speaker,
+                transcript=transcript,
+                kind=SpeechKind.UNCLASSIFIED
+                if SpeechKind(kind) == SpeechKind.HEADING
+                else SpeechKind(kind),
+                sitting_date=_SITTING_DATE,
+                report_type=report.report_type,
+                report_id=report.id,
+            )
+        )
+    scratch_session.commit()
+    plan_path = tmp_path / "plan.json"
+    held_path = _write_held(tmp_path, [])
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
+
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
+
+    expected_rows = [
+        [ordinal, speaker, transcript, SpeechKind(kind)]
+        for ordinal, (speaker, transcript, kind) in enumerate(
+            fixture["expected_rows"], start=1
+        )
+    ]
+    assert SpeechKind.HEADING in [row[-1] for row in expected_rows]
+    assert _get_stored_rows(scratch_session, report) == expected_rows
+    second_plan_path = tmp_path / "second_plan.json"
+    apply_fresh_parse_script.apply_fresh_parse(
+        second_plan_path, held_path, [], is_commit=False
+    )
+    second_plan = json.loads(second_plan_path.read_text())
+    assert second_plan["report_plans"] == []
+    assert second_plan["kind_only_report_ids"] == []
+
+
+def test_report_ids_limit_the_plan_and_the_write(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(apply_fresh_parse_script, "engine", scratch_engine)
+    named_report, fixture = _seed_report(scratch_session)
+    other_report = _add_report(scratch_session, fixture, "other-fixture")
+    assert named_report.id is not None and other_report.id is not None
+    scratch_session.add(
+        Speech(
+            ordinal=1,
+            speaker=_STORED_SPEAKER,
+            transcript="A row the parse does not build",
+            kind=SpeechKind.SPEECH,
+            sitting_date=_SITTING_DATE,
+            report_type=other_report.report_type,
+            report_id=other_report.id,
+        )
+    )
+    scratch_session.commit()
+    other_stored_rows = _get_stored_rows(scratch_session, other_report)
+    plan_path = tmp_path / "plan.json"
+    held_path = _write_held(tmp_path, [])
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [named_report.id], is_commit=False
+    )
+
+    plan = json.loads(plan_path.read_text())
+    assert [report_plan["report_id"] for report_plan in plan["report_plans"]] == [
+        named_report.id
+    ]
+
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [named_report.id], is_commit=True
+    )
+
+    assert len(_get_stored_rows(scratch_session, named_report)) == len(
+        fixture["expected_rows"]
+    )
+    assert _get_stored_rows(scratch_session, other_report) == other_stored_rows

@@ -426,9 +426,11 @@ def test_a_fresh_parse_keeps_the_credit(
     plan_path = tmp_path / "plan.json"
     held_path = tmp_path / "held.json"
     held_path.write_text("[]")
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=False)
+    apply_fresh_parse_script.apply_fresh_parse(
+        plan_path, held_path, [], is_commit=False
+    )
 
-    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, is_commit=True)
+    apply_fresh_parse_script.apply_fresh_parse(plan_path, held_path, [], is_commit=True)
 
     assert _get_stored_rows(scratch_session, report) == [
         (1, _CHAIR_LABEL, chair.id),
