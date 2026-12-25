@@ -204,6 +204,18 @@ def test_a_total_keeps_the_paper_and_period_as_printed() -> None:
     )
 
 
+def test_a_total_that_names_its_year_as_fy_keeps_the_two_years() -> None:
+    total = parse_total(
+        PrintedLine(
+            1,
+            'Question, "That the sum of $10,216,278,100 shall be supplied to the Government under the heads of expenditure shown in the Development Estimates for FY 1994/1995 contained in Paper Cmd. 2 of 1994," put and agreed to.',
+        )
+    )
+
+    assert total is not None
+    assert total.period_printed == "1994/1995"
+
+
 def test_a_sum_line_cut_over_two_rows_reads_as_one() -> None:
     lines = build_printed_lines(
         _get_speech_rows(

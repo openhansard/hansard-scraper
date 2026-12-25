@@ -935,7 +935,7 @@ One row for each head vote, each head listed in a block vote, and each printing 
 | `amount_printed` | str | The figure's characters as printed, never converted ("$158,962,520,000"). NULL for `HEAD_IN_BLOCK`. |
 | `flag` | BudgetLineFlag | Why the figure or head number is doubtful: `NO_FIGURE_PRINTED`, `NO_DOLLAR_SIGN`, `DOUBLED_DOLLAR_SIGN`, `FIGURE_MISPRINTED`, `HEAD_NUMBER_MISPRINTED`, or `WRONG_HEAD`. Postgres type `budgetlineflag`. |
 | `paper_printed` | str | On a total, the Command paper as printed ("Cmd 4 of 2026"). |
-| `period_printed` | str | On a total, the period as printed ("1 April 2026 to 31 March 2027"). |
+| `period_printed` | str | On a total, the period as printed ("1 April 2026 to 31 March 2027"), or "1994/1995" where the total prints "FY 1994/1995". |
 | `wording_printed` | str | On a total, "on account" or "to complete the sum necessary" where the record says so. |
 | `sprs_report_id` | str | FK → `Report.report_id`. |
 

@@ -172,6 +172,8 @@ _PAPER_RE = re.compile(
 _PERIOD_RE = re.compile(
     r"(?i)\b1(?:st)? (?:January|April),? (?:19|20)\d\d,? to (?:the )?31(?:st)? (?:March|December),? ?(?:19|20)\d\d"
 )
+# NOTE: the 1994 totals name the year "FY 1994/1995"; "FY " is left off, as the site prints "Financial year" before it.
+_FY_PERIOD_RE = re.compile(r"\bFY ?(?P<period>(?:19|20)\d\d/(?:19|20)\d\d)\b")
 _TOTAL_WORDING_RE = re.compile(r"(?i)\bon account\b|\bto complete the sum necessary\b")
 _PRINTED_YEAR_RES = (
     re.compile(
@@ -465,13 +467,20 @@ def parse_joint_votes(line: PrintedLine) -> list[BudgetEntry]:
     ]
 
 
+def _get_total_period_printed(text: str) -> Optional[str]:
+    if period_match := _PERIOD_RE.search(text):
+        return period_match.group(0)
+    if fy_match := _FY_PERIOD_RE.search(text):
+        return fy_match["period"]
+    return None
+
+
 def parse_total(line: PrintedLine) -> Optional[BudgetEntry]:
     match = _TOTAL_RE.search(line.text)
     if match is None:
         return None
     amount_printed = match["amount"].rstrip(".")
     paper_match = _PAPER_RE.search(line.text)
-    period_match = _PERIOD_RE.search(line.text)
     wording_match = _TOTAL_WORDING_RE.search(line.text)
     return BudgetEntry(
         line.ordinal,
@@ -486,7 +495,7 @@ def parse_total(line: PrintedLine) -> Optional[BudgetEntry]:
         amount_printed,
         _classify_amount_flag(amount_printed),
         None if paper_match is None else paper_match.group(0),
-        None if period_match is None else period_match.group(0),
+        _get_total_period_printed(line.text),
         None if wording_match is None else wording_match.group(0),
         get_printed_years(line.text),
         _SUPPLEMENTARY_TOTAL_RE.search(line.text.lower()) is not None,
