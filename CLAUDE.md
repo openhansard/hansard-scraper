@@ -16,6 +16,7 @@ The goal is in `docs/vision.md`. Its "Measuring progress" section holds the curr
 - Run every `apply_fresh_parse --commit` and `apply_speaker_links --commit` from a clean worktree of committed master (`git worktree add <dir> <commit>`, with `.env` symlinked and `PYTHONPATH=<dir>`), never from the shared working tree. The commit rebuilds its plan with whatever parser it imports, so another agent's uncommitted edits change the plan, and the first write #12 attempt refused with "The plan differs from the reviewed plan" for that reason.
 - A passing `diagnose.py` or `run_sanity_check.py` does not mean speeches are correct; see the table in that section.
 - When a figure there moves, replace the current figure in the same change, and move the column and the paragraph it replaces to `docs/report/figures-history.md`.
+- When a milestone closes, add what it taught to the private `openhansard/hansard-parser-learnings` repository in the same session, as its README says.
 
 ## Data loss register
 
