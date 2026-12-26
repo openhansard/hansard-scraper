@@ -48,6 +48,11 @@ _ABSTENTION_REQUEST = "Can I have a show of hands as to who is abstaining?"
 _HANDS_LINE = "[_Hon Members Mr Pritam Singh and Ms Sylvia Lim raised their hands._]"
 _NAMELESS_LINE = "Hon Members indicated dissent."
 _UNREAD_LINE = "Hon Members rose for their dissent and abstentions to be recorded."
+_THIRD_READING_LINE = "Question for Third Reading put, and agreed to."
+_SHORT_DISSENT_LINE = "Hon Member Mr Pritam Singh rose for his dissent to be recorded."
+_TAKEN_AGAIN_REPORT_ID = "bill-282#"
+_TAKEN_AGAIN_LINE_ORDINAL = 6
+_TAKEN_AGAIN_DISSENT_NUMBER = 2
 _DISSENT_LINE_ORDINAL = 2
 _HANDS_DISSENT_NUMBER = 2
 _HANDS_LINE_ORDINAL = 4
@@ -302,6 +307,40 @@ def test_a_line_that_has_gone_deletes_its_row_and_members(
         _DISSENT_LINE_ORDINAL
     ]
     assert len(_get_members(scratch_session)) == _DISSENT_LINE_MEMBER_COUNT
+
+
+def test_a_list_taken_again_replaces_the_list_before_it(
+    scratch_session: Session,
+) -> None:
+    taken_again_report = add_division_report(
+        scratch_session,
+        _TAKEN_AGAIN_REPORT_ID,
+        _SITTING_DATE,
+        parliament_number=_PARLIAMENT_NUMBER,
+    )
+    assert taken_again_report.id is not None
+    add_division_speech_rows(
+        scratch_session,
+        taken_again_report,
+        [
+            (SpeechKind.PROCEDURAL, None, "Question put, and agreed to."),
+            (SpeechKind.PROCEDURAL, None, _DISSENT_LINE),
+            (SpeechKind.PROCEDURAL, None, _THIRD_READING_LINE),
+            (SpeechKind.PROCEDURAL, None, _SHORT_DISSENT_LINE),
+            (SpeechKind.SPEECH, "Mdm Speaker", "Can you put up your hands again?"),
+            (SpeechKind.PROCEDURAL, None, _DISSENT_LINE),
+        ],
+    )
+    scratch_session.commit()
+
+    populate_recorded_dissents(scratch_session, [taken_again_report.id])
+
+    second_reading, third_reading = _get_recorded_dissents(scratch_session)
+    assert second_reading.speech_ordinal == _DISSENT_LINE_ORDINAL
+    assert third_reading.speech_ordinal == _TAKEN_AGAIN_LINE_ORDINAL
+    assert third_reading.report_dissent_number == _TAKEN_AGAIN_DISSENT_NUMBER
+    assert third_reading.printed_list == _DISSENT_LINE
+    assert third_reading.question_text == _THIRD_READING_LINE
 
 
 def test_a_changed_list_is_refused_when_a_minutes_row_pairs_with_it(

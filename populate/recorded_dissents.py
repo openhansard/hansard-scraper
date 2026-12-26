@@ -190,6 +190,22 @@ def _get_previous_anchor_ordinal(
     )
 
 
+# NOTE: when only talk stands between two lists of one choice, the Chair took the same list again to add a Member who had not raised a hand, so the later list stands for both
+def _is_list_taken_again(
+    previous_recorded_dissent: PlannedRecordedDissent,
+    choice: RecordedDissentChoice,
+    line_ordinal: int,
+    speech_parse_rows: list[SpeechParseRow],
+) -> bool:
+    return previous_recorded_dissent.choice == choice and all(
+        speech_parse_row.kind == SpeechKind.SPEECH
+        for speech_parse_row in speech_parse_rows
+        if previous_recorded_dissent.speech_ordinal
+        < speech_parse_row.ordinal
+        < line_ordinal
+    )
+
+
 def _plan_report(
     report_row: ReportDivisionRow,
     line_rows: list[SpeechOrdinalTranscriptRow],
@@ -200,7 +216,7 @@ def _plan_report(
 ) -> tuple[list[PlannedRecordedDissent], list[PlannedUnreadDissentRow]]:
     recorded_dissents: list[PlannedRecordedDissent] = []
     unread_rows: list[PlannedUnreadDissentRow] = []
-    previous_dissent_ordinal: Optional[int] = None
+    first_list_ordinal = line_rows[0].ordinal
     for line_row in line_rows:
         recorded_dissent_line = get_recorded_dissent_line(line_row.transcript)
         choice = (
@@ -225,11 +241,19 @@ def _plan_report(
                 )
             )
             continue
+        if recorded_dissents and _is_list_taken_again(
+            recorded_dissents[-1], choice, line_row.ordinal, speech_parse_rows
+        ):
+            recorded_dissents.pop()
+        else:
+            first_list_ordinal = line_row.ordinal
         division_question = get_recorded_dissent_question(
             speech_parse_rows,
-            line_row.ordinal,
+            first_list_ordinal,
             _get_previous_anchor_ordinal(
-                line_row.ordinal, previous_dissent_ordinal, division_ordinals
+                first_list_ordinal,
+                recorded_dissents[-1].speech_ordinal if recorded_dissents else None,
+                division_ordinals,
             ),
         )
         recorded_dissents.append(
@@ -256,7 +280,6 @@ def _plan_report(
                 ),
             )
         )
-        previous_dissent_ordinal = line_row.ordinal
     return recorded_dissents, unread_rows
 
 
