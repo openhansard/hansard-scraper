@@ -85,6 +85,22 @@ To read the last runs:
 SELECT id, started_at, finished_at - started_at AS took, status, step_seconds FROM refresh_run ORDER BY id DESC LIMIT 7;
 ```
 
+## Running the job from the home desktop
+
+Run the job by hand from the desktop at home when Parliament's bot filter blocks the scheduled job. The filter already blocks DigitalOcean addresses on Parliament's main site (see "The home minutes run") and accepts the desktop's. A blocked job sends the failure alert each morning, stores nothing new, and leaves the site's last-checked date where it was.
+
+First check that no run is `RUNNING`, with the query in "How long a run takes". A supervised write must not be going either. Then run the pushed code from the home minutes run's worktree:
+
+```bash
+W=~/ghq/github.com/roycehoe/hansard-scraper-wt-minutes
+git -C "$W" fetch origin && git -C "$W" checkout --detach origin/master
+cd "$W"
+set -a; . ~/.config/hansard/.env; set +a
+DATABASE_URL="$PRODUCTION_REFRESH_DATABASE_URL" nice -n 10 ~/ghq/github.com/roycehoe/hansard-scraper/.venv/bin/python refresh.py
+```
+
+The run writes to production as `hansard_refresh`, and it sends the job's Telegram alerts. It does not ping the job's healthchecks.io check, because that file does not hold `HEALTHCHECKS_PING_URL`, so the check stays down. Finish before 04:00 or start after the scheduled job has ended, because a run that finds another one `RUNNING` fails. Nobody has run the job this way against production.
+
 ## The home minutes run
 
 The home minutes run is `refresh_minutes.py`, which runs the minutes step (`populate/minutes.py`) from a desktop at home each morning. The scheduled job does not run it, because Parliament's bot filter answers requests from DigitalOcean addresses with `202` and `x-amzn-waf-action: challenge`, for the index page and for the files, and accepts the desktop's. The run sends the crawler's user agent with the 2-second gap (see "Crawl rate").
@@ -698,7 +714,7 @@ The API's role gets a column grant on `refresh_run` that leaves out `halt_reason
 
 A fix to stored rows reaches production through a supervised write, which the daily jobs never do. `.github/workflows/apply.yml` runs one from the pushed commit, so no write login lives on a laptop and no worktree drifts from `master`. The workflow runs `scripts/run_write_chain.py`.
 
-The workflow runs by hand from the Actions tab, on `master`. Its inputs are:
+The workflow runs by hand from the Actions tab, on `master`. Start no run between 03:30 and 05:30 Singapore time: the nightly job starts at 04:00, and both refresh the same search views, so one waits for the other, which can add about 16 minutes to the job. Its inputs are:
 
 - `command`: the write, as `scripts.apply_x arguments`. The command must start with a `scripts.apply_` module. A plan file goes under `write-chain/`, for example `scripts.apply_speaker_links write-chain/plan.json`.
 - `follow_ons`: the passes the write needs, separated by `;`, in the same form. `CLAUDE.md` says which ones a write needs.
