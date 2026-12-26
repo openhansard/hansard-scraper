@@ -36,8 +36,13 @@ from schemas.minutes_recorded_dissent_plan import (
     PlannedMinutesRecordedDissent,
     PlannedUnreadMinutesMention,
 )
+from services.minutes_dissent_report import (
+    SittingReport,
+    get_minutes_dissent_sprs_report_id,
+)
 from services.minutes_recorded_dissent import (
     ParsedMinutesRecordedDissent,
+    get_minutes_lines,
     get_minutes_recorded_dissents,
 )
 from services.recorded_dissent_pairing import (
@@ -55,6 +60,7 @@ class _ParsedMinutes:
     minutes_id: int
     sitting_date: date
     parliament_number: int
+    lines: list[str]
     recorded_dissents: list[ParsedMinutesRecordedDissent]
 
 
@@ -114,6 +120,7 @@ def _plan_minutes_batch(
     session: Session, batch_minutes: list[Minutes], name_lookups: VoteNameLookups
 ) -> MinutesRecordedDissentPlan:
     sitting_date_to_parliament_numbers: defaultdict[date, set[int]] = defaultdict(set)
+    sitting_date_to_reports: defaultdict[date, list[SittingReport]] = defaultdict(list)
     for report in CRUDReport(session).get_by_sitting_dates(
         [
             datetime.combine(sitting_date, time.min)
@@ -124,6 +131,9 @@ def _plan_minutes_batch(
     ):
         sitting_date_to_parliament_numbers[report.sitting_date.date()].add(
             report.parliament_number
+        )
+        sitting_date_to_reports[report.sitting_date.date()].append(
+            SittingReport(report.report_id, report.title, report.printed_place)
         )
     sitting_date_to_attendees = get_sitting_date_to_attendees(
         session, [minutes.sitting_date for minutes in batch_minutes]
@@ -157,6 +167,7 @@ def _plan_minutes_batch(
                 minutes.id,
                 minutes.sitting_date,
                 next(iter(parliament_numbers)),
+                get_minutes_lines(minutes.extracted_text),
                 minutes_text_dissents.recorded_dissents,
             )
         )
@@ -202,6 +213,17 @@ def _plan_minutes_batch(
                 recorded_dissent_id=sitting_date_and_ordinal_to_pairing[
                     (parsed_minutes.sitting_date, parsed_dissent.ordinal)
                 ].recorded_dissent_id,
+                sprs_report_id=(
+                    get_minutes_dissent_sprs_report_id(
+                        parsed_minutes.lines[: parsed_dissent.decision_line_index],
+                        sitting_date_to_reports[parsed_minutes.sitting_date],
+                    )
+                    if sitting_date_and_ordinal_to_pairing[
+                        (parsed_minutes.sitting_date, parsed_dissent.ordinal)
+                    ].recorded_dissent_id
+                    is None
+                    else None
+                ),
                 members=build_planned_members(
                     parsed_dissent.printed_names,
                     parsed_dissent.choice,
@@ -278,7 +300,7 @@ def _build_minutes_only_recorded_dissent(
         list_status=DivisionListStatus.NOT_PRINTED,
         printed_list=None,
         question_source=DivisionQuestionSource.NOT_READ,
-        sprs_report_id=None,
+        sprs_report_id=planned.sprs_report_id,
     )
 
 

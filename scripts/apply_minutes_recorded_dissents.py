@@ -50,6 +50,11 @@ def _log_plan(session: Session, plan: MinutesRecordedDissentPlan) -> None:
     logger.info(
         f"Minutes dissent members by choice and link: {_LIST_SEPARATOR.join(f'{choice} {_LINKED_LABEL if is_linked else _UNLINKED_LABEL} {count:,}' for (choice, is_linked), count in sorted(get_minutes_member_link_counts(plan.minutes_recorded_dissents).items())) or _NONE_TEXT}"
     )
+    for planned in plan.minutes_recorded_dissents:
+        if planned.recorded_dissent_id is None:
+            logger.info(
+                f"Minutes-only recorded dissent: minutes {planned.minutes_id} ({planned.sitting_date}), list {planned.ordinal}, {planned.choice}: report {planned.sprs_report_id or _NONE_TEXT}"
+            )
     for unread_mention in plan.unread_mentions:
         logger.info(
             f"Mention not read: minutes {unread_mention.minutes_id} ({unread_mention.sitting_date}): {unread_mention.printed_text[:200]!r}"

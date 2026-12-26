@@ -30,6 +30,7 @@ from tests.division_seed import add_division_report, add_division_speech_rows
 _PROTECTED_DATABASE_URL = "postgresql://u:p@localhost:5432/x"
 _SITTING_DATE = date(2026, 5, 7)
 _PARLIAMENT_NUMBER = 15
+_REPORT_ID = "bill-799#"
 _SPEAKER_NAMES = ["Pritam Singh", "Sylvia Lim", "Leon Perera"]
 _DISSENT_LINE = "Hon Members Mr Pritam Singh and Ms Sylvia Lim rose for their dissent to be recorded."
 _MINUTES_TEXT = """
@@ -94,7 +95,7 @@ def _seed(session: Session) -> int:
     )
     report = add_division_report(
         session,
-        "bill-799#",
+        _REPORT_ID,
         datetime.combine(_SITTING_DATE, datetime.min.time()),
         parliament_number=_PARLIAMENT_NUMBER,
     )
@@ -159,6 +160,7 @@ def test_dry_run_logs_the_plan_and_writes_nothing(
         "Minutes recorded dissents by choice, list status and pairing: ABSTENTION STORED NO_MATCHING_DISSENT 1, DISSENT STORED PAIRED 1",
         "Minutes recorded dissents by question: none 1, quoted 1",
         "Minutes dissent members by choice and link: ABSTENTION linked 1, DISSENT linked 2",
+        "Minutes-only recorded dissent: minutes 1 (2026-05-07), list 2, ABSTENTION: report bill-799#",
         "Against stored: 0 minutes recorded dissents replaced, 1 minutes-only recorded dissents added",
         "Dry run: nothing written",
     ]
@@ -184,7 +186,8 @@ def test_commit_pairs_the_hansard_row_and_adds_a_minutes_only_row(
     assert abstention_row.recorded_dissent_id == minutes_only_row.id
     assert minutes_only_row.source == RecordedDissentSource.MINUTES
     assert minutes_only_row.choice == RecordedDissentChoice.ABSTENTION
-    assert minutes_only_row.sprs_report_id is None
+    assert minutes_only_row.sprs_report_id == _REPORT_ID
+    assert minutes_only_row.report_dissent_number is None
     assert len(_get_minutes_members(scratch_session)) == _MINUTES_MEMBER_COUNT
 
 

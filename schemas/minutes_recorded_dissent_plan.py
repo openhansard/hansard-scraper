@@ -27,6 +27,8 @@ class PlannedMinutesRecordedDissent(BaseModel):
     pairing: MinutesRecordedDissentPairing
     # NOTE: the paired Hansard row; None means the write adds a minutes-only recorded dissent for this row
     recorded_dissent_id: Optional[int]
+    # NOTE: the report the minutes' item heading names, for a minutes-only recorded dissent; a paired row keeps its Hansard row's report
+    sprs_report_id: Optional[str]
     members: list[PlannedRecordedDissentMember]
 
 

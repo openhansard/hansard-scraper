@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from enums import DivisionListStatus, RecordedDissentChoice
@@ -32,7 +32,7 @@ _OPEN_ENTRY_PATTERN = re.compile(r"^[^()]+\([^()]*$")
 _CLOSING_ENTRY_PATTERN = re.compile(r"^[^()]*\)$")
 _TITLED_NAME_PATTERN = re.compile(r"^(?:Mr|Ms|Mdm|Mrs|Miss|Dr|Prof|Assoc Prof)\b")
 _COLUMN_TOKEN_PATTERN = re.compile(r"\S+(?: \S+)*")
-_ITEM_START_PATTERN = re.compile(r"^\s*\d{1,3}\.?\s+[A-Z]")
+ITEM_START_PATTERN = re.compile(r"^\s*\d{1,3}\.?\s+[A-Z]")
 _QUESTION_PATTERN = re.compile(r"\bQuestion\b[^\"“”]{0,60}?[\"“]([^\"“”]+)[\"”]")
 _QUOTED_PATTERN = re.compile(r"[\"“]([^\"“”]+)[\"”]")
 _DECISION_PATTERN = re.compile(
@@ -61,6 +61,8 @@ class ParsedMinutesRecordedDissent:
     printed_list: str
     list_status: DivisionListStatus
     printed_names: list[str]
+    # NOTE: the first line of the decision in get_minutes_lines; left out of the comparison, because a replaced file that prints the same lists may move them
+    decision_line_index: int = field(compare=False)
 
 
 @dataclass(frozen=True)
@@ -121,7 +123,7 @@ def _get_question_text(
     item_start = decision_start
     while item_start > max(0, decision_start - _MAX_ITEM_LINES):
         item_start -= 1
-        if _ITEM_START_PATTERN.match(lines[item_start]):
+        if ITEM_START_PATTERN.match(lines[item_start]):
             break
     item_text = _collapse_whitespace(_SPACE.join(lines[item_start:decision_start]))
     questions = list(_QUESTION_PATTERN.finditer(item_text))
@@ -180,7 +182,7 @@ def _get_list_line_indexes(lines: list[str], first_index: int) -> list[int]:
         line = _collapse_whitespace(lines[index])
         if line == "" or _LIST_HEADING_PATTERN.match(line):
             continue
-        if _ITEM_START_PATTERN.match(line):
+        if ITEM_START_PATTERN.match(line):
             break
         if is_open:
             if _CLOSING_ENTRY_PATTERN.match(line) is None:
@@ -270,12 +272,16 @@ def _read_inline_names(names_text: str) -> Optional[list[str]]:
     return [_collapse_whitespace(entry.group(1)) for entry in entries]
 
 
-def get_minutes_recorded_dissents(extracted_text: str) -> MinutesTextRecordedDissents:
-    lines = [
+def get_minutes_lines(extracted_text: str) -> list[str]:
+    return [
         line
         for line in extracted_text.split(_LINE_SEPARATOR)
         if _PAGE_HEADER_PATTERN.match(line) is None
     ]
+
+
+def get_minutes_recorded_dissents(extracted_text: str) -> MinutesTextRecordedDissents:
+    lines = get_minutes_lines(extracted_text)
     text = _LINE_SEPARATOR.join(lines)
     triggers = sorted(
         [
@@ -362,6 +368,7 @@ def get_minutes_recorded_dissents(extracted_text: str) -> MinutesTextRecordedDis
                     printed_list=printed_list_text,
                     list_status=list_status,
                     printed_names=names,
+                    decision_line_index=decision_start,
                 )
             )
     return MinutesTextRecordedDissents(
