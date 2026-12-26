@@ -2,6 +2,7 @@ import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from time import monotonic
 from typing import Optional, Union
 
 import httpx
@@ -25,7 +26,13 @@ from crud.vacuum import CRUDVacuum
 from database.refresh_run import RefreshRun
 from database.report import Report
 from database.sitting import Sitting
-from enums import AttributionCategory, PrintedPlaceRule, RefreshRunStatus, ReportType
+from enums import (
+    AttributionCategory,
+    PrintedPlaceRule,
+    RefreshRunStatus,
+    RefreshStep,
+    ReportType,
+)
 from exceptions import (
     HansardAttachedFileError,
     HansardGatewayError,
@@ -102,6 +109,7 @@ from services.refresh import (
     build_many_held_reports_message,
     build_new_parliament_reason,
     build_search_check_reason,
+    build_slow_run_message,
     build_stale_report_links_message,
     build_summary_message,
     build_unlinked_labels_message,
@@ -121,6 +129,7 @@ from services.refresh import (
     is_held_report_alert_due,
     is_held_report_count_over_limit,
     is_published_sitting_response,
+    is_slow_run_alert_due,
     is_unlinked_share_over_limit,
 )
 from services.report import build_report
@@ -234,6 +243,14 @@ class RunResult:
     unplaced_office_titles: list[str] = field(default_factory=list)
 
 
+@dataclass
+class RunTimer:
+    run_started_at: float
+    step_started_at: float
+    step_to_seconds: dict[str, int] = field(default_factory=dict)
+    is_slow_run_alert_sent: bool = False
+
+
 def _send_alert(text: str) -> None:
     if settings.telegram_bot_token is None:
         return
@@ -317,6 +334,44 @@ def _validate_can_run(session: Session, refresh_run_id: int, now: datetime) -> N
     ):
         if refresh_run.id != refresh_run_id:
             raise HansardRefreshRunError("Another run is in progress")
+
+
+def _save_step_seconds(
+    session: Session, refresh_run_id: int, step_to_seconds: dict[str, int]
+) -> None:
+    try:
+        stored_run = CRUDRefreshRun(session).get_by_id_for_update(refresh_run_id)
+        if stored_run is None:
+            session.rollback()
+            logger.warning(f"Step times not saved: run {refresh_run_id} is not stored")
+            return
+        stored_run.step_seconds = dict(step_to_seconds)
+        CRUDRefreshRun(session).update(stored_run)
+    except SQLAlchemyError as error:
+        session.rollback()
+        logger.warning(f"Step times not saved: {type(error).__name__}")
+
+
+def _send_slow_run_alert_once(run_timer: RunTimer) -> None:
+    run_seconds = run_timer.step_started_at - run_timer.run_started_at
+    if run_timer.is_slow_run_alert_sent or not is_slow_run_alert_due(run_seconds):
+        return
+    _send_alert(build_slow_run_message(run_seconds, run_timer.step_to_seconds))
+    run_timer.is_slow_run_alert_sent = True
+
+
+# NOTE: saving commits the session, so call it only where the run has nothing half written.
+# The times are saved step by step because a run DigitalOcean stops at the time limit records nothing at its end.
+def _finish_step(
+    session: Session, refresh_run_id: int, run_timer: RunTimer, step: RefreshStep
+) -> None:
+    finished_at = monotonic()
+    run_timer.step_to_seconds[step] = run_timer.step_to_seconds.get(step, 0) + round(
+        finished_at - run_timer.step_started_at
+    )
+    run_timer.step_started_at = finished_at
+    _save_step_seconds(session, refresh_run_id, run_timer.step_to_seconds)
+    _send_slow_run_alert_once(run_timer)
 
 
 async def _fetch_topics(topic_requests: list[TopicRequest]) -> dict[str, FetchedTopic]:
@@ -1010,6 +1065,8 @@ def _record_failure(
 def populate_refresh_runs(
     session: Session, now: datetime, allowed_parliament_number: Optional[int]
 ) -> RefreshRunStatus:
+    run_started_at = monotonic()
+    run_timer = RunTimer(run_started_at, run_started_at)
     refresh_run_id = _start_refresh_run(session, now)
     today = get_singapore_today(now)
     run_result = RunResult()
@@ -1019,6 +1076,7 @@ def populate_refresh_runs(
         _validate_can_run(session, refresh_run_id, now)
         stored_refresh_state = _load_stored_refresh_state(session)
         _validate_can_trust_search(stored_refresh_state)
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.SEARCH_CHECK)
         probe_start_date = get_probe_start_date(
             max(stored_refresh_state.stored_sitting_dates), today
         )
@@ -1030,6 +1088,7 @@ def populate_refresh_runs(
             _validate_can_store_fetched_window(
                 fetched_window, allowed_parliament_number
             )
+            _finish_step(session, refresh_run_id, run_timer, RefreshStep.FETCH)
             new_row_ids = _write_window_rows(
                 session, fetched_window, window_result, today
             )
@@ -1062,6 +1121,7 @@ def populate_refresh_runs(
                 + run_result.sitting_date_responses_added
                 > 0
             )
+            _finish_step(session, refresh_run_id, run_timer, RefreshStep.WRITE)
         if is_every_topic_an_error_body(
             run_result.topics_fetched, run_result.topics_with_error_body
         ):
@@ -1077,14 +1137,20 @@ def populate_refresh_runs(
         run_result.latest_sitting_date_with_text = (
             None if latest_sitting_date is None else latest_sitting_date.date()
         )
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.FIGURES)
         _vacuum_analyze_tables(session)
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.VACUUM)
         CRUDReportSearch(session).refresh_views(REPORT_SEARCH_MAIN_VIEW_NAMES)
         session.commit()
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.SEARCH_VIEWS)
         run_result.report_links_stale = populate_report_links(session)
         session.commit()
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.REPORT_LINKS)
         CRUDReportSearch(session).refresh_views(REPORT_SEARCH_WILDCARD_VIEW_NAMES)
         session.commit()
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.WILDCARD_VIEW)
         refresh_report_search_masks(session)
+        _finish_step(session, refresh_run_id, run_timer, RefreshStep.SEARCH_MASKS)
         _send_success_alerts(run_result)
         is_success_alerts_sent = True
         _send_success_ping()

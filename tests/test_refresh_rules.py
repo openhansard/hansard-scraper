@@ -19,6 +19,7 @@ from services.refresh import (
     build_minutes_run_failure_message,
     build_minutes_to_review_message,
     build_new_parliament_reason,
+    build_slow_run_message,
     build_stale_report_links_message,
     build_summary_message,
     build_unlinked_labels_message,
@@ -37,6 +38,7 @@ from services.refresh import (
     is_every_topic_an_error_body,
     is_held_report_alert_due,
     is_published_sitting_response,
+    is_slow_run_alert_due,
     is_unlinked_share_over_limit,
 )
 from utils.sitting_dates import (
@@ -47,6 +49,7 @@ from utils.sitting_dates import (
 )
 
 _TODAY = date(2025, 4, 20)
+_SLOW_RUN_LIMIT_SECONDS = 3_600
 _RECENT_STORED_DAYS_AGO = 10
 _OLD_STORED_DAYS_AGO = 30
 _SITTING_DATE = date(2025, 4, 8)
@@ -431,4 +434,21 @@ def test_minutes_run_failure_message_names_the_reason() -> None:
     assert (
         build_minutes_run_failure_message("RuntimeError")
         == "Hansard minutes run failed. RuntimeError"
+    )
+
+
+def test_slow_run_alert_is_due_only_past_the_hour() -> None:
+    assert not is_slow_run_alert_due(_SLOW_RUN_LIMIT_SECONDS)
+    assert is_slow_run_alert_due(_SLOW_RUN_LIMIT_SECONDS + 1)
+
+
+def test_slow_run_message_names_the_three_longest_steps() -> None:
+    message = build_slow_run_message(
+        3_900.4,
+        {"FETCH": 900, "WRITE": 30, "SEARCH_VIEWS": 1_500, "WILDCARD_VIEW": 960},
+    )
+
+    assert message == (
+        "Hansard refresh has taken 65 minutes so far. DigitalOcean stops it at 90. "
+        "Longest steps: SEARCH_VIEWS 25 min, WILDCARD_VIEW 16 min, FETCH 15 min."
     )

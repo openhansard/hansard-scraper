@@ -19,7 +19,7 @@ For each calendar month in order, the run takes steps 5 to 23:
 
 5. Searches SPRS over the month. It drops hits already stored and hits listed in `data/excluded_report_ids.json`.
 6. Halts if a new hit carries a Parliament number above the highest stored one.
-7. Fetches the topic text of each new hit, then asks for the sitting of each date in the month that has no stored sitting and either has a search hit, stored or new, or falls in the last 14 days. SPRS answers a date with no sitting with an error the gateway retries, about 34 seconds a date, so asking for every date adds that much each day of a recess against the job's time limit. The limit is 60 minutes, set by `timeout` on the job in the hansard repo's `.do/app.yaml` since 11 December 2026; DigitalOcean's default, which applied before, is 30 minutes. A date without a new search hit (a date in the window with no hit, or one whose hit is already stored) is asked once, with no retries, about 2 seconds a date: its error is skipped either way, and the next run asks again while the date is in the window. A date with a new hit keeps the retries, and its error fails the run.
+7. Fetches the topic text of each new hit, then asks for the sitting of each date in the month that has no stored sitting and either has a search hit, stored or new, or falls in the last 14 days. SPRS answers a date with no sitting with an error the gateway retries, about 34 seconds a date, so asking for every date adds that much each day of a recess against the job's time limit. The limit is 90 minutes, set by `timeout` on the job in the hansard repo's `.do/app.yaml` since 25 December 2026 (see "How long a run takes"). A date without a new search hit (a date in the window with no hit, or one whose hit is already stored) is asked once, with no retries, about 2 seconds a date: its error is skipped either way, and the next run asks again while the date is in the window. A date with a new hit keeps the retries, and its error fails the run.
 8. Halts if any field of a fetched body is lost on its way to a row, or if a fetched sitting carries a new Parliament number.
 9. Writes the raw report rows, the reports, their speech rows, the raw sitting rows, the sittings, and their attendance rows. A hit whose topic has no text is not stored (see "Halts and how to clear each"). Before it inserts a new report, the step sets the report's `printed_place` and `printed_place_rule` from the month's fetched sitting or, for a stored sitting, from the stored one, and logs how many new reports it could not place. A report whose sitting has no stored copy yet gets `NOT_PLACED`, and the next supervised `apply_printed_places` run places it.
 10. Runs stage 8, the speaker links, on the new speech and attendance rows only.
@@ -58,6 +58,32 @@ The run is an App Platform scheduled job, daily at 04:00 Singapore time (`0 4 * 
 A push to `master` deploys the refresh job to production: the `refresh` job of the `hansard` DigitalOcean app has `deploy_on_push: true`. Run `poetry run pytest` before every push.
 
 Enable the schedule only after the Parliament 15 backfill (see "The Parliament 15 backfill"). The backfill has run, and a plain run after it succeeded, so the stored data no longer blocks the schedule.
+
+## How long a run takes
+
+A run with nothing new took 28 to 40 minutes on production from 24 to 26 December 2026. Two new sittings should take about 48 to 56 minutes, an estimate from a rehearsal on a desktop copy with the sittings of 3 and 4 November 2026. DigitalOcean stops the job at 90 minutes. Months committed before the stop stay stored, the next run catches up, and the alerts of step 28 for that night are lost.
+
+Each run saves how long its steps took in `refresh_run.step_seconds`, as each step ends, so a run that is stopped still shows the steps it finished. A failure to save the times is logged and does not fail the run. The keys are:
+
+| Key | Steps |
+|---|---|
+| `SEARCH_CHECK` | 1 to 4 |
+| `FETCH` | 5 to 8, all months added up |
+| `WRITE` | 9 to 23, all months added up |
+| `FIGURES` | 24 |
+| `VACUUM` | 25 |
+| `SEARCH_VIEWS` | 26, the first three views |
+| `REPORT_LINKS` | 27 |
+| `WILDCARD_VIEW` | 26, the wildcard list, which refreshes after step 27 |
+| `SEARCH_MASKS` | 26, the phrase masks, which are built last |
+
+The first step to end more than 60 minutes into a run sends the "Slow run" alert. The run checks the time only when a step ends, so a step that hangs sends no alert. The healthchecks.io check reports that run, 26 hours after the last ping.
+
+To read the last runs:
+
+```sql
+SELECT id, started_at, finished_at - started_at AS took, status, step_seconds FROM refresh_run ORDER BY id DESC LIMIT 7;
+```
 
 ## The home minutes run
 
@@ -98,7 +124,7 @@ DATABASE_URL="$PRODUCTION_REFRESH_DATABASE_URL" python refresh_minutes.py --comm
 
 `~/.config/hansard/.env` is the desktop's login file. The run reads `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_CHAT_ID`. A commit run raises `HansardSettingError` before it requests or writes anything while either Telegram variable is unset, because the step never reads a `NEEDS_REVIEW` file again and its alert is the only notice of one. The dry run needs neither variable. The service pings a healthchecks.io check of its own, `HEALTHCHECKS_MINUTES_PING_URL`, with the script's exit code, as `refresh.sh` does for the job, so a crash before the script's own alert code still marks the check down at once. A run that never starts, because the desktop was off or the worktree is missing, shows when the check has had no ping for 26 hours. The home run has its own check because a ping to the job's check would count the home run as the job.
 
-`systemd/hansard-minutes.timer` starts `systemd/hansard-minutes.service` daily at 05:30 Singapore time, after the job, which starts at 04:00 and has taken up to about 30 minutes. A start missed while the desktop was off runs when it next boots. The service runs `refresh_minutes.py --commit` under `nice` from its own worktree, `hansard-scraper-wt-minutes` beside the main checkout, which it checks out at `origin/master` before each run. It therefore runs the code last pushed or fetched from the desktop, never an edit in progress in the main checkout.
+`systemd/hansard-minutes.timer` starts `systemd/hansard-minutes.service` daily at 05:30 Singapore time, after the job, which starts at 04:00 and can take until 05:30 before its time limit stops it. A start missed while the desktop was off runs when it next boots. The service runs `refresh_minutes.py --commit` under `nice` from its own worktree, `hansard-scraper-wt-minutes` beside the main checkout, which it checks out at `origin/master` before each run. It therefore runs the code last pushed or fetched from the desktop, never an edit in progress in the main checkout.
 
 To switch the run on, from the main checkout:
 
@@ -305,6 +331,7 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The seven mi
 | Stored minutes file | `The stored minutes file of 12 January 2005 did not open as stored: {reason}. {address}` | By the home minutes run, when the day's stored file fails on the network, answers other than 200, or is not the stored format, size or SHA-256. |
 | Minutes index differs | `Parliament's minutes index differs from the stored files on 1 sitting dates: 03 February 2026 (another file listed, id {file id}). Nothing was changed.` | By the home minutes run, after the monthly comparison, when any sitting date differs. Up to 20 dates in date order, then "and N more". |
 | Minutes index not compared | `Minutes index not compared: {reason}. Run python refresh_minutes.py --check-index to try again.` | By the home minutes run, when the monthly comparison cannot read the index. |
+| Slow run | `Hansard refresh has taken 65 minutes so far. DigitalOcean stops it at 90. Longest steps: SEARCH_VIEWS 25 min, WILDCARD_VIEW 16 min, FETCH 15 min.` | Once a run, when the first step ends more than 60 minutes after the run started. The run goes on. |
 | Halt | `Hansard refresh halted. {reason}` | On every halt. |
 | Failure | `Hansard refresh failed. {error}` | On every failure, including a run that cannot start. For an error the code raises on purpose, `{error}` is its type and message. For any other error it is the type alone, so a database host or user name never reaches the chat. |
 | Minutes run failed | `Hansard minutes run failed. {error}` | When the home minutes run fails, for an index page that answers 200 but cannot be read or for any other error. `{error}` follows the Failure row's rule. |
@@ -333,6 +360,7 @@ Every alert goes to the one Telegram chat, cut to 4,000 characters. The seven mi
 | `reports_changed` | integer | Always 0, for the same reason. The recheck job's count is `recheck_run.reports_changed` |
 | `latest_sitting_date_with_text` | date, NULL | The latest sitting date of any stored report with text, after the run |
 | `figures` | jsonb, NULL | The attribution figures, on every run that reaches the end (see "The `refresh_run` contract the API reads") |
+| `step_seconds` | jsonb, NULL | The seconds each step took, saved as each step ends (see "How long a run takes"). NULL on runs before 27 December 2026 |
 | `halt_reason` | text, NULL | Why the run halted |
 | `failure_reason` | text, NULL | The error type and message, up to 1,000 characters |
 | `started_at` | timestamptz | When the run started |
@@ -556,6 +584,8 @@ Production order for put forwards: migration `a5c2e8f4b719` (with any earlier mi
 
 Production order for the Budget tables: migration `1537cdb1440d` (with any earlier migration still pending), then the three Budget grants above and the `hansard_apply` grants SQL again, then the Budget check below, then the push to `master`, then the fill through the Apply workflow (`scripts.apply_budget_reports`, which runs the pushed commit). A push before the table and grants does not fail the daily run. On a day with a new `budget` report or Supply Bill reading, the Budget part of step 21 rolls back and alerts instead. The fill deletes every stored row and inserts the plan, so a daily run that lands first does no harm. The downgrade of `1537cdb1440d` takes an `ACCESS EXCLUSIVE` lock on `report`, which stops readers while it waits and runs, so run it only when no long query is open.
 
+Production order for `refresh_run.step_seconds`: migration `7c1e5a9d3f42`, then the push to `master`. A push before it fails every daily run at step 1 and every `Apply` run, because the code selects the new column. No grant changes.
+
 Production order for `budget_report.period_printed`: migration `59eef13a85ed`, then the push to `master`, then the Apply workflow with `scripts.apply_budget_reports`, which fills the column on stored rows. A push before the migration does not fail the daily run, but on a day with a new `budget` report or Supply Bill reading the Budget part of step 21 rolls back and alerts. No grant changes, because every role holds table-level grants on `budget_report`. The migration takes an `ACCESS EXCLUSIVE` lock on `budget_report` for a moment, so run it with `PGOPTIONS='-c lock_timeout=2s'`.
 
 The table and sequence names are those on the scratch copy. `attendance` owns `sittingattendance_id_seq`. Confirm each name on the remote with `\d <table>` first.
@@ -662,7 +692,7 @@ The role gets no DELETE or TRUNCATE on any table. It gets no `UPDATE` on `hansar
 
 The home minutes run logs in with this role too. The grants on `minutes`, `minutes_index_capture`, `minutes_division`, `minutes_recorded_dissent`, `minutes_attendance_office`, `minutes_run`, and `division_party_count` are for it alone, because the job writes none of those tables, and both runs write `division`, `division_vote`, `recorded_dissent` and `recorded_dissent_member`. The recheck job logs in with this role as well, and the grants on `recheck_run` and `report_recheck` are for it alone.
 
-The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. The API's reader never selects those two columns.
+The API's role gets a column grant on `refresh_run` that leaves out `halt_reason` and `failure_reason`, because a failure reason can carry database host and user names. It also leaves out `step_seconds`, which the site has no use for. The API's reader never selects those three columns.
 
 ## Supervised writes from a GitHub Actions workflow
 

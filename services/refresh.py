@@ -45,6 +45,11 @@ _MAX_NO_TEXT_ANSWERS_IN_A_ROW = 10
 _MAX_CHANGED_REPORTS_PER_RUN = 5
 _MAX_UNSERVED_REPORTS_IN_A_ROW = 10
 _HTTP_BAD_REQUEST = 400
+_SLOW_RUN_SECONDS = 3_600
+# NOTE: a copy of the refresh job's `timeout` in hansard's .do/app.yaml, for the alert text only
+_JOB_TIME_LIMIT_MINUTES = 90
+_SECONDS_PER_MINUTE = 60
+_MAX_ALERT_STEPS = 3
 _NEVER_CHECKED_AT = datetime.min.replace(tzinfo=timezone.utc)
 
 
@@ -266,6 +271,24 @@ def build_halt_message(reason: str) -> str:
 
 def build_failure_message(reason: str) -> str:
     return f"Hansard refresh failed. {reason}"
+
+
+def is_slow_run_alert_due(run_seconds: float) -> bool:
+    return run_seconds > _SLOW_RUN_SECONDS
+
+
+def build_slow_run_message(run_seconds: float, step_to_seconds: dict[str, int]) -> str:
+    longest_steps = sorted(
+        step_to_seconds.items(), key=lambda step_item: step_item[1], reverse=True
+    )[:_MAX_ALERT_STEPS]
+    step_list_text = _LIST_SEPARATOR.join(
+        f"{step} {seconds // _SECONDS_PER_MINUTE} min"
+        for step, seconds in longest_steps
+    )
+    return (
+        f"Hansard refresh has taken {int(run_seconds) // _SECONDS_PER_MINUTE} minutes so far. DigitalOcean stops it at {_JOB_TIME_LIMIT_MINUTES}. "
+        f"Longest steps: {step_list_text}."
+    )
 
 
 def get_alert_error_text(error: Exception) -> str:

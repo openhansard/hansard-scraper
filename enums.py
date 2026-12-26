@@ -174,6 +174,18 @@ class RefreshRunStatus(StrEnum):
     FAILED = "FAILED"
 
 
+class RefreshStep(StrEnum):
+    SEARCH_CHECK = "SEARCH_CHECK"
+    FETCH = "FETCH"
+    WRITE = "WRITE"
+    FIGURES = "FIGURES"
+    VACUUM = "VACUUM"
+    SEARCH_VIEWS = "SEARCH_VIEWS"
+    REPORT_LINKS = "REPORT_LINKS"
+    WILDCARD_VIEW = "WILDCARD_VIEW"
+    SEARCH_MASKS = "SEARCH_MASKS"
+
+
 class ReportRecheckOutcome(StrEnum):
     SAME = "SAME"
     CHANGED = "CHANGED"

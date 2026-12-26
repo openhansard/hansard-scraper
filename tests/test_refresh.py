@@ -54,6 +54,7 @@ from enums import (
     ParticipantRole,
     PrintedPlaceRule,
     RefreshRunStatus,
+    RefreshStep,
     ReportType,
 )
 from exceptions import (
@@ -131,6 +132,8 @@ _SEAT_UPDATE_COLUMNS = (
     "sitting_count",
 )
 _UNREAD_REPORT_ID = 123
+_SLOW_RUN_ALERT_START = "Hansard refresh has taken"
+_QUICK_STEP_SECONDS = 60
 _UNREAD_DIVISION_ALERT_FRAGMENT = "new reports hold a division opening"
 _RESUMED_PROBE_START_DATE = date(2024, 9, 11)
 _STRONG_TEXT_RE = re.compile(r"<strong>[^<]+</strong>")
@@ -2969,3 +2972,114 @@ def test_a_failing_seat_step_rolls_the_month_back_and_leaves_no_printing(
         assert session.exec(select(LeavePeriodPrinting)).all() == []
         assert session.exec(select(LeavePeriod)).all() == []
         assert session.exec(select(SeatHolding)).all() == []
+
+
+@dataclass
+class _FakeClock:
+    seconds_per_step: float
+    now: float = 0
+
+    def monotonic(self) -> float:
+        now = self.now
+        self.now += self.seconds_per_step
+        return now
+
+
+def _get_slow_run_alerts(alerts: _AlertRecorder) -> list[str]:
+    return [
+        message
+        for message in alerts.messages
+        if message.startswith(_SLOW_RUN_ALERT_START)
+    ]
+
+
+def test_run_saves_the_seconds_of_every_step_and_a_quick_run_sends_no_slow_alert(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    monkeypatch.setattr(
+        refresh_runs, "monotonic", _FakeClock(_QUICK_STEP_SECONDS).monotonic
+    )
+
+    refresh_runs.populate_refresh_runs(scratch_session, _get_now(fake_parliament), None)
+
+    step_seconds = _get_only_refresh_run(scratch_engine).step_seconds
+    assert step_seconds is not None
+    assert set(step_seconds) == set(RefreshStep)
+    assert step_seconds[RefreshStep.SEARCH_MASKS] == _QUICK_STEP_SECONDS
+    assert _get_slow_run_alerts(alerts) == []
+
+
+def test_run_past_the_hour_sends_one_slow_alert(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    monkeypatch.setattr(refresh_runs, "monotonic", _FakeClock(1_000).monotonic)
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert len(_get_slow_run_alerts(alerts)) == 1
+    assert "66 minutes" in _get_slow_run_alerts(alerts)[0]
+
+
+def test_failed_run_keeps_the_seconds_of_the_steps_it_finished(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+
+    def populate_report_links_that_fails(session: Session) -> int:
+        raise RuntimeError("report links failure")
+
+    monkeypatch.setattr(
+        refresh_runs, "populate_report_links", populate_report_links_that_fails
+    )
+
+    with pytest.raises(RuntimeError):
+        refresh_runs.populate_refresh_runs(
+            scratch_session, _get_now(fake_parliament), None
+        )
+
+    refresh_run = _get_only_refresh_run(scratch_engine)
+    assert refresh_run.status == RefreshRunStatus.FAILED
+    assert refresh_run.step_seconds is not None
+    assert RefreshStep.SEARCH_VIEWS in refresh_run.step_seconds
+    assert RefreshStep.REPORT_LINKS not in refresh_run.step_seconds
+
+
+def test_step_times_that_cannot_be_saved_do_not_fail_the_run(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    update_refresh_run = CRUDRefreshRun.update
+
+    def raise_while_running(crud: CRUDRefreshRun, refresh_run: RefreshRun) -> None:
+        if refresh_run.status == RefreshRunStatus.RUNNING:
+            raise SQLAlchemyError(_DATABASE_ERROR)
+        update_refresh_run(crud, refresh_run)
+
+    monkeypatch.setattr(CRUDRefreshRun, "update", raise_while_running)
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert _get_only_refresh_run(scratch_engine).step_seconds is None
+    _assert_success_pinged(alerts)

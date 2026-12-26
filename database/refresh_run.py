@@ -43,6 +43,9 @@ class RefreshRun(SQLModel, table=True):
     figures: Optional[dict[str, object]] = Field(
         default=None, sa_column=Column(JSONB, nullable=True)
     )
+    step_seconds: Optional[dict[str, int]] = Field(
+        default=None, sa_column=Column(JSONB, nullable=True)
+    )
     halt_reason: Optional[str] = Field(
         default=None, sa_column=Column(Text, nullable=True)
     )

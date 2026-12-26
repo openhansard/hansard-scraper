@@ -9,13 +9,17 @@ _ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 _DOWN_REVISION = "c93f77e499cc"
 _REVISION = "b8e2f4a61c03"
 _CREATE_TABLE = "CREATE TABLE"
+_STEP_SECONDS_DOWN_REVISION = "59eef13a85ed"
+_STEP_SECONDS_REVISION = "7c1e5a9d3f42"
 
 
-def _get_upgrade_sql() -> str:
+def _get_upgrade_sql(
+    down_revision: str = _DOWN_REVISION, revision: str = _REVISION
+) -> str:
     output = io.StringIO()
     command.upgrade(
         Config(str(_ALEMBIC_INI), output_buffer=output),
-        f"{_DOWN_REVISION}:{_REVISION}",
+        f"{down_revision}:{revision}",
         sql=True,
     )
     return output.getvalue()
@@ -37,6 +41,14 @@ def test_upgrade_creates_only_refresh_run() -> None:
     for line in upgrade_sql.splitlines():
         if "UPDATE" in line:
             assert "alembic_version" in line
+
+
+def test_step_seconds_upgrade_adds_one_nullable_column() -> None:
+    upgrade_sql = _get_upgrade_sql(_STEP_SECONDS_DOWN_REVISION, _STEP_SECONDS_REVISION)
+
+    assert upgrade_sql.count("ALTER TABLE") == 1
+    assert "ALTER TABLE refresh_run ADD COLUMN step_seconds JSONB;" in upgrade_sql
+    assert "DROP" not in upgrade_sql
 
 
 def test_migration_chain_has_one_head() -> None:
