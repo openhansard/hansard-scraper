@@ -196,7 +196,8 @@ Eight references cover the data and pipeline:
 
 - [Data dictionary](docs/data-dictionary.md): what each table and field means, the report types, and data caveats.
 - [Parsing internals](docs/parsing.md): quirks of the source HTML. Read it before changing the parser.
-- [Vision](docs/vision.md): the project's goals and the current figure for each.
+- [Vision](docs/vision.md): who the project is for, what it aims to do, and what it leaves out.
+- [Progress](docs/progress.md): the state of each goal, the open work, and the current figures.
 - [Benchmark](docs/benchmark.md): the comparison with other Singapore Hansard tools, with sources.
 - [Daily refresh](docs/refresh.md): what the refresh fetches, its alerts, and its halts.
 - [Rebuild from a stored copy](docs/rebuild.md): what the rebuild reads, how to run it, and what it lacks.

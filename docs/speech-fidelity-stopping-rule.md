@@ -25,9 +25,9 @@ Boundary cases:
 - A `mangled_label` that names the wrong person, as F7's `****Mr X** :**` shape does in reports 22647, 22650 and 43315, is `wrong_speaker` and goes in Tier A.
 - A chamber event credited to a speaker is Tier A, matching the 14 October non-speech repair. Round 1 scored this shape both ways (884024 as wrong_speaker, 779727 as accepted); score it as Tier A from round 2 on. Reader files from round 2 and earlier call it `stage_direction_credited`. A direction cut out of a paragraph into a row of its own, with no speaker and kind CHAMBER_EVENT, is correct, and its place inside the paragraph is lost by design (ADR 0007), so a reader does not flag that.
 - A first reading collapsed under its presenter ("presented by the Minister ...; read the First time") is Tier A. Round 2's aggregator scored it as accepted, by analogy with the motion mover tag; the overnight brief of 15 October 2026 rules otherwise, consistent with ADR 0007, which gives the same text no speaker. Where the source tags a whole block `(proc text)`, the parser gives it no speaker and kind PROCEDURAL. A first reading the source does not tag stays credited to its presenter and counts.
-- A heading (524 rows of `#### [... in the Chair]`, 1,978 italic titles) or a bare time stamp (1,262 rows) credited to a speaker is Tier C. List them with counts in `docs/vision.md`.
+- A heading (524 rows of `#### [... in the Chair]`, 1,978 italic titles) or a bare time stamp (1,262 rows) credited to a speaker is Tier C. List them with counts in `docs/progress.md`.
 
-The 1% bound for Tier A beats the published peer figures in `docs/vision.md` and `sweep-ideas/report.md`: the Knesset corpus's 98.3% hand-checked speaker-name correctness (1.7% error), and GermaParl v2's 0.6% wrong speaker plus 0.64% missing.
+The 1% bound for Tier A beats the published peer figures in `docs/progress.md` and `sweep-ideas/report.md`: the Knesset corpus's 98.3% hand-checked speaker-name correctness (1.7% error), and GermaParl v2's 0.6% wrong speaker plus 0.64% missing.
 
 ## How to measure
 
@@ -61,7 +61,7 @@ Tier A classes never go on the list this way. Each is fixed, or listed report by
 The loop stops when all of these hold:
 1. Tier A's weighted upper bound, by characters, is ≤ 1% on the pooled rounds.
 2. Tier B's weighted upper bound, by characters, is ≤ 2%, and both detectors' pipeline rates are below their source typo rates.
-3. Every remaining class, Tier C included, is listed with its corpus count under "Where more work stops paying" in `docs/vision.md`.
+3. Every remaining class, Tier C included, is listed with its corpus count under "Where more work stops paying" in `docs/progress.md`.
 
 If round 6 ends first, stop anyway and report which gate failed and by how much.
 

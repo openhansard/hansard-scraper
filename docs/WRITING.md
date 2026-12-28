@@ -8,7 +8,7 @@ Work in this order. Find the document's reader, apply the nine principles, apply
 
 The repo holds two kinds of document ([ADR 0021](adr/0021-living-docs-describe-the-current-state.md)).
 
-- Living documents say how things stand now and are kept up to date: `CLAUDE.md`, `STYLE.md`, `README.md`, `CONTRIBUTING.md`, and the reference docs in `docs/` (`vision.md`, `data-loss-register.md`, `data-dictionary.md`, `scripts.md`, `refresh.md`, `parsing.md`, `coverage-gaps.md`, `office-dates.md`, `benchmark.md` and this guide). Every rule here applies to them.
+- Living documents say how things stand now and are kept up to date: `CLAUDE.md`, `STYLE.md`, `README.md`, `CONTRIBUTING.md`, and the reference docs in `docs/` (`vision.md`, `progress.md`, `data-loss-register.md`, `data-dictionary.md`, `scripts.md`, `refresh.md`, `parsing.md`, `coverage-gaps.md`, `office-dates.md`, `benchmark.md` and this guide). Every rule here applies to them.
 - Dated records say what was known on their date: the reports in `docs/report/`, the ADRs in `docs/adr/`, and the refine-loop logs. Once written, their content is not rewritten. A new dated record follows this guide, except that it keeps the dates of what it reports.
 
 ## What you must not change
@@ -24,7 +24,8 @@ The repo holds two kinds of document ([ADR 0021](adr/0021-living-docs-describe-t
 | Reader | Documents | What they already know |
 |---|---|---|
 | An agent or contributor writing code here | `CLAUDE.md`, `STYLE.md`, `docs/scripts.md` | Python, Postgres, SQLModel and Alembic. Not Hansard, Singapore's Parliament, or how this archive was built. |
-| The maintainers, deciding what to work on next | `docs/vision.md` | Everything about the project. They want the current state of each objective, the open gaps, and the figures that measure them. |
+| Anyone who wants to know what the project is for | `docs/vision.md` | Nothing about Hansard or code. Keep it short, in plain words, with no figures that change and no names from the code. |
+| The maintainers, deciding what to work on next | `docs/progress.md` | Everything about the project. They want the current state of each objective, the open gaps, and the figures that measure them. |
 | A contributor or researcher who wants to know what the data holds and what it loses | `docs/data-loss-register.md`, `docs/data-dictionary.md`, `docs/refresh.md`, `docs/parsing.md`, `docs/coverage-gaps.md`, `docs/office-dates.md`, `docs/benchmark.md` | Databases and, often, how Parliament works. Not this archive's words or its pipeline. |
 | A developer building their own Hansard tool | `docs/sprs.md` | HTTP and JSON. Not SPRS's request formats, ids, or source gaps. |
 | Someone opening the repo for the first time | `README.md`, `CONTRIBUTING.md` | Nothing about the project. |

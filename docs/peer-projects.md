@@ -97,7 +97,7 @@ LiPaD stores `speaker-link-confidence` per speech from a strict-to-loose cascade
 
 ### E. Smaller techniques
 
-- **Name history within a debate.** ParlParse's `disambiguate_from_history` resolves an ambiguous surname to the most recent matching speaker in the debate, skipping the one just before. We use the same idea for deputy speakers only. Unlinked speaker strings hold 0.76% of body text, and [vision.md](vision.md) rules resolver tuning past the point of value.
+- **Name history within a debate.** ParlParse's `disambiguate_from_history` resolves an ambiguous surname to the most recent matching speaker in the debate, skipping the one just before. We use the same idea for deputy speakers only. Unlinked speaker strings hold 0.76% of body text, and [progress.md](progress.md) rules resolver tuning past the point of value.
 - **Roster-gated bare-name labels.** congressional-record compiles that day's member list into the turn regex; a Malaysian parser scans for every known name. We refuse unbolded "Mr Tan:" because it is often a quoted line; gating it on the report's "MPs Speaking" header would accept it. Only 116 such lines in 81 reports exist, so the payoff is small.
 - **Title-gated surname fallback.** ParlParse tries a surname-only match only when a title was stripped.
 - **Source patches.** ParlParse keeps hand fixes as diffs applied to the cached source, which is never edited.

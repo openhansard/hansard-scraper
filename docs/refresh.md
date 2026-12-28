@@ -504,7 +504,7 @@ The backfill ran on production. Before it, `scripts/load_heads_of_state.py` inse
 
 Run 3's row is `FAILED` with zero counts, because the orchestrator closed it by hand after it committed September 2025, so its rows are counted in no `refresh_run` row. Run 4 holds October 2025 to October 2026 and is `SUCCEEDED`. Run 5, a plain `python refresh.py`, is `SUCCEEDED` with 0 rows added and 300 reports re-checked.
 
-`hansard_replica` holds no Parliament 15 rows, and the backfill leaves it alone. `scripts/attribution_text_share.py` only reads. Step 5 ran on production, not on the replica. Its figures file is `docs/figures/2026-10-19-backfill-15.txt`, and the entry in `docs/vision.md` ("Measuring progress") gives its figures.
+`hansard_replica` holds no Parliament 15 rows, and the backfill leaves it alone. `scripts/attribution_text_share.py` only reads. Step 5 ran on production, not on the replica. Its figures file is `docs/figures/2026-10-19-backfill-15.txt`, and the entry in `docs/progress.md` ("Measuring progress") gives its figures.
 
 ## Write role SQL
 
