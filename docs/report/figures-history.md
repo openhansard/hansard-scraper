@@ -221,3 +221,38 @@ The language-note fix `69476f4` removed a leading `_` from 2,608 rows in 792 rep
 Write #12 was to release 53 reports, held 7 under D1, and released 46, leaving 19. Write #9 released 60 reports after a block-by-block review of each one's stored rows against the parse found the parse better in all 60. Writes #8 and #9 re-parsed everything that could be re-parsed safely.
 
 Dropping text before the first speaker was a project choice until ADR 0008 reversed it on 15 October 2026. The 14 October non-speech repair gave no speaker to lines after procedural text, whole-line editorial notes, and "rose" directions; it still left 83 "Certificate of Urgency handed in." rows.
+
+### Figures replaced on 28 December 2026
+
+The three numbers for Parliaments 0 to 11 stood at write #13: 515,789 / 521,752 = 98.86%, 515,789 / 609,915 = 84.57% and 181,081,186 / 186,124,265 = 97.29% ([figures](../figures/2026-11-02-write13.txt)). The figures of 25 December 2026 replace them. The all-rows rate and text share now count rows with no label that name a member through `data/unlabelled_speech.json`. In Parliaments 12 to 15 the all-rows rate fell between the figures of 24 and 25 December, when the Budget heading write added rows with no speaker.
+
+Where the body text goes, Parliaments 0 to 11, stored after write #3: 97.35% in linked rows, 0.67% in rows with an unlinked speaker string, 0.05% in ADR-excluded rows, 1.63% in rows with no speaker, 0.11% in reports with no rows, and 0.19% dropped inside reports that have rows.
+
+Whole-table rows by kind after write #5 ([ADR 0009](../adr/0009-speech-kind-column.md)). The counts separate speech with no speaker from non-speech rows. A row with a speaker is always SPEECH.
+
+| Kind | Rows, stored after write #5 |
+| --- | --- |
+| SPEECH, speaker known | 950,014 |
+| SPEECH, speaker NULL | 488 |
+| PROCEDURAL | 50,381 |
+| CHAMBER_EVENT | 5,838 |
+| EDITORIAL_NOTE | 3,186 |
+| DOCUMENT_TEXT | 5,388 |
+| HEADING | 12,358 |
+| UNCLASSIFIED | 20,784 |
+| kind NULL (reports write #3 did not rebuild) | 2,275 |
+
+The latest stored figures for Parliaments 12 to 14 are after write #8 ([figures](../figures/2026-10-18-write8.txt)); Parliament 15 is after its backfill (counted on 19 October 2026, [figures](../figures/2026-10-19-backfill-15.txt)). `scripts/attribution_text_share.py` uses the same filters as the headline.
+
+| Scope | ADR 0001 rate | All-rows rate | Text share |
+|---|---|---|---|
+| Parliament 12, stored after write #8 | 82,994 / 83,600 = 99.28% | 82,994 / 87,272 = 95.10% | 29,291,515 / 29,681,714 = 98.69% |
+| Parliament 13, stored after write #8 | 133,042 / 134,514 = 98.91% | 133,042 / 139,601 = 95.30% | 41,854,202 / 42,329,888 = 98.88% |
+| Parliament 14, stored after write #8 | 207,422 / 208,869 = 99.31% | 207,422 / 215,116 = 96.42% | 59,434,269 / 60,053,202 = 98.97% |
+| Parliament 15, stored after the backfill | 62,050 / 62,292 = 99.61% | 62,050 / 63,909 = 97.09% | 17,789,377 / 17,926,064 = 99.24% |
+
+The class census lost five rows whose count is now 0: chair notes and footnote digits (the 5 in report 23268 are stored as "[1]" to "[5]"), the footnote run in 23268, the captions of 23627 and 43250, and this one. On 28 December 2026 no report on production had markdown and no speech row.
+
+| Class | Rows | Reports | Countable characters | Harm |
+|---|---|---|---|---|
+| Reports with markdown and no rows: 22 hold prose a person said or wrote (94,547 characters; 14 ministers' addenda to the President's Address with no label, 8 other addenda, 33574 alone 27,467), 16 hold procedural records or first readings (2,500), 664 are appendix stubs, assent lists, adjournment records, and order-read stubs | 0 | 702 | 220,800 (208,633 in Parliaments 0 to 11) | Lost text for the 22; the rest are stubs and records |

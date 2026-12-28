@@ -80,7 +80,7 @@ Over all eras, test 3 resolves 2,686 of 2,703 passed Bills (99.4%), and 2,503 of
 
 What is left:
 
-- 17 passed Bills have no outcome (9, 7, and 1 across the three eras). For 15, a Hansard assent notice names the Bill but `apply_bill_assents` refuses the line, so no row stores the link: 9 print a title the Bill does not hold (2 renamed Bills, 2 dropped sequence numbers, 4 misprints and 1 title split across lines), 4 print no single assent date, 1 prints a date a year before its notice, and 1 prints only the long title. One awaits the Gazette (24/2026, last read 3 November 2026). The other is the Trade Unions Bill, read the third time and passed on 13 May 1960. No assent notice, Act history or repealed list names it, the Trade Unions Act's history has no 1960 law, and one secondary account says the government withdrew the Bill after it passed. The 1960 Government Gazette would settle it.
+- 17 passed Bills have no outcome (9, 7, and 1 across the three eras). Only 2 of them are open on the residue list. For the other 15, a Hansard assent notice names the Bill but `apply_bill_assents` refuses the line, so no row stores the link: 9 print a title the Bill does not hold (2 renamed Bills, 2 dropped sequence numbers, 4 misprints and 1 title split across lines), 4 print no single assent date, 1 prints a date a year before its notice, and 1 prints only the long title. One awaits the Gazette (24/2026, last read 3 November 2026). The other is the Trade Unions Bill, read the third time and passed on 13 May 1960. No assent notice, Act history or repealed list names it, the Trade Unions Act's history has no 1960 law, and one secondary account says the government withdrew the Bill after it passed. The 1960 Government Gazette would settle it.
 - 625 passed Bills are named in no current Act's Legislative History, and 10 of them still reach their Act through the Act's own record. 161 are Supply Bills, 19 are repeal Bills, 213 more link to the page SSO keeps for their repealed Act, and 11 passed from 4 August 2026. Of the other 221, 184 were last read before 1980, most likely for Acts repealed before 1985, the first year SSO's repealed list covers.
 - Of the 13 Bills passed from 4 August 2026, 2 have a history link (17/2026 and 22/2026) and 12 hold an eGazette Acts Supplement row. The SSO copies date from 13 November 2026 and the eGazette copies from 6 December 2026. A fresh SSO read would place most of the other 11, but not 16/2026 or 19/2026, which amend Acts SSO prints as enacted, or 20/2026, which makes a new Act. None is yet listed as passed, not yet in force.
 - `scripts/remove_excluded_reports.py` refuses a report that a `recorded_dissent` or `partyaffiliation` row cites.
@@ -93,7 +93,7 @@ What is left:
 
 The project is not done. Tests 1 to 9 pass, test 7 with a listed residue. Takedowns answer 410 by design. Test 10 is met: the 14th scheduled success in a row came on 5 November 2026, and its deliberate-failure alert test passes. Tests 11 to 13, added on 11 December 2026, cover the site. Test 11 passes on simulated sessions only, test 12 passes on upkeep and is not met on cover, and test 13 passes: every stored report served on 19 December 2026.
 
-Rerun the checks below before claiming any objective is met, and replace the current figures when they move. Move replaced figures and write history to [figures-history.md](report/figures-history.md). The corpus held 41,801 reports when this section was written on 17 October 2026, and 46,963 on 3 December 2026.
+Rerun the checks below before claiming any objective is met, and replace the current figures when they move. Move replaced figures and write history to [figures-history.md](report/figures-history.md). The corpus held 41,801 reports when this section was written on 17 October 2026, and 46,965 on 28 December 2026.
 
 Tier A errors corrupt the speaker index: wrong speaker, lost, duplicated, or reordered text, a chamber event credited to a speaker, or a first reading credited to its presenter ([tier definitions](speech-fidelity-stopping-rule.md#tiers)). Tier B errors break word and phrase search; Tier C errors include markup residue, headings, and time stamps.
 
@@ -106,24 +106,24 @@ Next work addresses the project's missed gaps; source limits and project choices
 - The project missed these, and they are the next work:
 
   1. After write #12, 19 reports kept rows from an older parser. Report 31718 left the list on 11 December 2026, and 26696 left it on 21 December 2026 with the office-label write ([ADR 0029](adr/0029-office-label-naming-its-holder-credits-the-member.md)). 37959 left `data/held_fresh_parse.json` in the change of [ADR 0030](adr/0030-a-checked-list-of-turns-starts-a-turn-at-a-damaged-label.md), so 16 were on the list, and the wrong-credits write of 21 December 2026 rebuilt it. The parser fixes of 22 December 2026 took 6 of the 16 off the list and added 3 D1 holds, and the maintainers' ruling of the same day released 38102 as parsed, so 12 are on it. The held-report write of 22 December 2026 rebuilt the 7; each of the 12 needs a parser fix, a ruling or accepted link drift. The plan, the stored rows of every rebuilt report and two full `pg_dump` backups from before the guarded re-parse of 13 October 2026 were kept outside the repo; they are temporary unless moved.
-  2. The stored rows drop 0.19% of body text inside reports with rows (after write #3). Headings, time stamps, chair annotations, and question numbers still get no row (decision review, finding 7, open). The split between the remaining classes is not measured.
-  3. Unbolded speaker labels and lists inherit the last speaker. An unbolded office label that names its holder is read in every older-system report since the office-label write of 21 December 2026 ([ADR 0029](adr/0029-office-label-naming-its-holder-credits-the-member.md)). Labels no rule can read are credited from a checked list since the wrong-credits write of 21 December 2026. ADR 0027 also leaves 2 rows in 26810 and 26932 alone, where an answer's label sits in the middle of a question row. Also open are lists inside a member's speech, 83 "Certificate of Urgency handed in." rows, 4 rows in two stale reports (26467, 27699) that the non-speech repair could not match, and 6 rows of a Budget statement in report 22691 resumed after a suspension, which have no speaker where they were credited to Mr Speaker. Annex tables after a heading are ministers' own tables in written answers and stay with them. [ADR 0030](adr/0030-a-checked-list-of-turns-starts-a-turn-at-a-damaged-label.md) lists 78 turns (224 rows in 44 reports) for credit: the 181 rows two readers read, 35 rows a second search found, and 8 rows in 37959 that the parser now reads without the list. The list is a floor, and a label damaged in another way may still be hidden.
-  4. Glued and split words, markup residue, lost text, and wrong speakers remain in the speech fidelity loop ([speech-fidelity-loop.md](report/speech-fidelity-loop.md)). Open work includes paragraphs cut inside `<pre>` blocks, the 5 footnote-digit rows of report 23268, and review findings 6 to 13: the Tier C heading exemption, text dropped with no row, column numbers, vernacular marking, row identity, the 1,568-report rebuild sample, `footNote` and `mpNames`, and small points. The loop stops when Tier A's weighted upper bound by characters is 1% or less, Tier B's is 2% or less with both detectors below source typo rates, and every remaining class is listed with its corpus count here. Round 6 is a cap.
+  2. The stored rows drop 0.18% of body text inside reports with rows (25 December 2026). Headings, time stamps, chair annotations, and question numbers still get no row (decision review, finding 7, open). The split between the remaining classes is not measured.
+  3. Unbolded speaker labels and lists inherit the last speaker. An unbolded office label that names its holder is read in every older-system report since the office-label write of 21 December 2026 ([ADR 0029](adr/0029-office-label-naming-its-holder-credits-the-member.md)). Labels no rule can read are credited from a checked list since the wrong-credits write of 21 December 2026. ADR 0027 also leaves 2 rows in 26810 and 26932 alone, where an answer's label sits in the middle of a question row. Also open are lists inside a member's speech, the row "Certificate of Urgency handed in" of report 40961, which has no full stop and is still credited to a member, 4 rows in two stale reports (26467, 27699) that the non-speech repair could not match, and 6 rows of a Budget statement in report 22691 resumed after a suspension, which have no speaker where they were credited to Mr Speaker. Annex tables after a heading are ministers' own tables in written answers and stay with them. [ADR 0030](adr/0030-a-checked-list-of-turns-starts-a-turn-at-a-damaged-label.md) lists 78 turns (224 rows in 44 reports) for credit: the 181 rows two readers read, 35 rows a second search found, and 8 rows in 37959 that the parser now reads without the list. The list is a floor, and a label damaged in another way may still be hidden.
+  4. Glued and split words, markup residue, lost text, and wrong speakers remain in the speech fidelity loop ([speech-fidelity-loop.md](report/speech-fidelity-loop.md)). Open work includes paragraphs cut inside `<pre>` blocks, and review findings 6 to 13: the Tier C heading exemption, text dropped with no row, column numbers, vernacular marking, row identity, the 1,568-report rebuild sample, `footNote` and `mpNames`, and small points. The loop has stopped at round 6, its cap, because its rule holds: Tier A's weighted upper bound by characters is 1% or less, Tier B's is 2% or less with both detectors below source typo rates, and every remaining class is listed with its corpus count here.
   5. The ADR 0001 rule that drops speaker strings starting with "_" also drops real names written with a leading underscore. Round 0 removed the stray `__` from 33 such labels, "__Dr Teo Ho Pin" among them. One name is left, `_S_ hawn Huang Wei Zhong (Jurong)` on 2 rows; the other 10 strings starting with "_" are italic headings.
-  6. In report 24248 Gan Kim Yong's label merged into the heading, so the fallback start line once dropped his opening speech. The parser keeps it as 30 rows with no speaker and kind SPEECH (`052540d`), stored after write #3. The record prints no label for it, so the rows keep no label; `data/unlabelled_speech.json` credits them to Gan Kim Yong, and stage 8 stores the credit as a `speaker_id` once the write runs. The report is on the per-report Tier A list in [data-loss-register.md](data-loss-register.md).
-  7. After write #3, for 465 stored rows in ten reports the speaker is known to be wrong. The right speaker is known for all of them except the 7 rows of 42017, a notice of motion that no member spoke, and it is not stored. The rows are unlinked. The ranges file now names the right member for nine of the ten reports, and stage 8 credits the rows without storing a label; 42017 stays out of the file.
+  6. In report 24248 Gan Kim Yong's label merged into the heading, so the fallback start line once dropped his opening speech. The parser keeps it as 30 rows with no speaker and kind SPEECH (`052540d`), stored after write #3. The record prints no label for it, so the rows keep no label; `data/unlabelled_speech.json` credits them to Gan Kim Yong, and all 30 rows store the credit as a `speaker_id`. The report is on the per-report Tier A list in [data-loss-register.md](data-loss-register.md).
+  7. For 465 stored rows in ten reports the printed label was known to be wrong, so the rows carry no label. Nine of the ten reports credit theirs to the right member through `data/unlabelled_speech.json`. The other 7 rows, in 42017, are a notice of motion that no member spoke, and stay uncredited.
 
 ### The three numbers
 
 Three numbers measure how much of the record is linked to a member: the ADR 0001 rate, the all-rows rate, and text share. `scripts/attribution_text_share.py` prints all three for Parliaments 0 to 11. Parliament 0 is the Legislative Assembly, 1955 to 1965. Its three elected terms are in the `legislative_assembly` table. Quote all three together. Never quote the first on its own.
 
-| Metric | What it counts | Stored after write #13 ([figures](figures/2026-11-02-write13.txt)) |
+| Metric | What it counts | Stored, 25 December 2026 ([figures](figures/2026-12-25-budget-subject-headings.txt)) |
 |---|---|---|
-| ADR 0001 rate | Linked rows / rows with a speaker string, minus "hon. Member(s)" and strings starting with "(" or "_" ([ADR 0001](adr/0001-attribution-denominator.md)) | 515,789 / 521,752 = 98.86% |
-| All-rows rate | Linked rows and credited rows / every speech row, NULL-speaker rows included. A credited row has no label and a `speaker_id` | 515,789 / 609,915 = 84.57% |
-| Text share | Characters of body text in a linked or credited row / characters of body text in every report with markdown, including reports with no rows. The denominator leaves out the report header fields (`Title:`, `MPs Speaking:`); the script (`efa477d`) leaves the `(proc text)` tag out of the count | 181,081,186 / 186,124,265 = 97.29% |
+| ADR 0001 rate | Linked rows / rows with a speaker string, minus "hon. Member(s)" and strings starting with "(" or "_" ([ADR 0001](adr/0001-attribution-denominator.md)) | 515,691 / 521,570 = 98.87% |
+| All-rows rate | Linked rows and credited rows / every speech row, NULL-speaker rows included. A credited row has no label and a `speaker_id` | 515,933 / 609,835 = 84.60% |
+| Text share | Characters of body text in a linked or credited row / characters of body text in every report with markdown, including reports with no rows. The denominator leaves out the report header fields (`Title:`, `MPs Speaking:`); the script (`efa477d`) leaves the `(proc text)` tag out of the count | 181,186,234 / 186,101,655 = 97.36% |
 
-A row with no label and a `speaker_id` counts as linked in the all-rows rate and the text share, and stays out of the ADR 0001 rate, which is about labels. The table has no credited rows: credits from `data/unlabelled_speech.json` await a write (458 rows in 9 reports, plus 30 rows of 24248). The script logs credits separately, with JSON fields `credited_row_count` and `credited_character_count` beside linked counts.
+A row with no label and a `speaker_id` counts as linked in the all-rows rate and the text share, and stays out of the ADR 0001 rate, which is about labels. The table counts 242 such credited rows in Parliaments 0 to 11, and the whole speech table held 544 in 11 reports on 28 December 2026. The script logs credits separately, with JSON fields `credited_row_count` and `credited_character_count` beside linked counts.
 
 Write #13 gave the clerk's record of a paper handed in, such as "Certificate of Urgency handed in.", no speaker and kind PROCEDURAL (`51ef90d`; the "A record that a paper was handed in" row in the [data loss register](data-loss-register.md)). It changed the speaker of 122 rows in 116 reports, all in Parliaments 0 to 11. After write #13 the speech table holds 1,115,837 rows.
 
@@ -131,21 +131,21 @@ Text share measures objectives 2 and 4 together: the record retrievable by speak
 
 Text share overstates too. The [second audit](report/north-star-audit-2026-10-13.md), counted on 13 October 2026, found it about 1.7 points high: its denominator is the markdown after the parser's own start line, so text html2text lost is invisible, and a report collapsed to one speaker counts its whole body as attributed. Its strict text share is 95.12%, and about 94.6% after hand-checked precision. None of the three numbers says whether a link is right.
 
-Where the body text goes, Parliaments 0 to 11, stored after write #3: 97.35% in linked rows, 0.67% in rows with an unlinked speaker string, 0.05% in ADR-excluded rows, 1.63% in rows with no speaker, 0.11% in reports with no rows, and 0.19% dropped inside reports that have rows. Every step that changes or drops source text, with its cost, whether it can be undone and who decided it, is in [data-loss-register.md](data-loss-register.md).
+Where the body text goes, Parliaments 0 to 11, on 25 December 2026: 97.32% in linked rows, 0.04% in credited rows with no label, 0.23% in rows with an unlinked speaker string, 0.02% in ADR-excluded rows, 2.21% in rows with no speaker, 0.00% in reports with no rows, and 0.18% dropped inside reports that have rows. Every step that changes or drops source text, with its cost, whether it can be undone and who decided it, is in [data-loss-register.md](data-loss-register.md).
 
-Whole-table rows by kind after write #5 ([ADR 0009](adr/0009-speech-kind-column.md)). The counts separate speech with no speaker from non-speech rows. A row with a speaker is always SPEECH.
+Whole-table rows by kind on production, 28 December 2026 ([ADR 0009](adr/0009-speech-kind-column.md)). The counts separate speech with no speaker from non-speech rows. A row with a speaker is SPEECH, unless its kind is NULL.
 
-| Kind | Rows, stored after write #5 |
+| Kind | Rows |
 | --- | --- |
-| SPEECH, speaker known | 950,014 |
-| SPEECH, speaker NULL | 488 |
-| PROCEDURAL | 50,381 |
-| CHAMBER_EVENT | 5,838 |
-| EDITORIAL_NOTE | 3,186 |
-| DOCUMENT_TEXT | 5,388 |
-| HEADING | 12,358 |
-| UNCLASSIFIED | 20,784 |
-| kind NULL (reports write #3 did not rebuild) | 2,275 |
+| SPEECH, speaker known | 1,016,181 |
+| SPEECH, speaker NULL | 542 |
+| PROCEDURAL | 53,146 |
+| CHAMBER_EVENT | 6,191 |
+| EDITORIAL_NOTE | 3,662 |
+| DOCUMENT_TEXT | 5,265 |
+| HEADING | 20,207 |
+| UNCLASSIFIED | 21,158 |
+| kind NULL (12 reports, 9 of them held) | 468 |
 
 ### What "parsed" means in each check
 
@@ -163,18 +163,18 @@ The only correctness evidence is by hand. The first hand check after write #10 f
 
 ### Parliaments 12 to 15, beside the headline
 
-The latest stored figures for Parliaments 12 to 14 are after write #8 ([figures](figures/2026-10-18-write8.txt)); Parliament 15 is after its backfill (counted on 19 October 2026, [figures](figures/2026-10-19-backfill-15.txt)). `scripts/attribution_text_share.py` uses the same filters as the headline.
+The latest stored figures are of 25 December 2026 ([figures](figures/2026-12-25-budget-subject-headings.txt)). `scripts/attribution_text_share.py` uses the same filters as the headline.
 
 | Scope | ADR 0001 rate | All-rows rate | Text share |
 |---|---|---|---|
-| Parliament 12, stored after write #8 | 82,994 / 83,600 = 99.28% | 82,994 / 87,272 = 95.10% | 29,291,515 / 29,681,714 = 98.69% |
-| Parliament 13, stored after write #8 | 133,042 / 134,514 = 98.91% | 133,042 / 139,601 = 95.30% | 41,854,202 / 42,329,888 = 98.88% |
-| Parliament 14, stored after write #8 | 207,422 / 208,869 = 99.31% | 207,422 / 215,116 = 96.42% | 59,434,269 / 60,053,202 = 98.97% |
-| Parliament 15, stored after the backfill | 62,050 / 62,292 = 99.61% | 62,050 / 63,909 = 97.09% | 17,789,377 / 17,926,064 = 99.24% |
+| Parliament 12 | 82,705 / 83,258 = 99.34% | 82,751 / 88,540 = 93.46% | 29,317,138 / 29,681,522 = 98.77% |
+| Parliament 13 | 133,034 / 134,506 = 98.91% | 133,080 / 142,114 = 93.64% | 41,870,922 / 42,329,498 = 98.92% |
+| Parliament 14 | 207,422 / 208,869 = 99.31% | 207,632 / 218,010 = 95.24% | 59,490,743 / 60,053,208 = 99.06% |
+| Parliament 15 | 65,966 / 66,210 = 99.63% | 65,966 / 68,321 = 96.55% | 18,878,034 / 19,020,427 = 99.25% |
 
 The newer-system load has 5 unlinked "Mdm Speaker" misprints for "Mdm Deputy Speaker" (counted on 14 October 2026). [ADR 0002](adr/0002-role-holder-attribution.md) defines the role-holder rules. Whole-table source-gap counts are under "Next work and other gaps".
 
-Only 2 attendance rows remain unlinked: A.V. Winslow's, because he has no `Speaker` row (counted on 2 November 2026). A hand alias links the Andrew Fong row to Fong Sip Chee. The Parliament 15 backfill log counts 4,106 new attendance rows, all linked.
+No attendance row is unlinked (counted on 28 December 2026). A hand alias links the Andrew Fong row to Fong Sip Chee. The Parliament 15 backfill log counts 4,106 new attendance rows, all linked.
 
 The load's decisions, run order, judgement calls, and evidence are in [post-2012-load.md](report/post-2012-load.md).
 
@@ -195,7 +195,7 @@ The done tests cover every record up to 15 April 2025, the end of Parliament 14,
 | 9. App served publicly over the whole corpus | Pass. The site and API run as one container, and on 23 October 2026 the home page and `/api/coverage` answered without a login. Every stored report served on 19 December 2026 (test 13); takedowns answer 410 by design. [App audit](report/north-star-audit-2026-10-17.md#app). |
 | 10. Freshness: 14 unattended successful runs in a row, and one deliberate failure that alerts | Met. The reader's dates stay true only while the daily refresh keeps running, and this test measures that. The alert half passes: on 30 October 2026 a deliberate failure sent both the Telegram alert and the healthchecks.io failure ping. The run count, taken from `refresh_run` on production on 5 December 2026: 14 scheduled runs in a row succeeded from 23 October to 5 November. The runs of 13 November (a permission error) and 14 November (the minutes index answered with a challenge) failed, and every run since, 21 from 15 November to 5 December, succeeded. Each started within 61 seconds of 04:00 SGT (`0 20 * * *` UTC). [Refresh and alerts](refresh.md). |
 | 11. Tasks: a reader can complete the five tasks in hansard `docs/user-testing.md` on the live site | Pass on simulated sessions only. No session with a person has run. 34 scripted sessions ran the five tasks on the live site on 6 and 7 December 2026. The 2 failed tasks kept after review were one researcher who wanted an export. |
-| 12. Upkeep and cover: the maintainer's routine upkeep keeps the site's promises, and as far as possible someone else can keep them while the maintainer is away | Pass on upkeep, not met on cover. Upkeep is the daily refresh, the two home desktop timers, the monthly picture typing, the supervised Bill and Act link runs, the quarterly hand check, and the corrections log. The log is behind: its last row is 13 November 2026, and the Winslow links write of 5 December is not in it. On cover, a takedown works from a phone (hansard `docs/takedown.md`), but nobody other than the maintainer has the access to do one. |
+| 12. Upkeep and cover: the maintainer's routine upkeep keeps the site's promises, and as far as possible someone else can keep them while the maintainer is away | Pass on upkeep, not met on cover. Upkeep is the daily refresh, the two home desktop timers, the monthly picture typing, the supervised Bill and Act link runs, the quarterly hand check, and the corrections log. On cover, a takedown works from a phone (hansard `docs/takedown.md`), but nobody other than the maintainer has the access to do one. |
 | 13. Every report serves: each stored report answers 200 on the live site, or 410 for a takedown | Pass on 19 December 2026, with the 410 half not exercised. A run requested the page of every stored report on openhansard.sg, one a second, from 16:23 on 18 December to 08:44 on 19 December. 46,960 reports answered 200 in the run, the 133 without text among them. Five requests failed twice while the desktop running the check lost its network link, at 20:01 and 03:40, and each answered 200 when requested again the next morning. Every 200 page was larger than the 404 page, so none was the empty page a report address gets while the database cannot be reached, which answers 200 at the 404 page's size. On a sample of 89 reports, `/api/reports/<slug>`, which the page reads, answered 200 and matched the database. No report answered 410, so the takedown list names no stored report. A made-up slug answered 404 at the start and end of the run, and a well-formed slug with no report (`oral-answer-99999999`) answered 404 too. |
 
 ### Freshness check
@@ -206,7 +206,7 @@ Count the 14 latest `refresh_run` rows by `started_at`: all must be `SUCCEEDED` 
 
 Search uses a rum index, which cleared most of the search failure, and a second rum index on the sitting date of each speech row, which cleared the rest ([ADR 0010](adr/0010-speech-sitting-date-set-by-each-writer.md)). On production, relevance takes 0.12 to 6.28 s in every shape tested. With the API at hansard `b5608fb`, every date-order shape measured on production takes under 1 s: oldest first "government" 0.43 s and "housing" 0.22 s, newest first "government" 0.47 s, and a Parliament or one-year filter 0.05 to 0.10 s.
 
-A member's party changes inside a Membership (one `Speaker` row per person per Parliament) are stored in `partyaffiliation` and shown as numbered notes beside the party: 41 Memberships and 113 dated spans, each with a source (hansard `0cfea3f`, `83c8946`, `bb46fb8`). The app change is in hansard (`bb46fb8`, adjusted by `fd26361`), and the methods page describes the notes as shipped. Their display on production is unchecked.
+A member's party changes inside a Membership (one `Speaker` row per person per Parliament) are stored in `partyaffiliation` and shown as numbered notes beside the party: 41 Memberships and 113 dated spans, each with a source (hansard `0cfea3f`, `83c8946`, `bb46fb8`). The app change is in hansard (`bb46fb8`, adjusted by `fd26361`), and the methods page describes the notes as shipped. On 28 December 2026 production held the same 41 and 113, and the live API returned the notes of the one member checked (person 36).
 
 ### The residue behind test 7
 
@@ -226,7 +226,7 @@ Report 26696 left the parser-fix row because its held reason no longer stands. T
 
 Report 37959 left the parser-fix row because the listed turns of [ADR 0030](adr/0030-a-checked-list-of-turns-starts-a-turn-at-a-damaged-label.md) stop the parse from running Mr Govindaswamy's turn on over the two members after him. The wrong-credits write of 21 December 2026 rebuilt it.
 
-Once test 10 passes, the scraper is in upkeep, with the standing aim to credit every word uttered in parliament to the person who said it, even procedural speeches. It runs the daily refresh, fixes errors readers report, and fixes every kind of serious (Tier A) error a hand check finds, however few rows it touches. Accuracy work has no end point. A hand check runs once a quarter, and after any write that changes more than 1% of credited rows (hansard `docs/adr/0009-ai-readers-person-judges-flags.md`).
+Test 10 has passed, so the scraper is in upkeep, with the standing aim to credit every word uttered in parliament to the person who said it, even procedural speeches. It runs the daily refresh, fixes errors readers report, and fixes every kind of serious (Tier A) error a hand check finds, however few rows it touches. Accuracy work has no end point. A hand check runs once a quarter, and after any write that changes more than 1% of credited rows (hansard `docs/adr/0009-ai-readers-person-judges-flags.md`).
 
 ### Where more work stops paying
 
@@ -239,16 +239,11 @@ The stopping rule requires a count for every remaining class. This census uses m
 | Italic title stored as a SPEECH row (60 of 60 read were headings) | 9,782 | 1,094 | 293,008 | Tier C |
 | Of those, an italic title that closes a member's run and is credited to the previous member | 2,281 | 157 | 49,933 | Tier C |
 | Bare time stamp credited to a speaker | 51 | 51 | 427 | Tier C |
-| "#### [... in the Chair]" credited to a speaker | 0 | 0 | 0 | None left |
 | `<pre>` table stored one row per line (about 15,500 of the rows are real tables) | 18,591 | 863 | 388,269 | Tier C |
 | Prose cut across rows inside `<pre>`, a lower bound (542 cuts) | 1,021 | 162 | 37,103 | Tier B |
-| Footnote digit glued to a word or number (`2f5cc5d`, `53eac45`); only 2 and 3 count as exponents, never after an apostrophe. Remaining stored rows counted on 26 October 2026 after `scripts/apply_footnote_markers.py` | 5 | 1 (23268) | not counted | Tier B |
 | Labels that are not people: headings 52 rows in 7 reports, a table caption and cell in 22806 (8), a report title in 32642 (5), junk such as a bold "Question" or "To ask" (48) | 113 | 15 | 9,081 | Tier A where the text is a member's or the chair's (about 7,000 characters), otherwise Tier C |
-| Member speech swallowed by a footnote run (23268, rebuilt by the held-report write of 22 December 2026) | 0 | 0 | 0 | None left |
-| Caption text after a bold "Table N:" (23627, 43250), kept as HEADING rows with their text in both fresh parse and stored rows | 0 | 0 | 0 | None left |
 | Caption-only bold lines, no row by design under WS3 | 42 lines | 28 | 475 words | Tier C |
 | A column marker that leaves a `****` line, so a paragraph stays cut across it: 405 cuts, about 300 to 355 of them real (15 of 20 sampled); 684 rows, 259 reports and 678,438 characters without the 50 cuts after a link-title line; older system only; a lower bound | 770 | 293 | 694,905 | Tier B |
-| Reports with markdown and no rows: 22 hold prose a person said or wrote (94,547 characters; 14 ministers' addenda to the President's Address with no label, 8 other addenda, 33574 alone 27,467), 16 hold procedural records or first readings (2,500), 664 are appendix stubs, assent lists, adjournment records, and order-read stubs | 0 | 702 | 220,800 (208,633 in Parliaments 0 to 11) | Lost text for the 22; the rest are stubs and records |
 | Near-miss procedural lines left by fix 2: "The amendment(s) read(s) as follows:" with no marker (9), "Original Question put, and agreed to." (6), "Resolved." (5), "Bill accordingly read the Third time." (2), "+The following amendments stood ..." (2), five single rows. The parser gives the bare amendments note, "Original Question put, "That ..."", the plus-marked amendments note and "Bill accordingly committed" no speaker (`6560581`), and rules cover the other three, so the stored rows change at the next re-parse. A fresh parse still credits 15 lines in 13 reports: "Questions proposed." (31342), "Resolution, reported" (36434), "stood in the, name of" (33081), "Amendment(s) made:" (35601, 37255, 37912, 39657, 39659 twice), "Clause .2, as amended" (35601), "Clause 8 ... stand stand part" (37678), "Original Question, as amended, again proposed." (38530), "Main Question, as amended, (again) proposed." (41721, 41792) and "The following amendments stood on the Order" (29577). The 38 amendment lines listed after the 9 bare notes keep the member's speaker, because the note keeps the turn | 29 until a re-parse | up to 27 | 1,051 | Tier A, procedural line credited |
 | First-reading leftovers: OCR-typo formulas (33648, 35994, 38770, 39997), 25885, 22343's split tail, trailing headings and time stamps in 6 reports, "theSenior" or "theSecond" glue in 13945, 13946 and 13953 | at least 12 | 15 | not counted | Tier A for 6 reports, Tier C for 6, Tier B for 3 |
 | "The voting was as follows:-" (5 rows) and "Division Bells rung." (4 rows) credited to the chair. The parser gives the voting line no speaker (`4ab3497`), and a fresh parse already gives "Division Bells rung." none (37957), so the stored rows change at the next re-parse | 9 until a re-parse | not counted | not counted | Tier A until a re-parse |
@@ -256,12 +251,12 @@ The stopping rule requires a count for every remaining class. This census uses m
 | A quoted motion after "Question proposed," credited to the previous member (40585, row 721650) | at least 1 | 1 | not counted | Tier A, scored by both round 5 readers |
 | Double-marker notes (22949, 43048) and "(1)IATA" notes with no space (21163) | 4 | 3 | not counted | Tier A |
 | Resumed Budget speech with no speaker in 22691, after the rebuild | not counted | 1 | 18,706 | Listed, not scored |
-| Reports held after write #12, 6 under rule D1 | kind NULL on 2,275 | 16 | not counted | Stored rows from an older parser |
+| Reports held, 10 under rule D1 and 2 on purpose | kind NULL on 461 in 9 of them | 12 | not counted | Stored rows from an older parser |
 | Latent: a label title the parser did not know cut "Miss Penny Low (Pasir Ris-Punggol" at a bracket (24708). The parser counts Miss, Madam, Che, LG and COL as label titles (`31d727a`), and a fresh parse of 24708 keeps "Miss Penny Low (Pasir Ris-Punggol)" whole | 0 | 0 | 0 | None until a bold-only line with no colon appears. 6,828 "Miss" and "Madam" rows (2,461,263 characters) depend on the colon |
 | Group labels ("An hon. Member" and 16 spellings) and real people whose label lacks an honorific the regexes know | 2,241 and 7,533 | 922 and 1,391 | 70,238 and 2,815,754 | Not errors; the ADR 0001 rate already excludes the "hon. Member(s)" forms |
 | Markup residue: `**` in 50 rows and `__` in 247 rows (the write #4 replica, `hansard_replica`, recounted on 16 October 2026; the strip rule `1fc23a3` is written) | 50 and 247 | 22 and 164 | not counted | Tier C |
-| Rows of kind UNCLASSIFIED, many of them PROCEDURAL, DOCUMENT_TEXT or HEADING in fact; readers flagged 199 of 9,043 round 3 and round 4 rows, and 59 of 8,773 round 5 rows (titles stored as DOCUMENT_TEXT, oath rolls and "Group N" captions as UNCLASSIFIED) | 20,944 | not counted | not counted | None; kind gates nothing |
-| Text dropped inside reports that have rows: headings, time stamps, chair annotations, and question numbers | not counted | not counted | 0.19% of body text | Tier C (decision review, finding 7, open) |
+| Rows of kind UNCLASSIFIED, many of them PROCEDURAL, DOCUMENT_TEXT or HEADING in fact; readers flagged 199 of 9,043 round 3 and round 4 rows, and 59 of 8,773 round 5 rows (titles stored as DOCUMENT_TEXT, oath rolls and "Group N" captions as UNCLASSIFIED) | 21,158 | not counted | not counted | None; kind gates nothing |
+| Text dropped inside reports that have rows: headings, time stamps, chair annotations, and question numbers | not counted | not counted | 0.18% of body text | Tier C (decision review, finding 7, open) |
 
 
 
