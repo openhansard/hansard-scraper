@@ -184,5 +184,23 @@
     "printed_title": "BILL TO AMEND THE KWONG WAI SHIU HOSPITAL ORDINANCE",
     "corrected_title": "KWONG WAI SHIU HOSPITAL (AMENDMENT) BILL",
     "reason": "The report of 22 April 1958 prints the leave motion's words as its title. It reads the private Bill a first time and sets its second reading for 11 June 1958, the report that prints KWONG WAI SHIU HOSPITAL (AMENDMENT) BILL."
+  },
+  {
+    "report_id": "bill-intro-242#",
+    "printed_title": "Supplementary Supply (Financial Year 2016) Bill",
+    "corrected_title": "Supplementary Supply (FY2016) Bill",
+    "reason": "The first reading of the 2017 bill prints Financial Year 2016 since Parliament changed its title, where its later readings print FY2016."
+  },
+  {
+    "report_id": "bill-intro-400#",
+    "printed_title": "COVID-19 (Temporary Measures for Solemnisation and Registration of Marriages) Bill",
+    "corrected_title": "COVID-19 (Temporary Measures for Solemnization and Registration of Marriages) Bill",
+    "reason": "The first reading of the 2020 bill prints Solemnisation since Parliament changed its title, where the bill and its Act print Solemnization."
+  },
+  {
+    "report_id": "bill-458#",
+    "printed_title": "COVID-19 (Temporary Measures for Solemnisation and Registration of Marriages) Bill",
+    "corrected_title": "COVID-19 (Temporary Measures for Solemnization and Registration of Marriages) Bill",
+    "reason": "The second and third readings of the 2020 bill print Solemnisation since Parliament changed their title, where the bill and its Act print Solemnization."
   }
 ]

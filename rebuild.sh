@@ -16,7 +16,7 @@
 #   ADDRESS_CHECK_SAMPLE with ADDRESS_CHECK_SAMPLE_CHECKED_AT (a second address-check results file, with
 #   the ISO time its checks ran, as the 9 November 2026 sample needs)
 # With FROM_DATE or TO_DATE set, the steps whose hand-kept files cite reports from across the record
-# (clean_attendance, apply_act_links, apply_hand_kept_act_links, apply_restored_acts, apply_bill_fixes,
+# (apply_report_title_corrections, clean_attendance, apply_act_links, apply_hand_kept_act_links, apply_restored_acts, apply_bill_fixes,
 # apply_hand_kept_lapsed_bills, refresh_select_committee_reports, apply_report_links, apply_budget_reports)
 # are skipped and logged, with
 # apply_repealed_act_commencements, which checks its dates against the stored Acts, so a range rebuild holds no Bills, Acts or report links.
@@ -149,6 +149,7 @@ step sittings_attendance_links $PYTHON script.py
 step load_party_affiliations $PYTHON -m scripts.load_party_affiliations --commit
 
 # Core tables
+whole_record step apply_report_title_corrections $PYTHON -m scripts.apply_report_title_corrections --commit
 step fill_sitting_numbers $PYTHON -m scripts.fill_sitting_numbers --commit --plan "$PLAN_DIR/fill_sitting_numbers.json"
 dry_then_commit apply_speaker_parliaments apply_speaker_parliaments --plan "$PLAN_DIR/apply_speaker_parliaments.json"
 whole_record dry_then_commit clean_attendance clean_attendance --plan "$PLAN_DIR/clean_attendance.json"

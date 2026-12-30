@@ -295,6 +295,14 @@ class CRUDReport:
         statement = select(Report).where(col(Report.report_id).in_(report_ids))
         return list(self.session.exec(statement).all())
 
+    def get_by_report_ids_for_update(self, report_ids: list[str]) -> list[Report]:
+        statement = (
+            select(Report)
+            .where(col(Report.report_id).in_(report_ids))
+            .with_for_update()
+        )
+        return list(self.session.exec(statement).all())
+
     def get_by_sitting_dates(self, sitting_dates: list[datetime]) -> list[Report]:
         statement = select(Report).where(col(Report.sitting_date).in_(sitting_dates))
         return list(self.session.exec(statement).all())

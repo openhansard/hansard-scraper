@@ -75,6 +75,10 @@ from schemas.report_link_title_correction import (
     ReportLinkTitleCorrection,
     ReportLinkTitleCorrections,
 )
+from schemas.report_title_correction import (
+    ReportTitleCorrection,
+    ReportTitleCorrections,
+)
 from schemas.restored_act import RestoredAct, RestoredActs
 from schemas.resumption_heading_misprint import (
     ResumptionHeadingMisprint,
@@ -132,6 +136,7 @@ _OFFICE_CHECK_MINISTERS_FILE = _DATA_DIRECTORY / "office_check_ministers.json"
 _REPORT_LINK_TITLE_CORRECTIONS_FILE = (
     _DATA_DIRECTORY / "report_link_title_corrections.json"
 )
+_REPORT_TITLE_CORRECTIONS_FILE = _DATA_DIRECTORY / "report_title_corrections.json"
 _RESUMPTION_HEADING_MISPRINTS_FILE = (
     _DATA_DIRECTORY / "resumption_heading_misprints.json"
 )
@@ -314,6 +319,10 @@ def get_report_link_title_corrections() -> list[ReportLinkTitleCorrection]:
     return _read_data_file(
         _REPORT_LINK_TITLE_CORRECTIONS_FILE, ReportLinkTitleCorrections
     ).root
+
+
+def get_report_title_corrections() -> list[ReportTitleCorrection]:
+    return _read_data_file(_REPORT_TITLE_CORRECTIONS_FILE, ReportTitleCorrections).root
 
 
 def get_resumption_heading_misprints() -> list[ResumptionHeadingMisprint]:
