@@ -8,6 +8,8 @@ from sqlmodel import SQLModel
 
 import database.act  # noqa: F401 registers the table on the metadata
 import database.acts_supplement  # noqa: F401 registers the table on the metadata
+import database.amendment  # noqa: F401 registers the table on the metadata
+import database.amendment_person  # noqa: F401 registers the table on the metadata
 import database.attached_file  # noqa: F401 registers the table on the metadata
 import database.attached_file_address_check  # noqa: F401 registers the table on the metadata
 import database.attached_file_pointer  # noqa: F401 registers the table on the metadata
@@ -35,6 +37,7 @@ import database.minutes_attendance_office  # noqa: F401 registers the table on t
 import database.minutes_division  # noqa: F401 registers the table on the metadata
 import database.minutes_recorded_dissent  # noqa: F401 registers the table on the metadata
 import database.minutes_run  # noqa: F401 registers the table on the metadata
+import database.motion_result  # noqa: F401 registers the table on the metadata
 import database.office_printed_range  # noqa: F401 registers the table on the metadata
 import database.office_title_ministry  # noqa: F401 registers the table on the metadata
 import database.party_affiliation  # noqa: F401 registers the table on the metadata

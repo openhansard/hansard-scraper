@@ -5,15 +5,10 @@ from typing import Optional
 
 from sqlmodel import Session
 
-from crud.attendance_office import CRUDAttendanceOffice
 from crud.bill_report import CRUDBillReport
 from crud.bill_stage_line import BillStageLineRow, CRUDBillStageLine
-from crud.ministry import CRUDMinistry
-from crud.office_printed_range import CRUDOfficePrintedRange
-from crud.office_title_ministry import CRUDOfficeTitleMinistry
 from crud.put_forward import CRUDPutForward, PutForwardRow
 from crud.report import CRUDReport, ReportContextRow
-from crud.speaker import CRUDSpeaker
 from crud.speech import CRUDSpeech, SpeechOrdinalKindRow
 from database.put_forward import PutForward
 from enums import (
@@ -25,17 +20,13 @@ from enums import (
 )
 from exceptions import HansardWriteCheckError
 from logs import logger
+from populate.speaker_resolution import build_speaker_resolution
 from schemas.hand_kept_put_forward import HandKeptPutForward
-from services.attendance import build_speaker_lookups
-from services.office_holder import (
-    build_office_holder_index,
-    get_attendance_title_key,
-    get_ministerial_speaker_ids,
-)
+from services.office_holder import get_ministerial_speaker_ids
+from services.printed_member import ReportContext, SpeakerResolution
 from services.put_forward import (
     PutForwardCredit,
-    ReportContext,
-    SpeakerResolution,
+    build_unmoved_motion_credits,
     get_sitting_section_key,
     get_sitting_sequence_key,
     is_after_adjournment_report,
@@ -45,8 +36,8 @@ from services.put_forward import (
     read_motion_credits,
     read_second_reading_mover_credit,
 )
-from utils.data_files import get_hand_kept_put_forwards, get_person_name_spellings
-from utils.sitting_dates import parse_sitting_date
+from services.unmoved_motion import read_unmoved_motion
+from utils.data_files import get_hand_kept_put_forwards
 
 _REPORT_BATCH = 200
 _ADJOURNMENT_MOTION_TITLES = ["adjournment motion", "motion for adjournment"]
@@ -86,47 +77,6 @@ class PutForwardCounts:
     kind_role_rule_to_count: Counter[
         tuple[PutForwardKind, PutForwardRole, PutForwardRule]
     ]
-
-
-def _build_speaker_resolution(session: Session) -> SpeakerResolution:
-    speakers = CRUDSpeaker(session).get_all()
-    office_title_ministry_rows = CRUDOfficeTitleMinistry(session).get_rows()
-    office_printed_to_ministry_names: dict[str, list[str]] = defaultdict(list)
-    ministry_id_to_name = {
-        ministry.id: ministry.name for ministry in CRUDMinistry(session).get_all()
-    }
-    for office_title_ministry_row in office_title_ministry_rows:
-        office_printed_to_ministry_names[
-            office_title_ministry_row.office_printed
-        ].append(ministry_id_to_name[office_title_ministry_row.ministry_id])
-    date_title_to_speaker_ids: defaultdict[tuple[datetime, str], set[int]] = (
-        defaultdict(set)
-    )
-    for attendance_office_row in CRUDAttendanceOffice(session).get_sitting_rows():
-        if attendance_office_row.speaker_id is not None:
-            date_title_to_speaker_ids[
-                (
-                    parse_sitting_date(attendance_office_row.sitting_date),
-                    get_attendance_title_key(attendance_office_row.office_printed),
-                )
-            ].add(attendance_office_row.speaker_id)
-    return SpeakerResolution(
-        build_speaker_lookups(speakers, get_person_name_spellings()),
-        {
-            (speaker.name, speaker.parliament_number): speaker.id
-            for speaker in speakers
-            if speaker.id is not None
-        },
-        build_office_holder_index(
-            CRUDOfficePrintedRange(session).get_rows(),
-            dict(office_printed_to_ministry_names),
-            list(ministry_id_to_name.values()),
-        ),
-        {
-            date_title: frozenset(speaker_ids)
-            for date_title, speaker_ids in date_title_to_speaker_ids.items()
-        },
-    )
 
 
 def _get_hand_kept_credit(
@@ -266,6 +216,9 @@ def _build_report_credits(
         report_context_row.sitting_date,
         report_context_row.title,
     )
+    unmoved_motion = read_unmoved_motion(rows)
+    if unmoved_motion is not None:
+        return build_unmoved_motion_credits(unmoved_motion, context, speaker_resolution)
     credits: list[PutForwardCredit] = []
     has_first_reading = False
     for stage_line in stage_lines:
@@ -361,7 +314,7 @@ def _build_planned_rows(
     session: Session,
     report_ids: list[int],
 ) -> PutForwardPlan:
-    speaker_resolution = _build_speaker_resolution(session)
+    speaker_resolution = build_speaker_resolution(session)
     adjournment_sprs_report_ids = CRUDReport(session).get_sprs_report_ids_by_titles(
         ReportType.MOTION, _ADJOURNMENT_MOTION_TITLES
     )

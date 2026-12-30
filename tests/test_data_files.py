@@ -29,6 +29,8 @@ from schemas.hand_kept_question_repeat import HandKeptQuestionRepeats
 from schemas.hand_kept_repealed_act_name import HandKeptRepealedActNames
 from schemas.hand_kept_report_pair import HandKeptReportPairs
 from schemas.hand_kept_select_committee_report import HandKeptSelectCommitteeReports
+from schemas.hand_read_amendment import HandReadAmendments
+from schemas.hand_read_motion_result import HandReadMotionResults
 from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYears
@@ -62,6 +64,8 @@ from utils.data_files import (
     get_hand_kept_repealed_act_names,
     get_hand_kept_report_pairs,
     get_hand_kept_select_committee_reports,
+    get_hand_read_amendments,
+    get_hand_read_motion_results,
     get_heads_of_state,
     get_leave_date_misprints,
     get_leave_heading_years,
@@ -99,6 +103,8 @@ _DATA_FILE_SCHEMAS = (
     ("hand_kept_repealed_act_names.json", HandKeptRepealedActNames),
     ("hand_kept_report_pairs.json", HandKeptReportPairs),
     ("hand_kept_select_committee_reports.json", HandKeptSelectCommitteeReports),
+    ("hand_read_amendments.json", HandReadAmendments),
+    ("hand_read_motion_results.json", HandReadMotionResults),
     ("heads_of_state.json", HeadsOfState),
     ("leave_date_misprints.json", LeaveDateMisprints),
     ("leave_heading_years.json", LeaveHeadingYears),
@@ -135,6 +141,8 @@ _DATA_FILE_GETTERS = (
     get_hand_kept_repealed_act_names,
     get_hand_kept_report_pairs,
     get_hand_kept_select_committee_reports,
+    get_hand_read_amendments,
+    get_hand_read_motion_results,
     get_heads_of_state,
     get_leave_date_misprints,
     get_leave_heading_years,

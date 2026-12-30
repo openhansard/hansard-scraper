@@ -969,6 +969,31 @@ class PutForwardRule(StrEnum):
     HAND_KEPT = "HAND_KEPT"
 
 
+class AmendmentTarget(StrEnum):
+    BILL = "BILL"
+    MOTION = "MOTION"
+
+
+class AmendmentOutcome(StrEnum):
+    AGREED = "AGREED"
+    NEGATIVED = "NEGATIVED"
+    WITHDRAWN = "WITHDRAWN"
+    CANNOT_BE_MOVED = "CANNOT_BE_MOVED"
+    NOT_MOVED = "NOT_MOVED"
+    NO_DECISION = "NO_DECISION"
+
+
+class MotionResultKind(StrEnum):
+    AGREED = "AGREED"
+    AGREED_AS_AMENDED = "AGREED_AS_AMENDED"
+    NEGATIVED = "NEGATIVED"
+    WITHDRAWN = "WITHDRAWN"
+    RESOLVED = "RESOLVED"
+    LAPSED = "LAPSED"
+    REFERRED = "REFERRED"
+    NOT_MOVED = "NOT_MOVED"
+
+
 class MoveClass(StrEnum):
     LEAVE_TO_INTRODUCE = "LEAVE_TO_INTRODUCE"
     ADJOURNMENT = "ADJOURNMENT"

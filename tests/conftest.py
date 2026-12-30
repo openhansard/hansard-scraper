@@ -34,6 +34,8 @@ os.environ["CRAWL_CONTACT"] = "tests@example.invalid"
 # NOTE: settings is imported below the assignment so it reads the scratch URL and never a .env URL
 import database.act  # noqa: F401 registers the table for create_all
 import database.acts_supplement  # noqa: F401 registers the table for create_all
+import database.amendment  # noqa: F401 registers the table for create_all
+import database.amendment_person  # noqa: F401 registers the table for create_all
 import database.attached_file  # noqa: F401 registers the table for create_all
 import database.attached_file_address_check  # noqa: F401 registers the table for create_all
 import database.attached_file_pointer  # noqa: F401 registers the table for create_all
@@ -61,6 +63,7 @@ import database.minutes_attendance_office  # noqa: F401 registers the table for 
 import database.minutes_division  # noqa: F401 registers the table for create_all
 import database.minutes_recorded_dissent  # noqa: F401 registers the table for create_all
 import database.minutes_run  # noqa: F401 registers the table for create_all
+import database.motion_result  # noqa: F401 registers the table for create_all
 import database.office_printed_range  # noqa: F401 registers the table for create_all
 import database.office_title_ministry  # noqa: F401 registers the table for create_all
 import database.party_affiliation  # noqa: F401 registers the table for create_all

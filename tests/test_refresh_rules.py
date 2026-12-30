@@ -24,6 +24,7 @@ from services.refresh import (
     build_summary_message,
     build_unlinked_labels_message,
     build_unlinked_reason,
+    build_unread_amendments_message,
     build_unread_budget_lines_message,
     build_unread_division_openings_message,
     get_alert_error_text,
@@ -325,6 +326,10 @@ def test_the_budget_messages_name_the_reports_and_the_failures_once() -> None:
 
     assert "report ids 101; 102" in unread_message
     assert "failed (ValueError)" in failure_message
+
+
+def test_the_unread_amendments_message_names_the_reports() -> None:
+    assert "report ids 101; 102" in build_unread_amendments_message([101, 102])
 
 
 def test_unread_division_openings_message_lists_the_ids_up_to_the_limit() -> None:

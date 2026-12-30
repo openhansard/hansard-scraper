@@ -20,12 +20,10 @@ from services.office_holder import (
     get_ministerial_speaker_ids,
     get_office_holder_speaker_ids,
 )
+from services.printed_member import ReportContext, SpeakerResolution, is_chair_label
 from services.put_forward import (
-    ReportContext,
-    SpeakerResolution,
     get_also_named_names,
     get_move_class,
-    is_chair_label,
     read_adjournment_matter_credit,
     read_first_reading_credits,
     read_motion_credits,
@@ -96,6 +94,7 @@ def _build_speaker_resolution() -> SpeakerResolution:
             {"Minister for Law": ["Law"], "Minister for Health": ["Health"]},
             ["Law", "Health"],
         ),
+        {},
         {},
     )
 

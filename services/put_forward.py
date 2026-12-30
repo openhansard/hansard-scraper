@@ -1,6 +1,5 @@
 import re
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import Optional, Union
 
 from crud.bill_stage_line import BillStageLineRow
@@ -13,13 +12,19 @@ from enums import (
     PutForwardRule,
     SpeechKind,
 )
-from services.office_holder import (
-    OfficeHolderIndex,
-    get_attendance_title_speaker_ids,
-    get_office_holder_speaker_ids,
+from services.printed_member import (
+    TITLED_NAME_PATTERN,
+    ReportContext,
+    SpeakerResolution,
+    clean_clause,
+    get_split_names,
+    is_chair_label,
+    normalise_text,
+    resolve_printed_name,
+    resolve_printed_office,
+    strip_leading_the,
 )
-from services.speaker_link import resolve_speech_speaker_id
-from utils.speaker_resolution import SpeakerLookups
+from services.unmoved_motion import UnmovedMotion
 
 _MAX_VERB_PREFIX_LENGTH = 160
 _MOVED_TEXT_ROW_COUNT = 3
@@ -34,20 +39,12 @@ _CONTINUATION_SPEECH_COUNT = 3
 _CONTINUATION_SPEECH_LENGTH = 150
 _QUOTE_MARKS = '"“‘'
 _LEADING_PUNCTUATION = " ,:;*\"“”'‘’_"
-_CLAUSE_PUNCTUATION = " ,.;:()_*"
 _LEADING_MOVE_PUNCTUATION = " .,:;*+"
-_LEADING_THE_PATTERN = re.compile(r"^the\s+", re.IGNORECASE)
-_WHITESPACE_PATTERN = re.compile(r"\s+")
 _QUESTION_PROPOSED_PATTERN = re.compile(r"\W*question\s+proposed", re.IGNORECASE)
 _PURSUANT_TO_STANDING_ORDER_PATTERN = re.compile(
     r"^\W*pursuant\s+to\s+standing\s+order", re.IGNORECASE
 )
 
-_CHAIR_PATTERN = re.compile(
-    r"^(?:the\s+|mr\s+|mdm\s+|madam\s+|mrs\s+|ms\s+)*(?:deputy\s+|assistant\s+)?"
-    r"(?:speaker|chairman|chair)\b|^(?:some\s+|several\s+|a\s+)?hon\.?\s+members?\b",
-    re.IGNORECASE,
-)
 _VERB_PATTERN = re.compile(
     r"\b(?:I|we)(?:\s+(?:now|therefore|also|humbly|hereby))*\s+beg\s+to\s+(?:move|propose)\b|"
     r"\bI(?:\s+(?:now|therefore|also|humbly|hereby))*\s+(?:rise|stand|wish|seek|propose|would\s+like|am\s+(?:glad|pleased)|have)\s+to\s+move\b|"
@@ -140,15 +137,12 @@ _ALSO_NAMED_PATTERN = re.compile(
     r"motion\s+also\s+stood\s+in\s+the\s+names?\s+of\s+(.+?)(?:\s+(?:in|on)\s+the\s+order\s+paper)?[.\s_]*$",
     re.IGNORECASE | re.DOTALL,
 )
-_TITLE_WORD = r"(?:BG|RAdm|Mr|Mrs|Ms|Mdm|Dr|Prof|Assoc|Er|Inche|Encik|Tuan|Haji|Dato|Miss|Ir|Rev|Hon|Enche|Che)"
 _MINISTER_PHRASE_PATTERN = re.compile(r"^(?!my\b).*\bminister\b", re.IGNORECASE)
 _OWN_MINISTER_PATTERN = re.compile(r"^my\s+minister$", re.IGNORECASE)
 _OWN_MINISTRY_PATTERN = re.compile(
     r"(?:Parliamentary\s+Secretary\s+to|Minister\s+of\s+State\s+(?:for|of)|Assistant\s+Minister\s+for)\s+(?:the\s+Minister\s+(?:for|of)\s+)?([^()]+?)\s*(?:\(|$)",
     re.IGNORECASE,
 )
-_NAME_SPLIT_PATTERN = re.compile(rf",\s*(?:and\s+)?|\s+and\s+(?={_TITLE_WORD}\b)")
-_NAME_PATTERN = re.compile(rf"\b{_TITLE_WORD}\b\.?\s+[A-Z]")
 _FIRST_READING_END = (
     r"(?:\s*;|\s*,?\s*(?:and\s+)?read\s+(?:for\s+)?(?:the|a)\s+first\s+time)"
 )
@@ -192,22 +186,6 @@ class PutForwardCredit:
 
 
 @dataclass(frozen=True)
-class ReportContext:
-    sprs_report_id: str
-    parliament_number: int
-    sitting_date: datetime
-    title: str
-
-
-@dataclass(frozen=True)
-class SpeakerResolution:
-    lookups: SpeakerLookups
-    name_parliament_number_to_speaker_id: dict[tuple[str, int], int]
-    office_holder_index: OfficeHolderIndex
-    date_title_to_speaker_ids: dict[tuple[datetime, str], frozenset[int]]
-
-
-@dataclass(frozen=True)
 class _Move:
     row_index: int
     ordinal: int
@@ -218,60 +196,6 @@ class _Move:
     moved_text: str
 
 
-def _normalise_text(text: str) -> str:
-    return _WHITESPACE_PATTERN.sub(" ", text).strip()
-
-
-def _strip_leading_the(text: str) -> str:
-    return _LEADING_THE_PATTERN.sub("", text)
-
-
-def _clean_clause(text: str) -> str:
-    return _normalise_text(text).strip(_CLAUSE_PUNCTUATION)
-
-
-def is_chair_label(label: Optional[str]) -> bool:
-    if label is None:
-        return False
-    return _CHAIR_PATTERN.match(label.strip()) is not None
-
-
-def _resolve_name(
-    label: str, context: ReportContext, speaker_resolution: SpeakerResolution
-) -> Optional[int]:
-    return resolve_speech_speaker_id(
-        _strip_leading_the(_normalise_text(label)),
-        context.parliament_number,
-        context.sitting_date,
-        speaker_resolution.lookups,
-        speaker_resolution.name_parliament_number_to_speaker_id,
-    )
-
-
-def _resolve_office(
-    office_phrase: str, context: ReportContext, speaker_resolution: SpeakerResolution
-) -> Optional[int]:
-    holder_speaker_ids = get_office_holder_speaker_ids(
-        office_phrase, context.sitting_date, speaker_resolution.office_holder_index
-    )
-    if len(holder_speaker_ids) == 1:
-        return next(iter(holder_speaker_ids))
-    listed_speaker_ids = get_attendance_title_speaker_ids(
-        office_phrase,
-        context.sitting_date,
-        speaker_resolution.date_title_to_speaker_ids,
-    )
-    if len(listed_speaker_ids) == 1:
-        return next(iter(listed_speaker_ids))
-    if holder_speaker_ids or listed_speaker_ids:
-        return None
-    return _resolve_name(
-        f"The {_strip_leading_the(_clean_clause(office_phrase))}",
-        context,
-        speaker_resolution,
-    )
-
-
 def _get_moved_text(
     rows: list[SpeechOrdinalKindRow], row_index: int, after: int
 ) -> str:
@@ -280,7 +204,7 @@ def _get_moved_text(
         if len(text) >= _MOVED_TEXT_LENGTH:
             break
         text = f"{text} {next_row.transcript}"
-    return _normalise_text(text).lstrip(_LEADING_PUNCTUATION)
+    return normalise_text(text).lstrip(_LEADING_PUNCTUATION)
 
 
 def get_move_class(moved_text: str, title: str) -> MoveClass:
@@ -417,13 +341,13 @@ def _get_on_behalf_of(move: _Move) -> Optional[str]:
     for on_behalf_pattern in _ON_BEHALF_PATTERNS:
         on_behalf_match = on_behalf_pattern.search(head)
         if on_behalf_match is not None:
-            return _clean_clause(on_behalf_match.group(1))
+            return clean_clause(on_behalf_match.group(1))
     if move.speaker is None:
         return None
     label_match = _LABEL_FOR_PATTERN.search(move.speaker)
     if label_match is None:
         return None
-    return _clean_clause(label_match.group(1))
+    return clean_clause(label_match.group(1))
 
 
 def get_also_named_names(rows: list[SpeechOrdinalKindRow], row_index: int) -> list[str]:
@@ -432,17 +356,10 @@ def get_also_named_names(rows: list[SpeechOrdinalKindRow], row_index: int) -> li
             _LEADING_PUNCTUATION
         ).lower().startswith("the"):
             continue
-        footnote_match = _ALSO_NAMED_PATTERN.search(_normalise_text(row.transcript))
+        footnote_match = _ALSO_NAMED_PATTERN.search(normalise_text(row.transcript))
         if footnote_match is None:
             continue
-        return [
-            name
-            for name in (
-                _clean_clause(part)
-                for part in _NAME_SPLIT_PATTERN.split(footnote_match.group(1))
-            )
-            if name != ""
-        ]
+        return get_split_names(footnote_match.group(1))
     return []
 
 
@@ -457,7 +374,7 @@ def _build_speech_credit(
     printed_name = move.speaker if move.speaker is not None else ""
     speaker_id = move.speaker_id
     if speaker_id is None and move.speaker is not None:
-        speaker_id = _resolve_name(move.speaker, context, speaker_resolution)
+        speaker_id = resolve_printed_name(move.speaker, context, speaker_resolution)
     return PutForwardCredit(
         kind,
         role,
@@ -480,9 +397,9 @@ def _build_also_named_credits(
     credits: list[PutForwardCredit] = []
     for name in get_also_named_names(rows, move.row_index):
         speaker_id = (
-            _resolve_name(name, context, speaker_resolution)
-            if _NAME_PATTERN.search(name) is not None
-            else _resolve_office(name, context, speaker_resolution)
+            resolve_printed_name(name, context, speaker_resolution)
+            if TITLED_NAME_PATTERN.search(name) is not None
+            else resolve_printed_office(name, context, speaker_resolution)
         )
         if speaker_id is not None and speaker_id == mover_speaker_id:
             continue
@@ -512,12 +429,12 @@ def _build_motion_credits(
         ministry_match = _OWN_MINISTRY_PATTERN.search(mover.printed_name)
         if ministry_match is None:
             return [mover]
-        office_phrase = f"the Minister for {_clean_clause(ministry_match.group(1))}"
-    elif (
-        _MINISTER_PHRASE_PATTERN.search(_strip_leading_the(mover.on_behalf_of)) is None
-    ):
+        office_phrase = f"the Minister for {clean_clause(ministry_match.group(1))}"
+    elif _MINISTER_PHRASE_PATTERN.search(strip_leading_the(mover.on_behalf_of)) is None:
         return [mover]
-    minister_speaker_id = _resolve_office(office_phrase, context, speaker_resolution)
+    minister_speaker_id = resolve_printed_office(
+        office_phrase, context, speaker_resolution
+    )
     if minister_speaker_id is not None and minister_speaker_id == mover.speaker_id:
         return [replace(mover, on_behalf_of=None)]
     return [
@@ -614,7 +531,7 @@ def _get_member_on_behalf_of(
             break
         on_behalf_match = _MEMBER_ON_BEHALF_PATTERN.search(row.transcript)
         if on_behalf_match is not None:
-            return _clean_clause(on_behalf_match.group(1))
+            return clean_clause(on_behalf_match.group(1))
     return None
 
 
@@ -708,8 +625,8 @@ def _build_office_credits(
     context: ReportContext,
     speaker_resolution: SpeakerResolution,
 ) -> list[PutForwardCredit]:
-    name_match = _NAME_PATTERN.search(office_phrase)
-    on_behalf_of = _clean_clause(office_phrase)
+    name_match = TITLED_NAME_PATTERN.search(office_phrase)
+    on_behalf_of = clean_clause(office_phrase)
     if name_match is None:
         mover = PutForwardCredit(
             PutForwardKind.BILL,
@@ -718,10 +635,10 @@ def _build_office_credits(
             on_behalf_of,
             None,
             ordinal,
-            _resolve_office(office_phrase, context, speaker_resolution),
+            resolve_printed_office(office_phrase, context, speaker_resolution),
         )
     else:
-        printed_name = _clean_clause(office_phrase[name_match.start() :])
+        printed_name = clean_clause(office_phrase[name_match.start() :])
         mover = PutForwardCredit(
             PutForwardKind.BILL,
             PutForwardRole.MOVER,
@@ -729,7 +646,7 @@ def _build_office_credits(
             printed_name,
             None,
             ordinal,
-            _resolve_name(printed_name, context, speaker_resolution),
+            resolve_printed_name(printed_name, context, speaker_resolution),
         )
     if mover.speaker_id is not None and mover.speaker_id == stand_in_speaker_id:
         return [mover]
@@ -770,14 +687,14 @@ def _get_introduction_row(
 def _resolve_presenter(
     label: str, context: ReportContext, speaker_resolution: SpeakerResolution
 ) -> Optional[int]:
-    speaker_id = _resolve_name(label, context, speaker_resolution)
+    speaker_id = resolve_printed_name(label, context, speaker_resolution)
     if speaker_id is not None:
         return speaker_id
-    name_match = _NAME_PATTERN.search(label)
+    name_match = TITLED_NAME_PATTERN.search(label)
     if name_match is None:
-        return _resolve_office(label, context, speaker_resolution)
-    return _resolve_name(
-        _clean_clause(label[name_match.start() :]), context, speaker_resolution
+        return resolve_printed_office(label, context, speaker_resolution)
+    return resolve_printed_name(
+        clean_clause(label[name_match.start() :]), context, speaker_resolution
     )
 
 
@@ -788,7 +705,7 @@ def _read_printed_presenter_credits(
     context: ReportContext,
     speaker_resolution: SpeakerResolution,
 ) -> Optional[list[PutForwardCredit]]:
-    text = _normalise_text(printed_text)
+    text = normalise_text(printed_text)
     for_match = _PRESENTED_FOR_PATTERN.search(text)
     if for_match is not None:
         presenter_label = _balance_parenthesis(for_match.group(2))
@@ -926,3 +843,22 @@ def read_first_reading_credits(
     return _read_unprinted_presenter_credits(
         rows, stage_line.ordinal, introduction_row, context, speaker_resolution
     )
+
+
+def build_unmoved_motion_credits(
+    unmoved_motion: UnmovedMotion,
+    context: ReportContext,
+    speaker_resolution: SpeakerResolution,
+) -> list[PutForwardCredit]:
+    return [
+        PutForwardCredit(
+            unmoved_motion.kind,
+            PutForwardRole.MOVER if name_index == 0 else PutForwardRole.ALSO_NAMED,
+            PutForwardRule.PRINTED_NAME,
+            name,
+            None,
+            unmoved_motion.ordinal,
+            resolve_printed_name(name, context, speaker_resolution),
+        )
+        for name_index, name in enumerate(unmoved_motion.names)
+    ]

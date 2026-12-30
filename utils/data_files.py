@@ -38,6 +38,11 @@ from schemas.hand_kept_select_committee_report import (
     HandKeptSelectCommitteeReport,
     HandKeptSelectCommitteeReports,
 )
+from schemas.hand_read_amendment import HandReadAmendment, HandReadAmendments
+from schemas.hand_read_motion_result import (
+    HandReadMotionResult,
+    HandReadMotionResults,
+)
 from schemas.head_of_state import HeadOfState, HeadsOfState
 from schemas.leave_date_misprint import LeaveDateMisprint, LeaveDateMisprints
 from schemas.leave_heading_year import LeaveHeadingYear, LeaveHeadingYears
@@ -109,6 +114,8 @@ _HAND_KEPT_SELECT_COMMITTEE_REPORTS_FILE = (
     _DATA_DIRECTORY / "hand_kept_select_committee_reports.json"
 )
 _HAND_KEPT_QUESTION_REPEATS_FILE = _DATA_DIRECTORY / "question_repeats.json"
+_HAND_READ_AMENDMENTS_FILE = _DATA_DIRECTORY / "hand_read_amendments.json"
+_HAND_READ_MOTION_RESULTS_FILE = _DATA_DIRECTORY / "hand_read_motion_results.json"
 _HEADS_OF_STATE_FILE = _DATA_DIRECTORY / "heads_of_state.json"
 _UNLABELLED_SPEECH_FILE = _DATA_DIRECTORY / "unlabelled_speech.json"
 _LISTED_TURNS_FILE = _DATA_DIRECTORY / "listed_turns.json"
@@ -337,3 +344,11 @@ def get_minutes_file_addresses() -> list[MinutesFileAddress]:
 
 def get_hand_kept_put_forwards() -> list[HandKeptPutForward]:
     return _read_data_file(_HAND_KEPT_PUT_FORWARD_FILE, HandKeptPutForwards).root
+
+
+def get_hand_read_amendments() -> list[HandReadAmendment]:
+    return _read_data_file(_HAND_READ_AMENDMENTS_FILE, HandReadAmendments).root
+
+
+def get_hand_read_motion_results() -> list[HandReadMotionResult]:
+    return _read_data_file(_HAND_READ_MOTION_RESULTS_FILE, HandReadMotionResults).root

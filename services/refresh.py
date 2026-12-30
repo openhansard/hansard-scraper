@@ -555,6 +555,13 @@ def build_unread_budget_lines_message(report_ids: list[int]) -> str:
     )
 
 
+def build_unread_amendments_message(report_ids: list[int]) -> str:
+    return (
+        f"{len(report_ids)} new reports hold an amendment or a motion's result the rules could not read (report ids {_get_capped_list_text([str(report_id) for report_id in report_ids])}). "
+        "Compare each with the wordings in services/amendment.py and services/motion_result.py."
+    )
+
+
 def build_budget_failure_message(failure_names: list[str]) -> str:
     return (
         f"The Budget step failed ({_get_capped_list_text(sorted(set(failure_names)))}) and added nothing for those reports. The run did not fail. "

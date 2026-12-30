@@ -1867,6 +1867,30 @@ def test_unread_budget_lines_and_a_failed_budget_step_are_alerted(
     assert "The Budget step failed (ValueError)" in failure_message
 
 
+def test_unread_amendments_are_alerted_once_for_the_run(
+    scratch_session: Session,
+    fake_parliament: FakeParliament,
+    alerts: _AlertRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed_stored_sitting(scratch_session)
+    monkeypatch.setattr(
+        refresh_runs,
+        "populate_amendments",
+        lambda session, report_ids: [_UNREAD_REPORT_ID],
+    )
+
+    status = refresh_runs.populate_refresh_runs(
+        scratch_session, _get_now(fake_parliament), None
+    )
+
+    assert status == RefreshRunStatus.SUCCEEDED
+    [amendment_message] = [
+        message for message in alerts.messages if "hold an amendment" in message
+    ]
+    assert f"report ids {_UNREAD_REPORT_ID}" in amendment_message
+
+
 def test_a_division_failure_rolls_back_the_month(
     scratch_engine: Engine,
     scratch_session: Session,

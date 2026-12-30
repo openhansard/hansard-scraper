@@ -6,6 +6,7 @@ from typing import Optional
 
 from sqlmodel import Session
 
+from crud.amendment import CRUDAmendment
 from crud.attached_file_pointer import CRUDAttachedFilePointer
 from crud.bill_assent import CRUDBillAssent
 from crud.bill_key import CRUDBillKey
@@ -18,6 +19,7 @@ from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
 from crud.division_vote import CRUDDivisionVote
 from crud.minutes_division import CRUDMinutesDivision
+from crud.motion_result import CRUDMotionResult
 from crud.party_affiliation import CRUDPartyAffiliation
 from crud.put_forward import CRUDPutForward
 from crud.recorded_dissent import CRUDRecordedDissent
@@ -124,6 +126,12 @@ def _validate_can_remove_cited_report(session: Session, report: Report) -> None:
     if CRUDPartyAffiliation(session).get_by_source_report_ids([report.id]):
         raise HansardWriteCheckError(
             f"{report.report_id}: partyaffiliation rows cite it, and this script does not remove them"
+        )
+    if CRUDAmendment(session).get_count_by_cited_sprs_report_id(
+        report.report_id
+    ) or CRUDMotionResult(session).get_count_by_cited_sprs_report_id(report.report_id):
+        raise HansardWriteCheckError(
+            f"{report.report_id}: amendment or motion_result rows cite it, and this script does not remove them. Move its entries in data/hand_read_amendments.json and data/hand_read_motion_results.json and run apply_amendments before the removal"
         )
 
 

@@ -512,6 +512,41 @@ class CRUDReport:
         )
         return [ReportContextRow(*row) for row in self.session.exec(statement).all()]
 
+    def get_context_rows_by_report_ids(
+        self, report_ids: list[str]
+    ) -> list[ReportContextRow]:
+        statement = (
+            select(
+                Report.id,
+                Report.report_id,
+                Report.report_type,
+                Report.parliament_number,
+                Report.sitting_date,
+                Report.title,
+            )
+            .where(col(Report.report_id).in_(report_ids))
+            .order_by(col(Report.sitting_date), col(Report.id))
+        )
+        return [ReportContextRow(*row) for row in self.session.exec(statement).all()]
+
+    def get_context_rows_by_report_types_and_sitting_date_from(
+        self, report_types: Sequence[str], sitting_date_from: datetime
+    ) -> list[ReportContextRow]:
+        statement = (
+            select(
+                Report.id,
+                Report.report_id,
+                Report.report_type,
+                Report.parliament_number,
+                Report.sitting_date,
+                Report.title,
+            )
+            .where(col(Report.report_type).in_(report_types))
+            .where(Report.sitting_date >= sitting_date_from)
+            .order_by(col(Report.sitting_date), col(Report.id))
+        )
+        return [ReportContextRow(*row) for row in self.session.exec(statement).all()]
+
     def get_sprs_report_ids_by_titles(
         self, report_type: ReportType, lowercase_titles: list[str]
     ) -> list[str]:

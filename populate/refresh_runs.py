@@ -50,6 +50,7 @@ from gateway.healthchecks import send_healthchecks_failure_ping, send_healthchec
 from gateway.http import MAX_RETRIES
 from gateway.telegram import send_telegram_message
 from logs import logger
+from populate.amendments import populate_amendments
 from populate.attached_files import populate_attached_files
 from populate.attendance_offices import populate_attendance_offices
 from populate.attribution_figures import get_attribution_figures
@@ -115,6 +116,7 @@ from services.refresh import (
     build_unlinked_labels_message,
     build_unlinked_reason,
     build_unplaced_office_titles_message,
+    build_unread_amendments_message,
     build_unread_budget_lines_message,
     build_unread_division_openings_message,
     get_alert_error_text,
@@ -236,6 +238,7 @@ class RunResult:
     held_reports_to_alert: list[HeldReport] = field(default_factory=list)
     report_ids_with_unread_division_openings: list[int] = field(default_factory=list)
     report_ids_with_unread_budget_lines: list[int] = field(default_factory=list)
+    report_ids_with_unread_amendments: list[int] = field(default_factory=list)
     budget_failure_names: list[str] = field(default_factory=list)
     label_to_row_count: dict[str, int] = field(default_factory=dict)
     whole_name_labels: set[str] = field(default_factory=set)
@@ -828,6 +831,9 @@ def _write_window_rows(
     )
     populate_recorded_dissents(session, report_ids)
     populate_put_forward(session, report_ids)
+    window_result.report_ids_with_unread_amendments = populate_amendments(
+        session, report_ids
+    )
     budget_refresh = populate_budget_reports(session, report_ids)
     window_result.report_ids_with_unread_budget_lines = budget_refresh.unread_report_ids
     if budget_refresh.failure_name is not None:
@@ -981,6 +987,9 @@ def _add_window_result(run_result: RunResult, window_result: RunResult) -> None:
     run_result.report_ids_with_unread_budget_lines.extend(
         window_result.report_ids_with_unread_budget_lines
     )
+    run_result.report_ids_with_unread_amendments.extend(
+        window_result.report_ids_with_unread_amendments
+    )
     run_result.budget_failure_names.extend(window_result.budget_failure_names)
     for label, row_count in window_result.label_to_row_count.items():
         run_result.label_to_row_count[label] = (
@@ -1012,6 +1021,12 @@ def _send_success_alerts(run_result: RunResult) -> None:
         _send_alert(
             build_unread_budget_lines_message(
                 run_result.report_ids_with_unread_budget_lines
+            )
+        )
+    if run_result.report_ids_with_unread_amendments:
+        _send_alert(
+            build_unread_amendments_message(
+                run_result.report_ids_with_unread_amendments
             )
         )
     if run_result.budget_failure_names:

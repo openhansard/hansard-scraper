@@ -18,6 +18,7 @@ from crud.division_party_count import CRUDDivisionPartyCount
 from crud.put_forward import CRUDPutForward
 from crud.report_asker_repeat import CRUDReportAskerRepeat
 from crud.report_search import REPORT_SEARCH_VIEW_NAMES, CRUDReportSearch
+from database.amendment import Amendment
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill import Bill, BillReport
 from database.bill_assent import BillAssent
@@ -30,6 +31,7 @@ from database.division_party_count import DivisionPartyCount
 from database.division_vote import DivisionVote
 from database.minutes import Minutes
 from database.minutes_division import MinutesDivision
+from database.motion_result import MotionResult
 from database.party_affiliation import PartyAffiliation
 from database.put_forward import PutForward
 from database.recorded_dissent import RecordedDissent
@@ -43,6 +45,8 @@ from database.report_question_state import ReportQuestionState
 from database.speaker import Speaker
 from database.speech import Speech
 from enums import (
+    AmendmentOutcome,
+    AmendmentTarget,
     AttachedFilePointerShape,
     BillAssentDateKind,
     BillAssentSource,
@@ -57,6 +61,7 @@ from enums import (
     DivisionVoteListSource,
     MinutesDivisionPairing,
     MinutesStatus,
+    MotionResultKind,
     ParticipantRole,
     ParticipantRoleSource,
     PutForwardKind,
@@ -1163,6 +1168,39 @@ def _add_recorded_dissent(session: Session, report_id: str) -> None:
     session.commit()
 
 
+def _add_amendment(session: Session, report_id: str) -> None:
+    session.add(
+        Amendment(
+            target=AmendmentTarget.BILL,
+            sprs_report_id=_KEPT_REPORT_ID,
+            ordinal=1,
+            change_number=1,
+            printed_text="To leave out line 8.",
+            outcome=AmendmentOutcome.AGREED,
+            outcome_text="Amendment agreed to.",
+            outcome_sprs_report_id=report_id,
+            outcome_ordinal=2,
+            printed_name="Mr A",
+            rule=PutForwardRule.PRINTED_NAME,
+        )
+    )
+    session.commit()
+
+
+def _add_motion_result(session: Session, report_id: str) -> None:
+    session.add(
+        MotionResult(
+            sprs_report_id=report_id,
+            ordinal=1,
+            result=MotionResultKind.AGREED,
+            result_text="Question put, and agreed to.",
+            result_sprs_report_id=report_id,
+            result_ordinal=2,
+        )
+    )
+    session.commit()
+
+
 def _add_party_affiliation(session: Session, report_id: str) -> None:
     speaker = Speaker(
         name="Mr A",
@@ -1435,6 +1473,8 @@ def test_commit_removes_a_report_of_another_type_that_holds_no_bill_or_put_forwa
     (
         (_add_recorded_dissent, "recorded_dissent"),
         (_add_party_affiliation, "partyaffiliation"),
+        (_add_amendment, "amendment or motion_result"),
+        (_add_motion_result, "amendment or motion_result"),
     ),
 )
 def test_a_dry_run_refuses_a_report_that_a_table_it_does_not_delete_from_cites(

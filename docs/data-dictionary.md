@@ -907,6 +907,43 @@ One row for each Member credited with putting something forward in Parliament, u
 | `sprs_report_id` | str | Indexed FK → `Report.report_id`. |
 | `speaker_id` | int | Indexed FK → `Speaker.id`. NULL when no single Member could be named: an office with no holder on the date or with two, a title the attendance list prints differently, or a printed name no registry entry matches. |
 
+### Amendment
+
+One row for each change a Member put to a Bill or a motion, unique on `sprs_report_id`, `ordinal`, and `change_number`. A change is one instruction the record prints ("In page 3, line 4, to leave out ..."), so one move can hold several rows. A clause voted out of a Bill is a change with no mover. A change printed at two sittings has one row, in the report that decides it. The first rows are from 1955.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `target` | AmendmentTarget | What the change is to: `BILL` or `MOTION`. Postgres type `amendmenttarget`. |
+| `target_motion` | str | The words that name the Bill's own motion, such as one to put off its second reading, for an amendment to it. NULL otherwise. |
+| `ordinal` | int | The `speech.ordinal` of the row in which the Member moved it, or of the row that prints the change where the record prints no move. |
+| `change_number` | int | The change's place among those of one report and `ordinal`, from 1. |
+| `printed_text` | str | The opening words of the change, as printed. NULL where the record does not print the change. |
+| `outcome` | AmendmentOutcome | `AGREED`, `NEGATIVED`, `WITHDRAWN`, `CANNOT_BE_MOVED` (the Chair did not allow it), `NOT_MOVED` (given notice of and never moved), or `NO_DECISION` (the record prints no decision). NULL where the nightly rule could not tell which amendment a decision was on; an alert names the report. Postgres type `amendmentoutcome`. |
+| `outcome_text` | str | The words the outcome was read from, as printed. NULL with `NO_DECISION` or no `outcome`. |
+| `outcome_ordinal`, `outcome_sprs_report_id` | int, str | The paragraph and report that print the outcome, which may be a later sitting's. |
+| `implied_outcome`, `implied_outcome_text`, `implied_outcome_ordinal` | AmendmentOutcome, str, int | Set only with `NO_DECISION`, where a later line of the report says the clause or the Bill stands "as amended": the outcome that line implies, its words and its paragraph. |
+| `motion_ordinal`, `motion_sprs_report_id` | int, str | The `ordinal` and report of the motion's `put_forward` row, for an amendment to a motion that has one. |
+| `printed_name` | str | The words the record prints for the mover. NULL for a clause voted out. |
+| `rule` | PutForwardRule | How the mover was found, as in `put_forward`. |
+| `on_behalf_of` | str | The Member or Minister the amendment stood in the name of, as printed, where another Member moved it. |
+| `sprs_report_id` | str | FK → `Report.report_id`. |
+| `speaker_id` | int | Indexed FK → `Speaker.id`. NULL where the record names no mover. |
+| `amends_id` | int | Indexed FK → `Amendment.id`. The amendment this one amends, for an amendment to an amendment. |
+
+### AmendmentPerson
+
+One row for each further Member tied to an amendment, unique on `amendment_id`, `role`, and `printed_name`: `STAND_IN` (the Member who moved it for a Minister) or `ALSO_NAMED` (a Member whose name it also stood in). `rule`, `printed_name` and `speaker_id` mean what they mean in `put_forward`.
+
+### MotionResult
+
+One row for each motion or motion for leave with a printed result, unique on `sprs_report_id` and `ordinal`, which are those of the motion's `put_forward` row.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `result` | MotionResultKind | `AGREED`, `AGREED_AS_AMENDED`, `NEGATIVED`, `WITHDRAWN`, `RESOLVED` (the record prints only the resolution), `LAPSED`, `REFERRED` (sent to a Select Committee), or `NOT_MOVED` (filed and never moved). Postgres type `motionresultkind`. |
+| `result_text` | str | The words the result was read from, as printed. |
+| `result_ordinal`, `result_sprs_report_id` | int, str | The paragraph and report that print the result, which may be a later sitting's. |
+
 ### BudgetReport
 
 One row for each report of a Budget that a year's page lists, unique on `sprs_report_id`. It holds the `budget` reports of a main Budget whose title says what they are, and the readings of each main Supply Bill. A report of a supplementary vote has no row, and neither does a progress report, an appendix, or a report whose title gives no kind.
