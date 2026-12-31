@@ -1,5 +1,5 @@
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
 from typing import Optional
 
@@ -18,6 +18,7 @@ from exceptions import (
     HansardMinutesIndexError,
     HansardMinutesIndexUnavailableError,
 )
+from gateway.http import MAX_RETRIES
 from gateway.minutes import (
     get_minutes_file_response,
     get_minutes_full_index_response,
@@ -67,6 +68,28 @@ class MinutesNotFetched:
     reason: str
 
 
+# NOTE: filled before each file's commit, so a lost commit answer keeps the alert
+@dataclass(frozen=True)
+class MinutesFileAlerts:
+    sitting_date_to_review_note: dict[date, str] = field(default_factory=dict)
+    sitting_date_to_unplaced_titles: dict[date, list[str]] = field(default_factory=dict)
+
+
+def build_minutes_to_review(file_alerts: MinutesFileAlerts) -> list[MinutesToReview]:
+    return [
+        MinutesToReview(sitting_date, status_note)
+        for sitting_date, status_note in file_alerts.sitting_date_to_review_note.items()
+    ]
+
+
+def build_unplaced_office_titles(file_alerts: MinutesFileAlerts) -> list[str]:
+    return [
+        office_title
+        for office_titles in file_alerts.sitting_date_to_unplaced_titles.values()
+        for office_title in office_titles
+    ]
+
+
 @dataclass(frozen=True)
 class MinutesStepResult:
     rows_added: int
@@ -74,7 +97,6 @@ class MinutesStepResult:
     files_stored: int
     minutes_to_review: list[MinutesToReview]
     minutes_not_fetched: list[MinutesNotFetched]
-    unplaced_office_titles: list[str]
 
 
 @dataclass(frozen=True)
@@ -88,7 +110,6 @@ class MinutesFileFault:
 class StoredMinutesFile:
     status: MinutesStatus
     status_note: Optional[str]
-    unplaced_office_titles: list[str]
 
 
 @dataclass(frozen=True)
@@ -184,7 +205,12 @@ def _build_file_fields(content: bytes, sitting_date: date) -> _FileFields:
     )
 
 
-def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile:
+def _store_minutes_file(
+    session: Session,
+    minutes: Minutes,
+    file_alerts: MinutesFileAlerts,
+    max_retries: int,
+) -> StoredMinutesFile:
     sitting_date = minutes.sitting_date
     minutes_id = minutes.id
     file_url = minutes.file_url
@@ -195,16 +221,16 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
             f"The listed minutes of {sitting_date} have no file address"
         )
     try:
-        file_response = get_minutes_file_response(file_url)
+        file_response = get_minutes_file_response(file_url, max_retries)
     except HansardGatewayError as error:
         logger.warning(f"Minutes file for {sitting_date} not fetched: {error}")
-        return StoredMinutesFile(MinutesStatus.LISTED, _REQUEST_FAILED_NOTE, [])
+        return StoredMinutesFile(MinutesStatus.LISTED, _REQUEST_FAILED_NOTE)
     if file_response.status_code != _HTTP_OK:
         logger.warning(
             f"Minutes file for {sitting_date} answered {file_response.status_code}"
         )
         return StoredMinutesFile(
-            MinutesStatus.LISTED, f"the file answered {file_response.status_code}", []
+            MinutesStatus.LISTED, f"the file answered {file_response.status_code}"
         )
     content = file_response.content
     file_fields = _build_file_fields(content, sitting_date)
@@ -223,16 +249,15 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
     )
     if file_fields.status == MinutesStatus.TEXT_STORED:
         populate_minutes_attendance_offices(session, minutes_id)
-        unplaced_office_titles = populate_office_title_ministries(
-            session, [], [], [minutes_id]
+        file_alerts.sitting_date_to_unplaced_titles[sitting_date] = (
+            populate_office_title_ministries(session, [], [], [minutes_id])
         )
         populate_minutes_recorded_dissents(session, minutes_id)
         review_note = populate_minutes_divisions(session, minutes_id)
         if review_note is not None:
+            file_alerts.sitting_date_to_review_note[sitting_date] = review_note
             session.commit()
-            return StoredMinutesFile(
-                MinutesStatus.NEEDS_REVIEW, review_note, unplaced_office_titles
-            )
+            return StoredMinutesFile(MinutesStatus.NEEDS_REVIEW, review_note)
         populate_division_party_counts(
             session,
             [
@@ -244,16 +269,20 @@ def _store_minutes_file(session: Session, minutes: Minutes) -> StoredMinutesFile
             ],
         )
         session.commit()
-        return StoredMinutesFile(
-            file_fields.status, file_fields.status_note, unplaced_office_titles
+        return StoredMinutesFile(file_fields.status, file_fields.status_note)
+    if file_fields.status == MinutesStatus.NEEDS_REVIEW:
+        file_alerts.sitting_date_to_review_note[sitting_date] = (
+            file_fields.status_note or ""
         )
     session.commit()
-    return StoredMinutesFile(file_fields.status, file_fields.status_note, [])
+    return StoredMinutesFile(file_fields.status, file_fields.status_note)
 
 
-def get_minutes_plan(session: Session, held_sitting_dates: set[date]) -> MinutesPlan:
+def get_minutes_plan(
+    session: Session, held_sitting_dates: set[date], max_retries: int = MAX_RETRIES
+) -> MinutesPlan:
     index_page = _read_minutes_text(
-        get_minutes_index_response(), "The minutes index page"
+        get_minutes_index_response(max_retries), "The minutes index page"
     )
     report_dates = {
         sitting_date.date()
@@ -344,34 +373,35 @@ def _store_listing(session: Session, minutes_plan: MinutesPlan) -> None:
 
 
 def populate_minutes(
-    session: Session, held_sitting_dates: set[date]
+    session: Session,
+    held_sitting_dates: set[date],
+    file_alerts: Optional[MinutesFileAlerts] = None,
+    max_retries: int = MAX_RETRIES,
 ) -> MinutesStepResult:
-    minutes_plan = get_minutes_plan(session, held_sitting_dates)
+    if file_alerts is None:
+        file_alerts = MinutesFileAlerts()
+    minutes_plan = get_minutes_plan(session, held_sitting_dates, max_retries)
     _store_listing(session, minutes_plan)
     rows_added = len(minutes_plan.new_index_rows) + len(
         minutes_plan.not_yet_listed_dates
     )
     rows_listed = len(minutes_plan.new_index_rows) + len(minutes_plan.listing_moves)
     files_stored = 0
-    minutes_to_review: list[MinutesToReview] = []
     minutes_not_fetched: list[MinutesNotFetched] = []
-    unplaced_office_titles: list[str] = []
     for listed_minutes in CRUDMinutes(session).get_by_sitting_dates(
         minutes_plan.file_sitting_dates
     ):
         sitting_date = listed_minutes.sitting_date
-        stored_minutes_file = _store_minutes_file(session, listed_minutes)
-        unplaced_office_titles.extend(stored_minutes_file.unplaced_office_titles)
+        stored_minutes_file = _store_minutes_file(
+            session, listed_minutes, file_alerts, max_retries
+        )
         if stored_minutes_file.status == MinutesStatus.LISTED:
             minutes_not_fetched.append(
                 MinutesNotFetched(sitting_date, stored_minutes_file.status_note or "")
             )
         if stored_minutes_file.status == MinutesStatus.TEXT_STORED:
             files_stored += 1
-        if stored_minutes_file.status == MinutesStatus.NEEDS_REVIEW:
-            minutes_to_review.append(
-                MinutesToReview(sitting_date, stored_minutes_file.status_note or "")
-            )
+    minutes_to_review = build_minutes_to_review(file_alerts)
     logger.info(
         f"Minutes: {rows_added} rows added, {rows_listed} listed, {files_stored} files stored, {len(minutes_to_review)} to review"
     )
@@ -381,7 +411,6 @@ def populate_minutes(
         files_stored,
         minutes_to_review,
         minutes_not_fetched,
-        unplaced_office_titles,
     )
 
 

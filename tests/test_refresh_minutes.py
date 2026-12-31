@@ -41,6 +41,7 @@ from exceptions import (
     HansardSettingError,
     HansardWriteCheckError,
 )
+from gateway.http import MAX_RETRIES
 from populate.minutes_divisions import MinutesStatusNote
 from schemas.minutes_response import MinutesResponse
 from services.refresh import (
@@ -478,7 +479,7 @@ def test_index_answer_of_202_sends_the_jobs_skip_text_and_raises_nothing(
     monkeypatch.setattr(
         minutes_step,
         "get_minutes_index_response",
-        lambda: MinutesResponse(
+        lambda max_retries: MinutesResponse(
             url=settings.minutes_index_url,
             status_code=_ACCEPTED_STATUS,
             content=b"",
@@ -602,7 +603,7 @@ def test_a_non_hansard_error_alerts_its_type_only_and_propagates(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def fail_with_a_host_name() -> MinutesResponse:
+    def fail_with_a_host_name(max_retries: int = MAX_RETRIES) -> MinutesResponse:
         raise RuntimeError("connection to db.example.test failed")
 
     monkeypatch.setattr(

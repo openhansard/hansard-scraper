@@ -131,6 +131,12 @@ A monthly check that cannot read the index sends the "Minutes index not compared
 
 Without `--commit`, the script reads the index page once, reads the database through a read-only connection, logs the rows it would add or move and the files it would fetch, and writes nothing. With `--commit`, it stores a `minutes_run` row as `RUNNING` before its first request, runs the step and sends the alerts. A run ends its row `SUCCEEDED`. A failure, such as an index page that answers 200 but cannot be read, ends the row `FAILED`, sends one more alert, `Hansard minutes run failed. {error}`, and exits 1. An index page that cannot be reached, or that answers other than 200, ends the row `HALTED`, sends the "Minutes index not read" alert and exits 0. A row the run cannot store, as when the table or a grant is missing, sends the failure alert and stops the run before any request.
 
+A commit run retries the step when it cannot reach the database, which is how it tells that the desktop's network is down. It waits 4 to 5 minutes and then 8 to 9 minutes (`tenacity`, exponential backoff with jitter), and starts no retry more than 20 minutes after it began, which leaves the last attempt at least 10 minutes of the service's 30. A refused login, a missing grant or a bug fails the run at once. A page or file Parliament does not serve while the database answers is handled as above, with no new retry.
+
+A retry keeps the run's one `minutes_run` row and leaves alone what an earlier attempt committed. A review alert or an unplaced title from a file committed then goes out when the run ends. After an attempt has stored that row, a retry requests the index page and each file once, where the first request allows five sends, so the step sends one address at most 7 requests.
+
+The failure alert goes out when the retries are used up. If the network is still down then, neither the alert nor the healthchecks.io ping can leave the desktop, a stored row stays `RUNNING`, and healthchecks.io reports the check down when its ping is 26 hours late. The two checks after a `SUCCEEDED` run are not retried.
+
 ```bash
 set -a; . ~/.config/hansard/.env; set +a
 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python refresh_minutes.py          # a dry run

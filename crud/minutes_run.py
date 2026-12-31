@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 
 from sqlmodel import Session, col, func, select
 
@@ -13,6 +14,10 @@ class CRUDMinutesRun:
     def create(self, minutes_run: MinutesRun) -> None:
         self.session.add(minutes_run)
         self.session.commit()
+
+    def get_by_started_at(self, started_at: datetime) -> Optional[MinutesRun]:
+        statement = select(MinutesRun).where(col(MinutesRun.started_at) == started_at)
+        return self.session.exec(statement).first()
 
     def get_count_by_status_and_started_at_from(
         self, status: RefreshRunStatus, started_at_from: datetime

@@ -1,9 +1,19 @@
 import argparse
+from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from time import sleep
 from typing import Optional
 
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlmodel import Session
+from tenacity import (
+    RetryCallState,
+    Retrying,
+    retry_if_exception,
+    stop_after_attempt,
+    stop_before_delay,
+    wait_exponential_jitter,
+)
 
 from crud.minutes_run import CRUDMinutesRun
 from database.init import build_read_only_engine, engine
@@ -16,10 +26,16 @@ from exceptions import (
     HansardMinutesIndexUnavailableError,
     HansardSettingError,
 )
+from gateway.http import MAX_RETRIES
 from gateway.telegram import send_telegram_message
 from logs import logger
 from populate.minutes import (
+    MinutesFileAlerts,
+    MinutesNotFetched,
     MinutesPlan,
+    MinutesStepResult,
+    build_minutes_to_review,
+    build_unplaced_office_titles,
     get_minutes_plan,
     get_stored_minutes_file_fault,
     get_stored_minutes_index_differences,
@@ -45,6 +61,32 @@ from settings import settings
 
 _NONE_TEXT = "none"
 _MAX_FAILURE_REASON_LENGTH = 1_000
+# NOTE: libpq's words for an unreachable database; a refused login says none of them
+_NETWORK_FAILURE_TEXTS = (
+    "Temporary failure in name resolution",
+    "Connection refused",
+    "Connection reset by peer",
+    "Connection timed out",
+    "timeout expired",
+    "Network is unreachable",
+    "No route to host",
+    "server closed the connection unexpectedly",
+    "SSL SYSCALL error: EOF detected",
+)
+_MAX_ATTEMPTS = 3
+# NOTE: the outages of 30 and 31 December 2026 lasted up to six minutes
+_FIRST_WAIT_SECONDS = 240
+_MAX_WAIT_SECONDS = 600
+_WAIT_JITTER_SECONDS = 60
+# NOTE: no attempt starts later, which leaves it ten minutes inside the service's time limit
+_LAST_ATTEMPT_START_SECONDS = 1_200
+_NO_RETRIES = 0
+
+
+@dataclass(frozen=True)
+class _MinutesRunState:
+    started_runs: list[MinutesRun] = field(default_factory=list)
+    file_alerts: MinutesFileAlerts = field(default_factory=MinutesFileAlerts)
 
 
 def _send_alert(text: str) -> None:
@@ -101,13 +143,14 @@ def _validate_can_store_minutes() -> None:
         )
 
 
-def _start_minutes_run(session: Session, now: datetime) -> MinutesRun:
-    minutes_run = MinutesRun(started_at=now)
-    try:
+def _start_minutes_run(now: datetime) -> MinutesRun:
+    with Session(engine, expire_on_commit=False) as session:
+        # NOTE: an attempt whose commit answer was lost has already stored the row
+        stored_minutes_run = CRUDMinutesRun(session).get_by_started_at(now)
+        if stored_minutes_run is not None:
+            return stored_minutes_run
+        minutes_run = MinutesRun(started_at=now)
         CRUDMinutesRun(session).create(minutes_run)
-    except Exception as error:  # noqa: BLE001 a run that cannot start still alerts before the error propagates
-        _send_alert(build_minutes_run_failure_message(get_alert_error_text(error)))
-        raise
     return minutes_run
 
 
@@ -137,6 +180,106 @@ def _record_minutes_run_finish(
         _finish_minutes_run(session, minutes_run, status, halt_reason, failure_reason)
     except SQLAlchemyError as error:
         logger.error(f"Minutes run not recorded: {type(error).__name__}")
+
+
+def _is_network_failure(error: BaseException) -> bool:
+    if not isinstance(error, DBAPIError):
+        return False
+    # NOTE: SQLAlchemy calls this a disconnect, but it is a bug in our code
+    if "cursor already closed" in str(error.orig):
+        return False
+    if error.connection_invalidated:
+        return True
+    return any(
+        failure_text in str(error.orig) for failure_text in _NETWORK_FAILURE_TEXTS
+    )
+
+
+def _log_retry(retry_state: RetryCallState) -> None:
+    logger.warning(
+        f"Database not reached on attempt {retry_state.attempt_number}, next in {retry_state.upcoming_sleep:.0f} s"
+    )
+
+
+def _build_retrying() -> Retrying:
+    return Retrying(
+        retry=retry_if_exception(_is_network_failure),
+        stop=stop_after_attempt(_MAX_ATTEMPTS)
+        | stop_before_delay(_LAST_ATTEMPT_START_SECONDS),
+        wait=wait_exponential_jitter(
+            multiplier=_FIRST_WAIT_SECONDS,
+            max=_MAX_WAIT_SECONDS,
+            jitter=_WAIT_JITTER_SECONDS,
+        ),
+        sleep=sleep,
+        before_sleep=_log_retry,
+        reraise=True,
+    )
+
+
+def _run_minutes_step(
+    minutes_run_state: _MinutesRunState,
+    now: datetime,
+    recheck_window_dates: set[date],
+) -> Optional[MinutesStepResult]:
+    # NOTE: a stored row means an earlier attempt may have asked Parliament, so send each request once
+    max_retries = _NO_RETRIES if minutes_run_state.started_runs else MAX_RETRIES
+    if not minutes_run_state.started_runs:
+        minutes_run_state.started_runs.append(_start_minutes_run(now))
+    [minutes_run] = minutes_run_state.started_runs
+    with Session(engine) as session:
+        try:
+            minutes_step_result = populate_minutes(
+                session,
+                recheck_window_dates,
+                minutes_run_state.file_alerts,
+                max_retries,
+            )
+            _finish_minutes_run(
+                session, minutes_run, RefreshRunStatus.SUCCEEDED, None, None
+            )
+        except HansardGatewayError as error:
+            # NOTE: this write raises when the database is out of reach too, and the run is retried
+            session.rollback()
+            _finish_minutes_run(
+                session, minutes_run, RefreshRunStatus.HALTED, str(error), None
+            )
+            _send_alert(build_minutes_index_skipped_message(str(error)))
+            return None
+        except HansardMinutesIndexUnavailableError as error:
+            _record_minutes_run_finish(
+                session,
+                minutes_run,
+                RefreshRunStatus.HALTED,
+                str(error),
+                None,
+            )
+            _send_alert(build_minutes_index_skipped_message(str(error)))
+            return None
+    return minutes_step_result
+
+
+def _send_step_alerts(
+    file_alerts: MinutesFileAlerts, minutes_not_fetched: list[MinutesNotFetched]
+) -> None:
+    for minutes_to_review in build_minutes_to_review(file_alerts):
+        _send_alert(
+            build_minutes_to_review_message(
+                minutes_to_review.sitting_date, minutes_to_review.status_note
+            )
+        )
+    if minutes_not_fetched:
+        _send_alert(
+            build_minutes_not_fetched_message(
+                {
+                    not_fetched.sitting_date: not_fetched.reason
+                    for not_fetched in minutes_not_fetched
+                }
+            )
+        )
+    unplaced_office_titles = build_unplaced_office_titles(file_alerts)
+    if unplaced_office_titles:
+        _send_alert(build_unplaced_office_titles_message(unplaced_office_titles))
 
 
 def _check_minutes_index(session: Session) -> bool:
@@ -208,71 +351,33 @@ def refresh_minutes(now: datetime, is_commit: bool) -> None:
         return
 
     _validate_can_store_minutes()
-    with Session(engine) as session:
-        minutes_run = _start_minutes_run(session, now)
-        try:
-            minutes_step_result = populate_minutes(session, recheck_window_dates)
-            _finish_minutes_run(
-                session, minutes_run, RefreshRunStatus.SUCCEEDED, None, None
-            )
-        except HansardGatewayError as error:
-            _record_minutes_run_finish(
-                session,
-                minutes_run,
-                RefreshRunStatus.HALTED,
-                str(error),
-                None,
-            )
-            _send_alert(build_minutes_index_skipped_message(str(error)))
-            return
-        except HansardMinutesIndexUnavailableError as error:
-            _record_minutes_run_finish(
-                session,
-                minutes_run,
-                RefreshRunStatus.HALTED,
-                str(error),
-                None,
-            )
-            _send_alert(build_minutes_index_skipped_message(str(error)))
-            return
-        except Exception as unexpected_failure:  # noqa: BLE001 a failed run alerts and records its row before the error propagates
-            _send_alert(
-                build_minutes_run_failure_message(
-                    get_alert_error_text(unexpected_failure)
+    minutes_run_state = _MinutesRunState()
+    try:
+        minutes_step_result = _build_retrying()(
+            _run_minutes_step, minutes_run_state, now, recheck_window_dates
+        )
+    except Exception as unexpected_failure:  # noqa: BLE001 a failed run alerts and records its row before the error propagates
+        _send_alert(
+            build_minutes_run_failure_message(get_alert_error_text(unexpected_failure))
+        )
+        failure_reason = f"{type(unexpected_failure).__name__}: {unexpected_failure}"
+        for minutes_run in minutes_run_state.started_runs:
+            with Session(engine) as session:
+                _record_minutes_run_finish(
+                    session,
+                    minutes_run,
+                    RefreshRunStatus.FAILED,
+                    None,
+                    failure_reason[:_MAX_FAILURE_REASON_LENGTH],
                 )
-            )
-            failure_reason = (
-                f"{type(unexpected_failure).__name__}: {unexpected_failure}"
-            )
-            _record_minutes_run_finish(
-                session,
-                minutes_run,
-                RefreshRunStatus.FAILED,
-                None,
-                failure_reason[:_MAX_FAILURE_REASON_LENGTH],
-            )
-            raise
-    for minutes_to_review in minutes_step_result.minutes_to_review:
-        _send_alert(
-            build_minutes_to_review_message(
-                minutes_to_review.sitting_date, minutes_to_review.status_note
-            )
-        )
-    if minutes_step_result.minutes_not_fetched:
-        _send_alert(
-            build_minutes_not_fetched_message(
-                {
-                    minutes_not_fetched.sitting_date: minutes_not_fetched.reason
-                    for minutes_not_fetched in minutes_step_result.minutes_not_fetched
-                }
-            )
-        )
-    if minutes_step_result.unplaced_office_titles:
-        _send_alert(
-            build_unplaced_office_titles_message(
-                minutes_step_result.unplaced_office_titles
-            )
-        )
+        _send_step_alerts(minutes_run_state.file_alerts, [])
+        raise
+    if minutes_step_result is None:
+        _send_step_alerts(minutes_run_state.file_alerts, [])
+        return
+    _send_step_alerts(
+        minutes_run_state.file_alerts, minutes_step_result.minutes_not_fetched
+    )
     # NOTE: after the step's alerts, so a check that fails cannot lose one
     with Session(engine) as session:
         try:

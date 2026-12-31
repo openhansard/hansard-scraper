@@ -22,6 +22,7 @@ from exceptions import (
     HansardMinutesIndexError,
     HansardMinutesIndexUnavailableError,
 )
+from gateway.http import MAX_RETRIES
 from schemas.minutes_response import MinutesResponse
 from settings import settings
 from tests.division_seed import add_division_report
@@ -375,7 +376,9 @@ def test_each_file_commits_on_its_own(
     _add_listed_minutes(scratch_session, _OTHER_DATE, _OTHER_FILE_URL)
     _answer_file(fake_parliament, _FILE_URL, _read_fixture(_PDF_FIXTURE))
 
-    def raise_for_the_second_file(file_url: str) -> MinutesResponse:
+    def raise_for_the_second_file(
+        file_url: str, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         if file_url == _OTHER_FILE_URL:
             raise RuntimeError("second file failed")
         return fake_parliament.get_minutes_file_response(file_url)
@@ -453,7 +456,7 @@ def test_index_page_failures_raise_typed_errors(
     monkeypatch.setattr(
         minutes_step,
         "get_minutes_index_response",
-        lambda: MinutesResponse(
+        lambda max_retries: MinutesResponse(
             url=settings.minutes_index_url,
             status_code=_HTTP_OK,
             content=b"\xff\xfe",

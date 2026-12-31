@@ -93,6 +93,7 @@ import database.sitting  # noqa: F401 registers the table for create_all
 import database.speaker  # noqa: F401 registers the table for create_all
 import database.speech  # noqa: F401 registers the table for create_all
 from settings import settings
+from tests.database_proxy import PROXY_PORTS
 from tests.report_search_views import create_report_search_views
 
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -138,10 +139,9 @@ def _refuse_non_scratch_connection(
         raise HansardTestGuardError("Tests refuse a database dsn string")
     if connection_params.get("port") is None:
         raise HansardTestGuardError("Tests refuse a database connection with no port")
-    if int(connection_params["port"]) != _SCRATCH_PORT:
-        raise HansardTestGuardError(
-            f"Tests refuse database port {connection_params['port']}"
-        )
+    port = int(connection_params["port"])
+    if port != _SCRATCH_PORT and port not in PROXY_PORTS:
+        raise HansardTestGuardError(f"Tests refuse database port {port}")
     if connection_params.get("dbname") != _SCRATCH_DATABASE:
         raise HansardTestGuardError(
             f"Tests refuse database {connection_params.get('dbname')}"

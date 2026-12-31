@@ -225,6 +225,7 @@ class FakeParliament:
         self.minutes_index_status = _HTTP_OK
         self.file_url_to_response: dict[str, MinutesResponse] = {}
         self.minutes_file_calls: list[str] = []
+        self.minutes_max_retries: list[int] = []
 
     def get_all_hansard_search_results(
         self, from_date: date, to_date: date
@@ -339,7 +340,10 @@ class FakeParliament:
             )
         raise HansardGatewayError(f"no topic {topic_id}")
 
-    def get_minutes_index_response(self) -> MinutesResponse:
+    def get_minutes_index_response(
+        self, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
+        self.minutes_max_retries.append(max_retries)
         if self.minutes_index_error is not None:
             raise self.minutes_index_error
         return MinutesResponse(
@@ -350,8 +354,11 @@ class FakeParliament:
             cache_status=None,
         )
 
-    def get_minutes_file_response(self, file_url: str) -> MinutesResponse:
+    def get_minutes_file_response(
+        self, file_url: str, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         self.minutes_file_calls.append(file_url)
+        self.minutes_max_retries.append(max_retries)
         try:
             return self.file_url_to_response[file_url]
         except KeyError as error:

@@ -17,6 +17,7 @@ from database.minutes import Minutes
 from database.minutes_run import MinutesRun
 from enums import MinutesFileFormat, MinutesStatus, RefreshRunStatus
 from exceptions import HansardForbiddenError, HansardGatewayError
+from gateway.http import MAX_RETRIES
 from schemas.minutes_response import MinutesResponse
 from services.refresh import SINGAPORE_TIMEZONE
 from settings import settings
@@ -79,7 +80,9 @@ class _FakeMinutesSite:
     file_error: Optional[Exception] = None
     calls: list[str] = field(default_factory=list)
 
-    def get_minutes_index_response(self) -> MinutesResponse:
+    def get_minutes_index_response(
+        self, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         self.calls.append("page")
         page = build_live_index_page([]) + _SCRIPT_TAGS
         return _build_response(settings.minutes_index_url, 200, page.encode("utf-8"))
@@ -103,7 +106,9 @@ class _FakeMinutesSite:
         answer = f'0:{{"a":"$@1"}}\n1:{rows_text}\n'
         return _build_response(settings.minutes_index_url, 200, answer.encode("utf-8"))
 
-    def get_minutes_file_response(self, file_url: str) -> MinutesResponse:
+    def get_minutes_file_response(
+        self, file_url: str, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         self.calls.append(file_url)
         if self.file_error is not None:
             raise self.file_error
@@ -407,7 +412,9 @@ def test_a_check_that_breaks_alerts_and_leaves_the_run_succeeded(
     alerts: _AlertRecorder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def fail_with_a_host_name(file_url: str) -> MinutesResponse:
+    def fail_with_a_host_name(
+        file_url: str, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         raise RuntimeError("connection to db.example.test failed")
 
     _add_minutes(scratch_session, _FIRST_DATE)

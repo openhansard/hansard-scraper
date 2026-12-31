@@ -4,7 +4,7 @@ from functools import partial
 import requests
 
 from exceptions import HansardGatewayError
-from gateway.http import get_crawl_headers, send_with_retry
+from gateway.http import MAX_RETRIES, get_crawl_headers, send_with_retry
 from schemas.minutes_response import MinutesResponse
 from settings import settings
 
@@ -16,10 +16,10 @@ _FULL_INDEX_ROW_LIMIT = "2000"
 
 
 def _get_minutes_response(
-    url: str, send_request: Callable[[], requests.Response]
+    url: str, send_request: Callable[[], requests.Response], max_retries: int
 ) -> MinutesResponse:
     try:
-        response = send_with_retry(send_request)
+        response = send_with_retry(send_request, max_retries)
         return MinutesResponse(
             url=url,
             status_code=response.status_code,
@@ -31,7 +31,9 @@ def _get_minutes_response(
         raise HansardGatewayError(f"Minutes request failed for {url}") from error
 
 
-def _get_minutes_url_response(url: str) -> MinutesResponse:
+def _get_minutes_url_response(
+    url: str, max_retries: int = MAX_RETRIES
+) -> MinutesResponse:
     return _get_minutes_response(
         url,
         partial(
@@ -40,15 +42,18 @@ def _get_minutes_url_response(url: str) -> MinutesResponse:
             headers=get_crawl_headers(),
             timeout=REQUEST_TIMEOUT_SECONDS,
         ),
+        max_retries,
     )
 
 
-def get_minutes_index_response() -> MinutesResponse:
-    return _get_minutes_url_response(settings.minutes_index_url)
+def get_minutes_index_response(max_retries: int = MAX_RETRIES) -> MinutesResponse:
+    return _get_minutes_url_response(settings.minutes_index_url, max_retries)
 
 
-def get_minutes_file_response(file_url: str) -> MinutesResponse:
-    return _get_minutes_url_response(file_url)
+def get_minutes_file_response(
+    file_url: str, max_retries: int = MAX_RETRIES
+) -> MinutesResponse:
+    return _get_minutes_url_response(file_url, max_retries)
 
 
 def get_minutes_script_response(script_url: str) -> MinutesResponse:
@@ -78,4 +83,5 @@ def get_minutes_full_index_response(action_id: str) -> MinutesResponse:
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
         ),
+        MAX_RETRIES,
     )

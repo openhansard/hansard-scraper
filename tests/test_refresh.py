@@ -1939,11 +1939,13 @@ def test_a_run_sends_no_minutes_request(
     index_requests: list[str] = []
     file_requests: list[str] = []
 
-    def record_index_request() -> MinutesResponse:
+    def record_index_request(max_retries: int = MAX_RETRIES) -> MinutesResponse:
         index_requests.append(settings.minutes_index_url)
         return fake_parliament.get_minutes_index_response()
 
-    def record_file_request(file_url: str) -> MinutesResponse:
+    def record_file_request(
+        file_url: str, max_retries: int = MAX_RETRIES
+    ) -> MinutesResponse:
         file_requests.append(file_url)
         return fake_parliament.get_minutes_file_response(file_url)
 

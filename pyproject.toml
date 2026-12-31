@@ -17,6 +17,7 @@ loguru = "^0.7.3"
 httpx = "^0.28.1"
 alembic = "^1.13"
 pypdf = "^7.2.0"
+tenacity = "^9.2.1"
 
 
 [tool.poetry.group.dev.dependencies]
