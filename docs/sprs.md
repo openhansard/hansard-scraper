@@ -88,7 +88,7 @@ Two older hits can name the same file under different report ids and carry ident
 
 ### Delisted and renamed ids
 
-SPRS can drop an id or change its type prefix, while the scraper keeps fetched reports. For the sitting on 3 March 2020, `bill-intro-1318#` now appears as `budget-1318#`. The changed prefix gives it a different id.
+SPRS can drop an id or change its type prefix, while the scraper keeps fetched reports. For the sitting on 3 March 2020, `bill-intro-1318#` now appears as `budget-1318#`. The changed prefix gives it a different id. The old row had no text and was removed, and its address on the site opens the new one.
 
 A fresh crawl cannot recover everything a previous crawl stored. [Coverage gaps](coverage-gaps.md) lists delisted and renamed reports; [the sample rebuild](report/sample-rebuild-2026-12-06.md) explains what a fresh crawl lacks.
 

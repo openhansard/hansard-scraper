@@ -25,13 +25,13 @@ The engine's total for a window is higher than the distinct hits it returns, aft
 | October 2003 | 47 | 43 | 4 |
 | September 2013 | 108 | 107 | 1 |
 
-## Stored records SPRS no longer lists: 9
+## Stored records SPRS no longer lists: 7
 
-The database keeps them. `bill-intro-1318#` and `ministerial-statement-1902#` are stored again under the new ids `budget-1318#` and `clarification-1902#`. The other seven are `oral-answer-1730#`, five `written-statement-` ids from 2022 to 2025, and one 1970 budget id.
+The database keeps them. `bill-intro-1318#` and `ministerial-statement-1902#` were removed, because the same items are stored under the new ids `budget-1318#` and `clarification-1902#`. The seven are `oral-answer-1730#`, five `written-statement-` ids from 2022 to 2025, and one 1970 budget id.
 
 ## Records with no text
 
-18 stored reports other than `atbp` (Assent to Bills Passed) have no text, and all 18 are source failures. A 19th, report 20612, was refetched with the 37 hits above: 48,228 characters and 75 speech rows. The named list is Appendix A of the [data loss register](data-loss-register.md).
+16 stored reports other than `atbp` (Assent to Bills Passed) have no text, and all 16 are source failures. A 19th, report 20612, was refetched with the 37 hits above: 48,228 characters and 75 speech rows. The named list is Appendix A of the [data loss register](data-loss-register.md).
 
 ## The end date
 

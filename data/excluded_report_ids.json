@@ -53,5 +53,15 @@
     "report_id": "00004813-WA.00004021-WA_1##",
     "kept_report_id": "00075687-WA.00074528-ZZ_1##",
     "reason": "22 Nov 2010: same html_file_name 006_20101122_S0006_T0001, identical text and the same 58 speech rows. The kept copy has the lower report id. Its subtitle is (Lessons learnt); this one reads (Findings and measures to prevent recurrence)."
+  },
+  {
+    "report_id": "bill-intro-1318#",
+    "kept_report_id": "budget-1318#",
+    "reason": "3 Mar 2020: a textless old id of Committee of Supply Reporting Progress. SPRS serves the item only as budget-1318."
+  },
+  {
+    "report_id": "ministerial-statement-1902#",
+    "kept_report_id": "clarification-1902#",
+    "reason": "10 Mar 2022: a textless old id of the Clarification by Minister for Education. SPRS serves the item only as clarification-1902."
   }
 ]
