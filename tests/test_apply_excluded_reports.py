@@ -2,7 +2,9 @@ import json
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from typing import Optional
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -15,6 +17,7 @@ from crud.bill_report import CRUDBillReport
 from crud.division import CRUDDivision
 from crud.division_party_count import CRUDDivisionPartyCount
 from crud.put_forward import CRUDPutForward
+from crud.report import CRUDReport
 from crud.report_asker_repeat import CRUDReportAskerRepeat
 from database.amendment import Amendment
 from database.attached_file_pointer import AttachedFilePointer
@@ -357,6 +360,25 @@ def _use_scratch(scratch_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Non
     )
 
 
+def _apply_excluded_reports(is_commit: bool) -> None:
+    with TemporaryDirectory() as folder:
+        plan_path = Path(folder) / "plan.json"
+        apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
+        if is_commit:
+            apply_excluded_reports_script.apply_excluded_reports(
+                plan_path, is_commit=True
+            )
+
+
+def _set_report_column(
+    session: Session, report_id: str, column_name: str, value: Optional[str]
+) -> None:
+    report = session.exec(select(Report).where(Report.report_id == report_id)).one()
+    setattr(report, column_name, value)
+    session.add(report)
+    session.commit()
+
+
 def _get_report_ids(session: Session) -> list[str]:
     session.expire_all()
     return sorted(session.exec(select(Report.report_id)).all())
@@ -456,9 +478,9 @@ def test_dry_run_writes_the_plan_and_no_rows(
     _seed_duplicate(scratch_session)
     plan_path = tmp_path / "plan.json"
 
-    apply_excluded_reports_script.apply_excluded_reports(False, plan_path)
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
 
-    plan = json.loads(plan_path.read_text())
+    plan = json.loads(plan_path.read_text())["removals"]
     assert [
         (removal["report_id"], removal["kept_report_id"], removal["speech_count"])
         for removal in plan
@@ -478,9 +500,9 @@ def test_division_count_is_in_the_plan_file(
     _add_division(scratch_session, _EXCLUDED_REPORT_ID)
     plan_path = tmp_path / "plan.json"
 
-    apply_excluded_reports_script.apply_excluded_reports(False, plan_path)
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
 
-    plan = json.loads(plan_path.read_text())
+    plan = json.loads(plan_path.read_text())["removals"]
     assert [removal["division_count"] for removal in plan] == [1]
 
 
@@ -491,7 +513,7 @@ def test_commit_refuses_when_the_duplicate_text_differs(
     _seed_duplicate(scratch_session, excluded_content="Different text.")
 
     with pytest.raises(HansardWriteCheckError, match="text differs"):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
     assert _get_speech_count(scratch_session) == _SEEDED_SPEECH_COUNT
@@ -512,7 +534,7 @@ def test_commit_refuses_when_the_duplicate_speech_rows_differ(
     scratch_session.commit()
 
     with pytest.raises(HansardWriteCheckError, match="speech rows differ"):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
     assert _get_speech_count(scratch_session) == _SEEDED_SPEECH_COUNT
@@ -527,12 +549,12 @@ def test_commit_deletes_exactly_the_planned_report_and_speeches(
     _add_division(scratch_session, _EXCLUDED_REPORT_ID)
     _add_division(scratch_session, _KEPT_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_division_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_speech_count(scratch_session) == 1
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_speech_count(scratch_session) == 1
 
@@ -552,7 +574,7 @@ def test_commit_refuses_when_fewer_division_rows_are_deleted_than_planned(
     )
 
     with pytest.raises(HansardWriteCheckError, match="division rows"):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
     assert _get_division_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID]
@@ -571,7 +593,7 @@ def test_commit_deletes_the_removed_reports_askers_and_keeps_the_others(
         _KEPT_REPORT_ID,
     ]
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_asker_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -638,7 +660,7 @@ def test_commit_deletes_the_repeat_rows_of_a_removed_credit_and_of_a_removed_kep
     )
     scratch_session.commit()
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_repeat_pairs(scratch_session) == [(_KEPT_REPORT_ID, _OTHER_REPORT_ID)]
 
@@ -677,7 +699,7 @@ def test_commit_counts_a_repeat_row_between_two_removed_reports_once(
     )
     scratch_session.commit()
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_repeat_pairs(scratch_session) == []
 
@@ -708,10 +730,10 @@ def test_commit_refuses_when_fewer_repeat_rows_are_deleted_than_planned(
     with pytest.raises(
         HansardWriteCheckError, match="Deleted 0 asker repeat rows, planned 1"
     ):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
 
-def test_dry_run_plan_holds_the_link_count(
+def test_dry_run_plan_holds_the_link_ids(
     scratch_engine: Engine,
     scratch_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -724,10 +746,10 @@ def test_dry_run_plan_holds_the_link_count(
     _add_report_link(scratch_session, _OTHER_REPORT_ID, _EXCLUDED_REPORT_ID)
     plan_path = tmp_path / "plan.json"
 
-    apply_excluded_reports_script.apply_excluded_reports(False, plan_path)
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
 
-    plan = json.loads(plan_path.read_text())
-    assert [removal["link_count"] for removal in plan] == [2]
+    plan = json.loads(plan_path.read_text())["removals"]
+    assert [len(removal["link_ids"]) for removal in plan] == [2]
     assert _get_link_pairs(scratch_session) == [
         (_EXCLUDED_REPORT_ID, _OTHER_REPORT_ID),
         (_OTHER_REPORT_ID, _EXCLUDED_REPORT_ID),
@@ -745,7 +767,7 @@ def test_commit_deletes_links_of_a_removed_source_and_target_and_keeps_the_other
     _add_report_link(scratch_session, _OTHER_REPORT_ID, _EXCLUDED_REPORT_ID)
     _add_report_link(scratch_session, _OTHER_REPORT_ID, _THIRD_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [
         _KEPT_REPORT_ID,
@@ -778,7 +800,7 @@ def test_commit_counts_a_link_between_two_removed_reports_once(
     )
     _add_report_link(scratch_session, _EXCLUDED_REPORT_ID, _SECOND_EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_link_pairs(scratch_session) == []
@@ -801,7 +823,7 @@ def test_commit_deletes_the_removed_reports_participants_and_question_states_and
         _KEPT_REPORT_ID,
     ]
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_participant_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -825,7 +847,7 @@ def test_commit_deletes_the_removed_reports_bill_report_speakers_and_stage_lines
         _KEPT_REPORT_ID,
     ]
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_bill_report_speaker_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -845,9 +867,9 @@ def test_dry_run_plan_counts_the_bill_report_speaker_and_stage_line_rows(
     )
     plan_path = tmp_path / "plan.json"
 
-    apply_excluded_reports_script.apply_excluded_reports(False, plan_path)
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
 
-    plan = json.loads(plan_path.read_text())
+    plan = json.loads(plan_path.read_text())["removals"]
     assert [
         (removal["bill_report_speaker_count"], removal["bill_stage_line_count"])
         for removal in plan
@@ -872,14 +894,106 @@ def test_commit_deletes_the_removed_reports_pointers_and_keeps_the_others(
         _KEPT_REPORT_ID,
     ]
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_pointer_report_ids(scratch_session) == [_KEPT_REPORT_ID]
 
 
+def test_commit_refuses_a_row_added_since_the_plan(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    plan_path = tmp_path / "plan.json"
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
+    _add_division(scratch_session, _EXCLUDED_REPORT_ID)
+
+    with pytest.raises(HansardWriteCheckError, match="differs from the reviewed plan"):
+        apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=True)
+
+    assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
+    assert _get_division_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID]
+
+
+@pytest.mark.parametrize("column_name", ["title", "content"])
+def test_commit_refuses_a_kept_report_changed_since_the_plan(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    column_name: str,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _seed_duplicate(scratch_session)
+    _set_report_column(scratch_session, _EXCLUDED_REPORT_ID, "content", None)
+    plan_path = tmp_path / "plan.json"
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
+    _set_report_column(scratch_session, _KEPT_REPORT_ID, column_name, "Another")
+
+    with pytest.raises(HansardWriteCheckError, match="differs from the reviewed plan"):
+        apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=True)
+
+    assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
+
+
+def test_commit_refuses_a_kept_speech_changed_since_the_plan(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _add_report(scratch_session, _EXCLUDED_REPORT_ID, "")
+    _add_speech(scratch_session, _add_report(scratch_session, _KEPT_REPORT_ID, _TEXT))
+    plan_path = tmp_path / "plan.json"
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
+    speech = scratch_session.exec(select(Speech)).one()
+    speech.transcript = "Another"
+    scratch_session.add(speech)
+    scratch_session.commit()
+
+    with pytest.raises(HansardWriteCheckError, match="differs from the reviewed plan"):
+        apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=True)
+
+    assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
+
+
+def test_commit_refuses_an_edit_that_lands_while_it_waits_for_the_lock(
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _use_scratch(scratch_engine, monkeypatch)
+    _add_report(scratch_session, _EXCLUDED_REPORT_ID, "")
+    _add_speech(scratch_session, _add_report(scratch_session, _KEPT_REPORT_ID, _TEXT))
+    plan_path = tmp_path / "plan.json"
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
+    get_by_report_ids_for_update = CRUDReport.get_by_report_ids_for_update
+
+    def edit_then_lock(crud_report: CRUDReport, report_ids: list[str]) -> list[Report]:
+        _set_report_column(
+            scratch_session, _EXCLUDED_REPORT_ID, "content", "Recovered text"
+        )
+        return get_by_report_ids_for_update(crud_report, report_ids)
+
+    monkeypatch.setattr(CRUDReport, "get_by_report_ids_for_update", edit_then_lock)
+
+    with pytest.raises(HansardWriteCheckError, match="text differs"):
+        apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=True)
+
+    assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
+
+
 def test_commit_refuses_the_protected_local_port(
-    scratch_engine: Engine, scratch_session: Session, monkeypatch: pytest.MonkeyPatch
+    scratch_engine: Engine,
+    scratch_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     _use_scratch(scratch_engine, monkeypatch)
     monkeypatch.setattr(
@@ -891,7 +1005,9 @@ def test_commit_refuses_the_protected_local_port(
     monkeypatch.setattr(apply_excluded_reports_script, "engine", None)
 
     with pytest.raises(HansardWriteTargetError):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        apply_excluded_reports_script.apply_excluded_reports(
+            tmp_path / "plan.json", is_commit=True
+        )
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
 
@@ -904,7 +1020,7 @@ def test_commit_deletes_the_removed_reports_put_tos_and_keeps_the_others(
     _add_put_tos(scratch_session, _EXCLUDED_REPORT_ID, 2)
     _add_put_tos(scratch_session, _KEPT_REPORT_ID, 1)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_put_to_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -918,7 +1034,7 @@ def test_commit_deletes_the_removed_reports_budget_rows_and_keeps_the_others(
     _add_budget_rows(scratch_session, _EXCLUDED_REPORT_ID)
     _add_budget_rows(scratch_session, _KEPT_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_budget_sprs_report_ids(scratch_session) == [
@@ -939,9 +1055,9 @@ def test_the_plan_counts_the_minutes_division_and_vote_rows(
     _add_paired_minutes_division(scratch_session, _EXCLUDED_REPORT_ID)
     plan_path = tmp_path / "plan.json"
 
-    apply_excluded_reports_script.apply_excluded_reports(False, plan_path)
+    apply_excluded_reports_script.apply_excluded_reports(plan_path, is_commit=False)
 
-    plan = json.loads(plan_path.read_text())
+    plan = json.loads(plan_path.read_text())["removals"]
     assert [removal["minutes_division_count"] for removal in plan] == [1]
     assert [removal["division_vote_count"] for removal in plan] == [
         _PAIRED_VOTE_ROW_COUNT
@@ -967,7 +1083,7 @@ def test_a_dry_run_names_both_reruns_a_removed_paired_division_needs(
     _add_division(scratch_session, _EXCLUDED_REPORT_ID)
     _add_paired_minutes_division(scratch_session, _EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(False, None)
+    _apply_excluded_reports(is_commit=False)
 
     assert any(
         message.startswith("Rerun apply_minutes_divisions for the minutes of")
@@ -985,7 +1101,7 @@ def test_removing_a_report_deletes_its_minutes_division_and_vote_rows(
     _add_division(scratch_session, _KEPT_REPORT_ID)
     _add_paired_minutes_division(scratch_session, _EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_division_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -1024,7 +1140,7 @@ def test_commit_refuses_when_fewer_party_count_rows_are_deleted_than_planned(
     )
 
     with pytest.raises(HansardWriteCheckError, match="party count rows"):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
     assert _get_row_count(scratch_session, DivisionPartyCount) == 1
@@ -1051,7 +1167,7 @@ def test_removing_a_report_deletes_its_party_count_rows(
         )
     scratch_session.commit()
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_division_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_row_count(scratch_session, DivisionPartyCount) == 1
@@ -1215,7 +1331,7 @@ def test_commit_deletes_the_removed_reports_bill_report_and_put_forward_rows_and
         _add_bill_report(scratch_session, bill_id, report_id)
         _add_put_forward(scratch_session, report_id)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_bill_report_report_ids(scratch_session) == [_KEPT_REPORT_ID]
@@ -1237,7 +1353,7 @@ def test_commit_moves_the_bill_key_of_a_removed_report_to_the_kept_report(
         _add_bill_report(scratch_session, bill_id, report_id)
     _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_bill_keys(scratch_session) == [(bill_id, _KEPT_REPORT_ID)]
     assert (
@@ -1282,7 +1398,7 @@ def test_commit_moves_the_bill_key_past_every_report_removed_in_the_run(
         _add_bill_report(scratch_session, bill_id, report_id)
     _add_bill_key(scratch_session, bill_id, _SECOND_EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_bill_keys(scratch_session) == [(bill_id, _KEPT_REPORT_ID)]
@@ -1299,7 +1415,7 @@ def test_commit_moves_the_bill_key_to_a_later_reading_when_the_kept_report_is_in
         _add_bill_report(scratch_session, bill_id, report_id)
     _add_bill_key(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_bill_keys(scratch_session) == [(bill_id, _OTHER_REPORT_ID)]
 
@@ -1319,7 +1435,7 @@ def test_commit_deletes_a_bill_key_with_no_reading_report_left_and_the_bill_asse
         _add_bill_key(scratch_session, bill_id, report_id)
         _add_bill_assent(scratch_session, bill_id, report_id)
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
     assert _get_bill_keys(scratch_session) == [(kept_bill_id, _KEPT_REPORT_ID)]
@@ -1360,7 +1476,7 @@ def test_commit_refuses_when_fewer_bill_or_put_forward_rows_change_than_planned(
     monkeypatch.setattr(crud_class, method_name, lambda *args: method(*args) - 1)
 
     with pytest.raises(HansardWriteCheckError, match=message):
-        apply_excluded_reports_script.apply_excluded_reports(True, None)
+        _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_EXCLUDED_REPORT_ID, _KEPT_REPORT_ID]
     assert _get_bill_keys(scratch_session) == [(bill_id, _EXCLUDED_REPORT_ID)]
@@ -1403,7 +1519,7 @@ def test_a_dry_run_refuses_a_removed_row_when_the_kept_report_type_differs(
     with pytest.raises(
         HansardWriteCheckError, match="report type differs.*bill 'Bill'.*speaker 'Bill'"
     ):
-        apply_excluded_reports_script.apply_excluded_reports(False, None)
+        _apply_excluded_reports(is_commit=False)
 
 
 def test_a_dry_run_refuses_a_removed_row_when_the_kept_report_title_differs(
@@ -1417,7 +1533,7 @@ def test_a_dry_run_refuses_a_removed_row_when_the_kept_report_title_differs(
     with pytest.raises(
         HansardWriteCheckError, match="title differs.*'Bill'.*'Announcement'"
     ):
-        apply_excluded_reports_script.apply_excluded_reports(False, None)
+        _apply_excluded_reports(is_commit=False)
 
 
 def test_commit_removes_a_report_of_another_type_that_holds_no_bill_or_put_forward_row(
@@ -1427,7 +1543,7 @@ def test_commit_removes_a_report_of_another_type_that_holds_no_bill_or_put_forwa
     _seed_duplicate(scratch_session)
     _set_kept_report(scratch_session, ReportType.SPEAKER, "Announcement")
 
-    apply_excluded_reports_script.apply_excluded_reports(True, None)
+    _apply_excluded_reports(is_commit=True)
 
     assert _get_report_ids(scratch_session) == [_KEPT_REPORT_ID]
 
@@ -1453,7 +1569,7 @@ def test_a_dry_run_refuses_a_report_that_a_table_it_does_not_delete_from_cites(
     add_row(scratch_session, _EXCLUDED_REPORT_ID)
 
     with pytest.raises(HansardWriteCheckError, match=f"{table_name} rows cite it"):
-        apply_excluded_reports_script.apply_excluded_reports(False, None)
+        _apply_excluded_reports(is_commit=False)
 
 
 def test_a_dry_run_refuses_a_removed_hand_kept_put_forward(
@@ -1466,7 +1582,7 @@ def test_a_dry_run_refuses_a_removed_hand_kept_put_forward(
     with pytest.raises(
         HansardWriteCheckError, match=f"Move its entry .* to {_KEPT_REPORT_ID}"
     ):
-        apply_excluded_reports_script.apply_excluded_reports(False, None)
+        _apply_excluded_reports(is_commit=False)
 
 
 def test_a_dry_run_names_the_reruns_a_removed_bill_report_needs(
@@ -1482,7 +1598,7 @@ def test_a_dry_run_names_the_reruns_a_removed_bill_report_needs(
     _add_bill_assent(scratch_session, bill_id, _EXCLUDED_REPORT_ID)
     _add_put_forward(scratch_session, _EXCLUDED_REPORT_ID)
 
-    apply_excluded_reports_script.apply_excluded_reports(False, None)
+    _apply_excluded_reports(is_commit=False)
 
     assert [
         message.split(",")[0]

@@ -1,6 +1,7 @@
 import argparse
+import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
@@ -31,7 +32,7 @@ from crud.report_participant import CRUDReportParticipant
 from crud.report_picture import CRUDReportPicture
 from crud.report_put_to import CRUDReportPutTo
 from crud.report_question_state import CRUDReportQuestionState
-from crud.speech import CRUDSpeech
+from crud.speech import CRUDSpeech, SpeechRow
 from database.attached_file_pointer import AttachedFilePointer
 from database.bill import BillReport
 from database.bill_assent import BillAssent
@@ -59,6 +60,7 @@ from exceptions import HansardBillKeyError, HansardWriteCheckError
 from logs import logger
 from populate.written_tables import vacuum_analyze_written_tables
 from schemas.excluded_report_id import ExcludedReportId
+from schemas.excluded_report_plan import ExcludedReportPlan, ReportRemoval
 from services.bill_speaker import get_bill_key
 from settings import settings
 from utils.data_files import get_excluded_report_ids
@@ -66,36 +68,18 @@ from utils.title_key import get_title_key
 from utils.write_target import validate_can_write
 
 
-@dataclass(frozen=True)
-class ReportRemoval:
-    report_id: str
-    id: int
-    kept_report_id: str
-    kept_id: int
-    speech_count: int
-    asker_count: int
-    asker_repeat_ids: list[int]
-    participant_count: int
-    picture_count: int
-    question_state_count: int
-    put_to_count: int
-    link_count: int
-    bill_report_count: int
-    removed_only_bill_ids: list[int]
-    bill_id_to_moved_key: dict[int, str]
-    deleted_key_bill_ids: list[int]
-    bill_assent_count: int
-    put_forward_count: int
-    bill_report_speaker_count: int
-    bill_stage_line_count: int
-    budget_report_count: int
-    budget_line_count: int
-    pointer_count: int
-    division_count: int
-    party_count_count: int
-    minutes_division_count: int
-    division_vote_count: int
-    sitting_date: str
+def _get_kept_report_sha256(
+    kept_report: Report, kept_speech_rows: list[SpeechRow]
+) -> str:
+    return hashlib.sha256(
+        json.dumps(
+            [
+                kept_report.title,
+                kept_report.content,
+                [asdict(speech_row) for speech_row in kept_speech_rows],
+            ]
+        ).encode()
+    ).hexdigest()
 
 
 def _get_asker_repeat_ids(
@@ -234,59 +218,85 @@ def _get_validated_removal(
         for bill_key_row in bill_key_rows
     }
     return ReportRemoval(
-        report.report_id,
-        report.id,
-        kept_report.report_id,
-        kept_report.id,
-        len(speech_rows),
-        len(asker_ids),
-        sorted(
+        report_id=report.report_id,
+        id=report.id,
+        kept_report_id=kept_report.report_id,
+        kept_id=kept_report.id,
+        kept_report_sha256=_get_kept_report_sha256(kept_report, kept_speech_rows),
+        speech_count=len(speech_rows),
+        asker_count=len(asker_ids),
+        asker_repeat_ids=sorted(
             _get_asker_repeat_ids(
                 session, asker_ids=asker_ids, kept_report_ids=[report.id]
             )
         ),
-        len(CRUDReportParticipant(session).get_rows_by_report_ids([report.id])),
-        len(CRUDReportPicture(session).get_rows_by_report_ids([report.id])),
-        len(CRUDReportQuestionState(session).get_rows_by_report_ids([report.id])),
-        len(CRUDReportPutTo(session).get_rows_by_sprs_report_ids([report.report_id])),
-        len(CRUDReportLink(session).get_rows_by_source_report_ids([report.report_id]))
-        + len(
-            CRUDReportLink(session).get_rows_by_target_report_ids([report.report_id])
+        participant_count=len(
+            CRUDReportParticipant(session).get_rows_by_report_ids([report.id])
         ),
-        len(bill_report_rows),
-        sorted(
+        picture_count=len(
+            CRUDReportPicture(session).get_rows_by_report_ids([report.id])
+        ),
+        question_state_count=len(
+            CRUDReportQuestionState(session).get_rows_by_report_ids([report.id])
+        ),
+        put_to_count=len(
+            CRUDReportPutTo(session).get_rows_by_sprs_report_ids([report.report_id])
+        ),
+        link_ids=sorted(
+            {
+                report_link_row.id
+                for report_link_row in CRUDReportLink(
+                    session
+                ).get_rows_by_source_report_ids([report.report_id])
+                + CRUDReportLink(session).get_rows_by_target_report_ids(
+                    [report.report_id]
+                )
+            }
+        ),
+        bill_report_count=len(bill_report_rows),
+        removed_only_bill_ids=sorted(
             {bill_report_row.bill_id for bill_report_row in bill_report_rows}
             - {bill_report_row.bill_id for bill_report_row in kept_bill_report_rows}
         ),
-        {
+        bill_id_to_moved_key={
             bill_id: bill_key
             for bill_id, bill_key in bill_id_to_remaining_key.items()
             if bill_key is not None
         },
-        [
+        deleted_key_bill_ids=[
             bill_id
             for bill_id, bill_key in bill_id_to_remaining_key.items()
             if bill_key is None
         ],
-        len(bill_assent_rows),
-        len(put_forward_rows),
-        len(
+        bill_assent_count=len(bill_assent_rows),
+        put_forward_count=len(put_forward_rows),
+        bill_report_speaker_count=len(
             CRUDBillReportSpeaker(session).get_rows_by_sprs_report_ids(
                 [report.report_id]
             )
         ),
-        len(CRUDBillStageLine(session).get_rows_by_sprs_report_ids([report.report_id])),
-        len(CRUDBudgetReport(session).get_rows_by_sprs_report_ids([report.report_id])),
-        len(CRUDBudgetLine(session).get_rows_by_sprs_report_ids([report.report_id])),
-        len(
+        bill_stage_line_count=len(
+            CRUDBillStageLine(session).get_rows_by_sprs_report_ids([report.report_id])
+        ),
+        budget_report_count=len(
+            CRUDBudgetReport(session).get_rows_by_sprs_report_ids([report.report_id])
+        ),
+        budget_line_count=len(
+            CRUDBudgetLine(session).get_rows_by_sprs_report_ids([report.report_id])
+        ),
+        pointer_count=len(
             CRUDAttachedFilePointer(session).get_rows_by_sprs_report_ids(
                 [report.report_id]
             )
         ),
-        len(division_ids),
-        len(CRUDDivisionPartyCount(session).get_rows_by_division_ids(division_ids)),
-        len(CRUDMinutesDivision(session).get_rows_by_division_ids(division_ids)),
-        sum(
+        division_count=len(division_ids),
+        party_count_count=len(
+            CRUDDivisionPartyCount(session).get_rows_by_division_ids(division_ids)
+        ),
+        minutes_division_count=len(
+            CRUDMinutesDivision(session).get_rows_by_division_ids(division_ids)
+        ),
+        division_vote_count=sum(
             len(
                 CRUDDivisionVote(session).get_rows_by_division_ids_and_list_source(
                     division_ids, list_source
@@ -294,18 +304,22 @@ def _get_validated_removal(
             )
             for list_source in DivisionVoteListSource
         ),
-        report.sitting_date.date().isoformat(),
+        sitting_date=report.sitting_date.date().isoformat(),
     )
+
+
+def _get_both_report_ids(excluded_report_ids: list[ExcludedReportId]) -> list[str]:
+    return [
+        excluded_report_id.report_id for excluded_report_id in excluded_report_ids
+    ] + [
+        excluded_report_id.kept_report_id for excluded_report_id in excluded_report_ids
+    ]
 
 
 def _get_removals(
     session: Session, excluded_report_ids: list[ExcludedReportId]
 ) -> list[ReportRemoval]:
-    report_ids = [
-        excluded_report_id.report_id for excluded_report_id in excluded_report_ids
-    ] + [
-        excluded_report_id.kept_report_id for excluded_report_id in excluded_report_ids
-    ]
+    report_ids = _get_both_report_ids(excluded_report_ids)
     report_id_to_report = {
         report.report_id: report
         for report in CRUDReport(session).get_by_report_ids(report_ids)
@@ -338,13 +352,7 @@ def _get_removals(
 def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
     report_ids = [removal.id for removal in removals]
     sprs_report_ids = [removal.report_id for removal in removals]
-    planned_link_ids = {
-        report_link_row.id
-        for report_link_row in CRUDReportLink(session).get_rows_by_source_report_ids(
-            sprs_report_ids
-        )
-        + CRUDReportLink(session).get_rows_by_target_report_ids(sprs_report_ids)
-    }
+    planned_link_ids = {link_id for removal in removals for link_id in removal.link_ids}
     deleted_link_count = CRUDReportLink(session).delete_by_source_report_ids(
         sprs_report_ids
     ) + CRUDReportLink(session).delete_by_target_report_ids(sprs_report_ids)
@@ -532,15 +540,27 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
         raise HansardWriteCheckError("A kept report is missing after the delete")
 
 
-def apply_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
+def apply_excluded_reports(plan_path: Path, is_commit: bool) -> None:
     if is_commit:
         validate_can_write(settings.database_url)
     excluded_report_ids = get_excluded_report_ids()
     with Session(engine) as session:
-        removals = _get_removals(session, excluded_report_ids)
+        if is_commit:
+            # NOTE: locked before the plan is read, so an edit under way lands first and changes the plan
+            CRUDReport(session).get_by_report_ids_for_update(
+                _get_both_report_ids(excluded_report_ids)
+            )
+        plan = ExcludedReportPlan(removals=_get_removals(session, excluded_report_ids))
+        if is_commit:
+            reviewed_plan = ExcludedReportPlan.model_validate_json(
+                plan_path.read_text()
+            )
+            if plan != reviewed_plan:
+                raise HansardWriteCheckError("The plan differs from the reviewed plan")
+        removals = plan.removals
         for removal in removals:
             logger.info(
-                f"Remove report {removal.id} ({removal.report_id}), {removal.speech_count} speech rows, {removal.asker_count} asker rows, {len(removal.asker_repeat_ids)} asker repeat rows, {removal.participant_count} participant rows, {removal.picture_count} picture rows, {removal.question_state_count} question state rows, {removal.put_to_count} put-to rows, {removal.link_count} link rows, {removal.bill_report_count} bill report rows, {len(removal.bill_id_to_moved_key)} bill keys moved, {len(removal.deleted_key_bill_ids)} bill keys deleted, {removal.bill_assent_count} bill assent rows, {removal.put_forward_count} put forward rows, {removal.bill_report_speaker_count} bill report speaker rows, {removal.bill_stage_line_count} bill stage line rows, {removal.budget_report_count} budget report rows, {removal.budget_line_count} budget line rows, {removal.pointer_count} pointer rows, {removal.division_count} division rows, {removal.party_count_count} party count rows, {removal.minutes_division_count} minutes division rows, {removal.division_vote_count} division vote rows; keep {removal.kept_id}"
+                f"Remove report {removal.id} ({removal.report_id}), {removal.speech_count} speech rows, {removal.asker_count} asker rows, {len(removal.asker_repeat_ids)} asker repeat rows, {removal.participant_count} participant rows, {removal.picture_count} picture rows, {removal.question_state_count} question state rows, {removal.put_to_count} put-to rows, {len(removal.link_ids)} link rows, {removal.bill_report_count} bill report rows, {len(removal.bill_id_to_moved_key)} bill keys moved, {len(removal.deleted_key_bill_ids)} bill keys deleted, {removal.bill_assent_count} bill assent rows, {removal.put_forward_count} put forward rows, {removal.bill_report_speaker_count} bill report speaker rows, {removal.bill_stage_line_count} bill stage line rows, {removal.budget_report_count} budget report rows, {removal.budget_line_count} budget line rows, {removal.pointer_count} pointer rows, {removal.division_count} division rows, {removal.party_count_count} party count rows, {removal.minutes_division_count} minutes division rows, {removal.division_vote_count} division vote rows; keep {removal.kept_id}"
             )
             if removal.asker_repeat_ids:
                 logger.info(
@@ -569,13 +589,10 @@ def apply_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
                     f"Rerun apply_minutes_divisions for the minutes of {removal.sitting_date}, then apply_division_party_counts"
                 )
         logger.info(
-            f"Plan: {len(removals)} reports, {sum(removal.speech_count for removal in removals)} speech rows, {sum(removal.asker_count for removal in removals)} asker rows, {len({asker_repeat_id for removal in removals for asker_repeat_id in removal.asker_repeat_ids})} asker repeat rows, {sum(removal.participant_count for removal in removals)} participant rows, {sum(removal.picture_count for removal in removals)} picture rows, {sum(removal.question_state_count for removal in removals)} question state rows, {sum(removal.put_to_count for removal in removals)} put-to rows, {sum(removal.link_count for removal in removals)} link rows, {sum(removal.bill_report_count for removal in removals)} bill report rows, {sum(len(removal.bill_id_to_moved_key) for removal in removals)} bill keys moved, {sum(len(removal.deleted_key_bill_ids) for removal in removals)} bill keys deleted, {sum(removal.bill_assent_count for removal in removals)} bill assent rows, {sum(removal.put_forward_count for removal in removals)} put forward rows, {sum(removal.bill_report_speaker_count for removal in removals)} bill report speaker rows, {sum(removal.bill_stage_line_count for removal in removals)} bill stage line rows, {sum(removal.budget_report_count for removal in removals)} budget report rows, {sum(removal.budget_line_count for removal in removals)} budget line rows, {sum(removal.pointer_count for removal in removals)} pointer rows, {sum(removal.division_count for removal in removals)} division rows, {sum(removal.party_count_count for removal in removals)} party count rows, {sum(removal.minutes_division_count for removal in removals)} minutes division rows, {sum(removal.division_vote_count for removal in removals)} division vote rows"
+            f"Plan: {len(removals)} reports, {sum(removal.speech_count for removal in removals)} speech rows, {sum(removal.asker_count for removal in removals)} asker rows, {len({asker_repeat_id for removal in removals for asker_repeat_id in removal.asker_repeat_ids})} asker repeat rows, {sum(removal.participant_count for removal in removals)} participant rows, {sum(removal.picture_count for removal in removals)} picture rows, {sum(removal.question_state_count for removal in removals)} question state rows, {sum(removal.put_to_count for removal in removals)} put-to rows, {len({link_id for removal in removals for link_id in removal.link_ids})} link rows, {sum(removal.bill_report_count for removal in removals)} bill report rows, {sum(len(removal.bill_id_to_moved_key) for removal in removals)} bill keys moved, {sum(len(removal.deleted_key_bill_ids) for removal in removals)} bill keys deleted, {sum(removal.bill_assent_count for removal in removals)} bill assent rows, {sum(removal.put_forward_count for removal in removals)} put forward rows, {sum(removal.bill_report_speaker_count for removal in removals)} bill report speaker rows, {sum(removal.bill_stage_line_count for removal in removals)} bill stage line rows, {sum(removal.budget_report_count for removal in removals)} budget report rows, {sum(removal.budget_line_count for removal in removals)} budget line rows, {sum(removal.pointer_count for removal in removals)} pointer rows, {sum(removal.division_count for removal in removals)} division rows, {sum(removal.party_count_count for removal in removals)} party count rows, {sum(removal.minutes_division_count for removal in removals)} minutes division rows, {sum(removal.division_vote_count for removal in removals)} division vote rows"
         )
-        if plan_path is not None:
-            plan_path.write_text(
-                json.dumps([asdict(removal) for removal in removals], indent=2)
-            )
         if not is_commit:
+            plan_path.write_text(plan.model_dump_json(indent=1))
             logger.info("Dry run: nothing written")
             return
 
@@ -616,10 +633,15 @@ if __name__ == "__main__":
         description="Delete the stored reports listed in data/excluded_report_ids.json and their speech, asker, asker repeat, participant, picture, question state, report link, bill report, bill assent, put forward, bill report speaker, bill stage line, budget and attached file pointer rows. A bill key on a removed report moves to the bill's next reading report, and is deleted when there is none"
     )
     parser.add_argument(
+        "--plan-file",
+        type=Path,
+        required=True,
+        help="the plan file: written by a dry run, read by --commit",
+    )
+    parser.add_argument(
         "--commit",
         action="store_true",
-        help="write; without it the script only reports the plan",
+        help="check the plan is unchanged, then delete the rows it lists",
     )
-    parser.add_argument("--plan", type=Path, help="write the plan as JSON to this path")
     arguments = parser.parse_args()
-    apply_excluded_reports(arguments.commit, arguments.plan)
+    apply_excluded_reports(arguments.plan_file, arguments.commit)
