@@ -5240,7 +5240,7 @@
                 }
             }
         ],
-        "./scripts/remove_excluded_reports.py": [
+        "./scripts/apply_excluded_reports.py": [
             {
                 "code": "reportArgumentType",
                 "range": {
@@ -7084,7 +7084,7 @@
                 }
             }
         ],
-        "./tests/test_remove_excluded_reports.py": [
+        "./tests/test_apply_excluded_reports.py": [
             {
                 "code": "reportCallIssue",
                 "range": {

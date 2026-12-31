@@ -57,10 +57,7 @@ from database.speech import Speech
 from enums import DivisionVoteListSource, PutForwardRule, RecordedDissentSource
 from exceptions import HansardBillKeyError, HansardWriteCheckError
 from logs import logger
-from populate.written_tables import (
-    refresh_report_search_views,
-    vacuum_analyze_written_tables,
-)
+from populate.written_tables import vacuum_analyze_written_tables
 from schemas.excluded_report_id import ExcludedReportId
 from services.bill_speaker import get_bill_key
 from settings import settings
@@ -535,7 +532,7 @@ def _remove_reports(session: Session, removals: list[ReportRemoval]) -> None:
         raise HansardWriteCheckError("A kept report is missing after the delete")
 
 
-def remove_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
+def apply_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
     if is_commit:
         validate_can_write(settings.database_url)
     excluded_report_ids = get_excluded_report_ids()
@@ -612,7 +609,6 @@ def remove_excluded_reports(is_commit: bool, plan_path: Optional[Path]) -> None:
                 Report.__tablename__,
             ],
         )
-        refresh_report_search_views(session)
 
 
 if __name__ == "__main__":
@@ -626,4 +622,4 @@ if __name__ == "__main__":
     )
     parser.add_argument("--plan", type=Path, help="write the plan as JSON to this path")
     arguments = parser.parse_args()
-    remove_excluded_reports(arguments.commit, arguments.plan)
+    apply_excluded_reports(arguments.commit, arguments.plan)
