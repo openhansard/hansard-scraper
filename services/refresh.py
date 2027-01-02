@@ -106,6 +106,16 @@ def get_content_hash(content: str) -> str:
     return hashlib.sha256(content.encode(encoding="utf-8")).hexdigest()
 
 
+def _is_first_report_due(
+    checked_at: Optional[datetime], recheck_from: Optional[date]
+) -> bool:
+    if recheck_from is None:
+        return False
+    if checked_at is None:
+        return True
+    return get_singapore_today(checked_at) < recheck_from
+
+
 def _is_recent_report_due(
     checked_at: Optional[datetime], recent_due_date: date
 ) -> bool:
@@ -131,11 +141,13 @@ def _get_interleaved_topic_rows(
 def get_recheck_order(
     topic_rows: list[TopicRow],
     report_id_to_checked_at: dict[str, datetime],
+    sitting_date_to_recheck_from: dict[date, date],
     today: date,
 ) -> list[TopicRow]:
     recheck_start_date = get_recheck_start_date(today)
     recent_start_date = today - timedelta(days=_RECHECK_RECENT_DAYS)
     recent_due_date = today - timedelta(days=_RECHECK_RECENT_INTERVAL_DAYS)
+    first_topic_rows = []
     window_topic_rows = []
     recent_topic_rows = []
     never_checked_topic_rows = []
@@ -144,6 +156,11 @@ def get_recheck_order(
     for topic_row in topic_rows:
         sitting_date = parse_sitting_date(topic_row.sitting_date).date()
         checked_at = report_id_to_checked_at.get(topic_row.report_id)
+        if _is_first_report_due(
+            checked_at, sitting_date_to_recheck_from.get(sitting_date)
+        ):
+            first_topic_rows.append(topic_row)
+            continue
         if sitting_date >= recheck_start_date:
             window_topic_rows.append(topic_row)
             continue
@@ -157,6 +174,12 @@ def get_recheck_order(
             never_checked_topic_rows.append(topic_row)
             continue
         checked_topic_rows.append(topic_row)
+    first_topic_rows.sort(
+        key=lambda topic_row: (
+            report_id_to_checked_at.get(topic_row.report_id, _NEVER_CHECKED_AT),
+            topic_row.report_id,
+        )
+    )
     window_topic_rows.sort(
         key=lambda topic_row: (
             report_id_to_checked_at.get(topic_row.report_id, _NEVER_CHECKED_AT),
@@ -181,8 +204,12 @@ def get_recheck_order(
             topic_row.report_id,
         )
     )
-    return window_topic_rows + _get_interleaved_topic_rows(
-        recent_topic_rows, never_checked_topic_rows + checked_topic_rows
+    return (
+        first_topic_rows
+        + window_topic_rows
+        + _get_interleaved_topic_rows(
+            recent_topic_rows, never_checked_topic_rows + checked_topic_rows
+        )
     )
 
 

@@ -59,6 +59,7 @@ from services.refresh import (
     parse_listed_report_count,
 )
 from settings import settings
+from utils.data_files import get_recheck_first_sittings
 from utils.sitting_dates import parse_sitting_date
 
 _STALE_RUN_HOURS = 12
@@ -267,7 +268,13 @@ def _get_ordered_topic_rows(session: Session, today: date) -> list[TopicRow]:
     }
     # NOTE: nothing is pending; the commit ends the read transaction so none stays open through the crawl
     session.commit()
-    return get_recheck_order(topic_rows, report_id_to_checked_at, today)
+    sitting_date_to_recheck_from = {
+        recheck_first_sitting.sitting_date: recheck_first_sitting.recheck_from
+        for recheck_first_sitting in get_recheck_first_sittings()
+    }
+    return get_recheck_order(
+        topic_rows, report_id_to_checked_at, sitting_date_to_recheck_from, today
+    )
 
 
 def _get_stored_content(session: Session, report_id: str) -> str:

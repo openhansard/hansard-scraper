@@ -41,6 +41,7 @@ from schemas.minutes_file_address import MinutesFileAddresses
 from schemas.party_affiliation import PartyAffiliationMemberships
 from schemas.person_decision import PersonDecision, PersonDecisions
 from schemas.person_name_spelling import PersonNameSpellingEntries
+from schemas.recheck_first_sitting import RecheckFirstSittings
 from schemas.report_link_title_correction import ReportLinkTitleCorrections
 from schemas.resumption_heading_misprint import ResumptionHeadingMisprints
 from schemas.skipped_scraped_speaker import SkippedScrapedSpeakers
@@ -78,6 +79,7 @@ from utils.data_files import (
     get_party_affiliations,
     get_person_decisions,
     get_person_name_spellings,
+    get_recheck_first_sittings,
     get_report_link_title_corrections,
     get_resumption_heading_misprints,
     get_skipped_scraped_speakers,
@@ -117,6 +119,7 @@ _DATA_FILE_SCHEMAS = (
     ("person_decisions.json", PersonDecisions),
     ("person_name_spellings.json", PersonNameSpellingEntries),
     ("question_repeats.json", HandKeptQuestionRepeats),
+    ("recheck_first_sittings.json", RecheckFirstSittings),
     ("report_link_title_corrections.json", ReportLinkTitleCorrections),
     ("resumption_heading_misprints.json", ResumptionHeadingMisprints),
     ("skipped_scraped_speakers.json", SkippedScrapedSpeakers),
@@ -154,6 +157,7 @@ _DATA_FILE_GETTERS = (
     get_party_affiliations,
     get_person_decisions,
     get_person_name_spellings,
+    get_recheck_first_sittings,
     get_report_link_title_corrections,
     get_resumption_heading_misprints,
     get_skipped_scraped_speakers,

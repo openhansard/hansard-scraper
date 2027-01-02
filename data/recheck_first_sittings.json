@@ -1,0 +1,27 @@
+[
+  {
+    "sitting_date": "2025-03-07",
+    "recheck_from": "2027-01-03",
+    "reason": "SPRS's outdated copy prints budget-2619, budget-2620 and budget-2621 of this sitting differently from its current copy (read on 2 January 2027), so any report of the sitting may be stored from the outdated copy."
+  },
+  {
+    "sitting_date": "2025-09-22",
+    "recheck_from": "2027-01-03",
+    "reason": "SPRS's outdated copy prints president-address-2698 and president-address-2700 of this sitting differently from its current copy (read on 2 January 2027), so any report of the sitting may be stored from the outdated copy."
+  },
+  {
+    "sitting_date": "2025-09-25",
+    "recheck_from": "2027-01-03",
+    "reason": "SPRS's outdated copy prints written-answer-na-20206 of this sitting differently from its current copy (read on 2 January 2027), so any report of the sitting may be stored from the outdated copy."
+  },
+  {
+    "sitting_date": "2025-11-04",
+    "recheck_from": "2027-01-03",
+    "reason": "SPRS's outdated copy prints bill-764, bill-765, bill-766, ministerial-statement-2756 and oral-answer-3923 of this sitting differently from its current copy (read on 2 January 2027), so any report of the sitting may be stored from the outdated copy."
+  },
+  {
+    "sitting_date": "2025-11-06",
+    "recheck_from": "2027-01-03",
+    "reason": "SPRS's outdated copy prints bill-771 and ministerial-statement-2763 of this sitting differently from its current copy (read on 2 January 2027), so any report of the sitting may be stored from the outdated copy."
+  }
+]

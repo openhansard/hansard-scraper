@@ -67,6 +67,7 @@ from schemas.person_name_spelling import (
     PersonNameSpellingEntries,
     PersonNameSpellingEntry,
 )
+from schemas.recheck_first_sitting import RecheckFirstSitting, RecheckFirstSittings
 from schemas.repealed_act_commencement import (
     RepealedActCommencement,
     RepealedActCommencements,
@@ -144,6 +145,7 @@ _LEAVE_HEADING_YEARS_FILE = _DATA_DIRECTORY / "leave_heading_years.json"
 _LEAVE_LINE_READINGS_FILE = _DATA_DIRECTORY / "leave_line_readings.json"
 _LEAVE_DATE_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_date_misprints.json"
 _LEAVE_NAME_MISPRINTS_FILE = _DATA_DIRECTORY / "leave_name_misprints.json"
+_RECHECK_FIRST_SITTINGS_FILE = _DATA_DIRECTORY / "recheck_first_sittings.json"
 _REPEALED_ACT_COMMENCEMENTS_FILE = _DATA_DIRECTORY / "repealed_act_commencements.json"
 _RESTORED_ACTS_FILE = _DATA_DIRECTORY / "restored_acts.json"
 _ACTS_SUPPLEMENT_COMMENCEMENTS_FILE = (
@@ -341,6 +343,10 @@ def get_leave_name_misprints() -> list[LeaveNameMisprint]:
 
 def get_leave_heading_years() -> list[LeaveHeadingYear]:
     return _read_data_file(_LEAVE_HEADING_YEARS_FILE, LeaveHeadingYears).root
+
+
+def get_recheck_first_sittings() -> list[RecheckFirstSitting]:
+    return _read_data_file(_RECHECK_FIRST_SITTINGS_FILE, RecheckFirstSittings).root
 
 
 def get_leave_line_readings() -> list[LeaveLineReading]:
