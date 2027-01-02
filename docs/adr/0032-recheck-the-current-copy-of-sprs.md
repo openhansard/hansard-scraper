@@ -1,6 +1,6 @@
 # 0032. Recheck reports on SPRS's current copy
 
-Status: proposed, 2 January 2027. Royce approved a fix on 2 January 2027 in these words: "The recheck reads each changed report on both copies and stores nothing while they disagree." This change differs on one point, given under "Decision", and waits for their ruling on it. It amends [ADR 0023](0023-recheck-every-stored-report.md).
+Status: accepted, 2 January 2027. Royce first approved a fix described as reading each changed report on both copies and storing nothing while they disagree. The same day they approved this change, which differs on the point given under "Decision". Migration `c3f7a9e1d2b6` ran on production that day, before the push. It amends [ADR 0023](0023-recheck-every-stored-report.md).
 
 Context. SPRS answers from two copies of its site behind one load balancer, and one copy is out of date. It answers `400` for ministers' Corrections by Written Statement of 2025 such as `written-statement-2628`, and it holds older text for some reports of the sittings of 7 March, 22 and 25 September and 4 and 6 November 2025. The recheck job sent each request without a cookie, so each read landed on either copy. Two faults followed. 11 of the 26 revisions found for the January 2027 write were differences between the copies and not edits by Parliament. And a report stored from the outdated copy, such as `budget-2620#`, read `SAME` whenever the check landed on that copy again.
 
