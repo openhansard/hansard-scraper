@@ -29,6 +29,10 @@ class ReportRecheck(SQLModel, table=True):
             f"(outcome = '{ReportRecheckOutcome.CHANGED.value}') = (fetched_content IS NOT NULL)",
             name="ck_report_recheck_fetched_content",
         ),
+        CheckConstraint(
+            f"outcome = '{ReportRecheckOutcome.CHANGED.value}' OR outdated_copy_content IS NULL",
+            name="ck_report_recheck_outdated_copy_content",
+        ),
         Index("ix_report_recheck_report_id_checked_at", "report_id", "checked_at"),
     )
 
@@ -39,6 +43,9 @@ class ReportRecheck(SQLModel, table=True):
         default=None, sa_column=Column(Text, nullable=True)
     )
     fetched_content: Optional[str] = Field(
+        default=None, sa_column=Column(Text, nullable=True)
+    )
+    outdated_copy_content: Optional[str] = Field(
         default=None, sa_column=Column(Text, nullable=True)
     )
 

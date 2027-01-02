@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+import requests
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, col, select
@@ -67,6 +68,8 @@ _LISTED_ALERT_TEXT = "SPRS lists"
 _HTTP_BAD_REQUEST = 400
 _UNSERVED_REPORT_ATTEMPTS = 3
 _UNSERVED_STREAK_LIMIT = 10
+_COPY_CHECKS_AT_THE_START = 2
+_REQUESTS_PER_CHANGED_REPORT = 3
 
 
 @dataclass(frozen=True)
@@ -451,6 +454,7 @@ def test_a_changed_window_report_is_stored_in_its_check_and_alerts(
     assert len(changed_report_rechecks) == 1
     assert changed_report_rechecks[0].report_id == changed_report_id
     assert changed_report_rechecks[0].fetched_content == changed_content
+    assert changed_report_rechecks[0].outdated_copy_content == changed_content
     assert changed_report_rechecks[0].fetched_content_hash == get_content_hash(
         changed_content
     )
@@ -648,10 +652,12 @@ def test_an_answer_other_than_200_halts_at_that_report(
     fake_parliament.topic_id_to_status_code[challenged_topic_id] = _HTTP_ACCEPTED
 
     def get_challenged_topic_status_response(
-        topic_id: str,
+        topic_id: str, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
         hansard_topic_status_response = (
-            fake_parliament.get_hansard_topic_status_response(topic_id)
+            fake_parliament.get_hansard_topic_status_response(
+                topic_id, requests_session
+            )
         )
         if hansard_topic_status_response.status_code == _HTTP_ACCEPTED:
             return hansard_topic_status_response.model_copy(
@@ -707,11 +713,13 @@ def test_a_forbidden_or_failed_request_halts(
     )
 
     def get_failing_topic_status_response(
-        topic_id: str,
+        topic_id: str, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
         if topic_id == failing_topic_id:
             raise gateway_error
-        return fake_parliament.get_hansard_topic_status_response(topic_id)
+        return fake_parliament.get_hansard_topic_status_response(
+            topic_id, requests_session
+        )
 
     monkeypatch.setattr(
         report_rechecks,
@@ -741,10 +749,12 @@ def _set_unserved_answers(
     unserved_answers_left = [unserved_answer_count]
 
     def get_flaky_topic_status_response(
-        requested_topic_id: str,
+        requested_topic_id: str, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
         hansard_topic_status_response = (
-            fake_parliament.get_hansard_topic_status_response(requested_topic_id)
+            fake_parliament.get_hansard_topic_status_response(
+                requested_topic_id, requests_session
+            )
         )
         if requested_topic_id != topic_id or unserved_answers_left[0] == 0:
             return hansard_topic_status_response
@@ -1031,6 +1041,7 @@ def test_a_run_inside_the_quiet_window_checks_nothing(
 
     assert status == RefreshRunStatus.SUCCEEDED
     assert fake_parliament.topic_calls == []
+    assert fake_parliament.copy_check_calls == []
     assert fake_parliament.report_count_calls == []
     assert _get_report_rechecks(scratch_engine) == []
     assert _get_latest_recheck_run(scratch_engine).status == RefreshRunStatus.SUCCEEDED
@@ -1208,19 +1219,21 @@ def test_a_changed_report_alerts_before_the_next_request(
     alerts: _AlertRecorder,
 ) -> None:
     seed_stored_sitting(scratch_session)
-    changed_report_id = _get_window_report_ids(fake_parliament)[0]
+    changed_report_id, next_report_id = _get_window_report_ids(fake_parliament)[:2]
     _set_topic_content(
         fake_parliament,
         changed_report_id,
         f"{_get_stored_content(fake_parliament, changed_report_id)}{_CORRECTION}",
     )
-    alert_counts_at_topic_calls: list[int] = []
+    topic_id_to_alert_count: dict[str, int] = {}
 
     def get_counted_topic_status_response(
-        topic_id: str,
+        topic_id: str, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
-        alert_counts_at_topic_calls.append(len(alerts.messages))
-        return fake_parliament.get_hansard_topic_status_response(topic_id)
+        topic_id_to_alert_count.setdefault(topic_id, len(alerts.messages))
+        return fake_parliament.get_hansard_topic_status_response(
+            topic_id, requests_session
+        )
 
     monkeypatch.setattr(
         report_rechecks,
@@ -1230,7 +1243,10 @@ def test_a_changed_report_alerts_before_the_next_request(
 
     report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
 
-    assert alert_counts_at_topic_calls[:2] == [0, 1]
+    assert (
+        topic_id_to_alert_count[_get_topic_id(fake_parliament, changed_report_id)] == 0
+    )
+    assert topic_id_to_alert_count[_get_topic_id(fake_parliament, next_report_id)] == 1
 
 
 def test_no_transaction_is_open_while_a_request_is_in_flight(
@@ -1239,13 +1255,21 @@ def test_no_transaction_is_open_while_a_request_is_in_flight(
     fake_parliament: FakeParliament,
 ) -> None:
     seed_stored_sitting(scratch_session)
+    changed_report_id = _get_window_report_ids(fake_parliament)[0]
+    _set_topic_content(
+        fake_parliament,
+        changed_report_id,
+        f"{_get_stored_content(fake_parliament, changed_report_id)}{_CORRECTION}",
+    )
     transaction_states_at_topic_calls: list[bool] = []
 
     def get_transaction_checked_topic_status_response(
-        topic_id: str,
+        topic_id: str, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
         transaction_states_at_topic_calls.append(scratch_session.in_transaction())
-        return fake_parliament.get_hansard_topic_status_response(topic_id)
+        return fake_parliament.get_hansard_topic_status_response(
+            topic_id, requests_session
+        )
 
     monkeypatch.setattr(
         report_rechecks,
@@ -1268,8 +1292,10 @@ def test_no_transaction_is_open_while_a_request_is_in_flight(
 
     report_rechecks.populate_report_rechecks(scratch_session, _get_now(fake_parliament))
 
-    assert len(transaction_states_at_topic_calls) == len(
-        _get_window_report_ids(fake_parliament)
+    assert len(transaction_states_at_topic_calls) == (
+        len(_get_window_report_ids(fake_parliament))
+        + _COPY_CHECKS_AT_THE_START
+        + _REQUESTS_PER_CHANGED_REPORT
     )
     assert not any(transaction_states_at_topic_calls)
     assert transaction_states_at_count_calls == [False] * _REPORT_COUNT_READS

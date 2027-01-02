@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
+import requests
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
@@ -31,6 +32,7 @@ from services.refresh import (
     build_changed_report_message,
     build_many_changed_reports_reason,
     build_more_reports_listed_message,
+    build_no_current_copy_reason,
     build_no_report_count_reason,
     build_no_text_report_message,
     build_no_text_streak_reason,
@@ -64,6 +66,15 @@ _MAX_FAILURE_REASON_LENGTH = 1_000
 _STALE_RUN_FAILURE_REASON = "Run ended without finishing"
 _HTTP_OK = 200
 _DRY_RUN_REPORTS_PER_SYSTEM = 10
+# NOTE: a minister's correction that SPRS's current copy prints and its outdated copy answers 400 for
+_CURRENT_COPY_TOPIC_ROW = TopicRow(
+    report_id="written-statement-2628#",
+    html_file_name=None,
+    report_version=ReportVersion.SPRS3,
+    sitting_date="7-3-2025",
+)
+_COPY_SESSIONS = 8
+_REPORTS_PER_COPY_CHECK = 50
 # NOTE: SPRS answers from copies that differ, so one total can miss late reports
 _REPORT_COUNT_READS = 3
 # NOTE: SPRS answers 400 for some reports now and then, and a retry seconds later usually gets the text
@@ -87,8 +98,17 @@ class HeldCheck:
     is_window_report: bool
 
 
+# NOTE: SPRS's load balancer keeps a session on one copy through a cookie, so each copy has its own session
+@dataclass(frozen=True)
+class SprsCopies:
+    current_session: requests.Session
+    outdated_session: Optional[requests.Session]
+
+
 @dataclass
 class RecheckCrawl:
+    sprs_copies: SprsCopies
+    reports_since_copy_check: int = 0
     held_no_text_checks: list[HeldCheck] = field(default_factory=list)
     new_version_count: int = 0
 
@@ -261,19 +281,23 @@ def _get_stored_content(session: Session, report_id: str) -> str:
 
 
 def _get_topic_status_response(
-    topic_row: TopicRow, attempt_count: int
+    topic_row: TopicRow, attempt_count: int, requests_session: requests.Session
 ) -> HansardTopicStatusResponse:
     topic_id = get_topic_id(
         topic_row.report_id, topic_row.html_file_name, topic_row.report_version
     )
-    hansard_topic_status_response = get_hansard_topic_status_response(topic_id)
+    hansard_topic_status_response = get_hansard_topic_status_response(
+        topic_id, requests_session
+    )
     for _ in range(attempt_count - 1):
         if not is_unserved_report_answer(
             hansard_topic_status_response.status_code,
             hansard_topic_status_response.waf_action,
         ):
             return hansard_topic_status_response
-        hansard_topic_status_response = get_hansard_topic_status_response(topic_id)
+        hansard_topic_status_response = get_hansard_topic_status_response(
+            topic_id, requests_session
+        )
     return hansard_topic_status_response
 
 
@@ -305,18 +329,85 @@ def _get_fetched_content(
     return html_content
 
 
+def _check_current_copy(requests_session: requests.Session) -> bool:
+    hansard_topic_status_response = _get_topic_status_response(
+        _CURRENT_COPY_TOPIC_ROW, attempt_count=1, requests_session=requests_session
+    )
+    if is_unserved_report_answer(
+        hansard_topic_status_response.status_code,
+        hansard_topic_status_response.waf_action,
+    ):
+        return False
+    return bool(
+        _get_fetched_content(_CURRENT_COPY_TOPIC_ROW, hansard_topic_status_response)
+    )
+
+
+def _open_sprs_copies() -> SprsCopies:
+    current_sessions = []
+    outdated_sessions = []
+    for _ in range(_COPY_SESSIONS):
+        requests_session = requests.Session()
+        is_current_copy = _check_current_copy(requests_session)
+        if is_current_copy:
+            current_sessions.append(requests_session)
+        else:
+            outdated_sessions.append(requests_session)
+        if current_sessions and outdated_sessions:
+            break
+    if not current_sessions:
+        raise HansardRecheckHaltError(build_no_current_copy_reason(_COPY_SESSIONS))
+    if not outdated_sessions:
+        logger.warning(
+            f"All {_COPY_SESSIONS} sessions reached the current copy of SPRS. Changed reports are stored without the outdated copy's text"
+        )
+    return SprsCopies(current_sessions[0], next(iter(outdated_sessions), None))
+
+
+def _check_current_session(recheck_crawl: RecheckCrawl) -> bool:
+    recheck_crawl.reports_since_copy_check = 0
+    is_current_copy = _check_current_copy(recheck_crawl.sprs_copies.current_session)
+    if not is_current_copy:
+        logger.warning(
+            "The session left the current copy of SPRS, so the run opens new ones"
+        )
+        recheck_crawl.sprs_copies = _open_sprs_copies()
+    return is_current_copy
+
+
+def _get_outdated_copy_content(
+    topic_row: TopicRow, outdated_session: Optional[requests.Session]
+) -> Optional[str]:
+    if outdated_session is None:
+        return None
+    is_current_copy = _check_current_copy(outdated_session)
+    if is_current_copy:
+        logger.warning(
+            f"The session left the outdated copy of SPRS, so {topic_row.report_id} is stored without that copy's text"
+        )
+        return None
+    hansard_topic_status_response = _get_topic_status_response(
+        topic_row, _UNSERVED_REPORT_ATTEMPTS, outdated_session
+    )
+    if is_unserved_report_answer(
+        hansard_topic_status_response.status_code,
+        hansard_topic_status_response.waf_action,
+    ):
+        return ""
+    return _get_fetched_content(topic_row, hansard_topic_status_response) or ""
+
+
 def _get_held_check(
     session: Session,
     recheck_run_id: int,
     topic_row: TopicRow,
+    outcome: ReportRecheckOutcome,
     fetched_content: Optional[str],
+    outdated_copy_content: Optional[str],
     recheck_start_date: date,
 ) -> HeldCheck:
     latest_report_recheck = CRUDReportRecheck(session).get_latest_by_report_id(
         topic_row.report_id
-    )
-    outcome = get_recheck_outcome(
-        _get_stored_content(session, topic_row.report_id), fetched_content
     )
     is_window_report = (
         parse_sitting_date(topic_row.sitting_date).date() >= recheck_start_date
@@ -361,6 +452,7 @@ def _get_held_check(
             report_id=topic_row.report_id,
             fetched_content_hash=fetched_content_hash,
             fetched_content=fetched_content,
+            outdated_copy_content=outdated_copy_content,
             checked_at=checked_at,
             outcome=outcome,
             recheck_run_id=recheck_run_id,
@@ -477,8 +569,11 @@ def _recheck_topic_rows(
     for topic_row in topic_rows:
         if is_recheck_crawl_over(crawl_started_at, _get_utc_now()):
             break
+        if recheck_crawl.reports_since_copy_check >= _REPORTS_PER_COPY_CHECK:
+            _check_current_session(recheck_crawl)
+        recheck_crawl.reports_since_copy_check += 1
         hansard_topic_status_response = _get_topic_status_response(
-            topic_row, attempt_count
+            topic_row, attempt_count, recheck_crawl.sprs_copies.current_session
         )
         if is_unserved_report_answer(
             hansard_topic_status_response.status_code,
@@ -496,8 +591,31 @@ def _recheck_topic_rows(
             continue
         unserved_streak = 0
         fetched_content = _get_fetched_content(topic_row, hansard_topic_status_response)
+        outcome = get_recheck_outcome(
+            _get_stored_content(session, topic_row.report_id), fetched_content
+        )
+        # NOTE: nothing is pending; the commit ends the read so no transaction stays open through the next request
+        session.commit()
+        if outcome == ReportRecheckOutcome.CHANGED:
+            is_current_session = _check_current_session(recheck_crawl)
+            if not is_current_session:
+                unserved_topic_rows.append(topic_row)
+                continue
+        outdated_copy_content = (
+            _get_outdated_copy_content(
+                topic_row, recheck_crawl.sprs_copies.outdated_session
+            )
+            if outcome == ReportRecheckOutcome.CHANGED
+            else None
+        )
         held_check = _get_held_check(
-            session, recheck_run_id, topic_row, fetched_content, recheck_start_date
+            session,
+            recheck_run_id,
+            topic_row,
+            outcome,
+            fetched_content,
+            outdated_copy_content,
+            recheck_start_date,
         )
         logger.info(
             f"Rechecked {topic_row.report_id}: {held_check.report_recheck.outcome}"
@@ -536,7 +654,7 @@ def _recheck_reports(
     recheck_result: RecheckResult,
 ) -> None:
     recheck_start_date = get_recheck_start_date(today)
-    recheck_crawl = RecheckCrawl()
+    recheck_crawl = RecheckCrawl(_open_sprs_copies())
     unserved_topic_rows = _recheck_topic_rows(
         session,
         recheck_run_id,
@@ -596,14 +714,14 @@ def populate_report_rechecks(session: Session, now: datetime) -> RefreshRunStatu
         crawl_started_at = _get_utc_now()
         if not is_nightly_quiet_time(crawl_started_at):
             _check_report_count(session)
-        _recheck_reports(
-            session,
-            recheck_run_id,
-            topic_rows,
-            today,
-            crawl_started_at,
-            recheck_result,
-        )
+            _recheck_reports(
+                session,
+                recheck_run_id,
+                topic_rows,
+                today,
+                crawl_started_at,
+                recheck_result,
+            )
         _send_success_ping()
         _finish_recheck_run(
             session,
@@ -649,6 +767,7 @@ def get_recheck_previews(session: Session, now: datetime) -> list[RecheckPreview
         for topic_row in topic_rows
         if topic_row.report_version == ReportVersion.SPRS2
     ]
+    sprs_copies = _open_sprs_copies()
     recheck_previews = []
     for topic_row in (
         newer_system_topic_rows[:_DRY_RUN_REPORTS_PER_SYSTEM]
@@ -656,7 +775,9 @@ def get_recheck_previews(session: Session, now: datetime) -> list[RecheckPreview
     ):
         fetched_content = _get_fetched_content(
             topic_row,
-            _get_topic_status_response(topic_row, _UNSERVED_REPORT_ATTEMPTS),
+            _get_topic_status_response(
+                topic_row, _UNSERVED_REPORT_ATTEMPTS, sprs_copies.current_session
+            ),
         )
         outcome = get_recheck_outcome(
             _get_stored_content(session, topic_row.report_id), fetched_content

@@ -201,7 +201,16 @@ What it costs, measured on a copy of the record to the 4 November 2026 sitting (
 
 The job sends one topic request per report, 5 seconds apart. Its component sets `CRAWL_GAP_SECONDS=5`, and `recheck.py` refuses to start with a smaller gap, the dry run included, by raising `HansardSettingError` before any request or row. A run takes no new report once it has crawled for 22 minutes, or while the Singapore clock is inside the quiet window from 03:45 to 04:45, so it never crawls beside the daily job at 04:00. A run that stops for either reason ends `SUCCEEDED`, and because of the order, the next run takes the window reports and then carries on where this one stopped.
 
-Before its first report, a run compares report counts. It asks SPRS's search how many reports it lists from the first to the last stored sitting of the current Parliament, the highest stored Parliament number. It asks three times and keeps the highest total, because SPRS answers from copies that differ, and one total can miss late reports. When that total is above the stored count for the same dates, the run sends the "More reports on SPRS" alert and carries on. A total at or below the stored count sends nothing. The span ends at the last stored sitting, so a sitting the daily job has not stored yet raises no alert. A run that starts inside the quiet window asks nothing. The three requests count towards the 22 minutes and take the place of about three checks.
+SPRS answers from two copies of its site, and one is out of date: it lacks some ministers' Corrections by Written Statement and holds older text for some reports of five 2025 sittings. Its load balancer keeps a session on one copy through a cookie. So a run checks every report through one session on the current copy ([ADR 0032](adr/0032-recheck-the-current-copy-of-sprs.md)):
+
+1. Before its first report, the run opens sessions and asks each for `written-statement-2628`, which the current copy prints and the outdated copy answers `400` for. It stops once it has a session on each copy, usually within 3 sessions, and tries at most 8.
+2. If none of the 8 is on the current copy, the run halts. If none is on the outdated copy, Parliament may have repaired it. The run logs that and carries on with the current copy.
+3. The run asks the current session for the same report again after every 50 reports, and right after any report that reads `CHANGED`. A session that has left the current copy is replaced. A report that read `CHANGED` on it is not stored, and is asked for again at the end of the run. Up to 50 reports read `SAME` since the last good check keep that outcome.
+4. When a report is `CHANGED`, the run reads it on the outdated copy too and keeps that text in `outdated_copy_content`. `fetched_content` always holds the current copy's text.
+
+Live reads on 2 January 2027 found both copies in 2 sessions, and each session was still on its copy after 4 idle minutes. The copy checks count towards the 22 minutes, so they take the place of reports: about 8 a night, and 3 more requests for each `CHANGED` report.
+
+Before its first report, a run also compares report counts. It asks SPRS's search how many reports it lists from the first to the last stored sitting of the current Parliament, the highest stored Parliament number. It asks three times and keeps the highest total, because SPRS answers from copies that differ, and one total can miss late reports. These three searches use no session, so each can reach either copy. When that total is above the stored count for the same dates, the run sends the "More reports on SPRS" alert and carries on. A total at or below the stored count sends nothing. The span ends at the last stored sitting, so a sitting the daily job has not stored yet raises no alert. A run that starts inside the quiet window asks nothing. The three requests count towards the 22 minutes and take the place of about three checks.
 
 The run stores neither count, so the alert repeats each night while SPRS lists more. No script finds or adds the missing reports, and the daily job searches only from 14 days ago or the day after the last stored sitting, so an older one needs a supervised write. A report listed in `data/excluded_report_ids.json` is never stored, so one from the current Parliament would keep the alert on. The 11 listed on 11 December 2026 are all dated before 2012.
 
@@ -210,7 +219,7 @@ The budget is checked before each request, not during one. If SPRS stalls the la
 Each check compares the SHA-256 hash of the fetched text with that of the stored text and has one of three outcomes:
 
 - `SAME`: the fetched text is the stored text.
-- `CHANGED`: the fetched text differs. The check row keeps the fetched text, and the stored text stays as it was.
+- `CHANGED`: the fetched text differs. The check row keeps the fetched text and what the outdated copy printed, and the stored text stays as it was.
 - `NO_TEXT`: SPRS served the report with no text. The stored text stays as it was.
 
 A `CHANGED` check's text reaches the stored report only through the supervised monthly write `scripts/apply_report_revisions.py` ([ADR 0026](adr/0026-supervised-writes-follow-parliaments-revisions.md)), which sets `report.content` and leaves the raw row as first fetched. The job compares each fetch with the raw row, so a report that write revised keeps coming back `CHANGED`. It still alerts once per new version. The write skips a report that already holds the text of its latest check, takes a later version of a report it revised before, and returns a report to the first fetch when its latest check is `SAME`. The write carries only what this job has seen. Under the order above, a report whose sitting is 15 to 120 days old comes back about once a month (a median of 33 nights), so a revision that lands one to two months after the sitting, as those seen so far did, reaches the monthly write within about two months of Parliament making it. A revision made later than 120 days after the sitting waits for the rotation, about 244 nights a pass.
@@ -219,11 +228,12 @@ The run commits each check as it stores it, one `report_recheck` row per check, 
 
 The run holds each `NO_TEXT` check in memory until a check with text comes after it or the crawl ends, and then stores the held checks with their alerts. A halt or a failure drops the held checks, and the next run asks for those reports again.
 
-A topic request that SPRS answers `400` with no `x-amzn-waf-action` header does not halt the run. SPRS answers `400` for some reports now and then: written statement 2768 on 21 December 2026, and written statements 2628, 2645 and 2646 when the newer-system reports were loaded. A request a few seconds later usually gets the text. The run asks for such a report up to 3 times in a row. If every answer is `400`, it moves on and stores no check for it. Once the rest of the list is done, it asks once more for each report it moved past, which gives SPRS the whole crawl to recover. A report that still answers `400` is left unchecked, its id goes in the log, and the next run asks for it again. The run sends no alert for it.
+A topic request that SPRS answers `400` with no `x-amzn-waf-action` header does not halt the run. Before the run kept to one copy, it got this answer when a read landed on the outdated copy, which lacks some corrections, such as written statement 2768 on 21 December 2026. The run asks for such a report up to 3 times in a row. If every answer is `400`, it moves on and stores no check for it. Once the rest of the list is done, it asks once more for each report it moved past, which gives SPRS the whole crawl to recover. A report that still answers `400` is left unchecked, its id goes in the log, and the next run asks for it again. The run sends no alert for it.
 
-Eight checks halt a run. Apart from the `400` above, the job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
+Nine checks halt a run. Apart from the `400` above, the job stops at the first answer other than 200 so that its requests do not lead Parliament's bot filter to block the daily job too. A halt keeps every check stored before it, ends the row `HALTED` with the reason in `halt_reason`, and sends the "Recheck halted" alert and the `/fail` ping. The next run asks again.
 
 - SPRS answers the report count search with a status other than 200 that the gateway does not retry, or with no total.
+- None of 8 sessions reaches SPRS's current copy.
 - SPRS answers a topic request with a status other than 200 that the gateway does not retry and that is not the `400` above, such as `202` with `x-amzn-waf-action: challenge`. The reason gives the status and the `x-amzn-waf-action` and `x-cache` headers.
 - SPRS answers `403` (see "Crawl rate").
 - A request fails after its retries, on the network or with a `429` or `5xx`, or SPRS answers 200 with a body the gateway cannot read.
@@ -243,7 +253,7 @@ set -a; . ~/.config/hansard/.env; set +a
 CRAWL_GAP_SECONDS=5 DATABASE_URL="$PRODUCTION_READONLY_DATABASE_URL" python recheck.py --dry-run
 ```
 
-The dry run does not compare report counts. It reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error, and so does a report that answers `400` all 3 times.
+The dry run does not compare report counts. It opens a session on SPRS's current copy as a run does, reads through a read-only connection, fetches the first 10 newer-system (`sprs3`) and the first 10 older-system (`sprs2`, sittings before 10 September 2012) reports in the job's order, logs each outcome, and writes nothing. It logs in as `hansard_readonly`, which cannot write, and sends no alert and no ping. An answer that would halt a run stops the dry run with its error, and so does a report that answers `400` all 3 times.
 
 ## Crawl rate
 
@@ -262,7 +272,7 @@ A daily run sends four kinds of request:
 - one topic request per new hit
 - one sitting request per date in the range with no stored sitting that has a search hit or falls in the last 14 days, retried up to four times when SPRS has no sitting for it, but only for a date with a new search hit
 
-The recheck job sends three report count searches, then one topic request per report it checks, 5 seconds apart. The home minutes run sends these through the same pacer:
+The recheck job sends three report count searches, 2 to 8 requests to find SPRS's two copies, then one topic request per report it checks, with one more after every 50 reports and three more for each changed report, all 5 seconds apart. The home minutes run sends these through the same pacer:
 
 - one request for the minutes index page
 - one per listed minutes file whose sitting has stored reports
@@ -454,6 +464,7 @@ No page of the site reads the table. The maintainers ruled on 3 December 2026 th
 | `report_id` | text | The SPRS report id of the report checked |
 | `fetched_content_hash` | text, NULL | The SHA-256 hash of the fetched text. NULL for `NO_TEXT` |
 | `fetched_content` | text, NULL | The fetched text, for `CHANGED` only |
+| `outdated_copy_content` | text, NULL | What SPRS's outdated copy printed for a `CHANGED` report, empty when that copy did not serve it. NULL for every other outcome, for a check made before the column existed, and when the run had no session on the outdated copy |
 | `checked_at` | timestamptz | When the run checked the report |
 | `outcome` | text | One of the three outcomes below |
 | `recheck_run_id` | integer | The run that stored the check, a foreign key to `recheck_run.id` |
@@ -464,11 +475,18 @@ No page of the site reads the table. The maintainers ruled on 3 December 2026 th
 | `CHANGED` | The fetched text differs from the stored text, and the row keeps it |
 | `NO_TEXT` | SPRS served the report with no text |
 
-Three check constraints hold each row to its outcome:
+Four check constraints hold each row to its outcome:
 
 - `ck_report_recheck_outcome` allows only the three outcomes.
 - `ck_report_recheck_fetched_content_hash` makes `fetched_content_hash` NULL for `NO_TEXT` and for no other outcome.
 - `ck_report_recheck_fetched_content` makes `fetched_content` hold text for `CHANGED` and for no other outcome.
+- `ck_report_recheck_outdated_copy_content` keeps `outdated_copy_content` NULL for every outcome but `CHANGED`.
+
+This query lists the changed reports that the two copies print differently. Parliament's edits read the same on both copies, as all 15 of December 2026 did:
+
+```sql
+SELECT report_id, checked_at FROM report_recheck WHERE outdated_copy_content <> fetched_content ORDER BY checked_at;
+```
 
 No page of the site reads either table, so the API's role has no grant on them.
 
@@ -601,6 +619,8 @@ Production order for minutes titles: migration `c7e2a9d4f1b6`, then the three mi
 Production order for the minutes run row: migration `4e3d2c747f49`, then the four minutes run grants above, then the push to `master`. The desktop timer runs `origin/master`, so a push before the table and grants stops every home minutes run before its first request. The job writes no `minutes_run` row and is not affected.
 
 Production order for the recheck job: migration `e3c3159b49d8`, which adds `recheck_run` and `report_recheck` (with any earlier migration still pending), then the three recheck grants above, then the recheck check below, then the push to `master`, then the hansard push that adds the `recheck` job to the app spec. The nightly job reads neither table, so a push before the tables does not stop it, but the recheck job's first run fails without them. The site's role, `hansard_api`, gets no grant on either table, because no page reads them. Its grants are explicit, so leaving it out needs no SQL. Default privileges give `hansard_readonly` and `hansard_backup` `SELECT` on both tables.
+
+Production order for the outdated copy's text: migration `c3f7a9e1d2b6`, which adds `report_recheck.outdated_copy_content`, then the push to `master`. A push before the migration fails every recheck run and every `apply_report_revisions` run, because both read the column. No grant changes, because the recheck grants cover the whole table. Before a downgrade, revert the push.
 
 Production order for recorded dissents: migration `e7d2a5c9b314` (with any earlier migration still pending), then the two recorded dissent grants above, then the recorded dissent check below, then the first fills (`python -m scripts.apply_recorded_dissents`, then `python -m scripts.apply_minutes_recorded_dissents`, each a dry run and then `--commit` with its plan file), then the push to `master`. A push before the tables and grants fails every daily run at the month's last step, and the desktop minutes run on its next file, because a push deploys the job and the timer runs `origin/master`. The fills come before the push so that the daily job, which only inserts, never meets a stored report or minutes file with no rows.
 

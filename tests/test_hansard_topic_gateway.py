@@ -99,7 +99,9 @@ def test_async_body_that_is_not_an_object_raises_gateway_error(
 def test_status_response_carries_a_200_answer_and_its_body(
     monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
 ) -> None:
-    def fake_post(**kwargs: object) -> _FakeResponse:
+    def fake_post(
+        requests_session: requests.Session, **kwargs: object
+    ) -> _FakeResponse:
         assert kwargs["url"] == settings.hansard_topic_url
         assert kwargs["json"] == {"id": _REPORT_ID}
         assert kwargs["headers"] == get_crawl_headers()
@@ -110,9 +112,11 @@ def test_status_response_carries_a_200_answer_and_its_body(
             {"x-amzn-waf-action": "allow", "x-cache": "Hit from cloudfront"},
         )
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(requests.Session, "post", fake_post)
 
-    hansard_topic_status_response = get_hansard_topic_status_response(_REPORT_ID)
+    hansard_topic_status_response = get_hansard_topic_status_response(
+        _REPORT_ID, requests.Session()
+    )
 
     assert hansard_topic_status_response.status_code == _OK_STATUS
     assert hansard_topic_status_response.waf_action == "allow"
@@ -127,14 +131,18 @@ def test_status_response_carries_a_200_answer_and_its_body(
 def test_status_response_carries_a_challenge_without_reading_the_body(
     monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
 ) -> None:
-    def fake_post(**kwargs: object) -> _UnreadableResponse:
+    def fake_post(
+        requests_session: requests.Session, **kwargs: object
+    ) -> _UnreadableResponse:
         return _UnreadableResponse(
             _ACCEPTED_STATUS, _WAF_HEADERS, AssertionError("the body was read")
         )
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(requests.Session, "post", fake_post)
 
-    hansard_topic_status_response = get_hansard_topic_status_response(_REPORT_ID)
+    hansard_topic_status_response = get_hansard_topic_status_response(
+        _REPORT_ID, requests.Session()
+    )
 
     assert hansard_topic_status_response.status_code == _ACCEPTED_STATUS
     assert hansard_topic_status_response.waf_action == "challenge"
@@ -145,22 +153,26 @@ def test_status_response_carries_a_challenge_without_reading_the_body(
 def test_status_response_network_failure_on_every_attempt_raises_gateway_error(
     monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
 ) -> None:
-    def fake_post(**kwargs: object) -> _FakeResponse:
+    def fake_post(
+        requests_session: requests.Session, **kwargs: object
+    ) -> _FakeResponse:
         raise requests.exceptions.ConnectionError("down")
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(requests.Session, "post", fake_post)
 
     with pytest.raises(HansardGatewayError, match=_REPORT_ID):
-        get_hansard_topic_status_response(_REPORT_ID)
+        get_hansard_topic_status_response(_REPORT_ID, requests.Session())
 
 
 def test_status_response_200_body_that_is_not_json_raises_gateway_error(
     monkeypatch: pytest.MonkeyPatch, no_op_pacer: None
 ) -> None:
-    def fake_post(**kwargs: object) -> _UnreadableResponse:
+    def fake_post(
+        requests_session: requests.Session, **kwargs: object
+    ) -> _UnreadableResponse:
         return _UnreadableResponse(_OK_STATUS, {}, ValueError("not json"))
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(requests.Session, "post", fake_post)
 
     with pytest.raises(HansardGatewayError, match=_REPORT_ID):
-        get_hansard_topic_status_response(_REPORT_ID)
+        get_hansard_topic_status_response(_REPORT_ID, requests.Session())

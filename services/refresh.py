@@ -459,6 +459,10 @@ def build_answer_status_reason(
     return f"SPRS answered {status_code} for report {report_id} (x-amzn-waf-action: {waf_action}, x-cache: {cache_status}). The next run asks again."
 
 
+def build_no_current_copy_reason(session_count: int) -> str:
+    return f"None of {session_count} sessions reached the current copy of SPRS, so no report was checked against it. The next run asks again."
+
+
 def build_unserved_streak_reason(unserved_count: int) -> str:
     return f"SPRS answered {_HTTP_BAD_REQUEST} for {unserved_count} reports in a row after every retry. SPRS may have changed how it serves reports."
 

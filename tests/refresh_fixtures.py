@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional, Union
 
 import httpx
+import requests
 from sqlmodel import Session
 
 from database.hansard_sitting_date_response import HansardSittingDateResponse
@@ -20,7 +21,10 @@ from schemas.hansard_report_response import (
 )
 from schemas.hansard_search_result import HansardSearchResult
 from schemas.hansard_search_status_response import HansardSearchStatusResponse
-from schemas.hansard_topic_response import HansardTopicResponse
+from schemas.hansard_topic_response import (
+    HansardTopicResponse,
+    HansardTopicResultHtml,
+)
 from schemas.hansard_topic_status_response import HansardTopicStatusResponse
 from schemas.minutes_response import MinutesResponse
 from services.attendance import (
@@ -42,6 +46,10 @@ from utils.sitting_dates import parse_sitting_date
 
 _FIXTURE_DIRECTORY = Path(__file__).parent / "fixtures" / "refresh"
 _HTTP_OK = 200
+_HTTP_BAD_REQUEST = 400
+_SPRS_COPY_COUNT = 2
+_CURRENT_COPY_REPORT_ID = "written-statement-2628"
+_CURRENT_COPY_REPORT_TEXT = "<p>A minister's correction.</p>"
 _SITTING_DETAIL_COLUMNS = ("sections", "annexures", "vernaculars", "a2b")
 
 
@@ -218,6 +226,9 @@ class FakeParliament:
         self.sitting_calls: list[str] = []
         self.sitting_date_to_max_retries: dict[str, int] = {}
         self.topic_calls: list[str] = []
+        self.outdated_topic_calls: list[str] = []
+        self.copy_check_calls: list[requests.Session] = []
+        self.requests_sessions: list[requests.Session] = []
         self.topic_id_to_status_code: dict[str, int] = {}
         self.on_search: Optional[Callable[[], None]] = None
         self.minutes_index_page = build_live_index_page([])
@@ -307,10 +318,41 @@ class FakeParliament:
                 return HansardTopicResponse(**self.report_id_to_topic[report_id])
         raise HansardGatewayError(f"no topic {topic_id}")
 
-    def get_hansard_topic_status_response(
-        self, topic_id: str
+    # NOTE: sessions land on the two copies of SPRS in turn, the current one first
+    def _is_outdated_copy_session(self, requests_session: requests.Session) -> bool:
+        if requests_session not in self.requests_sessions:
+            self.requests_sessions.append(requests_session)
+        return self.requests_sessions.index(requests_session) % _SPRS_COPY_COUNT == 1
+
+    def _get_copy_check_response(
+        self, requests_session: requests.Session
     ) -> HansardTopicStatusResponse:
-        self.topic_calls.append(topic_id)
+        self.copy_check_calls.append(requests_session)
+        if self._is_outdated_copy_session(requests_session):
+            return HansardTopicStatusResponse(
+                status_code=_HTTP_BAD_REQUEST,
+                waf_action=None,
+                cache_status=None,
+                hansard_topic_response=None,
+            )
+        return HansardTopicStatusResponse(
+            status_code=_HTTP_OK,
+            waf_action=None,
+            cache_status=None,
+            hansard_topic_response=HansardTopicResponse(
+                resultHTML=HansardTopicResultHtml(content=_CURRENT_COPY_REPORT_TEXT)
+            ),
+        )
+
+    def get_hansard_topic_status_response(
+        self, topic_id: str, requests_session: requests.Session
+    ) -> HansardTopicStatusResponse:
+        if topic_id == _CURRENT_COPY_REPORT_ID:
+            return self._get_copy_check_response(requests_session)
+        if self._is_outdated_copy_session(requests_session):
+            self.outdated_topic_calls.append(topic_id)
+        else:
+            self.topic_calls.append(topic_id)
         for search_result in [*self.stored_search_results, *self.new_search_results]:
             report_id = search_result["reportId"]
             if (

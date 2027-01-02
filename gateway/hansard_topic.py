@@ -64,11 +64,13 @@ def _build_hansard_topic_response(
     return HansardTopicResponse(**response.json())
 
 
-def get_hansard_topic_status_response(report_id: str) -> HansardTopicStatusResponse:
+def get_hansard_topic_status_response(
+    report_id: str, requests_session: requests.Session
+) -> HansardTopicStatusResponse:
     try:
         response = send_with_retry(
             partial(
-                requests.post,
+                requests_session.post,
                 url=settings.hansard_topic_url,
                 json={"id": report_id},
                 headers=get_crawl_headers(),
