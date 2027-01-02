@@ -50,6 +50,7 @@ from services.refresh import (
     get_telegram_text,
     is_changed_report_alert_due,
     is_changed_report_count_over_limit,
+    is_copy_check_due,
     is_nightly_quiet_time,
     is_no_text_alert_due,
     is_no_text_streak_over_limit,
@@ -601,9 +602,15 @@ def _recheck_topic_rows(
         outcome = get_recheck_outcome(
             _get_stored_content(session, topic_row.report_id), fetched_content
         )
+        latest_report_recheck = CRUDReportRecheck(session).get_latest_by_report_id(
+            topic_row.report_id
+        )
+        latest_outcome = (
+            None if latest_report_recheck is None else latest_report_recheck.outcome
+        )
         # NOTE: nothing is pending; the commit ends the read so no transaction stays open through the next request
         session.commit()
-        if outcome == ReportRecheckOutcome.CHANGED:
+        if is_copy_check_due(outcome, latest_outcome):
             is_current_session = _check_current_session(recheck_crawl)
             if not is_current_session:
                 unserved_topic_rows.append(topic_row)

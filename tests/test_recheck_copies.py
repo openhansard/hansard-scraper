@@ -18,7 +18,7 @@ from database.report_recheck import ReportRecheck
 from enums import RefreshRunStatus, ReportRecheckOutcome, ReportType, ReportVersion
 from exceptions import HansardRecheckHaltError
 from gateway.http import CRAWL_PACER
-from services.refresh import SINGAPORE_TIMEZONE
+from services.refresh import SINGAPORE_TIMEZONE, get_content_hash
 from settings import settings
 
 _NOW = datetime(2027, 1, 3, 2, 30, tzinfo=SINGAPORE_TIMEZONE)
@@ -499,6 +499,55 @@ def test_a_change_read_after_the_session_moved_is_read_again_on_the_current_copy
     assert [
         report_recheck.outcome for report_recheck in stored_record.report_rechecks
     ] == [ReportRecheckOutcome.SAME]
+    assert alerts == []
+
+
+@pytest.mark.parametrize(
+    "current_text", [_CURRENT_TEXT, _OUTDATED_TEXT], ids=["changed", "same"]
+)
+def test_a_same_after_a_change_is_stored_only_from_the_current_copy(
+    current_text: str,
+    stored_record: _StoredRecord,
+    alerts: list[str],
+    open_sprs: _OpenSprs,
+) -> None:
+    two_copy_sprs = open_sprs([_Copy.CURRENT, _Copy.OUTDATED])
+    _add_report(
+        stored_record,
+        two_copy_sprs,
+        _REPORT_ID,
+        _OUTDATED_TEXT,
+        current_text,
+        _OUTDATED_TEXT,
+    )
+    stored_record.report_rechecks.append(
+        ReportRecheck(
+            report_id=_REPORT_ID,
+            fetched_content_hash=get_content_hash(_CURRENT_TEXT),
+            fetched_content=_CURRENT_TEXT,
+            checked_at=_NOW,
+            outcome=ReportRecheckOutcome.CHANGED,
+            recheck_run_id=1,
+        )
+    )
+    two_copy_sprs.request_number_to_moved_copy[3] = _Copy.OUTDATED
+
+    status = report_rechecks.populate_report_rechecks(Session(), _NOW)
+
+    topic_id = _get_topic_id(_REPORT_ID)
+    assert status == RefreshRunStatus.SUCCEEDED
+    assert [
+        report_recheck.outcome for report_recheck in stored_record.report_rechecks[1:]
+    ] == [
+        ReportRecheckOutcome.CHANGED
+        if current_text == _CURRENT_TEXT
+        else ReportRecheckOutcome.SAME
+    ]
+    assert two_copy_sprs.requests_seen[2:4] == [
+        (_Copy.OUTDATED, topic_id),
+        (_Copy.OUTDATED, _LATE_CORRECTION_ID),
+    ]
+    assert (_Copy.CURRENT, topic_id) in two_copy_sprs.requests_seen
     assert alerts == []
 
 

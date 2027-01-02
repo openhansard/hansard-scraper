@@ -207,10 +207,10 @@ SPRS answers from two copies of its site, and one is out of date: it lacks some 
 
 1. Before its first report, the run opens sessions and asks each for `written-statement-2628`, which the current copy prints and the outdated copy answers `400` for. It stops once it has a session on each copy, usually within 3 sessions, and tries at most 8.
 2. If none of the 8 is on the current copy, the run halts. If none is on the outdated copy, Parliament may have repaired it. The run logs that and carries on with the current copy.
-3. The run asks the current session for the same report again after every 50 reports, and right after any report that reads `CHANGED`. A session that has left the current copy is replaced. A report that read `CHANGED` on it is not stored, and is asked for again at the end of the run. Up to 50 reports read `SAME` since the last good check keep that outcome.
+3. The run asks the current session for the same report again after every 50 reports, and right after two kinds of read: a `CHANGED`, and a `SAME` for a report whose latest stored check is `CHANGED`. That `SAME` matters because the revisions write returns such a report to its first fetch, which may be the outdated text. A session that has left the current copy is replaced. The report whose read led to the check is not stored, and is asked for again at the end of the run. Up to 50 other reports read `SAME` since the last good check keep that outcome.
 4. When a report is `CHANGED`, the run reads it on the outdated copy too and keeps that text in `outdated_copy_content`. `fetched_content` always holds the current copy's text.
 
-Live reads on 2 January 2027 found both copies in 2 sessions, and each session was still on its copy after 4 idle minutes. The copy checks count towards the 22 minutes, so they take the place of reports: about 8 a night, and 3 more requests for each `CHANGED` report.
+Live reads on 2 January 2027 found both copies in 2 sessions, and each session was still on its copy after 4 idle minutes. The copy checks count towards the 22 minutes, so they take the place of reports: about 8 a night, 3 more requests for each `CHANGED` report, and 1 more for each report that reads `SAME` after a `CHANGED`.
 
 Before its first report, a run also compares report counts. It asks SPRS's search how many reports it lists from the first to the last stored sitting of the current Parliament, the highest stored Parliament number. It asks three times and keeps the highest total, because SPRS answers from copies that differ, and one total can miss late reports. These three searches use no session, so each can reach either copy. When that total is above the stored count for the same dates, the run sends the "More reports on SPRS" alert and carries on. A total at or below the stored count sends nothing. The span ends at the last stored sitting, so a sitting the daily job has not stored yet raises no alert. A run that starts inside the quiet window asks nothing. The three requests count towards the 22 minutes and take the place of about three checks.
 
@@ -274,7 +274,7 @@ A daily run sends four kinds of request:
 - one topic request per new hit
 - one sitting request per date in the range with no stored sitting that has a search hit or falls in the last 14 days, retried up to four times when SPRS has no sitting for it, but only for a date with a new search hit
 
-The recheck job sends three report count searches, 2 to 8 requests to find SPRS's two copies, then one topic request per report it checks, with one more after every 50 reports and three more for each changed report, all 5 seconds apart. The home minutes run sends these through the same pacer:
+The recheck job sends three report count searches, 2 to 8 requests to find SPRS's two copies, then one topic request per report it checks, with one more after every 50 reports, three more for each changed report, and one more for each report that reads `SAME` after a `CHANGED`, all 5 seconds apart. The home minutes run sends these through the same pacer:
 
 - one request for the minutes index page
 - one per listed minutes file whose sitting has stored reports

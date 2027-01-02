@@ -17,6 +17,7 @@ from services.refresh import (
     get_recheck_start_date,
     is_changed_report_alert_due,
     is_changed_report_count_over_limit,
+    is_copy_check_due,
     is_no_text_alert_due,
     is_no_text_streak_over_limit,
     is_recheck_crawl_over,
@@ -320,6 +321,17 @@ def test_recheck_outcome_compares_the_text() -> None:
     assert get_recheck_outcome(_CONTENT, _CONTENT) == ReportRecheckOutcome.SAME
     assert (
         get_recheck_outcome(_CONTENT, _CHANGED_CONTENT) == ReportRecheckOutcome.CHANGED
+    )
+
+
+def test_copy_check_is_due_for_a_change_and_for_a_same_after_a_change() -> None:
+    assert is_copy_check_due(ReportRecheckOutcome.CHANGED, None)
+    assert is_copy_check_due(ReportRecheckOutcome.CHANGED, ReportRecheckOutcome.SAME)
+    assert is_copy_check_due(ReportRecheckOutcome.SAME, ReportRecheckOutcome.CHANGED)
+    assert not is_copy_check_due(ReportRecheckOutcome.SAME, None)
+    assert not is_copy_check_due(ReportRecheckOutcome.SAME, ReportRecheckOutcome.SAME)
+    assert not is_copy_check_due(
+        ReportRecheckOutcome.NO_TEXT, ReportRecheckOutcome.CHANGED
     )
 
 

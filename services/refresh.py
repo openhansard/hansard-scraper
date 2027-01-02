@@ -223,6 +223,18 @@ def get_recheck_outcome(
     return ReportRecheckOutcome.CHANGED
 
 
+# NOTE: a SAME after a CHANGED makes the revisions write return the report to its first fetch, so it needs a sure read too
+def is_copy_check_due(
+    outcome: ReportRecheckOutcome, latest_outcome: Optional[ReportRecheckOutcome]
+) -> bool:
+    if outcome == ReportRecheckOutcome.CHANGED:
+        return True
+    return (
+        outcome == ReportRecheckOutcome.SAME
+        and latest_outcome == ReportRecheckOutcome.CHANGED
+    )
+
+
 def is_changed_report_alert_due(
     fetched_content_hash: str, latest_fetched_content_hash: Optional[str]
 ) -> bool:
