@@ -1,0 +1,26 @@
+[
+ {
+  "report_id": 49984,
+  "reason": "2027-01 D1 hold: 1 shared link would land on no paragraph (Parliament added 'the' to its opening words)"
+ },
+ {
+  "report_id": 48701,
+  "reason": "2027-01 D1 hold: 1 shared link would land on no paragraph (Parliament folded the 'An hon Member' interjection row into Ms Indranee Rajah's paragraph)"
+ },
+ {
+  "report_id": 47839,
+  "reason": "2027-01 D1 hold: 5 shared links would land on no paragraph (Parliament removed 5 vernacular-speech notes and their file links)"
+ },
+ {
+  "report_id": 47840,
+  "reason": "2027-01 D1 hold: 3 shared links would land on no paragraph (paragraphs re-split, opening words reworded)"
+ },
+ {
+  "report_id": 48774,
+  "reason": "2027-01 file-link hold: the revision's only change breaks the links to Annex 1 and 4 vernacular speeches (hrefs '.' and numbers)"
+ },
+ {
+  "report_id": 48474,
+  "reason": "2027-01 file-link hold: the revision's only change breaks the link to 1 vernacular speech (href a number)"
+ }
+]
