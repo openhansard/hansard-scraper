@@ -5,11 +5,11 @@
  },
  {
   "report_id": 48701,
-  "reason": "2027-01 D1 hold: 1 shared link would land on no paragraph (Parliament folded the 'An hon Member' interjection row into Ms Indranee Rajah's paragraph)"
+  "reason": "2027-01 outdated-copy hold: the recheck read Parliament's outdated copy, which lacks the 'An hon Member' and 'Ms Indranee Rajah' labels; the stored text is the current copy, so this revision must never be written"
  },
  {
   "report_id": 47839,
-  "reason": "2027-01 D1 hold: 5 shared links would land on no paragraph (Parliament removed 5 vernacular-speech notes and their file links)"
+  "reason": "2027-01 outdated-copy hold: the recheck read Parliament's outdated copy, which lacks 5 vernacular-speech notes and their file links; the stored text is the current copy, so this revision must never be written"
  },
  {
   "report_id": 47840,
@@ -17,10 +17,10 @@
  },
  {
   "report_id": 48774,
-  "reason": "2027-01 file-link hold: the revision's only change breaks the links to Annex 1 and 4 vernacular speeches (hrefs '.' and numbers)"
+  "reason": "2027-01 outdated-copy hold: the recheck read Parliament's outdated copy, which lacks the links to Annex 1 and 4 vernacular speeches; the stored text is the current copy, so this revision must never be written"
  },
  {
   "report_id": 48474,
-  "reason": "2027-01 file-link hold: the revision's only change breaks the link to 1 vernacular speech (href a number)"
+  "reason": "2027-01 outdated-copy hold: the recheck read Parliament's outdated copy, which lacks the link to 1 vernacular speech; the stored text is the current copy, so this revision must never be written"
  }
 ]
